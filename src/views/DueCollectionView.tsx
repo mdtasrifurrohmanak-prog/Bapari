@@ -1,0 +1,152 @@
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Search, Wallet } from 'lucide-react';
+import { PaymentModal } from '../components/PaymentModal';
+import type { Invoice, PaymentMethod } from '../types/business';
+import { formatBanglaDate } from '../utils/dhakaTime';
+import { formatBDT, roundMoney } from '../utils/money';
+
+interface DueCollectionViewProps {
+  invoices: Invoice[];
+  onSelectInvoice: (invoice: Invoice) => void;
+  onAddPayments: (
+    invoiceId: string,
+    entries: Array<{ amount: number; method: PaymentMethod; paymentDate: string; reference?: string }>,
+    allowAdvance: boolean
+  ) => Promise<void>;
+}
+
+export const DueCollectionView: React.FC<DueCollectionViewProps> = ({
+  invoices,
+  onSelectInvoice,
+  onAddPayments,
+}) => {
+  const [search, setSearch] = useState('');
+  const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
+  const [toast, setToast] = useState('');
+
+  const dueInvoices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invoices
+      .filter((inv) => inv.status !== 'cancelled' && inv.dueAmount > 0)
+      .filter((inv) => {
+        if (!q) return true;
+        return (
+          inv.customerName.toLowerCase().includes(q) ||
+          inv.customerPhone.toLowerCase().includes(q) ||
+          inv.invoiceNumber.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.dueAmount - a.dueAmount);
+  }, [invoices, search]);
+
+  const totalDueSum = useMemo(
+    () => roundMoney(dueInvoices.reduce((s, inv) => s + inv.dueAmount, 0)),
+    [dueInvoices]
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="text-lg font-bold text-[#0F1F17]">বকেয়া আদায় (Due Collection)</h2>
+            <p className="text-xs text-[#52665C] mt-0.5">
+              মোট বকেয়া ইনভয়েস: {dueInvoices.length}টি
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] text-[#52665C]">মোট পাওনা টাকা</div>
+            <div className="text-xl font-bold text-[#B91C1C] tabular-nums">{formatBDT(totalDueSum)}</div>
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            placeholder="কাস্টমারের নাম, মোবাইল বা ইনভয়েস নম্বর লিখুন..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+          />
+        </div>
+      </div>
+
+      {toast && (
+        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
+        {dueInvoices.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="text-sm font-bold text-[#15803D]">কোনো বকেয়া নেই!</p>
+            <p className="text-xs text-[#52665C] mt-1">সকল সক্রিয় ইনভয়েসের টাকা সম্পূর্ণ আদায় হয়েছে।</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#F1F5F3]">
+            {dueInvoices.map((inv) => (
+              <div
+                key={inv.id}
+                className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-[#FAFBFB]"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectInvoice(inv)}
+                  className="text-left min-w-0 flex-1"
+                >
+                  <div className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</div>
+                  <div className="text-xs text-[#52665C] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
+                    {inv.customerPhone && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-num">{inv.customerPhone}</span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{formatBanglaDate(inv.invoiceDate)}</span>
+                  </div>
+                  <div className="text-xs text-[#52665C] mt-1 tabular-nums">
+                    মোট বিল {formatBDT(inv.grandTotal)} · জমা {formatBDT(inv.totalPaid)}
+                  </div>
+                </button>
+
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <div className="text-left sm:text-right">
+                    <div className="text-[11px] text-[#52665C]">বকেয়া</div>
+                    <div className="text-base font-bold text-[#B91C1C] tabular-nums">
+                      {formatBDT(inv.dueAmount)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPayingInvoice(inv)}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] whitespace-nowrap"
+                  >
+                    <Wallet className="w-4 h-4" />
+                    <span>টাকা নিন</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {payingInvoice && (
+        <PaymentModal
+          invoice={payingInvoice}
+          onClose={() => setPayingInvoice(null)}
+          onSubmit={async (entries, allowAdvance) => {
+            await onAddPayments(payingInvoice.id, entries, allowAdvance);
+            setToast(`${payingInvoice.invoiceNumber}-এর পেমেন্ট সফলভাবে যুক্ত হয়েছে।`);
+            setTimeout(() => setToast(''), 3500);
+          }}
+        />
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,419 @@
+export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'rocket' | 'other';
+
+export type InvoiceType = 'simple' | 'itemized';
+
+export type InvoiceStatus = 'paid' | 'partial' | 'unpaid' | 'cancelled';
+
+export type UserRoleType = 'owner' | 'staff';
+
+export type MainCategory = 'shoes' | 'panjabi' | 'three-piece';
+
+export interface UserPermissions {
+  viewPurchasePrice?: boolean;
+}
+
+export interface AuthorizedUserInvite {
+  email: string;
+  displayName: string;
+  role: UserRoleType;
+  active: boolean;
+  permissions?: UserPermissions;
+  invitedByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserRoleProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRoleType;
+  active: boolean;
+  permissions?: UserPermissions;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  code: string;
+  mainCategory?: MainCategory;
+  category: string;
+  size: string;
+  color: string;
+  sellingPrice?: number;
+  stockQuantity: number;
+  lowStockThreshold: number;
+  supplierName: string;
+  description: string;
+  imageDataUrl: string;
+  isFeatured?: boolean;
+  active: boolean;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductCost {
+  productId: string;
+  productCode: string;
+  productName: string;
+  purchaseCost: number;
+  supplierName: string;
+  updatedByUid: string;
+  updatedAt: string;
+}
+
+export type StockMovementType =
+  | 'initial'
+  | 'restock'
+  | 'adjustment'
+  | 'sale_deduction'
+  | 'cancel_restore'
+  | 'return_restore';
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  mainCategory?: MainCategory;
+  type: StockMovementType;
+  quantityDelta: number;
+  previousStock: number;
+  newStock: number;
+  invoiceNumber?: string;
+  note: string;
+  createdByUid: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface InvoiceItem {
+  id: string;
+  productId?: string;
+  productCode?: string;
+  mainCategory?: MainCategory;
+  description: string;
+  quantity: number;
+  unitPrice: number; // Final agreed unit selling price (negotiated per sale)
+  lineTotal: number;
+  returnedQuantity?: number;
+}
+
+export interface PaymentEntry {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  paymentDate: string; // YYYY-MM-DD in Asia/Dhaka
+  paymentTime?: string; // HH:mm in Asia/Dhaka
+  reference?: string;
+  note?: string;
+  recordedByUid?: string;
+  recordedByName?: string;
+  createdAt: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  timestamp: string;
+  action: 'created' | 'edited' | 'payment_added' | 'cancelled' | 'returned';
+  actorUid?: string;
+  actorName?: string;
+  summary: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  invoiceType: InvoiceType;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  invoiceDate: string; // YYYY-MM-DD in Asia/Dhaka
+  invoiceTime: string; // HH:mm in Asia/Dhaka
+  items: InvoiceItem[];
+  simpleDescription?: string;
+  subtotal: number;
+  discount: number;
+  grandTotal: number;
+  payments: PaymentEntry[];
+  totalPaid: number;
+  dueAmount: number;
+  advanceAmount: number;
+  status: InvoiceStatus;
+  notes?: string;
+  auditHistory: AuditEntry[];
+  profitSynced?: boolean;
+  createdByUid?: string;
+  createdByName?: string;
+  createdByRole?: UserRoleType;
+  cancelledAt?: string;
+  cancelledByUid?: string;
+  cancelledByName?: string;
+  cancelReason?: string;
+  reversedPaidAmount?: number;
+  orderId?: string;
+  orderRequestId?: string;
+  deliveryCharge?: number;
+  deliveryAddress?: string;
+  orderStatus?: OrderStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SalesProfitLedgerEntry {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  saleDate: string;
+  saleTime: string;
+  customerName: string;
+  customerPhone: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  mainCategory?: MainCategory;
+  quantity: number;
+  purchaseCostPerUnit: number;
+  finalSellingPricePerUnit: number;
+  unitProfit?: number;
+  totalPurchaseCost: number;
+  totalSellingAmount: number;
+  grossProfit: number;
+  invoiceDiscount: number;
+  status: 'active' | 'cancelled';
+  soldByUid: string;
+  soldByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  address?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerWithStats extends Customer {
+  invoiceCount: number;
+  totalPurchases: number;
+  totalPaid: number;
+  outstandingDue: number;
+  lastInvoiceDate: string | null;
+}
+
+export interface BusinessSettings {
+  id: 'business';
+  shopName: string;
+  shopSubtitle: string;
+  ownerName: string;
+  address: string;
+  phone: string;
+  logoDataUrl: string;
+  invoiceFooter: string;
+  invoicePrefix: string;
+  nextInvoiceSeq: number;
+  pinEnabled: boolean;
+  pinHash: string;
+  lastBackupAt: string | null;
+  updatedAt: string;
+}
+
+export interface BackupPayload {
+  app: 'BAPARI_FASHION_MANAGER' | 'BAPARI_SHOES_MANAGER';
+  schemaVersion: number;
+  exportedAt: string;
+  timezone: 'Asia/Dhaka';
+  settings: BusinessSettings;
+  customers: Customer[];
+  invoices: Invoice[];
+  products?: Product[];
+  productCosts?: ProductCost[];
+  stockMovements?: StockMovement[];
+  salesProfitLedger?: SalesProfitLedgerEntry[];
+  authorizedUsers?: AuthorizedUserInvite[];
+}
+
+export interface CustomerSession {
+  phone: string;
+  loggedInAt: string;
+}
+
+export interface CustomerProduct {
+  id: string;
+  name: string;
+  code: string;
+  mainCategory?: MainCategory;
+  category: string;
+  size: string;
+  color: string;
+  inStock: boolean;
+  description: string;
+  imageDataUrl: string;
+  isFeatured?: boolean;
+}
+
+export type OrderRequestStatus =
+  | 'PENDING_ADMIN_REVIEW'
+  | 'AWAITING_CUSTOMER_CONFIRMATION'
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'READY_FOR_DELIVERY'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CUSTOMER_CANCELLED'
+  | 'ADMIN_CANCELLED';
+
+export type OrderStatus =
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'READY_FOR_DELIVERY'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'ADMIN_CANCELLED';
+
+export interface OrderRequest {
+  id: string;
+  requestId: string;
+  customerId: string;
+  customerPhone: string;
+  customerName: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  deliveryAddress: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  productImageDataUrl: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+  customerNote: string;
+  requestedAt: string;
+  status: OrderRequestStatus;
+  adminFinalPrice: number;
+  deliveryCharge: number;
+  discount: number;
+  finalTotal: number;
+  adminNote: string;
+  offerVersion: number;
+  offerSentAt: string;
+  offerExpiry: string;
+  offerSentByUid: string;
+  offerSentByName: string;
+  confirmedOfferVersion: number;
+  customerResponseAt: string;
+  cancelReason: string;
+  finalOrderId: string;
+  orderNumber: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  paymentStatus: InvoiceStatus;
+  stockDeducted: boolean;
+  stockShortage: boolean;
+  updatedAt: string;
+}
+
+export interface CustomerOrder {
+  id: string;
+  orderNumber: string;
+  requestDocId: string;
+  requestId: string;
+  customerId: string;
+  customerPhone: string;
+  customerName: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  deliveryAddress: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  productImageDataUrl: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+  customerNote: string;
+  adminNote: string;
+  adminFinalPrice: number;
+  deliveryCharge: number;
+  discount: number;
+  finalTotal: number;
+  offerVersion: number;
+  status: OrderStatus;
+  paymentStatus: InvoiceStatus;
+  invoiceId: string;
+  invoiceNumber: string;
+  stockDeducted: boolean;
+  stockShortage: boolean;
+  confirmedAt: string;
+  cancelReason: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderStatusHistoryEntry {
+  id: string;
+  requestDocId: string;
+  requestId: string;
+  orderId: string;
+  customerPhone: string;
+  fromStatus: string;
+  toStatus: string;
+  actorType: 'customer' | 'admin' | 'staff' | 'system';
+  actorName: string;
+  note: string;
+  createdAt: string;
+}
+
+export type NotificationEventType =
+  | 'NEW_ORDER_REQUEST'
+  | 'ORDER_REQUEST_SUBMITTED'
+  | 'FINAL_PRICE_SET'
+  | 'DELIVERY_CHARGE_SET'
+  | 'READY_FOR_CONFIRMATION'
+  | 'ORDER_CONFIRMED'
+  | 'ORDER_PROCESSING'
+  | 'ORDER_READY_FOR_DELIVERY'
+  | 'ORDER_SHIPPED'
+  | 'ORDER_DELIVERED'
+  | 'ORDER_CANCELLED'
+  | 'CUSTOMER_CANCELLED'
+  | 'STOCK_SHORTAGE'
+  | 'NEW_INQUIRY';
+
+export interface AppNotification {
+  id: string;
+  recipientType: 'admin' | 'customer';
+  customerPhone: string;
+  eventType: NotificationEventType;
+  title: string;
+  message: string;
+  requestDocId: string;
+  requestId: string;
+  orderId: string;
+  invoiceNumber: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export type AppSection =
+  | 'dashboard'
+  | 'orders'
+  | 'new-invoice'
+  | 'invoices'
+  | 'inventory'
+  | 'profit-ledger'
+  | 'daily-report'
+  | 'monthly-report'
+  | 'customers'
+  | 'due-collection'
+  | 'staff-management'
+  | 'settings'
+  | 'backup';

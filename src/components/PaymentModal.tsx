@@ -1,0 +1,283 @@
+import React, { useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import type { Invoice, PaymentMethod } from '../types/business';
+import { getDhakaDateString } from '../utils/dhakaTime';
+import { formatBDT, PAYMENT_METHOD_META, PAYMENT_METHODS_LIST, roundMoney, toPaisa } from '../utils/money';
+
+interface PaymentDraftRow {
+  key: string;
+  method: PaymentMethod;
+  amount: string;
+  paymentDate: string;
+  reference: string;
+}
+
+interface PaymentModalProps {
+  invoice: Invoice;
+  onClose: () => void;
+  onSubmit: (
+    entries: Array<{ amount: number; method: PaymentMethod; paymentDate: string; reference?: string }>,
+    allowAdvance: boolean
+  ) => Promise<void>;
+}
+
+export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, onSubmit }) => {
+  const todayDhaka = getDhakaDateString();
+  const [rows, setRows] = useState<PaymentDraftRow[]>([
+    {
+      key: 'row-1',
+      method: 'cash',
+      amount: invoice.dueAmount > 0 ? String(invoice.dueAmount) : '',
+      paymentDate: todayDhaka,
+      reference: '',
+    },
+  ]);
+  const [allowAdvance, setAllowAdvance] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const totalEntering = roundMoney(
+    rows.reduce((sum, r) => {
+      const n = parseFloat(r.amount);
+      return sum + (Number.isFinite(n) && n > 0 ? n : 0);
+    }, 0)
+  );
+
+  const remainingAfter = Math.max(0, roundMoney(invoice.dueAmount - totalEntering));
+  const isOverpaying = toPaisa(totalEntering) > toPaisa(invoice.dueAmount);
+
+  const handleAddRow = () => {
+    setRows((prev) => [
+      ...prev,
+      {
+        key: `row-${Date.now()}-${prev.length}`,
+        method: 'bkash',
+        amount: '',
+        paymentDate: todayDhaka,
+        reference: '',
+      },
+    ]);
+  };
+
+  const handleRemoveRow = (key: string) => {
+    if (rows.length <= 1) return;
+    setRows((prev) => prev.filter((r) => r.key !== key));
+  };
+
+  const handleChangeRow = (key: string, patch: Partial<PaymentDraftRow>) => {
+    setError('');
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    const validEntries = rows
+      .map((r) => ({
+        amount: roundMoney(parseFloat(r.amount)),
+        method: r.method,
+        paymentDate: r.paymentDate || todayDhaka,
+        reference: r.reference.trim() || undefined,
+      }))
+      .filter((r) => Number.isFinite(r.amount) && r.amount > 0);
+
+    if (validEntries.length === 0) {
+      setError('কমপক্ষে একটি পেমেন্টের সঠিক পরিমাণ লিখুন।');
+      return;
+    }
+
+    if (isOverpaying && !allowAdvance) {
+      setError(`মোট বকেয়া ${formatBDT(invoice.dueAmount)}-এর বেশি টাকা নেওয়া যাবে না। অগ্রিম নিতে চাইলে নিচের অপশনটি চালু করুন।`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onSubmit(validEntries, allowAdvance);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'পেমেন্ট সেভ করা যায়নি।');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs p-0 sm:p-4">
+      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8E4]">
+          <div>
+            <h3 className="text-base font-bold text-[#0F1F17]">পেমেন্ট গ্রহণ করুন</h3>
+            <p className="text-xs text-[#52665C] mt-0.5">
+              {invoice.invoiceNumber} · {invoice.customerName}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#52665C] hover:bg-[#F7F9F8]"
+            aria-label="বন্ধ করুন"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="overflow-y-auto p-5 space-y-4">
+          {/* Summary Strip */}
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F7F9F8] p-3 border border-[#E2E8E4] text-center">
+            <div>
+              <div className="text-[11px] text-[#52665C]">সর্বমোট বিল</div>
+              <div className="text-sm font-bold text-[#0F1F17] tabular-nums">{formatBDT(invoice.grandTotal)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[#52665C]">ইতিপূর্বে জমা</div>
+              <div className="text-sm font-bold text-[#15803D] tabular-nums">{formatBDT(invoice.totalPaid)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[#52665C]">বর্তমান বকেয়া</div>
+              <div className="text-sm font-bold text-[#B91C1C] tabular-nums">{formatBDT(invoice.dueAmount)}</div>
+            </div>
+          </div>
+
+          {/* Payment Method Rows */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#0F1F17]">পেমেন্ট মাধ্যম ও পরিমাণ</span>
+              <button
+                type="button"
+                onClick={handleAddRow}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D3B26] hover:text-[#145335] min-h-[36px] px-2.5 rounded-lg bg-[#0D3B26]/8"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>আরও মাধ্যম যোগ করুন</span>
+              </button>
+            </div>
+
+            {rows.map((row, idx) => (
+              <div key={row.key} className="p-3.5 rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#52665C]">পেমেন্ট #{idx + 1}</span>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveRow(row.key)}
+                      className="text-xs text-[#B91C1C] hover:underline inline-flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>বাদ দিন</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#52665C] mb-1">মাধ্যম</label>
+                    <select
+                      value={row.method}
+                      onChange={(e) => handleChangeRow(row.key, { method: e.target.value as PaymentMethod })}
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                    >
+                      {PAYMENT_METHODS_LIST.map((m) => (
+                        <option key={m} value={m}>
+                          {PAYMENT_METHOD_META[m].labelBn}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#52665C] mb-1">টাকার পরিমাণ (৳)</label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      placeholder="০"
+                      value={row.amount}
+                      onChange={(e) => handleChangeRow(row.key, { amount: e.target.value })}
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold text-[#0F1F17] tabular-nums focus:outline-none focus:border-[#0D3B26]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#52665C] mb-1">পেমেন্টের তারিখ</label>
+                    <input
+                      type="date"
+                      value={row.paymentDate}
+                      onChange={(e) => handleChangeRow(row.key, { paymentDate: e.target.value })}
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#52665C] mb-1">ট্রানজেকশন আইডি / নোট (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: TrxID বা মন্তব্য"
+                      value={row.reference}
+                      onChange={(e) => handleChangeRow(row.key, { reference: e.target.value })}
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Live Calculation Footer */}
+          <div className="rounded-xl bg-[#0D3B26]/6 border border-[#0D3B26]/15 p-3.5 space-y-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-[#52665C]">এখন জমা হচ্ছে</span>
+              <strong className="text-[#0D3B26] tabular-nums">{formatBDT(totalEntering)}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#52665C]">জমার পর অবশিষ্ট বকেয়া</span>
+              <strong className={remainingAfter > 0 ? 'text-[#B45309] tabular-nums' : 'text-[#15803D] tabular-nums'}>
+                {formatBDT(remainingAfter)}
+              </strong>
+            </div>
+          </div>
+
+          {isOverpaying && (
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowAdvance}
+                onChange={(e) => setAllowAdvance(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0D3B26]"
+              />
+              <span>
+                <strong>অগ্রিম পেমেন্ট (Advance)</strong> হিসেবে বকেয়ার অতিরিক্ত টাকা আলাদাভাবে রেকর্ড করতে চাই।
+              </span>
+            </label>
+          )}
+
+          {error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+              {error}
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 min-h-[46px] rounded-xl border border-[#CBD5E1] bg-white text-sm font-semibold text-[#334155] hover:bg-[#F7F9F8]"
+            >
+              বাতিল
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex-1 min-h-[46px] rounded-xl bg-[#0D3B26] text-sm font-semibold text-white hover:bg-[#145335] disabled:opacity-60 transition"
+            >
+              {submitting ? 'সংরক্ষণ হচ্ছে...' : 'পেমেন্ট নিশ্চিত করুন'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

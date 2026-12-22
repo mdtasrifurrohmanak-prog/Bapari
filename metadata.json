@@ -1,0 +1,8 @@
+{
+  "name": "BAPARI SHOES - Invoice & Business Manager",
+  "description": "ব্যাপারী শুজ-এর জন্য পূর্ণাঙ্গ বাংলা ইনভয়েস, বিক্রয় ও বকেয়া হিসাব ব্যবস্থাপনা PWA অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

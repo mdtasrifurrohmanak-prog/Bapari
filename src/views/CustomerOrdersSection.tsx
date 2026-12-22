@@ -1,0 +1,802 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  CreditCard,
+  FileText,
+  Footprints,
+  History,
+  MapPin,
+  Package,
+  Phone,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import {
+  cancelOrderRequestByCustomer,
+  confirmCustomerFinalOrder,
+  subscribeOrderHistory,
+} from '../firebase/orderStore';
+import type {
+  CustomerOrder,
+  OrderRequest,
+  OrderStatusHistoryEntry,
+} from '../types/business';
+import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { formatBDT } from '../utils/money';
+import {
+  calculateOrderTotal,
+  getTrackingStepIndex,
+  isOfferExpired,
+  ORDER_STATUS_META,
+  PAYMENT_STATUS_LABEL_BN,
+  TRACKING_TIMELINE_STEPS,
+} from '../utils/orders';
+
+interface CustomerOrdersSectionProps {
+  customerPhone: string;
+  orderRequests: OrderRequest[];
+  orders: CustomerOrder[];
+  shopPhone?: string;
+  onBrowseProducts: () => void;
+}
+
+type CustomerFilterKey = 'all' | 'awaiting' | 'pending' | 'active' | 'delivered' | 'cancelled';
+
+const BENGALI_DIGITS: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+function formatCustomerHelpTelHref(rawPhone: string): string {
+  const ascii = rawPhone.replace(/[০-৯]/g, (ch) => BENGALI_DIGITS[ch] ?? ch);
+  const primary = (ascii.split(/[/,;|]/)[0] ?? ascii).trim();
+  const hasPlus = primary.startsWith('+');
+  const digits = primary.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 11) return `tel:+88${digits}`;
+  if (digits.startsWith('880') && digits.length >= 13) return `tel:+${digits}`;
+  return `tel:${hasPlus ? '+' : ''}${digits}`;
+}
+
+const OrderHistoryBlock: React.FC<{ requestDocId: string }> = ({ requestDocId }) => {
+  const [entries, setEntries] = useState<OrderStatusHistoryEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const unsub = subscribeOrderHistory(requestDocId, (list) => {
+      setEntries(list);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, [requestDocId]);
+
+  if (loading) {
+    return (
+      <div className="text-[11px] text-[#52665C] py-2">ইতিহাস লোড হচ্ছে...</div>
+    );
+  }
+
+  if (entries.length === 0) {
+    return (
+      <div className="text-[11px] text-[#52665C] py-2">কোনো স্ট্যাটাস ইতিহাস নেই।</div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 pt-2">
+      {entries.map((entry) => (
+        <div
+          key={entry.id}
+          className="flex items-start gap-2.5 text-[11px] text-[#374151] bg-[#FAFBFB] border border-[#EEF2EF] rounded-xl px-3 py-2"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-[#0D3B26] mt-1.5 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="font-semibold text-[#0F1F17] leading-snug">{entry.note}</div>
+            <div className="text-[10.5px] text-[#64748B] flex flex-wrap items-center gap-x-2">
+              <span>{formatBanglaTimestamp(entry.createdAt)}</span>
+              {entry.actorName && <span>· {entry.actorName}</span>}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
+  customerPhone,
+  orderRequests,
+  orders,
+  shopPhone,
+  onBrowseProducts,
+}) => {
+  const [filter, setFilter] = useState<CustomerFilterKey>('all');
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<Record<string, string>>({});
+  const [actionSuccess, setActionSuccess] = useState<Record<string, string>>({});
+
+  // Cancel confirmation modal state
+  const [cancelTarget, setCancelTarget] = useState<OrderRequest | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  const ordersByReqDocId = useMemo(() => {
+    const map = new Map<string, CustomerOrder>();
+    for (const o of orders) {
+      map.set(o.requestDocId, o);
+    }
+    return map;
+  }, [orders]);
+
+  const counts = useMemo(() => {
+    const c = { all: 0, awaiting: 0, pending: 0, active: 0, delivered: 0, cancelled: 0 };
+    for (const r of orderRequests) {
+      const linkedOrder = ordersByReqDocId.get(r.id);
+      const effectiveStatus = linkedOrder?.status ?? r.status;
+      c.all += 1;
+      if (effectiveStatus === 'AWAITING_CUSTOMER_CONFIRMATION') c.awaiting += 1;
+      else if (effectiveStatus === 'PENDING_ADMIN_REVIEW') c.pending += 1;
+      else if (
+        effectiveStatus === 'CONFIRMED' ||
+        effectiveStatus === 'PROCESSING' ||
+        effectiveStatus === 'READY_FOR_DELIVERY' ||
+        effectiveStatus === 'SHIPPED'
+      ) {
+        c.active += 1;
+      } else if (effectiveStatus === 'DELIVERED') c.delivered += 1;
+      else c.cancelled += 1;
+    }
+    return c;
+  }, [orderRequests, ordersByReqDocId]);
+
+  const filteredRequests = useMemo(() => {
+    return orderRequests.filter((r) => {
+      const linkedOrder = ordersByReqDocId.get(r.id);
+      const effectiveStatus = linkedOrder?.status ?? r.status;
+      if (filter === 'all') return true;
+      if (filter === 'awaiting') return effectiveStatus === 'AWAITING_CUSTOMER_CONFIRMATION';
+      if (filter === 'pending') return effectiveStatus === 'PENDING_ADMIN_REVIEW';
+      if (filter === 'active') {
+        return (
+          effectiveStatus === 'CONFIRMED' ||
+          effectiveStatus === 'PROCESSING' ||
+          effectiveStatus === 'READY_FOR_DELIVERY' ||
+          effectiveStatus === 'SHIPPED'
+        );
+      }
+      if (filter === 'delivered') return effectiveStatus === 'DELIVERED';
+      return effectiveStatus === 'CUSTOMER_CANCELLED' || effectiveStatus === 'ADMIN_CANCELLED';
+    });
+  }, [orderRequests, ordersByReqDocId, filter]);
+
+  const handleConfirmOrder = async (req: OrderRequest) => {
+    if (confirmingId) return;
+    setConfirmingId(req.id);
+    setActionError((prev) => ({ ...prev, [req.id]: '' }));
+    setActionSuccess((prev) => ({ ...prev, [req.id]: '' }));
+    try {
+      const result = await confirmCustomerFinalOrder({
+        request: req,
+        customerPhone,
+      });
+      setActionSuccess((prev) => ({
+        ...prev,
+        [req.id]: result.alreadyConfirmed
+          ? `এই অর্ডারটি আগেই কনফার্ম করা হয়েছে (${result.orderNumber || req.orderNumber})।`
+          : `আপনার অর্ডার সফলভাবে কনফার্ম হয়েছে! অর্ডার নং: ${result.orderNumber}।`,
+      }));
+    } catch (err) {
+      let friendlyMsg = 'অর্ডার কনফার্ম করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      if (err instanceof Error && err.message) {
+        if (err.message.trim().startsWith('{')) {
+          try {
+            const parsed = JSON.parse(err.message) as { error?: string };
+            const raw = (parsed.error || '').toLowerCase();
+            if (raw.includes('permission') || raw.includes('insufficient')) {
+              friendlyMsg = 'নিরাপত্তা যাচাই বা অনুমতিজনিত সমস্যা হয়েছে। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+            } else if (raw.includes('offline') || raw.includes('network') || raw.includes('unavailable')) {
+              friendlyMsg = 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+            }
+          } catch {
+            // Keep default Bengali message
+          }
+        } else {
+          friendlyMsg = err.message;
+        }
+      }
+      setActionError((prev) => ({
+        ...prev,
+        [req.id]: friendlyMsg,
+      }));
+    } finally {
+      setConfirmingId(null);
+    }
+  };
+
+  const handleOpenCancelModal = (req: OrderRequest) => {
+    setCancelTarget(req);
+    setCancelReason('');
+    setCancelError('');
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancelling) return;
+    setCancelling(true);
+    setCancelError('');
+    try {
+      await cancelOrderRequestByCustomer({
+        request: cancelTarget,
+        customerPhone,
+        reason: cancelReason,
+      });
+      const cancelledId = cancelTarget.id;
+      setActionSuccess((prev) => ({
+        ...prev,
+        [cancelledId]: 'আপনার অর্ডার রিকোয়েস্ট বাতিল করা হয়েছে। কোনো ইনভয়েস বা স্টক কাটা হয়নি।',
+      }));
+      setCancelTarget(null);
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'রিকোয়েস্ট বাতিল করা যায়নি।');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const toggleHistory = (id: string) => {
+    setExpandedHistoryIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const filterTabs: Array<{ key: CustomerFilterKey; label: string; count: number; highlight?: boolean }> = [
+    { key: 'all', label: 'সব', count: counts.all },
+    { key: 'awaiting', label: 'কনফার্ম করুন', count: counts.awaiting, highlight: counts.awaiting > 0 },
+    { key: 'pending', label: 'যাচাই চলছে', count: counts.pending },
+    { key: 'active', label: 'চলমান', count: counts.active },
+    { key: 'delivered', label: 'সম্পন্ন', count: counts.delivered },
+    { key: 'cancelled', label: 'বাতিল', count: counts.cancelled },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Header Strip */}
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-[#0D3B26]" />
+            <h1 className="text-base sm:text-lg font-bold text-[#0F1F17]">আমার অর্ডার ও রিকোয়েস্ট</h1>
+          </div>
+          <p className="text-xs text-[#52665C]">
+            দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হলে এখান থেকে পর্যালোচনা ও কনফার্ম করতে পারবেন।
+          </p>
+        </div>
+        {counts.awaiting > 0 && (
+          <button
+            type="button"
+            onClick={() => setFilter('awaiting')}
+            className="min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>{counts.awaiting}টি অর্ডার কনফার্মের অপেক্ষায়</span>
+          </button>
+        )}
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {filterTabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setFilter(tab.key)}
+            className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition inline-flex items-center gap-1.5 ${
+              filter === tab.key
+                ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                : tab.highlight
+                  ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                  : 'bg-white text-[#52665C] border-[#DCE5DF] hover:text-[#0F1F17]'
+            }`}
+          >
+            <span>{tab.label}</span>
+            <span
+              className={`font-mono-num text-[11px] px-1.5 py-0.5 rounded-md ${
+                filter === tab.key ? 'bg-white/20 text-white' : 'bg-[#EEF2EF] text-[#0F1F17]'
+              }`}
+            >
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Empty State */}
+      {orderRequests.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-3">
+          <ShoppingBag className="w-10 h-10 text-[#94A3B8] mx-auto" />
+          <div className="space-y-1">
+            <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+              এখনও কোনো অর্ডার রিকোয়েস্ট নেই
+            </h2>
+            <p className="text-xs text-[#52665C] max-w-md mx-auto leading-relaxed">
+              পণ্য তালিকা থেকে পছন্দের পণ্যে <strong>“অর্ডার রিকোয়েস্ট”</strong> বাটনে ক্লিক করে রিকোয়েস্ট পাঠান। WhatsApp-এ দাম আলোচনা শেষে দোকান থেকে চূড়ান্ত মূল্য পাঠানো হবে।
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onBrowseProducts}
+            className="min-h-[42px] px-5 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-2 transition"
+          >
+            <Package className="w-4 h-4" />
+            <span>পণ্য তালিকা দেখুন</span>
+          </button>
+        </div>
+      ) : filteredRequests.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-8 text-center space-y-1.5">
+          <Package className="w-7 h-7 text-[#94A3B8] mx-auto" />
+          <p className="text-xs font-semibold text-[#0F1F17]">এই তালিকায় কোনো অর্ডার পাওয়া যায়নি</p>
+          <button
+            type="button"
+            onClick={() => setFilter('all')}
+            className="text-xs font-bold text-[#0D3B26] hover:underline"
+          >
+            সব অর্ডার দেখুন
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredRequests.map((req) => {
+            const linkedOrder = ordersByReqDocId.get(req.id);
+            const effectiveStatus = linkedOrder?.status ?? req.status;
+            const statusMeta = ORDER_STATUS_META[effectiveStatus];
+            const isCancelled =
+              effectiveStatus === 'CUSTOMER_CANCELLED' || effectiveStatus === 'ADMIN_CANCELLED';
+            const isAwaiting = effectiveStatus === 'AWAITING_CUSTOMER_CONFIRMATION';
+            const isPending = effectiveStatus === 'PENDING_ADMIN_REVIEW';
+            const expired = isAwaiting && isOfferExpired(req.offerExpiry);
+            const hasAdminPrice = req.adminFinalPrice > 0 || (linkedOrder?.adminFinalPrice ?? 0) > 0;
+            const pricingUnit = linkedOrder?.adminFinalPrice ?? req.adminFinalPrice;
+            const pricingDelivery = linkedOrder?.deliveryCharge ?? req.deliveryCharge;
+            const pricingDiscount = linkedOrder?.discount ?? req.discount;
+            const breakdown = hasAdminPrice
+              ? calculateOrderTotal({
+                  unitPrice: pricingUnit,
+                  quantity: req.quantity,
+                  deliveryCharge: pricingDelivery,
+                  discount: pricingDiscount,
+                })
+              : null;
+
+            const stepIndex = getTrackingStepIndex(effectiveStatus);
+            const historyExpanded = Boolean(expandedHistoryIds[req.id]);
+            const errMsg = actionError[req.id];
+            const okMsg = actionSuccess[req.id];
+            const invoiceNum = linkedOrder?.invoiceNumber || req.invoiceNumber;
+            const paymentStatus = linkedOrder?.paymentStatus ?? req.paymentStatus;
+            const paymentMeta = PAYMENT_STATUS_LABEL_BN[paymentStatus];
+            const orderNum = linkedOrder?.orderNumber || req.orderNumber;
+            const isConfirmBusy = confirmingId === req.id;
+
+            return (
+              <article
+                key={req.id}
+                className={`bg-white rounded-2xl border overflow-hidden shadow-xs ${
+                  isAwaiting
+                    ? 'border-blue-300 ring-1 ring-blue-100'
+                    : 'border-[#DCE5DF]'
+                }`}
+              >
+                {/* Top Meta Bar */}
+                <div
+                  className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${
+                    isAwaiting
+                      ? 'bg-blue-50/70 border-blue-200'
+                      : 'bg-[#F7F9F8] border-[#E2E8E4]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                    <span className="font-mono-num font-bold text-[#0D3B26]">
+                      {req.requestId}
+                    </span>
+                    {orderNum && (
+                      <span className="font-mono-num font-bold text-[#0F1F17] bg-white border border-[#DCE5DF] px-2 py-0.5 rounded-md text-[11px]">
+                        অর্ডার: {orderNum}
+                      </span>
+                    )}
+                    <span className="text-[11px] text-[#52665C] inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {formatBanglaTimestamp(req.requestedAt)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${statusMeta.badgeClass}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`} />
+                      {statusMeta.labelBn}
+                    </span>
+                    {orderNum && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold ${paymentMeta.className}`}
+                      >
+                        <CreditCard className="w-3 h-3" />
+                        পেমেন্ট: {paymentMeta.labelBn}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Product & Delivery Info */}
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#F3F5F4] border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+                      {req.productImageDataUrl ? (
+                        <img
+                          src={req.productImageDataUrl}
+                          alt={req.productName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Footprints className="w-7 h-7 text-[#94A3B8]" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-[#0F1F17] leading-snug">
+                        {req.productName}
+                      </h3>
+                      <div className="text-xs text-[#52665C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          কোড: <strong className="font-mono-num text-[#0D3B26]">{req.productCode}</strong>
+                        </span>
+                        <span>· পরিমাণ: <strong className="text-[#0F1F17]">{req.quantity}টি</strong></span>
+                        {req.selectedSize && <span>· সাইজ: <strong className="text-[#0F1F17]">{req.selectedSize}</strong></span>}
+                        {req.selectedColor && <span>· রঙ: <strong className="text-[#0F1F17]">{req.selectedColor}</strong></span>}
+                      </div>
+                      <div className="text-xs text-[#374151] flex items-start gap-1.5 pt-0.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#0D3B26] shrink-0 mt-0.5" />
+                        <span>
+                          <strong>{req.customerName}</strong> ({req.customerPhone}) — {req.deliveryAddress}
+                        </span>
+                      </div>
+                      {req.customerNote && (
+                        <div className="text-[11px] text-[#52665C] bg-[#FAFBFB] border border-[#EEF2EF] rounded-lg px-2.5 py-1.5">
+                          আপনার নোট: {req.customerNote}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Invoice Link Notice (Once Generated) */}
+                  {invoiceNum && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#065F46]">
+                      <div className="flex items-center gap-2 font-semibold">
+                        <FileText className="w-4 h-4 shrink-0" />
+                        <span>অফিসিয়াল ইনভয়েস প্রস্তুত: <strong className="font-mono-num">{invoiceNum}</strong></span>
+                      </div>
+                      <span className="text-[11px]">
+                        পেমেন্ট অবস্থা: <strong>{paymentMeta.labelBn}</strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Locked Admin Final Price Breakdown (Final Order Review) */}
+                  {breakdown && (
+                    <div
+                      className={`rounded-2xl border p-4 space-y-3 ${
+                        isAwaiting
+                          ? 'bg-[#F4F8FF] border-blue-200'
+                          : 'bg-[#FAFBFB] border-[#E2E8E4]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F17]">
+                          {isAwaiting
+                            ? 'চূড়ান্ত অর্ডার পর্যালোচনা (দোকান থেকে নির্ধারিত মূল্য)'
+                            : 'নির্ধারিত চূড়ান্ত মূল্য বিবরণী'}
+                        </div>
+                        {req.offerVersion > 1 && isAwaiting && (
+                          <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200">
+                            সংশোধিত অফার (v{req.offerVersion})
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 text-xs sm:text-sm">
+                        <div className="flex items-center justify-between text-[#374151]">
+                          <span>পণ্যের চূড়ান্ত একক দাম</span>
+                          <span className="font-mono-num font-semibold">{formatBDT(breakdown.unitPrice)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[#374151]">
+                          <span>
+                            পণ্যের মোট মূল্য ({breakdown.quantity} × {formatBDT(breakdown.unitPrice)})
+                          </span>
+                          <span className="font-mono-num font-semibold">{formatBDT(breakdown.productTotal)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[#374151]">
+                          <span>ডেলিভারি চার্জ</span>
+                          <span className="font-mono-num font-semibold">{formatBDT(breakdown.deliveryCharge)}</span>
+                        </div>
+                        {breakdown.discount > 0 && (
+                          <div className="flex items-center justify-between text-[#15803D]">
+                            <span>ডিসকাউন্ট (ছাড়)</span>
+                            <span className="font-mono-num font-semibold">− {formatBDT(breakdown.discount)}</span>
+                          </div>
+                        )}
+                        <div className="pt-2 border-t border-[#CBD5E1] flex items-center justify-between text-sm sm:text-base font-bold text-[#0D3B26]">
+                          <span>সর্বমোট প্রদেয় মূল্য</span>
+                          <span className="font-mono-num">{formatBDT(breakdown.finalTotal)}</span>
+                        </div>
+                      </div>
+
+                      {req.adminNote && (
+                        <div className="rounded-xl bg-white border border-[#DCE5DF] p-2.5 text-xs text-[#374151]">
+                          <strong className="text-[#0D3B26]">দোকানের নোট:</strong> {req.adminNote}
+                        </div>
+                      )}
+
+                      {isAwaiting && req.offerExpiry && (
+                        <div
+                          className={`text-[11px] flex items-center gap-1.5 font-semibold ${
+                            expired ? 'text-rose-700' : 'text-[#52665C]'
+                          }`}
+                        >
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {expired
+                              ? `এই অফারটির মেয়াদ শেষ হয়ে গেছে (${formatBanglaTimestamp(req.offerExpiry)})। নতুন দামের জন্য দোকানে যোগাযোগ করুন।`
+                              : `অফারের মেয়াদ: ${formatBanglaTimestamp(req.offerExpiry)} পর্যন্ত`}
+                          </span>
+                        </div>
+                      )}
+
+                      {isAwaiting && (
+                        <div className="pt-1 space-y-2.5">
+                          <p className="text-[11px] text-[#374151]">
+                            উপরের দাম, ডেলিভারি চার্জ ও ঠিকানা সঠিক থাকলে <strong>“অর্ডার কনফার্ম করুন”</strong> বাটনে ক্লিক করুন। আপনি দাম পরিবর্তন করতে পারবেন না — পরিবর্তন চাইলে দোকানে যোগাযোগ করুন।
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              disabled={isConfirmBusy || expired}
+                              onClick={() => handleConfirmOrder(req)}
+                              className="min-h-[46px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <CheckCircle2 className="w-4 h-4 shrink-0" />
+                              <span>
+                                {isConfirmBusy ? 'কনফার্ম হচ্ছে...' : 'অর্ডার কনফার্ম করুন'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isConfirmBusy}
+                              onClick={() => handleOpenCancelModal(req)}
+                              className="min-h-[46px] px-4 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
+                            >
+                              <Ban className="w-4 h-4 shrink-0" />
+                              <span>বাতিল করুন</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Pending Admin Review Notice + Optional Customer Cancel */}
+                  {isPending && (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <p className="text-xs text-amber-950 leading-relaxed">
+                        আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ নির্ধারণ করে পাঠানো হবে।
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCancelModal(req)}
+                        className="min-h-[38px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        <span>রিকোয়েস্ট বাতিল</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Stock Shortage Notice */}
+                  {(req.stockShortage || linkedOrder?.stockShortage) && !isCancelled && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <div>
+                        <strong>স্টক সংকট:</strong> এই মুহূর্তে পণ্যটির পর্যাপ্ত স্টক নেই। অনুগ্রহ করে দোকানে যোগাযোগ করুন।
+                        {shopPhone && (
+                          <span className="ml-1 font-mono-num font-bold">({shopPhone})</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inline Action Feedback */}
+                  {errMsg && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800">
+                      {errMsg}
+                    </div>
+                  )}
+                  {okMsg && (
+                    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{okMsg}</span>
+                    </div>
+                  )}
+
+                  {/* Cancellation Banner */}
+                  {isCancelled && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <Ban className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>{statusMeta.labelBn}</span>
+                      </div>
+                      {(linkedOrder?.cancelReason || req.cancelReason) && (
+                        <p className="text-[11.5px]">
+                          কারণ: {linkedOrder?.cancelReason || req.cancelReason}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 7-Step Order Tracking Timeline */}
+                  {!isCancelled && (
+                    <div className="pt-2 border-t border-[#EEF2EF] space-y-2.5">
+                      <div className="text-xs font-bold text-[#0F1F17]">অর্ডার ট্র্যাকিং</div>
+                      <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        {TRACKING_TIMELINE_STEPS.map((step, idx) => {
+                          const completed = stepIndex >= idx;
+                          const isCurrent = stepIndex === idx;
+                          return (
+                            <li
+                              key={step.status}
+                              className={`flex items-start gap-2 rounded-xl px-2.5 py-2 border text-[11px] leading-snug ${
+                                isCurrent
+                                  ? 'bg-[#E7F4EC] border-[#0D3B26]/40 text-[#0D3B26] font-bold'
+                                  : completed
+                                    ? 'bg-[#F4F8F5] border-[#CBE0D3] text-[#15803D] font-semibold'
+                                    : 'bg-[#FAFBFB] border-[#EEF2EF] text-[#94A3B8]'
+                              }`}
+                            >
+                              <span
+                                className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold ${
+                                  completed
+                                    ? 'bg-[#0D3B26] text-white'
+                                    : 'bg-[#E2E8E4] text-[#64748B]'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span>{step.labelBn}</span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  )}
+
+                  {/* Collapsible Immutable History */}
+                  <div className="pt-2 border-t border-[#EEF2EF]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleHistory(req.id)}
+                        className="text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1.5 hover:underline"
+                      >
+                        <History className="w-3.5 h-3.5" />
+                        <span>স্ট্যাটাস ইতিহাস</span>
+                        {historyExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+
+                      {shopPhone && formatCustomerHelpTelHref(shopPhone) && (
+                        <a
+                          href={formatCustomerHelpTelHref(shopPhone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-bold text-[#52665C] hover:text-[#0D3B26] inline-flex items-center gap-1"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span>সাহায্যের জন্য কল করুন</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {historyExpanded && <OrderHistoryBlock requestDocId={req.id} />}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* In-App Cancel Confirmation Modal */}
+      {cancelTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !cancelling && setCancelTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold truncate">অর্ডার বাতিল নিশ্চিত করুন</h3>
+                <p className="text-[11px] text-rose-100 font-mono-num">{cancelTarget.requestId}</p>
+              </div>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelTarget(null)}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                আপনি কি নিশ্চিত যে <strong>{cancelTarget.productName}</strong>-এর অর্ডার রিকোয়েস্টটি বাতিল করতে চান? কনফার্ম করার আগে বাতিল করলে কোনো ইনভয়েস তৈরি হবে না বা স্টক কাটা হবে না।
+              </p>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-bold text-[#0F1F17]">বাতিলের কারণ (ঐচ্ছিক)</span>
+                <textarea
+                  rows={2}
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="যেমন: দাম বেশি মনে হয়েছে / আপাতত নিচ্ছি না"
+                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus:outline-none focus:border-rose-600"
+                />
+              </label>
+
+              {cancelError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                  {cancelError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setCancelTarget(null)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4]"
+                >
+                  ফিরে যান
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={handleConfirmCancel}
+                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold disabled:opacity-60"
+                >
+                  {cancelling ? 'বাতিল হচ্ছে...' : 'হ্যাঁ, বাতিল করুন'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

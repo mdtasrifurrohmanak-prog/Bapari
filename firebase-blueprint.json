@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "AuthorizedUserInvite": {
+      "title": "AuthorizedUserInvite",
+      "description": "Email-keyed authorization record created by the shop owner to grant owner or staff access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "active": { "type": "boolean" },
+        "permissions": {
+          "type": "object",
+          "description": "Owner-granted granular permissions such as viewing product purchase price."
+        },
+        "invitedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["email", "displayName", "role", "active", "invitedByUid", "createdAt", "updatedAt"]
+    },
+    "LoginAllowlistEntry": {
+      "title": "LoginAllowlistEntry",
+      "description": "Privacy-preserving SHA-256 hashed allowlist status flag (no PII, no role, no permissions) used solely to verify whether an email is authorized and active before sending a verification link.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["active", "updatedAt"]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Authenticated user role profile keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "active": { "type": "boolean" },
+        "permissions": {
+          "type": "object",
+          "description": "Owner-granted granular permissions such as viewing product purchase price."
+        },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "BusinessPublicSettings": {
+      "title": "BusinessPublicSettings",
+      "description": "Public/POS shop branding, logo, address, phone, invoice prefix, and footer.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "maxLength": 120 },
+        "shopSubtitle": { "type": "string", "maxLength": 120 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "logoDataUrl": { "type": "string", "maxLength": 450000 },
+        "invoiceFooter": { "type": "string", "maxLength": 400 },
+        "invoicePrefix": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["shopName", "shopSubtitle", "ownerName", "address", "phone", "logoDataUrl", "invoiceFooter", "invoicePrefix", "updatedAt", "updatedByUid"]
+    },
+    "BusinessPrivateSettings": {
+      "title": "BusinessPrivateSettings",
+      "description": "Owner-only security and backup metadata.",
+      "type": "object",
+      "properties": {
+        "lastBackupAt": { "type": "string", "maxLength": 64 },
+        "pinEnabled": { "type": "boolean" },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["pinEnabled", "pinHash", "updatedAt"]
+    },
+    "InvoiceCounter": {
+      "title": "InvoiceCounter",
+      "description": "Sequential invoice number counter.",
+      "type": "object",
+      "properties": {
+        "nextSeq": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["nextSeq", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "POS-visible BAPARI product catalog entry (shoes, panjabi, three-piece) without private purchase cost.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "code": { "type": "string", "maxLength": 64 },
+        "mainCategory": { "type": "string", "enum": ["shoes", "panjabi", "three-piece"] },
+        "category": { "type": "string", "maxLength": 64 },
+        "size": { "type": "string", "maxLength": 32 },
+        "color": { "type": "string", "maxLength": 48 },
+        "sellingPrice": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "isFeatured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "code", "category", "size", "color", "stockQuantity", "lowStockThreshold", "supplierName", "description", "imageDataUrl", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "ProductCost": {
+      "title": "ProductCost",
+      "description": "Admin-only private purchase cost record for a product.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "purchaseCost": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["productId", "productCode", "productName", "purchaseCost", "supplierName", "updatedByUid", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable audit entry for stock additions, invoice deductions, and cancellations/returns.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "mainCategory": { "type": "string", "enum": ["shoes", "panjabi", "three-piece"] },
+        "type": { "type": "string", "enum": ["initial", "restock", "adjustment", "sale_deduction", "cancel_restore", "return_restore"] },
+        "quantityDelta": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "productId", "productCode", "productName", "type", "quantityDelta", "previousStock", "newStock", "note", "createdByUid", "createdByName", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer directory record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "phone", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Customer-facing POS invoice document without purchase cost or gross profit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "invoiceType": { "type": "string", "enum": ["simple", "itemized"] },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "invoiceDate": { "type": "string", "maxLength": 20 },
+        "invoiceTime": { "type": "string", "maxLength": 20 },
+        "items": { "type": "array" },
+        "simpleDescription": { "type": "string", "maxLength": 300 },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "payments": { "type": "array" },
+        "totalPaid": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "advanceAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["paid", "partial", "unpaid", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "auditHistory": { "type": "array" },
+        "profitSynced": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdByRole": { "type": "string", "enum": ["owner", "staff"] },
+        "cancelledAt": { "type": "string", "maxLength": 64 },
+        "cancelledByUid": { "type": "string", "maxLength": 128 },
+        "cancelledByName": { "type": "string", "maxLength": 120 },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "reversedPaidAmount": { "type": "number" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderRequestId": { "type": "string", "maxLength": 64 },
+        "deliveryCharge": { "type": "number" },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "orderStatus": { "type": "string", "enum": ["CONFIRMED", "PROCESSING", "READY_FOR_DELIVERY", "SHIPPED", "DELIVERED", "ADMIN_CANCELLED"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "invoiceNumber", "invoiceType", "customerId", "customerName", "customerPhone", "invoiceDate", "invoiceTime", "items", "subtotal", "discount", "grandTotal", "payments", "totalPaid", "dueAmount", "advanceAmount", "status", "auditHistory", "profitSynced", "createdByUid", "createdByName", "createdByRole", "createdAt", "updatedAt"]
+    },
+    "SalesProfitLedgerEntry": {
+      "title": "SalesProfitLedgerEntry",
+      "description": "Admin-only private record per sold product item containing purchase cost and profit/loss.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "saleDate": { "type": "string", "maxLength": 20 },
+        "saleTime": { "type": "string", "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "mainCategory": { "type": "string", "enum": ["shoes", "panjabi", "three-piece"] },
+        "quantity": { "type": "number" },
+        "purchaseCostPerUnit": { "type": "number" },
+        "finalSellingPricePerUnit": { "type": "number" },
+        "unitProfit": { "type": "number" },
+        "totalPurchaseCost": { "type": "number" },
+        "totalSellingAmount": { "type": "number" },
+        "grossProfit": { "type": "number" },
+        "invoiceDiscount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "soldByUid": { "type": "string", "maxLength": 128 },
+        "soldByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "invoiceId", "invoiceNumber", "saleDate", "saleTime", "customerName", "customerPhone", "productId", "productCode", "productName", "quantity", "purchaseCostPerUnit", "finalSellingPricePerUnit", "totalPurchaseCost", "totalSellingAmount", "grossProfit", "invoiceDiscount", "status", "soldByUid", "soldByName", "createdAt", "updatedAt"]
+    },
+    "OrderRequest": {
+      "title": "OrderRequest",
+      "description": "Customer negotiated-price order request reviewed and priced by admin prior to final customer confirmation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestId": { "type": "string", "maxLength": 64 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "district": { "type": "string", "maxLength": 80 },
+        "upazila": { "type": "string", "maxLength": 80 },
+        "villageArea": { "type": "string", "maxLength": 160 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "productImageDataUrl": { "type": "string", "maxLength": 450000 },
+        "selectedSize": { "type": "string", "maxLength": 64 },
+        "selectedColor": { "type": "string", "maxLength": 64 },
+        "quantity": { "type": "number" },
+        "customerNote": { "type": "string", "maxLength": 500 },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["PENDING_ADMIN_REVIEW", "AWAITING_CUSTOMER_CONFIRMATION", "CONFIRMED", "PROCESSING", "READY_FOR_DELIVERY", "SHIPPED", "DELIVERED", "CUSTOMER_CANCELLED", "ADMIN_CANCELLED"] },
+        "adminFinalPrice": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "discount": { "type": "number" },
+        "finalTotal": { "type": "number" },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "offerVersion": { "type": "number" },
+        "offerSentAt": { "type": "string", "maxLength": 64 },
+        "offerExpiry": { "type": "string", "maxLength": 64 },
+        "offerSentByUid": { "type": "string", "maxLength": 128 },
+        "offerSentByName": { "type": "string", "maxLength": 120 },
+        "confirmedOfferVersion": { "type": "number" },
+        "customerResponseAt": { "type": "string", "maxLength": 64 },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "finalOrderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "cancelled"] },
+        "stockDeducted": { "type": "boolean" },
+        "stockShortage": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "requestId", "customerId", "customerPhone", "customerName", "district", "upazila", "villageArea", "deliveryAddress", "productId", "productCode", "productName", "productImageDataUrl", "selectedSize", "selectedColor", "quantity", "customerNote", "requestedAt", "status", "adminFinalPrice", "deliveryCharge", "discount", "finalTotal", "adminNote", "offerVersion", "offerSentAt", "offerExpiry", "offerSentByUid", "offerSentByName", "confirmedOfferVersion", "customerResponseAt", "cancelReason", "finalOrderId", "orderNumber", "invoiceId", "invoiceNumber", "paymentStatus", "stockDeducted", "stockShortage", "updatedAt"]
+    },
+    "CustomerOrder": {
+      "title": "CustomerOrder",
+      "description": "Confirmed negotiated-price customer order linked 1:1 with an order request and optional official invoice.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "requestDocId": { "type": "string", "maxLength": 128 },
+        "requestId": { "type": "string", "maxLength": 64 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "district": { "type": "string", "maxLength": 80 },
+        "upazila": { "type": "string", "maxLength": 80 },
+        "villageArea": { "type": "string", "maxLength": 160 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "productImageDataUrl": { "type": "string", "maxLength": 450000 },
+        "selectedSize": { "type": "string", "maxLength": 64 },
+        "selectedColor": { "type": "string", "maxLength": 64 },
+        "quantity": { "type": "number" },
+        "customerNote": { "type": "string", "maxLength": 500 },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "adminFinalPrice": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "discount": { "type": "number" },
+        "finalTotal": { "type": "number" },
+        "offerVersion": { "type": "number" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "PROCESSING", "READY_FOR_DELIVERY", "SHIPPED", "DELIVERED", "ADMIN_CANCELLED"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "cancelled"] },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "stockDeducted": { "type": "boolean" },
+        "stockShortage": { "type": "boolean" },
+        "confirmedAt": { "type": "string", "maxLength": 64 },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "orderNumber", "requestDocId", "requestId", "customerId", "customerPhone", "customerName", "district", "upazila", "villageArea", "deliveryAddress", "productId", "productCode", "productName", "productImageDataUrl", "selectedSize", "selectedColor", "quantity", "customerNote", "adminNote", "adminFinalPrice", "deliveryCharge", "discount", "finalTotal", "offerVersion", "status", "paymentStatus", "invoiceId", "invoiceNumber", "stockDeducted", "stockShortage", "confirmedAt", "cancelReason", "createdAt", "updatedAt"]
+    },
+    "OrderStatusHistoryEntry": {
+      "title": "OrderStatusHistoryEntry",
+      "description": "Immutable status transition timeline log for order requests and orders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestDocId": { "type": "string", "maxLength": 128 },
+        "requestId": { "type": "string", "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "fromStatus": { "type": "string", "maxLength": 64 },
+        "toStatus": { "type": "string", "maxLength": 64 },
+        "actorType": { "type": "string", "enum": ["customer", "admin", "staff", "system"] },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "requestDocId", "requestId", "orderId", "customerPhone", "fromStatus", "toStatus", "actorType", "actorName", "note", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Real-time in-app notifications for shop admin/staff and customers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientType": { "type": "string", "enum": ["admin", "customer"] },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "eventType": { "type": "string", "enum": ["NEW_ORDER_REQUEST", "ORDER_REQUEST_SUBMITTED", "FINAL_PRICE_SET", "DELIVERY_CHARGE_SET", "READY_FOR_CONFIRMATION", "ORDER_CONFIRMED", "ORDER_PROCESSING", "ORDER_READY_FOR_DELIVERY", "ORDER_SHIPPED", "ORDER_DELIVERED", "ORDER_CANCELLED", "CUSTOMER_CANCELLED", "STOCK_SHORTAGE", "NEW_INQUIRY"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "requestDocId": { "type": "string", "maxLength": 128 },
+        "requestId": { "type": "string", "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "recipientType", "customerPhone", "eventType", "title", "message", "requestDocId", "requestId", "orderId", "invoiceNumber", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/authorizedUsers/{emailId}": {
+      "schema": { "$ref": "#/entities/AuthorizedUserInvite" },
+      "description": "Email-keyed invites managing authorized owners and staff."
+    },
+    "/loginAllowlist/{emailHash}": {
+      "schema": { "$ref": "#/entities/LoginAllowlistEntry" },
+      "description": "Non-PII hashed status flags enabling single-doc pre-check before email magic-link dispatch. Listing is denied."
+    },
+    "/userRoles/{uid}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "UID-keyed active user roles."
+    },
+    "/businessSettings/public": {
+      "schema": { "$ref": "#/entities/BusinessPublicSettings" },
+      "description": "Public shop identity, contact info, and invoice branding readable for storefront/customer portal and POS."
+    },
+    "/businessSettings/private": {
+      "schema": { "$ref": "#/entities/BusinessPrivateSettings" },
+      "description": "Owner-only security and backup settings."
+    },
+    "/counters/invoiceSeq": {
+      "schema": { "$ref": "#/entities/InvoiceCounter" },
+      "description": "Atomic sequential invoice counter."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "POS & customer-visible active BAPARI product catalog (shoes, panjabi, three-piece) without private purchase costs."
+    },
+    "/productCosts/{productId}": {
+      "schema": { "$ref": "#/entities/ProductCost" },
+      "description": "Owner-only product purchase cost vault."
+    },
+    "/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable stock movement audit log."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer directory."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Customer-facing invoices."
+    },
+    "/salesProfitLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/SalesProfitLedgerEntry" },
+      "description": "Owner-only sales and gross profit ledger."
+    },
+    "/orderRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/OrderRequest" },
+      "description": "Customer negotiated-price order requests with admin final pricing and customer confirmation lifecycle."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CustomerOrder" },
+      "description": "Confirmed customer orders linked 1:1 with orderRequests."
+    },
+    "/orderStatusHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderStatusHistoryEntry" },
+      "description": "Immutable order status transition history."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Real-time notifications for admin/staff and customers."
+    }
+  }
+}

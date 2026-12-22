@@ -1,0 +1,1069 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  CreditCard,
+  Edit3,
+  FilePlus2,
+  FileText,
+  Footprints,
+  History,
+  MapPin,
+  Phone,
+  Search,
+  Send,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import {
+  finalizeConfirmedOrderWithInvoice,
+  sendAdminFinalOrderOffer,
+  subscribeOrderHistory,
+  updateAdminOrderStatus,
+} from '../firebase/orderStore';
+import type {
+  BusinessSettings,
+  Customer,
+  CustomerOrder,
+  Invoice,
+  OrderRequest,
+  OrderStatus,
+  OrderStatusHistoryEntry,
+  Product,
+  ProductCost,
+  SalesProfitLedgerEntry,
+  UserRoleProfile,
+} from '../types/business';
+import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { formatBDT } from '../utils/money';
+import {
+  calculateOrderTotal,
+  isOfferExpired,
+  NEXT_ADMIN_ORDER_STATUSES,
+  ORDER_STATUS_META,
+  PAYMENT_STATUS_LABEL_BN,
+} from '../utils/orders';
+
+interface AdminOrdersViewProps {
+  orderRequests: OrderRequest[];
+  orders: CustomerOrder[];
+  products: Product[];
+  productCosts: ProductCost[] | null;
+  customers: Customer[];
+  invoices: Invoice[];
+  salesProfitLedger: SalesProfitLedgerEntry[] | null;
+  settings: BusinessSettings;
+  actor: UserRoleProfile;
+  onOpenInvoice: (invoiceId: string) => void;
+}
+
+type AdminOrderTab = 'pending' | 'awaiting' | 'confirmed' | 'delivered' | 'cancelled' | 'all';
+
+function formatTelLink(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 11) return `tel:+88${digits}`;
+  if (digits.startsWith('880')) return `tel:+${digits}`;
+  return `tel:${digits}`;
+}
+
+const AdminOrderHistoryBlock: React.FC<{ requestDocId: string }> = ({ requestDocId }) => {
+  const [entries, setEntries] = useState<OrderStatusHistoryEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const unsub = subscribeOrderHistory(requestDocId, (list) => {
+      setEntries(list);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, [requestDocId]);
+
+  if (loading) {
+    return <div className="text-[11px] text-[#52665C] py-2">ইতিহাস লোড হচ্ছে...</div>;
+  }
+  if (entries.length === 0) {
+    return <div className="text-[11px] text-[#52665C] py-2">কোনো স্ট্যাটাস ইতিহাস নেই।</div>;
+  }
+
+  return (
+    <div className="space-y-1.5 pt-2">
+      {entries.map((entry) => (
+        <div
+          key={entry.id}
+          className="flex items-start gap-2 text-[11px] bg-[#FAFBFB] border border-[#EEF2EF] rounded-xl px-3 py-2"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-[#0D3B26] mt-1.5 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="font-semibold text-[#0F1F17] leading-snug">{entry.note}</div>
+            <div className="text-[10.5px] text-[#64748B] flex flex-wrap gap-x-2">
+              <span>{formatBanglaTimestamp(entry.createdAt)}</span>
+              <span>· {entry.actorName} ({entry.actorType})</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+interface PricingDraft {
+  unitPrice: string;
+  deliveryCharge: string;
+  discount: string;
+  expiryHours: string;
+  adminNote: string;
+}
+
+export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
+  orderRequests,
+  orders,
+  products,
+  productCosts,
+  customers,
+  invoices,
+  salesProfitLedger,
+  settings,
+  actor,
+  onOpenInvoice,
+}) => {
+  const isOwner = actor.role === 'owner';
+  const [tab, setTab] = useState<AdminOrderTab>('pending');
+  const [search, setSearch] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, PricingDraft>>({});
+  const [revisingIds, setRevisingIds] = useState<Record<string, boolean>>({});
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
+  const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
+  const [feedback, setFeedback] = useState<Record<string, { type: 'ok' | 'err'; msg: string }>>({});
+
+  // Owner cancel modal state
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<CustomerOrder | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  const productsById = useMemo(() => {
+    const map = new Map<string, Product>();
+    for (const p of products) map.set(p.id, p);
+    return map;
+  }, [products]);
+
+  const ordersByReqDocId = useMemo(() => {
+    const map = new Map<string, CustomerOrder>();
+    for (const o of orders) map.set(o.requestDocId, o);
+    return map;
+  }, [orders]);
+
+  const counts = useMemo(() => {
+    const c = { pending: 0, awaiting: 0, confirmed: 0, delivered: 0, cancelled: 0, all: 0, shortage: 0 };
+    for (const r of orderRequests) {
+      const o = ordersByReqDocId.get(r.id);
+      const eff = o?.status ?? r.status;
+      c.all += 1;
+      if (eff === 'PENDING_ADMIN_REVIEW') c.pending += 1;
+      else if (eff === 'AWAITING_CUSTOMER_CONFIRMATION') c.awaiting += 1;
+      else if (eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED') {
+        c.confirmed += 1;
+      } else if (eff === 'DELIVERED') c.delivered += 1;
+      else c.cancelled += 1;
+
+      if ((r.stockShortage || o?.stockShortage) && eff !== 'CUSTOMER_CANCELLED' && eff !== 'ADMIN_CANCELLED') {
+        c.shortage += 1;
+      }
+    }
+    return c;
+  }, [orderRequests, ordersByReqDocId]);
+
+  const filteredList = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orderRequests.filter((r) => {
+      const o = ordersByReqDocId.get(r.id);
+      const eff = o?.status ?? r.status;
+
+      const tabMatch =
+        tab === 'all'
+          ? true
+          : tab === 'pending'
+            ? eff === 'PENDING_ADMIN_REVIEW'
+            : tab === 'awaiting'
+              ? eff === 'AWAITING_CUSTOMER_CONFIRMATION'
+              : tab === 'confirmed'
+                ? eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED'
+                : tab === 'delivered'
+                  ? eff === 'DELIVERED'
+                  : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
+
+      if (!tabMatch) return false;
+      if (!q) return true;
+      return (
+        r.requestId.toLowerCase().includes(q) ||
+        (o?.orderNumber || '').toLowerCase().includes(q) ||
+        (o?.invoiceNumber || '').toLowerCase().includes(q) ||
+        r.customerName.toLowerCase().includes(q) ||
+        r.customerPhone.toLowerCase().includes(q) ||
+        r.productName.toLowerCase().includes(q) ||
+        r.productCode.toLowerCase().includes(q) ||
+        r.district.toLowerCase().includes(q)
+      );
+    });
+  }, [orderRequests, ordersByReqDocId, tab, search]);
+
+  const getDraft = (req: OrderRequest): PricingDraft => {
+    if (drafts[req.id]) return drafts[req.id];
+    const prod = productsById.get(req.productId);
+    const defaultUnit =
+      req.adminFinalPrice > 0
+        ? String(req.adminFinalPrice)
+        : prod?.sellingPrice && prod.sellingPrice > 0
+          ? String(prod.sellingPrice)
+          : '';
+    return {
+      unitPrice: defaultUnit,
+      deliveryCharge: req.deliveryCharge > 0 ? String(req.deliveryCharge) : '0',
+      discount: req.discount > 0 ? String(req.discount) : '0',
+      expiryHours: '48',
+      adminNote: req.adminNote || '',
+    };
+  };
+
+  const updateDraft = (req: OrderRequest, patch: Partial<PricingDraft>) => {
+    const current = getDraft(req);
+    setDrafts((prev) => ({
+      ...prev,
+      [req.id]: { ...current, ...patch },
+    }));
+  };
+
+  const handleSendOffer = async (req: OrderRequest) => {
+    if (busyIds[req.id]) return;
+    const draft = getDraft(req);
+    const unitPrice = Number(draft.unitPrice);
+    const deliveryCharge = Number(draft.deliveryCharge || 0);
+    const discount = Number(draft.discount || 0);
+    const expiryHours = Number(draft.expiryHours || 48);
+
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: { type: 'err', msg: 'সঠিক চূড়ান্ত একক দাম (০ টাকার বেশি) লিখুন।' },
+      }));
+      return;
+    }
+
+    setBusyIds((prev) => ({ ...prev, [req.id]: true }));
+    setFeedback((prev) => ({ ...prev, [req.id]: { type: 'ok', msg: '' } }));
+    try {
+      await sendAdminFinalOrderOffer({
+        request: req,
+        unitPrice,
+        deliveryCharge,
+        discount,
+        adminNote: draft.adminNote,
+        expiryHours,
+        actor,
+      });
+      setRevisingIds((prev) => ({ ...prev, [req.id]: false }));
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'ok',
+          msg: 'চূড়ান্ত দাম ও ডেলিভারি চার্জ কাস্টমারের কাছে পাঠানো হয়েছে। এখন কাস্টমার কনফার্ম করলে অর্ডার নিশ্চিত হবে।',
+        },
+      }));
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'অফার পাঠানো যায়নি।',
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [req.id]: false }));
+    }
+  };
+
+  const handleManualInvoiceFinalize = async (req: OrderRequest, order: CustomerOrder) => {
+    if (busyIds[req.id]) return;
+    setBusyIds((prev) => ({ ...prev, [req.id]: true }));
+    try {
+      const res = await finalizeConfirmedOrderWithInvoice({
+        order,
+        settings,
+        customers,
+        productCosts,
+        actor,
+      });
+      if (res.shortage) {
+        setFeedback((prev) => ({
+          ...prev,
+          [req.id]: {
+            type: 'err',
+            msg: 'স্টক সংকটের কারণে ইনভয়েস তৈরি হয়নি। প্রথমে ইনভেন্টরিতে স্টক বাড়িয়ে আবার চেষ্টা করুন।',
+          },
+        }));
+      } else {
+        setFeedback((prev) => ({
+          ...prev,
+          [req.id]: {
+            type: 'ok',
+            msg: res.created
+              ? `অফিসিয়াল ইনভয়েস ${res.invoiceNumber} তৈরি হয়েছে এবং স্টক হালনাগাদ হয়েছে।`
+              : `এই অর্ডারের ইনভয়েস (${res.invoiceNumber}) আগেই তৈরি আছে।`,
+          },
+        }));
+      }
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'ইনভয়েস তৈরি করা যায়নি।',
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [req.id]: false }));
+    }
+  };
+
+  const handleStatusChange = async (req: OrderRequest, order: CustomerOrder, nextStatus: OrderStatus) => {
+    if (busyIds[req.id]) return;
+    setBusyIds((prev) => ({ ...prev, [req.id]: true }));
+    try {
+      await updateAdminOrderStatus({
+        order,
+        nextStatus,
+        invoices,
+        products,
+        salesProfitLedger: salesProfitLedger ?? [],
+        actor,
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'ok',
+          msg: `স্ট্যাটাস হালনাগাদ হয়েছে: ${ORDER_STATUS_META[nextStatus].labelBn}`,
+        },
+      }));
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'স্ট্যাটাস পরিবর্তন করা যায়নি।',
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [req.id]: false }));
+    }
+  };
+
+  const handleOwnerCancelOrder = async () => {
+    if (!cancelOrderTarget || cancellingOrder) return;
+    if (!cancelReason.trim()) {
+      setCancelError('অর্ডার বাতিলের কারণ লিখুন।');
+      return;
+    }
+    setCancellingOrder(true);
+    setCancelError('');
+    try {
+      await updateAdminOrderStatus({
+        order: cancelOrderTarget,
+        nextStatus: 'ADMIN_CANCELLED',
+        reason: cancelReason.trim(),
+        invoices,
+        products,
+        salesProfitLedger: salesProfitLedger ?? [],
+        actor,
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [cancelOrderTarget.requestDocId]: {
+          type: 'ok',
+          msg: 'অর্ডারটি বাতিল করা হয়েছে। ইনভয়েস (থাকলে) VOID ও স্টক পুনরায় যুক্ত হয়েছে।',
+        },
+      }));
+      setCancelOrderTarget(null);
+      setCancelReason('');
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'অর্ডার বাতিল করা যায়নি।');
+    } finally {
+      setCancellingOrder(false);
+    }
+  };
+
+  const tabItems: Array<{ key: AdminOrderTab; label: string; count: number; alert?: boolean }> = [
+    { key: 'pending', label: 'নতুন রিকোয়েস্ট', count: counts.pending, alert: counts.pending > 0 },
+    { key: 'awaiting', label: 'অফার পাঠানো', count: counts.awaiting },
+    { key: 'confirmed', label: 'কনফার্মড / চলমান', count: counts.confirmed },
+    { key: 'delivered', label: 'সম্পন্ন', count: counts.delivered },
+    { key: 'cancelled', label: 'বাতিল', count: counts.cancelled },
+    { key: 'all', label: 'সব', count: counts.all },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Page Header */}
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-[#0D3B26]" />
+            <h1 className="text-lg font-bold text-[#0F1F17]">অর্ডার রিকোয়েস্ট ও চূড়ান্ত মূল্য নির্ধারণ</h1>
+          </div>
+          <p className="text-xs text-[#52665C]">
+            WhatsApp-এ আলোচনা হওয়া চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠান। কাস্টমার কনফার্ম করলে স্বয়ংক্রিয়ভাবে একটি অফিসিয়াল ইনভয়েস ও স্টক আপডেট তৈরি হবে।
+          </p>
+        </div>
+      </div>
+
+      {/* Compact Metrics Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => setTab('pending')}
+          className="text-left rounded-2xl bg-amber-50 border border-amber-200 p-3.5 hover:border-amber-400 transition"
+        >
+          <div className="text-[11px] font-bold text-amber-800">নতুন রিকোয়েস্ট</div>
+          <div className="text-xl font-bold font-mono-num text-amber-950 mt-0.5">{counts.pending}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('awaiting')}
+          className="text-left rounded-2xl bg-blue-50 border border-blue-200 p-3.5 hover:border-blue-400 transition"
+        >
+          <div className="text-[11px] font-bold text-blue-800">কনফার্মের অপেক্ষায়</div>
+          <div className="text-xl font-bold font-mono-num text-blue-950 mt-0.5">{counts.awaiting}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('confirmed')}
+          className="text-left rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 hover:border-emerald-400 transition"
+        >
+          <div className="text-[11px] font-bold text-emerald-800">কনফার্মড / চলমান</div>
+          <div className="text-xl font-bold font-mono-num text-emerald-950 mt-0.5">{counts.confirmed}</div>
+        </button>
+        <div
+          className={`rounded-2xl border p-3.5 ${
+            counts.shortage > 0
+              ? 'bg-rose-50 border-rose-200'
+              : 'bg-white border-[#E2E8E4]'
+          }`}
+        >
+          <div className={`text-[11px] font-bold ${counts.shortage > 0 ? 'text-rose-800' : 'text-[#52665C]'}`}>
+            স্টক সংকট অ্যালার্ট
+          </div>
+          <div className={`text-xl font-bold font-mono-num mt-0.5 ${counts.shortage > 0 ? 'text-rose-900' : 'text-[#0F1F17]'}`}>
+            {counts.shortage}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs & Search */}
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-3.5 space-y-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          {tabItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border inline-flex items-center gap-1.5 transition ${
+                tab === item.key
+                  ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                  : item.alert
+                    ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                    : 'bg-[#F7F9F8] text-[#52665C] border-[#DCE5DF] hover:text-[#0F1F17]'
+              }`}
+            >
+              <span>{item.label}</span>
+              <span
+                className={`font-mono-num text-[11px] px-1.5 py-0.5 rounded-md ${
+                  tab === item.key ? 'bg-white/20 text-white' : 'bg-white text-[#0F1F17]'
+                }`}
+              >
+                {item.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="রিকোয়েস্ট আইডি, অর্ডার নং, ইনভয়েস, কাস্টমার নাম, ফোন বা পণ্য কোড দিয়ে খুঁজুন..."
+            className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm focus:outline-none focus:border-[#0D3B26]"
+          />
+        </div>
+      </div>
+
+      {/* Orders List */}
+      {filteredList.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-2">
+          <ShoppingBag className="w-8 h-8 text-[#94A3B8] mx-auto" />
+          <p className="text-sm font-semibold text-[#0F1F17]">কোনো অর্ডার রিকোয়েস্ট পাওয়া যায়নি</p>
+          <p className="text-xs text-[#52665C]">
+            কাস্টমার নতুন অর্ডার রিকোয়েস্ট পাঠালে তা সাথে সাথে এখানে দেখা যাবে।
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredList.map((req) => {
+            const linkedOrder = ordersByReqDocId.get(req.id);
+            const effStatus = linkedOrder?.status ?? req.status;
+            const statusMeta = ORDER_STATUS_META[effStatus];
+            const liveProd = productsById.get(req.productId);
+            const liveStock = liveProd ? liveProd.stockQuantity : 0;
+            const isLowStockForReq = !liveProd || liveProd.active === false || liveStock < req.quantity;
+            const isPending = effStatus === 'PENDING_ADMIN_REVIEW';
+            const isAwaiting = effStatus === 'AWAITING_CUSTOMER_CONFIRMATION';
+            const isConfirmedOrActive =
+              effStatus === 'CONFIRMED' ||
+              effStatus === 'PROCESSING' ||
+              effStatus === 'READY_FOR_DELIVERY' ||
+              effStatus === 'SHIPPED' ||
+              effStatus === 'DELIVERED';
+            const isCancelled =
+              effStatus === 'CUSTOMER_CANCELLED' || effStatus === 'ADMIN_CANCELLED';
+            const isBusy = Boolean(busyIds[req.id]);
+            const fb = feedback[req.id];
+            const isRevising = Boolean(revisingIds[req.id]);
+            const showPriceEditor = isPending || (isAwaiting && isRevising);
+            const draft = getDraft(req);
+            const previewCalc = calculateOrderTotal({
+              unitPrice: Number(draft.unitPrice) || 0,
+              quantity: req.quantity,
+              deliveryCharge: Number(draft.deliveryCharge) || 0,
+              discount: Number(draft.discount) || 0,
+            });
+            const paymentStatus = linkedOrder?.paymentStatus ?? req.paymentStatus;
+            const paymentMeta = PAYMENT_STATUS_LABEL_BN[paymentStatus];
+            const expired = isAwaiting && isOfferExpired(req.offerExpiry);
+            const historyOpen = Boolean(expandedHistoryIds[req.id]);
+            const telHref = formatTelLink(req.customerPhone);
+
+            return (
+              <article
+                key={req.id}
+                className="bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden shadow-xs"
+              >
+                {/* Header Row */}
+                <div className="px-4 py-3 bg-[#F7F9F8] border-b border-[#E2E8E4] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                    <span className="font-mono-num font-bold text-[#0D3B26]">{req.requestId}</span>
+                    {linkedOrder?.orderNumber && (
+                      <span className="font-mono-num font-bold bg-white border border-[#DCE5DF] px-2 py-0.5 rounded-md text-[11px] text-[#0F1F17]">
+                        অর্ডার: {linkedOrder.orderNumber}
+                      </span>
+                    )}
+                    <span className="text-[11px] text-[#52665C] inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {formatBanglaTimestamp(req.requestedAt)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(req.stockShortage || linkedOrder?.stockShortage) && !isCancelled && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-bold">
+                        <AlertTriangle className="w-3 h-3" />
+                        স্টক সংকট
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${statusMeta.badgeClass}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`} />
+                      {statusMeta.labelBn}
+                    </span>
+                    {linkedOrder && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold ${paymentMeta.className}`}
+                      >
+                        <CreditCard className="w-3 h-3" />
+                        পেমেন্ট: {paymentMeta.labelBn}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Product & Customer Summary */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-16 h-16 rounded-xl bg-[#F3F5F4] border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+                        {req.productImageDataUrl ? (
+                          <img
+                            src={req.productImageDataUrl}
+                            alt={req.productName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Footprints className="w-7 h-7 text-[#94A3B8]" />
+                        )}
+                      </div>
+                      <div className="min-w-0 space-y-1 text-xs">
+                        <h3 className="text-sm font-bold text-[#0F1F17] leading-snug">{req.productName}</h3>
+                        <div className="text-[#52665C] flex flex-wrap gap-x-2">
+                          <span>কোড: <strong className="font-mono-num text-[#0D3B26]">{req.productCode}</strong></span>
+                          <span>· পরিমাণ: <strong className="text-[#0F1F17]">{req.quantity}টি</strong></span>
+                        </div>
+                        <div className="text-[#52665C] flex flex-wrap gap-x-2">
+                          {req.selectedSize && <span>সাইজ: <strong>{req.selectedSize}</strong></span>}
+                          {req.selectedColor && <span>রঙ: <strong>{req.selectedColor}</strong></span>}
+                        </div>
+                        <div>
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md border ${
+                              !isConfirmedOrActive && isLowStockForReq
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-[#F0F8F3] text-[#15803D] border-[#CBE0D3]'
+                            }`}
+                          >
+                            {liveProd
+                              ? `বর্তমান স্টক: ${liveStock}টি${liveProd.active === false ? ' (নিষ্ক্রিয়)' : ''}`
+                              : 'পণ্যটি ইনভেন্টরিতে পাওয়া যায়নি'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-3 text-xs space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-[#0F1F17]">{req.customerName}</span>
+                        {telHref && (
+                          <a
+                            href={telHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono-num font-bold text-[#0D3B26] hover:underline"
+                          >
+                            <Phone className="w-3 h-3" />
+                            <span>{req.customerPhone}</span>
+                          </a>
+                        )}
+                      </div>
+                      <div className="text-[#374151] flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#0D3B26] shrink-0 mt-0.5" />
+                        <span>
+                          {req.deliveryAddress}
+                          <span className="block text-[11px] text-[#64748B]">
+                            ({req.villageArea}, {req.upazila}, {req.district})
+                          </span>
+                        </span>
+                      </div>
+                      {req.customerNote && (
+                        <div className="text-[11px] text-[#52665C] bg-white border border-[#EEF2EF] rounded-lg px-2.5 py-1.5">
+                          <strong>কাস্টমার নোট:</strong> {req.customerNote}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Sent Offer Summary (when Awaiting Confirmation & Not Revising) */}
+                  {isAwaiting && !isRevising && (
+                    <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs sm:text-sm font-bold text-blue-950">
+                          পাঠানো চূড়ান্ত অফার (v{req.offerVersion}) — কাস্টমার কনফার্মেশনের অপেক্ষায়
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setRevisingIds((prev) => ({ ...prev, [req.id]: true }))}
+                          className="min-h-[34px] px-3 rounded-lg bg-white border border-blue-300 text-blue-800 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-blue-50"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>দাম সংশোধন করুন</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div className="bg-white rounded-xl border border-blue-100 p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">একক দাম</div>
+                          <div className="font-mono-num font-bold text-[#0F1F17]">{formatBDT(req.adminFinalPrice)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-blue-100 p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">ডেলিভারি চার্জ</div>
+                          <div className="font-mono-num font-bold text-[#0F1F17]">{formatBDT(req.deliveryCharge)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-blue-100 p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">ডিসকাউন্ট</div>
+                          <div className="font-mono-num font-bold text-[#15803D]">{formatBDT(req.discount)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-blue-200 p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">সর্বমোট</div>
+                          <div className="font-mono-num font-bold text-[#0D3B26]">{formatBDT(req.finalTotal)}</div>
+                        </div>
+                      </div>
+                      {req.adminNote && (
+                        <div className="text-xs text-blue-950">
+                          <strong>অ্যাডমিন নোট:</strong> {req.adminNote}
+                        </div>
+                      )}
+                      {req.offerExpiry && (
+                        <div className={`text-[11px] font-semibold ${expired ? 'text-rose-700' : 'text-blue-800'}`}>
+                          {expired
+                            ? `অফারটির মেয়াদ শেষ (${formatBanglaTimestamp(req.offerExpiry)}) — প্রয়োজনে দাম সংশোধন করে নতুন করে পাঠান।`
+                            : `মেয়াদ: ${formatBanglaTimestamp(req.offerExpiry)} পর্যন্ত`}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Editable Final Price Panel (for Pending or Revising Awaiting) */}
+                  {showPriceEditor && (
+                    <div className="rounded-2xl bg-[#F4F8F5] border border-[#CBE0D3] p-4 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-xs sm:text-sm font-bold text-[#0D3B26]">
+                            {isRevising
+                              ? `অফার সংশোধন করুন (নতুন সংস্করণ v${(req.offerVersion || 0) + 1})`
+                              : 'চূড়ান্ত দাম ও ডেলিভারি চার্জ নির্ধারণ করুন'}
+                          </h4>
+                          {isRevising && (
+                            <p className="text-[11px] text-amber-800 font-semibold mt-0.5">
+                              সতর্কতা: দাম সংশোধন করে পাঠালে কাস্টমারকে নতুন করে কনফার্ম করতে হবে।
+                            </p>
+                          )}
+                        </div>
+                        {isRevising && (
+                          <button
+                            type="button"
+                            onClick={() => setRevisingIds((prev) => ({ ...prev, [req.id]: false }))}
+                            className="text-xs font-bold text-[#52665C] hover:text-[#0F1F17]"
+                          >
+                            বাতিল
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#0F1F17]">চূড়ান্ত একক দাম (৳) *</span>
+                          <input
+                            type="number"
+                            min={1}
+                            step="any"
+                            value={draft.unitPrice}
+                            onChange={(e) => updateDraft(req, { unitPrice: e.target.value })}
+                            placeholder="যেমন: 1200"
+                            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26]"
+                          />
+                        </label>
+
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#0F1F17]">ডেলিভারি চার্জ (৳)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={draft.deliveryCharge}
+                            onChange={(e) => updateDraft(req, { deliveryCharge: e.target.value })}
+                            placeholder="যেমন: 100"
+                            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26]"
+                          />
+                        </label>
+
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#0F1F17]">ডিসকাউন্ট (৳)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={draft.discount}
+                            onChange={(e) => updateDraft(req, { discount: e.target.value })}
+                            placeholder="0"
+                            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26]"
+                          />
+                        </label>
+
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#0F1F17]">অফার মেয়াদ</span>
+                          <select
+                            value={draft.expiryHours}
+                            onChange={(e) => updateDraft(req, { expiryHours: e.target.value })}
+                            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-xs font-semibold focus:outline-none focus:border-[#0D3B26]"
+                          >
+                            <option value="12">১২ ঘণ্টা</option>
+                            <option value="24">২৪ ঘণ্টা</option>
+                            <option value="48">৪৮ ঘণ্টা</option>
+                            <option value="72">৭২ ঘণ্টা</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <label className="block space-y-1 text-xs">
+                        <span className="font-bold text-[#0F1F17]">অ্যাডমিন নোট (ঐচ্ছিক)</span>
+                        <input
+                          type="text"
+                          value={draft.adminNote}
+                          onChange={(e) => updateDraft(req, { adminNote: e.target.value })}
+                          placeholder="যেমন: WhatsApp-এ আলোচিত দাম অনুযায়ী / কুরিয়ারে ২-৩ দিন সময় লাগবে"
+                          className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                        />
+                      </label>
+
+                      {/* Live Calculation Breakdown */}
+                      <div className="rounded-xl bg-white border border-[#DCE5DF] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                        <div className="text-[#52665C] flex flex-wrap gap-x-2">
+                          <span>
+                            পণ্য: <strong className="font-mono-num text-[#0F1F17]">{formatBDT(previewCalc.productTotal)}</strong>{' '}
+                            ({previewCalc.quantity} × {formatBDT(previewCalc.unitPrice)})
+                          </span>
+                          <span>+ ডেলিভারি: <strong className="font-mono-num text-[#0F1F17]">{formatBDT(previewCalc.deliveryCharge)}</strong></span>
+                          {previewCalc.discount > 0 && (
+                            <span className="text-[#15803D]">
+                              − ছাড়: <strong className="font-mono-num">{formatBDT(previewCalc.discount)}</strong>
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-sm font-bold text-[#0D3B26] font-mono-num shrink-0">
+                          মোট: {formatBDT(previewCalc.finalTotal)}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleSendOffer(req)}
+                        className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-60"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>
+                          {isBusy
+                            ? 'পাঠানো হচ্ছে...'
+                            : isRevising
+                              ? 'সংশোধিত চূড়ান্ত অর্ডার পাঠান'
+                              : 'SEND FINAL ORDER TO CUSTOMER'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Confirmed Order Summary, Invoice & Status Actions */}
+                  {linkedOrder && (
+                    <div className="rounded-2xl bg-[#FAFBFB] border border-[#DCE5DF] p-4 space-y-3.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div className="bg-white rounded-xl border border-[#E2E8E4] p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">চূড়ান্ত একক দাম</div>
+                          <div className="font-mono-num font-bold text-[#0F1F17]">{formatBDT(linkedOrder.adminFinalPrice)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-[#E2E8E4] p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">ডেলিভারি চার্জ</div>
+                          <div className="font-mono-num font-bold text-[#0F1F17]">{formatBDT(linkedOrder.deliveryCharge)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-[#E2E8E4] p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">সর্বমোট বিল</div>
+                          <div className="font-mono-num font-bold text-[#0D3B26]">{formatBDT(linkedOrder.finalTotal)}</div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-[#E2E8E4] p-2.5">
+                          <div className="text-[10.5px] text-[#52665C]">স্টক আপডেট</div>
+                          <div className={`font-bold ${linkedOrder.stockDeducted ? 'text-[#15803D]' : 'text-amber-700'}`}>
+                            {linkedOrder.stockDeducted ? 'স্টক কাটা হয়েছে' : 'স্টক বাকি'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {linkedOrder.invoiceId ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenInvoice(linkedOrder.invoiceId)}
+                            className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                          >
+                            <FileText className="w-4 h-4" />
+                            <span>ইনভয়েস দেখুন ({linkedOrder.invoiceNumber})</span>
+                          </button>
+                        ) : (
+                          linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleManualInvoiceFinalize(req, linkedOrder)}
+                              className="min-h-[40px] px-4 rounded-xl bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                            >
+                              <FilePlus2 className="w-4 h-4" />
+                              <span>{isBusy ? 'তৈরি হচ্ছে...' : 'ইনভয়েস তৈরি করুন ও স্টক কাটুন'}</span>
+                            </button>
+                          )
+                        )}
+
+                        {isOwner && linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setCancelOrderTarget(linkedOrder);
+                              setCancelReason('');
+                              setCancelError('');
+                            }}
+                            className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>অর্ডার বাতিল করুন</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Order Fulfillment Status Progression */}
+                      {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                        <div className="pt-2 border-t border-[#E2E8E4] space-y-2">
+                          <div className="text-[11px] font-bold text-[#52665C]">
+                            অর্ডার অগ্রগতি আপডেট করুন:
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {NEXT_ADMIN_ORDER_STATUSES.map((st) => {
+                              const isCurrent = linkedOrder.status === st.status;
+                              return (
+                                <button
+                                  key={st.status}
+                                  type="button"
+                                  disabled={isBusy || isCurrent}
+                                  onClick={() => handleStatusChange(req, linkedOrder, st.status)}
+                                  className={`min-h-[36px] px-3 rounded-xl text-[11px] font-bold border transition ${
+                                    isCurrent
+                                      ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                                      : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]'
+                                  } disabled:opacity-60`}
+                                >
+                                  {isCurrent ? `✓ ${st.labelBn}` : st.labelBn}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Cancellation Info */}
+                  {isCancelled && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 space-y-0.5">
+                      <div className="font-bold">{statusMeta.labelBn}</div>
+                      {(linkedOrder?.cancelReason || req.cancelReason) && (
+                        <div>কারণ: {linkedOrder?.cancelReason || req.cancelReason}</div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Inline Feedback */}
+                  {fb?.msg && (
+                    <div
+                      className={`rounded-xl border p-3 text-xs font-semibold flex items-center gap-2 ${
+                        fb.type === 'ok'
+                          ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      }`}
+                    >
+                      {fb.type === 'ok' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{fb.msg}</span>
+                    </div>
+                  )}
+
+                  {/* Collapsible History */}
+                  <div className="pt-2 border-t border-[#EEF2EF]">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedHistoryIds((prev) => ({ ...prev, [req.id]: !prev[req.id] }))}
+                      className="text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1.5 hover:underline"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      <span>স্ট্যাটাস ইতিহাস দেখুন</span>
+                      {historyOpen ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    {historyOpen && <AdminOrderHistoryBlock requestDocId={req.id} />}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Owner Cancel Confirmed Order Modal */}
+      {cancelOrderTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !cancellingOrder && setCancelOrderTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold truncate">কনফার্মড অর্ডার বাতিল (Owner)</h3>
+                <p className="text-[11px] text-rose-100 font-mono-num">{cancelOrderTarget.orderNumber}</p>
+              </div>
+              <button
+                type="button"
+                disabled={cancellingOrder}
+                onClick={() => setCancelOrderTarget(null)}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                <strong>{cancelOrderTarget.productName}</strong> অর্ডারটি বাতিল করলে linked ইনভয়েস
+                {cancelOrderTarget.invoiceNumber ? ` (${cancelOrderTarget.invoiceNumber})` : ''} স্বয়ংক্রিয়ভাবে{' '}
+                <strong>VOID</strong> হবে এবং কাটা স্টক পুনরায় ইনভেন্টরিতে যুক্ত হবে।
+              </p>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-bold text-[#0F1F17]">বাতিলের কারণ *</span>
+                <textarea
+                  rows={2}
+                  required
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="যেমন: কাস্টমার ডেলিভারি নিতে অপারগ / স্টক ত্রুটি"
+                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus:outline-none focus:border-rose-600"
+                />
+              </label>
+
+              {cancelError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                  {cancelError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={cancellingOrder}
+                  onClick={() => setCancelOrderTarget(null)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4]"
+                >
+                  ফিরে যান
+                </button>
+                <button
+                  type="button"
+                  disabled={cancellingOrder}
+                  onClick={handleOwnerCancelOrder}
+                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold disabled:opacity-60"
+                >
+                  {cancellingOrder ? 'বাতিল হচ্ছে...' : 'অর্ডার বাতিল ও স্টক ফেরত'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
