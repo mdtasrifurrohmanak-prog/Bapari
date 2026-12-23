@@ -36,6 +36,7 @@ import {
   PAYMENT_STATUS_LABEL_BN,
   TRACKING_TIMELINE_STEPS,
 } from '../utils/orders';
+import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
   customerPhone: string;
@@ -43,6 +44,7 @@ interface CustomerOrdersSectionProps {
   orders: CustomerOrder[];
   shopPhone?: string;
   onBrowseProducts: () => void;
+  onAttachPhone?: (normalizedPhone: string) => void;
 }
 
 type CustomerFilterKey = 'all' | 'awaiting' | 'pending' | 'active' | 'delivered' | 'cancelled';
@@ -123,7 +125,10 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
   orders,
   shopPhone,
   onBrowseProducts,
+  onAttachPhone,
 }) => {
+  const [guestPhoneInput, setGuestPhoneInput] = useState('');
+  const [guestPhoneError, setGuestPhoneError] = useState('');
   const [filter, setFilter] = useState<CustomerFilterKey>('all');
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -270,6 +275,65 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     { key: 'delivered', label: 'সম্পন্ন', count: counts.delivered },
     { key: 'cancelled', label: 'বাতিল', count: counts.cancelled },
   ];
+
+  if (!customerPhone) {
+    const handleGuestAttachSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      setGuestPhoneError('');
+      const parsed = parseCustomerMobileNumber(guestPhoneInput);
+      if (!parsed.valid) {
+        setGuestPhoneError(parsed.error || 'সঠিক মোবাইল নম্বর দিন।');
+        return;
+      }
+      onAttachPhone?.(parsed.normalized);
+    };
+
+    return (
+      <div className="max-w-md mx-auto bg-white rounded-2xl border border-[#E2E8E4] p-6 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#F3F8F5] text-[#0D3B26] flex items-center justify-center mx-auto">
+          <ShoppingBag className="w-6 h-6" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-base font-bold text-[#0F1F17]">আমার অর্ডার দেখতে মোবাইল নম্বর দিন</h2>
+          <p className="text-xs text-[#52665C] leading-relaxed">
+            আপনি বর্তমানে গেস্ট হিসেবে ব্রাউজ করছেন। আগের বা নতুন অর্ডার দেখতে আপনার মোবাইল নম্বরটি দিন অথবা পণ্য তালিকা দেখুন।
+          </p>
+        </div>
+        <form onSubmit={handleGuestAttachSubmit} className="space-y-3 text-left">
+          <input
+            type="tel"
+            inputMode="tel"
+            placeholder="017XXXXXXXX"
+            value={guestPhoneInput}
+            onChange={(e) => {
+              setGuestPhoneInput(e.target.value);
+              if (guestPhoneError) setGuestPhoneError('');
+            }}
+            className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3.5 text-sm font-mono-num font-semibold text-[#0F1F17] focus:bg-white focus:outline-none focus:border-[#0D3B26]"
+          />
+          {guestPhoneError && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
+              {guestPhoneError}
+            </div>
+          )}
+          <button
+            type="submit"
+            className="w-full min-h-[44px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition"
+          >
+            <Phone className="w-4 h-4 text-[#E5C158]" />
+            <span>অর্ডার দেখুন</span>
+          </button>
+        </form>
+        <button
+          type="button"
+          onClick={onBrowseProducts}
+          className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F7F9F8] text-[#52665C] text-xs font-semibold transition"
+        >
+          পণ্য তালিকা দেখুন
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

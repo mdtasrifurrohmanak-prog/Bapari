@@ -421,6 +421,17 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() <= 64;
     }
 
+    function isValidActiveSession(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'sessionId', 'lastSeenAtMs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'sessionId', 'lastSeenAtMs', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == targetUid && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 128
+        && data.lastSeenAtMs is number && data.lastSeenAtMs > 0
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     // ------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------
@@ -779,6 +790,25 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
         && (isAuthorizedUser() || existing().recipientType == 'customer');
       allow delete: if isValidId(notificationId) && isOwner();
+    }
+
+    // 15. Active Session Lock (Single-Device per Authorized Gmail UID)
+    match /activeSessions/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list: if isOwner();
+      allow create: if isValidId(uid)
+        && isAuthorizedUser()
+        && request.auth.uid == uid
+        && isValidActiveSession(incoming(), uid)
+        && incoming().email.lower() == userEmailLower();
+      allow update: if isValidId(uid)
+        && isAuthorizedUser()
+        && request.auth.uid == uid
+        && isValidActiveSession(incoming(), uid)
+        && incoming().email.lower() == userEmailLower()
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
     }
   }
 }

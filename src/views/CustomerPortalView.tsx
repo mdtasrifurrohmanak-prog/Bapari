@@ -51,6 +51,7 @@ interface CustomerPortalViewProps {
   notifications: AppNotification[];
   onMarkNotificationRead: (id: string) => void;
   onMarkAllNotificationsRead: () => void;
+  onAttachCustomerPhone?: (normalizedPhone: string) => void;
   onLogout: () => void;
 }
 
@@ -113,6 +114,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   notifications,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
+  onAttachCustomerPhone,
   onLogout,
 }) => {
   const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'about'>('catalog');
@@ -309,7 +311,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           <div className="text-xs text-[#52665C] flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-[#0D3B26]">কাস্টমার প্রদর্শনী</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono-num tabular-nums">মোবাইল: {customerSession.phone}</span>
+            <span className="font-mono-num tabular-nums">
+              {customerSession.isGuest || !customerSession.phone
+                ? 'গেস্ট কাস্টমার (নম্বর ছাড়া)'
+                : `মোবাইল: ${customerSession.phone}`}
+            </span>
           </div>
 
           <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EEF2EF] border border-[#DCE5DF] md:hidden">
@@ -854,6 +860,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             orders={orders}
             shopPhone={shopPhone}
             onBrowseProducts={() => setActiveTab('catalog')}
+            onAttachPhone={onAttachCustomerPhone}
           />
         ) : (
           /* Tab 3: About Our Shop */
@@ -1296,6 +1303,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           whatsAppUrl={shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, orderModalProduct) : null}
           onClose={() => setOrderModalProduct(null)}
           onSubmitted={(req) => {
+            if ((customerSession.isGuest || !customerSession.phone) && req.customerPhone) {
+              onAttachCustomerPhone?.(req.customerPhone);
+            }
             setOrderSubmittedNotice(
               `আপনার অর্ডার রিকোয়েস্ট (${req.requestId}) গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হবে।`
             );

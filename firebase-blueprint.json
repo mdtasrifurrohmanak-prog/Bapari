@@ -370,6 +370,20 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "recipientType", "customerPhone", "eventType", "title", "message", "requestDocId", "requestId", "orderId", "invoiceNumber", "read", "createdAt"]
+    },
+    "ActiveSession": {
+      "title": "ActiveSession",
+      "description": "Single active device session lock keyed by authorized Firebase Auth UID to prevent simultaneous logins with the same Gmail.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "lastSeenAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "sessionId", "lastSeenAtMs", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -436,6 +450,10 @@
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/AppNotification" },
       "description": "Real-time notifications for admin/staff and customers."
+    },
+    "/activeSessions/{uid}": {
+      "schema": { "$ref": "#/entities/ActiveSession" },
+      "description": "Single active session lock per authorized Owner/Staff UID."
     }
   }
 }

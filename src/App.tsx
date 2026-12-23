@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  GoogleAuthProvider,
   isSignInWithEmailLink,
   onAuthStateChanged,
-  sendSignInLinkToEmail,
   signInWithEmailLink,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 import {
@@ -72,6 +73,13 @@ import {
   subscribeOrderRequests,
   subscribeOrders,
 } from './firebase/orderStore';
+import {
+  acquireActiveSessionLock,
+  refreshActiveSessionHeartbeat,
+  releaseActiveSessionLock,
+  SESSION_HEARTBEAT_INTERVAL_MS,
+  subscribeActiveSessionLock,
+} from './firebase/sessionLock';
 import { auth, testFirestoreConnection } from './firebase/config';
 import { triggerOptionalBrowserNotification } from './utils/orders';
 import { canViewPurchasePrice } from './utils/permissions';
@@ -312,6 +320,22 @@ function AppShell() {
           setAuthReady(true);
           return;
         }
+        const sessionStatus = await acquireActiveSessionLock(
+          firebaseUser.uid,
+          firebaseUser.email || profile.email
+        );
+        if (sessionStatus === 'in_use') {
+          setActor(null);
+          setUnauthorizedEmail(null);
+          setEmailLinkSentTo(null);
+          setNeedsEmailConfirmationForLink(false);
+          setAuthError(
+            'এই Gmail অ্যাকাউন্টটি বর্তমানে অন্য একটি ডিভাইসে লগইন করা আছে। সেখান থেকে লগআউট করুন অথবা কিছুক্ষণ পর চেষ্টা করুন।'
+          );
+          await signOut(auth);
+          setAuthReady(true);
+          return;
+        }
         setUnauthorizedEmail(null);
         setEmailLinkSentTo(null);
         setNeedsEmailConfirmationForLink(false);
@@ -430,6 +454,25 @@ function AppShell() {
     return () => unsub();
   }, [actorUid]);
 
+  // 2a-bis. Keep single-device session heartbeat alive and detect displacement
+  useEffect(() => {
+    if (!actorUid) return;
+    const unsubLock = subscribeActiveSessionLock(actorUid, () => {
+      setActor(null);
+      setAuthError('এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে লগইন করা হয়েছে।');
+      void signOut(auth);
+    });
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshActiveSessionHeartbeat(actorUid);
+      }
+    }, SESSION_HEARTBEAT_INTERVAL_MS);
+    return () => {
+      unsubLock();
+      window.clearInterval(intervalId);
+    };
+  }, [actorUid]);
+
   // 2b. Role-gated real-time Firestore subscriptions
   useEffect(() => {
     if (!actorUid || !actorRole) return;
@@ -495,17 +538,18 @@ function AppShell() {
     return () => unsub();
   }, [actorUid, canReadPurchasePrice]);
 
-  // 2d. Customer-only active products & customer-scoped order/notification subscriptions
-  const customerPhone = customerSession?.phone ?? null;
+  // 2d. Customer-only active products (works for BOTH Guest and Phone customers) & phone-scoped orders/notifications
+  const hasCustomerSession = Boolean(customerSession);
+  const customerPhone =
+    customerSession && !customerSession.isGuest && customerSession.phone
+      ? customerSession.phone
+      : null;
+
   useEffect(() => {
-    if (actorUid || !customerPhone) {
+    if (actorUid || !hasCustomerSession) {
       setCustomerProducts([]);
       setLoadingCustomerProducts(false);
       setCustomerProductsError('');
-      setCustomerOrderRequests([]);
-      setCustomerPortalOrders([]);
-      setCustomerNotifications([]);
-      seenCustomerNtfIdsRef.current = null;
       return;
     }
     setLoadingCustomerProducts(true);
@@ -521,6 +565,19 @@ function AppShell() {
         setLoadingCustomerProducts(false);
       }
     );
+    return () => {
+      unsubProducts();
+    };
+  }, [actorUid, hasCustomerSession]);
+
+  useEffect(() => {
+    if (actorUid || !customerPhone) {
+      setCustomerOrderRequests([]);
+      setCustomerPortalOrders([]);
+      setCustomerNotifications([]);
+      seenCustomerNtfIdsRef.current = null;
+      return;
+    }
     const unsubCustReq = subscribeCustomerOrderRequests(customerPhone, setCustomerOrderRequests);
     const unsubCustOrders = subscribeCustomerOrders(customerPhone, setCustomerPortalOrders);
     const unsubCustNtf = subscribeCustomerNotifications(customerPhone, (list) => {
@@ -539,7 +596,6 @@ function AppShell() {
       setCustomerNotifications(list);
     });
     return () => {
-      unsubProducts();
       unsubCustReq();
       unsubCustOrders();
       unsubCustNtf();
@@ -660,67 +716,37 @@ function AppShell() {
     [adminNotifications]
   );
 
-  const handleRequestEmailLoginLink = async (normalizedGmail: string) => {
+  const handleGoogleSignIn = async () => {
     setAuthError('');
     setUnauthorizedEmail(null);
-
     try {
-      const status = await checkEmailAllowlistStatus(normalizedGmail);
-      if (status === 'unauthorized') {
-        const msg = 'এই Gmail-এর অ্যাপ ব্যবহারের অনুমতি নেই। Admin-এর সঙ্গে যোগাযোগ করুন।';
-        setAuthError(msg);
-        throw new Error(msg);
-      }
-      if (status === 'disabled') {
-        const msg = 'এই Gmail-এর Access বন্ধ করা হয়েছে। Admin-এর সঙ্গে যোগাযোগ করুন।';
-        setAuthError(msg);
-        throw new Error(msg);
-      }
-
-      const actionCodeSettings = {
-        url: `${window.location.origin}/`,
-        handleCodeInApp: true,
-      };
-      await sendSignInLinkToEmail(auth, normalizedGmail, actionCodeSettings);
-      window.localStorage.setItem('bapari_email_link_pending', normalizedGmail);
-      setEmailLinkSentTo(normalizedGmail);
-      setNeedsEmailConfirmationForLink(false);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
     } catch (err) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code: unknown }).code)
           : '';
-      if (code === 'auth/operation-not-allowed') {
-        setAuthError(
-          'Firebase Console → Authentication → Sign-in method থেকে Email/Password (Email link / passwordless) চালু করুন।'
-        );
-      } else if (
-        code === 'auth/unauthorized-continue-uri' ||
-        code === 'auth/unauthorized-domain' ||
-        code === 'auth/invalid-continue-uri' ||
-        code === 'auth/missing-continue-uri'
-      ) {
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।');
+      } else if (code === 'auth/unauthorized-domain') {
         setAuthError(
           `এই ডোমেইনটি (${window.location.hostname}) Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`
         );
-      } else if (code === 'auth/invalid-email') {
-        setAuthError('সঠিক Gmail ঠিকানা লিখুন (যেমন: example@gmail.com)।');
-      } else if (code === 'auth/quota-exceeded') {
-        setAuthError('আজকের ইমেইল লিংক পাঠানোর সীমা পূর্ণ হয়েছে। পরে আবার চেষ্টা করুন।');
-      } else if (code === 'auth/user-disabled') {
-        setAuthError('এই Gmail অ্যাকাউন্টটি বন্ধ করা হয়েছে। Admin-এর সঙ্গে যোগাযোগ করুন।');
-      } else if (code === 'auth/too-many-requests') {
-        setAuthError('অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।');
       } else if (code === 'auth/network-request-failed') {
         setAuthError('ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');
-      } else if (err instanceof Error && err.message.includes('অনুমতি নেই')) {
-        setAuthError('এই Gmail-এর অ্যাপ ব্যবহারের অনুমতি নেই। Admin-এর সঙ্গে যোগাযোগ করুন।');
-      } else if (err instanceof Error && err.message.includes('Access বন্ধ')) {
-        setAuthError('এই Gmail-এর Access বন্ধ করা হয়েছে। Admin-এর সঙ্গে যোগাযোগ করুন।');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'Firebase Console → Authentication → Sign-in method থেকে Google Sign-in চালু করুন।'
+        );
       } else if (code) {
-        setAuthError(`যাচাই লিংক পাঠানো যায়নি (${code})। অনুগ্রহ করে আবার চেষ্টা করুন।`);
+        setAuthError(`Google লগইন সম্পন্ন হয়নি (${code})। অনুগ্রহ করে আবার চেষ্টা করুন।`);
       } else {
-        setAuthError('ডাটাবেজ বা ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।');
+        setAuthError('লগইন সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
       }
       throw err;
     }
@@ -776,6 +802,17 @@ function AppShell() {
     setCustomerSession({
       phone: normalizedPhone,
       loggedInAt: new Date().toISOString(),
+      isGuest: false,
+    });
+  };
+
+  const handleCustomerGuestLogin = () => {
+    setAuthError('');
+    setUnauthorizedEmail(null);
+    setCustomerSession({
+      phone: '',
+      loggedInAt: new Date().toISOString(),
+      isGuest: true,
     });
   };
 
@@ -786,6 +823,7 @@ function AppShell() {
   };
 
   const handleSignOut = async () => {
+    const uidToRelease = actorUid;
     setSelectedInvoiceId(null);
     setActiveSection('dashboard');
     setCustomerSession(null);
@@ -794,6 +832,9 @@ function AppShell() {
     setUnauthorizedEmail(null);
     setAuthError('');
     window.localStorage.removeItem('bapari_email_link_pending');
+    if (uidToRelease) {
+      await releaseActiveSessionLock(uidToRelease);
+    }
     await signOut(auth);
   };
 
@@ -948,6 +989,7 @@ function AppShell() {
           onMarkAllNotificationsRead={() => {
             void markAllNotificationsRead(customerNotifications);
           }}
+          onAttachCustomerPhone={handleCustomerPhoneLogin}
           onLogout={handleCustomerLogout}
         />
       );
@@ -962,7 +1004,8 @@ function AppShell() {
         needsEmailConfirmationForLink={needsEmailConfirmationForLink}
         verifyingEmailLink={verifyingEmailLink}
         onCustomerPhoneLogin={handleCustomerPhoneLogin}
-        onRequestEmailLoginLink={handleRequestEmailLoginLink}
+        onCustomerGuestLogin={handleCustomerGuestLogin}
+        onGoogleSignIn={handleGoogleSignIn}
         onConfirmEmailLink={handleConfirmEmailLink}
         onResetEmailLoginState={handleResetEmailLoginState}
         onSignOut={handleSignOut}

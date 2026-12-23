@@ -242,6 +242,7 @@ export interface BackupPayload {
 export interface CustomerSession {
   phone: string;
   loggedInAt: string;
+  isGuest?: boolean;
 }
 
 export interface CustomerProduct {
