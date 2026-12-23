@@ -1,7 +1,9 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   getAuth,
+  GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
   type Auth,
@@ -63,14 +65,26 @@ function createCrossBrowserAuth(firebaseApp: FirebaseApp): Auth {
   try {
     return initializeAuth(firebaseApp, {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
     });
   } catch {
     return getAuth(firebaseApp);
   }
 }
 
+export function createGoogleAuthProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
+  provider.setCustomParameters({
+    prompt: 'select_account',
+  });
+  return provider;
+}
+
 export const db = createCrossBrowserFirestore(app);
 export const auth = createCrossBrowserAuth(app);
+export { browserPopupRedirectResolver };
 
 export enum OperationType {
   CREATE = 'create',

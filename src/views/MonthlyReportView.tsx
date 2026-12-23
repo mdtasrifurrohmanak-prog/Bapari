@@ -117,7 +117,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 
   const handleExportCsv = () => {
     const summaryRows: Array<Array<string | number>> = [
-      ['ব্যাপারী শপ — মাসিক বিক্রয় রিপোর্ট', monthLabel],
+      ['Bapari Shop — মাসিক বিক্রয় রিপোর্ট', monthLabel],
       ['মোট ইনভয়েস বিক্রয় (৳)', data.totalMonthlySales],
       ['সক্রিয় ইনভয়েস সংখ্যা', data.activeInvoices.length],
       ['বাতিল ইনভয়েস সংখ্যা', data.cancelledCount],

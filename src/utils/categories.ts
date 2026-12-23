@@ -23,8 +23,8 @@ export interface MainCategoryMeta {
   activeTabClass: string;
 }
 
-export const DEFAULT_SHOP_NAME = 'ব্যাপারী শপ';
-export const DEFAULT_SHOP_NAME_BN = 'ব্যাপারী শপ';
+export const DEFAULT_SHOP_NAME = 'Bapari Shop';
+export const DEFAULT_SHOP_NAME_BN = 'Bapari Shop';
 export const DEFAULT_SHOP_SUBTITLE = 'জুতা · পাঞ্জাবি · থ্রি পিস';
 
 export const MAIN_CATEGORIES: MainCategoryMeta[] = [
@@ -202,11 +202,20 @@ export function inferStockMovementCategory(
 export function resolveShopName(raw?: string | null): string {
   const trimmed = (raw || '').trim();
   if (!trimmed) return DEFAULT_SHOP_NAME;
+  if (/^ব্যাপারী\s+ফ্যাশন$/i.test(trimmed)) {
+    return 'Bapari Fashion';
+  }
   if (
     /^bapari(\s+(shoes|fashion|shop)(\s+manager)?)?$/i.test(trimmed) ||
-    /^ব্যাপারী(\s+(শুজ|সুজ|ফ্যাশন|শপ))?$/i.test(trimmed)
+    /^ব্যাপারী(\s+(শুজ|সুজ|শপ))?$/i.test(trimmed)
   ) {
     return DEFAULT_SHOP_NAME;
+  }
+  if (trimmed.includes('ব্যাপারী')) {
+    return trimmed
+      .replace(/ব্যাপারী\s+ফ্যাশন/g, 'Bapari Fashion')
+      .replace(/ব্যাপারী\s+শপ/g, 'Bapari Shop')
+      .replace(/ব্যাপারী/g, 'Bapari');
   }
   return trimmed;
 }
@@ -216,6 +225,12 @@ export function resolveShopSubtitle(raw?: string | null): string {
   if (!trimmed) return DEFAULT_SHOP_SUBTITLE;
   if (/^(retail\s+footwear|shoe\s+store|জুতা|শুজ)/i.test(trimmed) && !trimmed.includes('পাঞ্জাবি')) {
     return DEFAULT_SHOP_SUBTITLE;
+  }
+  if (trimmed.includes('ব্যাপারী')) {
+    return trimmed
+      .replace(/ব্যাপারী\s+ফ্যাশন/g, 'Bapari Fashion')
+      .replace(/ব্যাপারী\s+শপ/g, 'Bapari Shop')
+      .replace(/ব্যাপারী/g, 'Bapari');
   }
   return trimmed;
 }

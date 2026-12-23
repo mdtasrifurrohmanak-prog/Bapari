@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  GoogleAuthProvider,
+  getRedirectResult,
   isSignInWithEmailLink,
   onAuthStateChanged,
   signInWithEmailLink,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -80,7 +81,12 @@ import {
   SESSION_HEARTBEAT_INTERVAL_MS,
   subscribeActiveSessionLock,
 } from './firebase/sessionLock';
-import { auth, testFirestoreConnection } from './firebase/config';
+import {
+  auth,
+  browserPopupRedirectResolver,
+  createGoogleAuthProvider,
+  testFirestoreConnection,
+} from './firebase/config';
 import { triggerOptionalBrowserNotification } from './utils/orders';
 import { canViewPurchasePrice } from './utils/permissions';
 import {
@@ -146,6 +152,45 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'সেটিংস', icon: SettingsIcon, ownerOnly: true },
   { id: 'backup', label: 'ব্যাকআপ ও রিস্টোর', icon: HardDrive, ownerOnly: true },
 ];
+
+function mapGoogleAuthError(code: string): string {
+  if (code === 'auth/popup-blocked') {
+    return 'ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return `এই ডোমেইনটি (${window.location.hostname}) Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`;
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Firebase Console → Authentication → Sign-in method থেকে Google Sign-in চালু করুন।';
+  }
+  if (code === 'auth/web-storage-unsupported') {
+    return 'ব্রাউজারের কুকি/স্টোরেজ চালু করুন অথবা সাধারণ Safari/Chrome ব্রাউজারে ওপেন করুন।';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'এই অ্যাকাউন্টটি বন্ধ করা হয়েছে। Admin-এর সঙ্গে যোগাযোগ করুন।';
+  }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'এই Gmail দিয়ে ভিন্ন পদ্ধতিতে অ্যাকাউন্ট তৈরি করা আছে। Admin-এর সঙ্গে যোগাযোগ করুন।';
+  }
+  if (code === 'auth/argument-error') {
+    return 'লগইন কনফিগারেশন লোড হতে সমস্যা হয়েছে। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+  }
+  if (code) {
+    return `Google লগইন সম্পন্ন হয়নি (${code})। অনুগ্রহ করে আবার চেষ্টা করুন।`;
+  }
+  return 'লগইন সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+}
+
+function isRunningInIframe(): boolean {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
 
 function AppShell() {
   const [authReady, setAuthReady] = useState(false);
@@ -249,6 +294,17 @@ function AppShell() {
     }
 
     testFirestoreConnection().catch(() => {});
+
+    // Handle Google redirect sign-in result (used as fallback on iPhone Safari / mobile browsers)
+    getRedirectResult(auth, browserPopupRedirectResolver).catch((err) => {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError(mapGoogleAuthError(code));
+      }
+    });
 
     // Handle passwordless Gmail Magic Link callback if present in URL
     const PENDING_EMAIL_KEY = 'bapari_email_link_pending';
@@ -373,10 +429,9 @@ function AppShell() {
         '@type': 'ClothingStore',
         name: settings.shopName || DEFAULT_SHOP_NAME,
         alternateName: [
-          'ব্যাপারী শপ',
           'Bapari Shop',
+          'Bapari',
           'BAPARI',
-          'ব্যাপারী',
         ],
         url: originUrl,
         logo: `${window.location.origin}/pwa-512x512.png?v=3`,
@@ -410,7 +465,7 @@ function AppShell() {
             operatingSystem: 'Web, iOS, Android',
             inLanguage: ['bn', 'en'],
             description:
-              'ব্যাপারী শপ-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।',
+              'Bapari Shop-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।',
             offers: {
               '@type': 'Offer',
               price: '0',
@@ -719,10 +774,9 @@ function AppShell() {
   const handleGoogleSignIn = async () => {
     setAuthError('');
     setUnauthorizedEmail(null);
+    const provider = createGoogleAuthProvider();
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } catch (err) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
@@ -731,23 +785,25 @@ function AppShell() {
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return;
       }
-      if (code === 'auth/popup-blocked') {
-        setAuthError('ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।');
-      } else if (code === 'auth/unauthorized-domain') {
-        setAuthError(
-          `এই ডোমেইনটি (${window.location.hostname}) Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`
-        );
-      } else if (code === 'auth/network-request-failed') {
-        setAuthError('ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');
-      } else if (code === 'auth/operation-not-allowed') {
-        setAuthError(
-          'Firebase Console → Authentication → Sign-in method থেকে Google Sign-in চালু করুন।'
-        );
-      } else if (code) {
-        setAuthError(`Google লগইন সম্পন্ন হয়নি (${code})। অনুগ্রহ করে আবার চেষ্টা করুন।`);
-      } else {
-        setAuthError('লগইন সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      // On standalone domains (e.g. baparishop.vercel.app), fall back to redirect when popups are blocked (common on iPhone Safari / mobile).
+      if (
+        !isRunningInIframe() &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        try {
+          await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
+          return;
+        } catch (redirectErr) {
+          const redirectCode =
+            typeof redirectErr === 'object' && redirectErr !== null && 'code' in redirectErr
+              ? String((redirectErr as { code: unknown }).code)
+              : '';
+          setAuthError(mapGoogleAuthError(redirectCode));
+          throw redirectErr;
+        }
       }
+      setAuthError(mapGoogleAuthError(code));
       throw err;
     }
   };

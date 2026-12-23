@@ -48,7 +48,7 @@ let dbPromise: Promise<IDBPDatabase<BapariDB>> | null = null;
 export function getDefaultSettings(): BusinessSettings {
   return {
     id: 'business',
-    shopName: 'ব্যাপারী শপ',
+    shopName: 'Bapari Shop',
     shopSubtitle: 'জুতা · পাঞ্জাবি · থ্রি পিস',
     ownerName: 'মোঃ হাফিজুর রহমান',
     address: '',
@@ -106,7 +106,7 @@ export async function saveSettings(partial: Partial<BusinessSettings>): Promise<
     ...current,
     ...partial,
     id: 'business',
-    shopName: (partial.shopName ?? current.shopName).trim() || 'ব্যাপারী শপ',
+    shopName: (partial.shopName ?? current.shopName).trim() || 'Bapari Shop',
     ownerName: (partial.ownerName ?? current.ownerName).trim() || 'মোঃ হাফিজুর রহমান',
     invoicePrefix: (partial.invoicePrefix ?? current.invoicePrefix).trim() || 'BS-',
     updatedAt: new Date().toISOString(),
@@ -657,7 +657,7 @@ export function validateBackupJson(rawText: string): BackupPayload {
     (data.app !== 'BAPARI_FASHION_MANAGER' && data.app !== 'BAPARI_SHOES_MANAGER') ||
     typeof data.schemaVersion !== 'number'
   ) {
-    throw new Error('এটি ব্যাপারী শপ-এর বৈধ ব্যাকআপ ফাইল নয়।');
+    throw new Error('এটি Bapari Shop-এর বৈধ ব্যাকআপ ফাইল নয়।');
   }
 
   if (!data.settings || typeof data.settings !== 'object') {
