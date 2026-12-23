@@ -1,3 +1,5 @@
+import { auth } from '../firebase/config';
+
 export interface PhotoEditSettings {
   brightness: number; // -30..40
   contrast: number; // -20..40
@@ -445,14 +447,25 @@ export async function analyzeProductWithAI(payload: {
   mainCategory?: string;
 }): Promise<AIProductAnalysisResult> {
   try {
+    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (idToken) {
+      headers.Authorization = `Bearer ${idToken}`;
+    }
+
     const res = await fetch('/api/ai/analyze-product', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
     });
 
     const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json') || res.status === 404 || res.status === 503) {
+    if (
+      !contentType.includes('application/json') ||
+      res.status === 401 ||
+      res.status === 404 ||
+      res.status === 503
+    ) {
       return analyzeLocalStudioFallback(payload);
     }
 

@@ -349,14 +349,14 @@ function AppShell() {
         '@type': 'ClothingStore',
         name: settings.shopName || DEFAULT_SHOP_NAME,
         alternateName: [
+          'ব্যাপারী শপ',
+          'Bapari Shop',
           'BAPARI',
           'ব্যাপারী',
-          'Bapari Shoes',
-          'ব্যাপারী শুজ',
         ],
         url: originUrl,
-        logo: `${window.location.origin}/pwa-512x512.png`,
-        image: `${window.location.origin}/og-image.png`,
+        logo: `${window.location.origin}/pwa-512x512.png?v=3`,
+        image: `${window.location.origin}/og-image.png?v=3`,
         description:
           settings.shopSubtitle ||
           DEFAULT_SHOP_SUBTITLE + ' — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান।',
@@ -380,13 +380,13 @@ function AppShell() {
           storeNode,
           {
             '@type': 'WebApplication',
-            name: `${settings.shopName || DEFAULT_SHOP_NAME} - Business Manager`,
+            name: settings.shopName || DEFAULT_SHOP_NAME,
             url: originUrl,
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web, iOS, Android',
             inLanguage: ['bn', 'en'],
             description:
-              'BAPARI (ব্যাপারী)-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।',
+              'ব্যাপারী শপ-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।',
             offers: {
               '@type': 'Offer',
               price: '0',
@@ -919,7 +919,7 @@ function AppShell() {
       <div className="min-h-dvh bg-[#0D3B26] text-white flex flex-col items-center justify-center p-6">
         <div className="w-20 h-20 rounded-2xl bg-white p-2 border-2 border-[#C9A227] shadow-md flex items-center justify-center">
           <img
-            src="/assets/aistudio/AK.BD_581ebcb3.png"
+            src="/assets/aistudio/AK.BD_b07fe4ff.png"
             alt={settings.shopName}
             className="w-full h-full object-contain"
           />
@@ -995,7 +995,7 @@ function AppShell() {
               />
             ) : (
               <img
-                src="/assets/aistudio/AK.BD_581ebcb3.png"
+                src="/assets/aistudio/AK.BD_b07fe4ff.png"
                 alt={settings.shopName}
                 className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[#C9A227]/60 shrink-0"
               />

@@ -226,8 +226,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </li>
           <li>
             <strong className="text-[#0F1F17]">Google Business Profile (ফ্রি):</strong>{' '}
-            <strong className="text-[#0F1F17]">BAPARI</strong> নামে ফ্রি দোকানের প্রোফাইল
-            খুলে ওয়েবসাইট লিঙ্ক বসালে Google-এ <strong className="text-[#0F1F17]">BAPARI</strong>{' '}
+            <strong className="text-[#0F1F17]">ব্যাপারী শপ</strong> নামে ফ্রি দোকানের প্রোফাইল
+            খুলে ওয়েবসাইট লিঙ্ক বসালে Google-এ <strong className="text-[#0F1F17]">ব্যাপারী শপ</strong>{' '}
             সার্চ দিলেই শো করবে।
           </li>
         </ol>

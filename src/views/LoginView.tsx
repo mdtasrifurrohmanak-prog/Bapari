@@ -225,7 +225,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             {settings.shopName}
           </h1>
           <p className="text-[11px] font-medium text-[#52665C]">
-            ব্যাপারী · জুতা · পাঞ্জাবি · থ্রি পিস
+            ব্যাপারী শপ · জুতা · পাঞ্জাবি · থ্রি পিস
           </p>
         </div>
 

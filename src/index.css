@@ -3,7 +3,7 @@
 @layer base {
   :root {
     --font-sans: "Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", "Kohinoor Bangla", "Bangla Sangam MN", system-ui, sans-serif;
-    --font-display: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+    --font-display: "Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
@@ -22,6 +22,14 @@
     color: #0F1F17;
     overflow-x: clip;
     min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-synthesis-weight: none;
   }
 
   input[type="date"],
@@ -48,6 +56,7 @@
 
 .font-display {
   font-family: var(--font-display);
+  font-synthesis-weight: none;
 }
 
 .font-mono-num {

@@ -9,6 +9,24 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const SAFE_HOST_RE = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/;
+const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+const AI_RATE_LIMIT_MAX_REQUESTS = 20;
+const aiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function loadFirebaseWebApiKey(): string {
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (!fs.existsSync(configPath)) return '';
+    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { apiKey?: unknown };
+    return typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+const FIREBASE_WEB_API_KEY = loadFirebaseWebApiKey();
+
 const PORT = Number(process.env.PORT) || 3000;
 const ALLOWED_CATEGORIES = [
   // Shoes
@@ -55,16 +73,18 @@ function clampNumber(val: unknown, min: number, max: number, fallback: number): 
 }
 
 function resolvePublicOrigin(req: express.Request): string {
-  const host = req.get('x-forwarded-host') || req.get('host');
+  const rawHost = req.get('x-forwarded-host') || req.get('host');
   const protoHeader = req.get('x-forwarded-proto');
   const proto = (protoHeader ? protoHeader.split(',')[0].trim() : req.protocol) || 'https';
-  if (host) {
-    const cleanHost = host.split(',')[0].trim();
-    const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
-    return `${isLocal ? proto : 'https'}://${cleanHost}`;
+  if (rawHost) {
+    const cleanHost = rawHost.split(',')[0].trim();
+    if (SAFE_HOST_RE.test(cleanHost)) {
+      const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
+      return `${isLocal ? proto : 'https'}://${cleanHost}`;
+    }
   }
   const envUrl = process.env.APP_URL?.trim();
-  if (envUrl) {
+  if (envUrl && /^https?:\/\//i.test(envUrl)) {
     return envUrl.replace(/\/+$/, '');
   }
   return 'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
@@ -72,6 +92,61 @@ function resolvePublicOrigin(req: express.Request): string {
 
 const DEFAULT_PUBLIC_ORIGIN =
   'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
+
+function isAllowedSameOrigin(req: express.Request): boolean {
+  const originHeader = req.get('origin');
+  if (!originHeader) return true;
+  try {
+    const parsedOrigin = new URL(originHeader);
+    const expectedOrigin = new URL(resolvePublicOrigin(req));
+    return parsedOrigin.host.toLowerCase() === expectedOrigin.host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = aiRateBuckets.get(key);
+  if (!entry || now >= entry.resetAt) {
+    if (aiRateBuckets.size > 500) {
+      for (const [k, v] of aiRateBuckets.entries()) {
+        if (now >= v.resetAt) aiRateBuckets.delete(k);
+      }
+    }
+    aiRateBuckets.set(key, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= AI_RATE_LIMIT_MAX_REQUESTS) return false;
+  entry.count += 1;
+  return true;
+}
+
+async function verifyFirebaseIdToken(authHeader: string | undefined): Promise<boolean> {
+  if (!authHeader || !authHeader.startsWith('Bearer ') || !FIREBASE_WEB_API_KEY) {
+    return false;
+  }
+  const idToken = authHeader.slice('Bearer '.length).trim();
+  if (!idToken || idToken.length > 4096) return false;
+  try {
+    const resp = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_WEB_API_KEY)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!resp.ok) return false;
+    const data = (await resp.json()) as {
+      users?: Array<{ emailVerified?: boolean; disabled?: boolean }>;
+    };
+    const user = data.users?.[0];
+    return Boolean(user && user.emailVerified === true && user.disabled !== true);
+  } catch {
+    return false;
+  }
+}
 
 function extractGoogleVerificationToken(raw?: string): string {
   if (!raw) return '';
@@ -96,6 +171,16 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    if (process.env.NODE_ENV === 'production' && req.secure) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
   app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -128,6 +213,23 @@ async function startServer() {
   });
 
   app.post('/api/ai/analyze-product', async (req, res) => {
+    if (!isAllowedSameOrigin(req)) {
+      res.status(403).json({ error: 'অননুমোদিত উৎস থেকে অনুরোধ গ্রহণ করা হয়নি।' });
+      return;
+    }
+
+    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+    if (!checkRateLimit(clientIp)) {
+      res.status(429).json({ error: 'অল্প সময়ে অনেকবার অনুরোধ করা হয়েছে। একটু পরে আবার চেষ্টা করুন।' });
+      return;
+    }
+
+    const isVerifiedUser = await verifyFirebaseIdToken(req.get('authorization'));
+    if (!isVerifiedUser) {
+      res.status(401).json({ error: 'AI পণ্য বিশ্লেষণের জন্য অনুমোদিত অ্যাকাউন্টে লগইন করুন।' });
+      return;
+    }
+
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
       res.status(503).json({
@@ -348,6 +450,10 @@ async function startServer() {
     }
   });
 
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API রুট পাওয়া যায়নি।' });
+  });
+
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
@@ -368,17 +474,19 @@ async function startServer() {
     app.use(
       express.static(distDir, {
         index: false,
-        maxAge: '1y',
+        maxAge: '1h',
         setHeaders(res, filePath) {
-          if (filePath.endsWith('manifest.json')) {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('manifest.json')) {
             res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           } else if (filePath.endsWith('sw.js')) {
             res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
             res.setHeader('Service-Worker-Allowed', '/');
-            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
           } else if (filePath.endsWith('index.html')) {
-            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           }
         },
       })
@@ -388,7 +496,7 @@ async function startServer() {
       if (fs.existsSync(indexFile)) {
         const rawHtml = fs.readFileSync(indexFile, 'utf8');
         const origin = resolvePublicOrigin(req);
-        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         res.type('text/html; charset=utf-8').send(renderHtmlWithSeo(rawHtml, origin, verificationToken));
       } else {
         res.status(404).send('Not found');

@@ -23,8 +23,8 @@ export interface MainCategoryMeta {
   activeTabClass: string;
 }
 
-export const DEFAULT_SHOP_NAME = 'BAPARI';
-export const DEFAULT_SHOP_NAME_BN = 'ব্যাপারী';
+export const DEFAULT_SHOP_NAME = 'ব্যাপারী শপ';
+export const DEFAULT_SHOP_NAME_BN = 'ব্যাপারী শপ';
 export const DEFAULT_SHOP_SUBTITLE = 'জুতা · পাঞ্জাবি · থ্রি পিস';
 
 export const MAIN_CATEGORIES: MainCategoryMeta[] = [
@@ -203,8 +203,8 @@ export function resolveShopName(raw?: string | null): string {
   const trimmed = (raw || '').trim();
   if (!trimmed) return DEFAULT_SHOP_NAME;
   if (
-    /^bapari\s+(shoes|fashion)(\s+manager)?$/i.test(trimmed) ||
-    /^ব্যাপারী\s+(শুজ|সুজ|ফ্যাশন)$/i.test(trimmed)
+    /^bapari(\s+(shoes|fashion|shop)(\s+manager)?)?$/i.test(trimmed) ||
+    /^ব্যাপারী(\s+(শুজ|সুজ|ফ্যাশন|শপ))?$/i.test(trimmed)
   ) {
     return DEFAULT_SHOP_NAME;
   }

@@ -27,9 +27,9 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'BAPARI — ব্যাপারী',
-          short_name: 'BAPARI',
-          description: 'BAPARI (ব্যাপারী) — জুতা, পাঞ্জাবি ও থ্রি পিসের ডিজিটাল ইনভয়েস, স্টক ও বিক্রয় ব্যবস্থাপনা অ্যাপ।',
+          name: 'ব্যাপারী শপ',
+          short_name: 'ব্যাপারী শপ',
+          description: 'ব্যাপারী শপ — জুতা, পাঞ্জাবি ও থ্রি পিসের ডিজিটাল ইনভয়েস, স্টক ও বিক্রয় ব্যবস্থাপনা অ্যাপ।',
           theme_color: '#0D3B26',
           background_color: '#0D3B26',
           display: 'standalone',

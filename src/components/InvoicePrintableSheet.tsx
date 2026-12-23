@@ -60,8 +60,8 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             />
           ) : (
             <img
-              src="/assets/aistudio/AK.BD_581ebcb3.png"
-              alt={settings.shopName || 'BAPARI'}
+              src="/assets/aistudio/AK.BD_b07fe4ff.png"
+              alt={settings.shopName || 'ব্যাপারী শপ'}
               style={{
                 width: '64px',
                 height: '64px',
@@ -86,7 +86,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 lineHeight: 1.15,
               }}
             >
-              {settings.shopName || 'BAPARI'}
+              {settings.shopName || 'ব্যাপারী শপ'}
             </h1>
             <div
               style={{

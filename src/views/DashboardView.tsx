@@ -267,7 +267,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }`}
             >
               <img
-                src="/assets/aistudio/AK.BD_581ebcb3.png"
+                src="/assets/aistudio/AK.BD_b07fe4ff.png"
                 alt={settings.shopName}
                 className="w-full h-full object-contain"
               />
