@@ -443,11 +443,11 @@ export async function submitCustomerOrderRequest(
     villageArea,
     deliveryAddress,
     productId: input.product.id,
-    productCode: input.product.code.slice(0, 64),
-    productName: input.product.name.slice(0, 160),
+    productCode: (input.product.code || 'ITEM').trim().slice(0, 64),
+    productName: (input.product.name || 'Product').trim().slice(0, 160),
     productImageDataUrl: safeImage,
-    selectedSize: input.selectedSize.trim().slice(0, 64),
-    selectedColor: input.selectedColor.trim().slice(0, 64),
+    selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
+    selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
     quantity,
     customerNote: contactNote,
     requestedAt: nowIso,
@@ -508,18 +508,24 @@ export async function submitCustomerOrderRequest(
     nowIso,
   });
 
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'orderRequests', requestDocId), stripUndefined({ ...requestDoc }));
-  batch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
-  batch.set(doc(db, 'notifications', adminNotification.id), stripUndefined({ ...adminNotification }));
-  batch.set(doc(db, 'notifications', customerNotification.id), stripUndefined({ ...customerNotification }));
-
   try {
-    await batch.commit();
-    return requestDoc;
+    await setDoc(doc(db, 'orderRequests', requestDocId), stripUndefined({ ...requestDoc }));
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `orderRequests/${requestDocId}`);
   }
+
+  // Secondary audit/notification writes are non-blocking so they never prevent order submission
+  try {
+    const secondaryBatch = writeBatch(db);
+    secondaryBatch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+    secondaryBatch.set(doc(db, 'notifications', adminNotification.id), stripUndefined({ ...adminNotification }));
+    secondaryBatch.set(doc(db, 'notifications', customerNotification.id), stripUndefined({ ...customerNotification }));
+    await secondaryBatch.commit();
+  } catch (secErr) {
+    console.error('Non-blocking order request history/notification write failed:', secErr);
+  }
+
+  return requestDoc;
 }
 
 export interface SubmitDirectCodOrderInput {
@@ -665,8 +671,8 @@ export async function submitDirectCodOrder(
         villageArea,
         deliveryAddress,
         productId: prod.id,
-        productCode: (prod.code || input.product.code || '').slice(0, 64),
-        productName: (prod.name || input.product.name || '').slice(0, 160),
+        productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
+        productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
         productImageDataUrl: safeImage,
         selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
         selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
@@ -717,8 +723,8 @@ export async function submitDirectCodOrder(
         villageArea,
         deliveryAddress,
         productId: prod.id,
-        productCode: (prod.code || input.product.code || '').slice(0, 64),
-        productName: (prod.name || input.product.name || '').slice(0, 160),
+        productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
+        productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
         productImageDataUrl: safeImage,
         selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
         selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
@@ -787,11 +793,20 @@ export async function submitDirectCodOrder(
 
       tx.set(reqRef, stripUndefined({ ...requestDoc }));
       tx.set(ordRef, stripUndefined({ ...orderDoc }));
-      tx.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
-      tx.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
-      tx.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
 
-      return { order: orderDoc, request: requestDoc };
+      return { order: orderDoc, request: requestDoc, history, adminNtf, custNtf };
+    }).then(async ({ order, request, history, adminNtf, custNtf }) => {
+      // Secondary audit/notification writes are non-blocking after atomic order confirmation
+      try {
+        const secondaryBatch = writeBatch(db);
+        secondaryBatch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+        secondaryBatch.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
+        secondaryBatch.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
+        await secondaryBatch.commit();
+      } catch (secErr) {
+        console.error('Non-blocking direct order history/notification write failed:', secErr);
+      }
+      return { order, request };
     });
   } catch (err) {
     if (
