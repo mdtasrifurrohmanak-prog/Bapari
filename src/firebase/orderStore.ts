@@ -58,6 +58,89 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
   return out as T;
 }
 
+function buildSafeDeliveryAddress(
+  fullAddress: string,
+  villageArea: string,
+  upazila: string,
+  district: string
+): string {
+  const areaLine = [villageArea, upazila, district].filter(Boolean).join(', ');
+  const trimmedFull = fullAddress.trim();
+  const combined =
+    trimmedFull.length >= 3
+      ? trimmedFull
+      : trimmedFull
+        ? `${trimmedFull}, ${areaLine}`
+        : areaLine;
+  const safe = combined.trim().slice(0, 400);
+  return safe.length >= 3 ? safe : `${safe} - ঠিকানা`.slice(0, 400);
+}
+
+export function formatOrderSubmissionError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+
+  // Already a clean Bengali / user-facing validation message (not JSON)
+  if (!trimmed.startsWith('{')) {
+    const lowerPlain = trimmed.toLowerCase();
+    if (lowerPlain.includes('permission') || lowerPlain.includes('insufficient')) {
+      return 'নিরাপত্তা যাচাইয়ে অর্ডারটি গ্রহণ করা যায়নি (permission-denied)। পণ্যের মূল্য বা স্টক পরিবর্তন হয়ে থাকতে পারে—পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+    }
+    if (lowerPlain.includes('quota') || lowerPlain.includes('resource-exhausted')) {
+      return 'দৈনিক ডাটাবেস সীমা শেষ হয়ে গেছে (quota-exceeded)। অনুগ্রহ করে কিছুক্ষণ পর বা আগামীকাল আবার চেষ্টা করুন।';
+    }
+    if (
+      lowerPlain.includes('unavailable') ||
+      lowerPlain.includes('network') ||
+      lowerPlain.includes('offline') ||
+      lowerPlain.includes('failed to fetch')
+    ) {
+      return 'ইন্টারনেট সংযোগের সমস্যার কারণে অর্ডার সম্পন্ন হয়নি (offline)। সংযোগ যাচাই করে আবার চেষ্টা করুন।';
+    }
+    if (lowerPlain.includes('invalid-argument') || lowerPlain.includes('unsupported field')) {
+      return 'তথ্য ফরম্যাটে সমস্যা রয়েছে (invalid-argument)। সব ঘর সঠিকভাবে পূরণ করে আবার চেষ্টা করুন।';
+    }
+    if (lowerPlain.includes('failed-precondition') || lowerPlain.includes('aborted')) {
+      return 'একই সময়ে তথ্য আপডেট হওয়ায় অর্ডারটি সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+    }
+    return trimmed;
+  }
+
+  let parsedError = trimmed;
+  try {
+    const obj = JSON.parse(trimmed) as { error?: unknown };
+    if (typeof obj.error === 'string' && obj.error.trim()) {
+      parsedError = obj.error.trim();
+    }
+  } catch {
+    // Keep raw text fallback for keyword matching
+  }
+
+  const lower = parsedError.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'নিরাপত্তা যাচাইয়ে অর্ডারটি গ্রহণ করা যায়নি (permission-denied)। পণ্যের মূল্য বা স্টক পরিবর্তন হয়ে থাকতে পারে—পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return 'দৈনিক ডাটাবেস সীমা শেষ হয়ে গেছে (quota-exceeded)। অনুগ্রহ করে কিছুক্ষণ পর বা আগামীকাল আবার চেষ্টা করুন।';
+  }
+  if (
+    lower.includes('unavailable') ||
+    lower.includes('network') ||
+    lower.includes('offline') ||
+    lower.includes('failed to fetch')
+  ) {
+    return 'ইন্টারনেট সংযোগের সমস্যার কারণে অর্ডার সম্পন্ন হয়নি (offline)। সংযোগ যাচাই করে আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('invalid-argument') || lower.includes('unsupported field')) {
+    return 'তথ্য ফরম্যাটে সমস্যা রয়েছে (invalid-argument)। সব ঘর সঠিকভাবে পূরণ করে আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('failed-precondition') || lower.includes('aborted')) {
+    return 'একই সময়ে তথ্য আপডেট হওয়ায় অর্ডারটি সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+  }
+  return fallback;
+}
+
 function makeNotification(params: {
   recipientType: 'admin' | 'customer';
   customerPhone?: string;
@@ -325,9 +408,7 @@ export async function submitCustomerOrderRequest(
   if (!upazila) throw new Error('উপজেলা / থানা লিখুন।');
   if (!villageArea) throw new Error('গ্রাম / এলাকা লিখুন।');
 
-  const deliveryAddress = (
-    fullAddress || `${villageArea}, ${upazila}, ${district}`
-  ).slice(0, 400);
+  const deliveryAddress = buildSafeDeliveryAddress(fullAddress, villageArea, upazila, district);
 
   const quantity = Math.floor(Number(input.quantity));
   if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
@@ -428,10 +509,10 @@ export async function submitCustomerOrderRequest(
   });
 
   const batch = writeBatch(db);
-  batch.set(doc(db, 'orderRequests', requestDocId), requestDoc);
-  batch.set(doc(db, 'orderStatusHistory', history.id), history);
-  batch.set(doc(db, 'notifications', adminNotification.id), adminNotification);
-  batch.set(doc(db, 'notifications', customerNotification.id), customerNotification);
+  batch.set(doc(db, 'orderRequests', requestDocId), stripUndefined({ ...requestDoc }));
+  batch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+  batch.set(doc(db, 'notifications', adminNotification.id), stripUndefined({ ...adminNotification }));
+  batch.set(doc(db, 'notifications', customerNotification.id), stripUndefined({ ...customerNotification }));
 
   try {
     await batch.commit();
@@ -478,7 +559,7 @@ export async function submitDirectCodOrder(
   if (!upazila) throw new Error('উপজেলা / থানা লিখুন।');
   if (!villageArea) throw new Error('গ্রাম / এলাকা লিখুন।');
 
-  const deliveryAddress = (fullAddress || `${villageArea}, ${upazila}, ${district}`).slice(0, 400);
+  const deliveryAddress = buildSafeDeliveryAddress(fullAddress, villageArea, upazila, district);
 
   const quantity = Math.floor(Number(input.quantity));
   if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
@@ -507,6 +588,30 @@ export async function submitDirectCodOrder(
   const prodRef = doc(db, 'products', input.product.id);
   const reqRef = doc(db, 'orderRequests', requestDocId);
   const ordRef = doc(db, 'orders', orderId);
+
+  // Pre-check deactivated/missing product so permission-denied on inactive products shows a clear Bengali message
+  try {
+    const preSnap = await getDoc(prodRef);
+    if (!preSnap.exists()) {
+      throw new Error('পণ্যটি আর পাওয়া যাচ্ছে না। অনুগ্রহ করে তালিকা রিফ্রেশ করুন।');
+    }
+    const preProd = preSnap.data() as Product;
+    if (!preProd.active) {
+      throw new Error('এই পণ্যটি বর্তমানে বন্ধ রয়েছে।');
+    }
+  } catch (preErr) {
+    if (
+      preErr instanceof Error &&
+      (preErr.message.includes('পণ্যটি আর পাওয়া যাচ্ছে না') ||
+        preErr.message.includes('বর্তমানে বন্ধ রয়েছে'))
+    ) {
+      throw preErr;
+    }
+    const lower = preErr instanceof Error ? preErr.message.toLowerCase() : String(preErr).toLowerCase();
+    if (lower.includes('permission') || lower.includes('insufficient')) {
+      throw new Error('দুঃখিত, এই পণ্যটি বর্তমানে বন্ধ বা অনুপলব্ধ রয়েছে। অনুগ্রহ করে তালিকা রিফ্রেশ করুন।');
+    }
+  }
 
   try {
     return await runTransaction(db, async (tx) => {
@@ -680,15 +785,24 @@ export async function submitDirectCodOrder(
         nowIso,
       });
 
-      tx.set(reqRef, requestDoc);
-      tx.set(ordRef, orderDoc);
-      tx.set(doc(db, 'orderStatusHistory', history.id), history);
-      tx.set(doc(db, 'notifications', adminNtf.id), adminNtf);
-      tx.set(doc(db, 'notifications', custNtf.id), custNtf);
+      tx.set(reqRef, stripUndefined({ ...requestDoc }));
+      tx.set(ordRef, stripUndefined({ ...orderDoc }));
+      tx.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+      tx.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
+      tx.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
 
       return { order: orderDoc, request: requestDoc };
     });
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('পণ্যটি আর পাওয়া যাচ্ছে না') ||
+        err.message.includes('বর্তমানে বন্ধ রয়েছে') ||
+        err.message.includes('নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে') ||
+        err.message.includes('দুঃখিত,'))
+    ) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.CREATE, `orders/${orderId}`);
   }
 }

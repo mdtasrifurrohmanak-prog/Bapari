@@ -688,18 +688,23 @@ service cloud.firestore {
       allow delete: if isValidId(entryId) && isOwner();
     }
 
-    // 11. Order Requests (Negotiated-Price Workflow)
+    function productDoc(productId) {
+      return get(/databases/$(database)/documents/products/$(productId)).data;
+    }
+
+    // 11. Order Requests (Negotiated-Price Workflow & Direct COD Mirror)
     match /orderRequests/{requestId} {
       allow get: if isValidId(requestId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(requestId)
         && isValidOrderRequest(incoming(), requestId)
         && exists(/databases/$(database)/documents/products/$(incoming().productId))
-        && get(/databases/$(database)/documents/products/$(incoming().productId)).data.active == true
+        && productDoc(incoming().productId).active == true
         && (
           // Path A: Negotiated price request (price unset/discussed later)
           (
-            incoming().status == 'PENDING_ADMIN_REVIEW'
+            (!('orderType' in incoming()) || incoming().orderType == 'request')
+            && incoming().status == 'PENDING_ADMIN_REVIEW'
             && incoming().adminFinalPrice == 0
             && incoming().deliveryCharge == 0
             && incoming().discount == 0
@@ -728,10 +733,12 @@ service cloud.firestore {
             && incoming().discount == 0
             && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
             && incoming().deliveryCharge in [0, 70, 130]
-            && ('sellingPrice' in get(/databases/$(database)/documents/products/$(incoming().productId)).data)
-            && get(/databases/$(database)/documents/products/$(incoming().productId)).data.sellingPrice > 0
-            && get(/databases/$(database)/documents/products/$(incoming().productId)).data.stockQuantity >= incoming().quantity
-            && incoming().adminFinalPrice == get(/databases/$(database)/documents/products/$(incoming().productId)).data.sellingPrice
+            && ('sellingPrice' in productDoc(incoming().productId))
+            && productDoc(incoming().productId).sellingPrice is number
+            && productDoc(incoming().productId).sellingPrice > 0
+            && productDoc(incoming().productId).stockQuantity is number
+            && productDoc(incoming().productId).stockQuantity >= incoming().quantity
+            && incoming().adminFinalPrice == productDoc(incoming().productId).sellingPrice
             && incoming().finalTotal >= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge - 0.01
             && incoming().finalTotal <= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge + 0.01
             && incoming().totalPaid == 0
@@ -791,7 +798,8 @@ service cloud.firestore {
       allow create: if isValidId(orderId) && isValidCustomerOrder(incoming(), orderId) && (
         isAuthorizedUser()
         || (
-          orderId == 'ord_' + incoming().requestDocId
+          (!('orderType' in incoming()) || incoming().orderType == 'request')
+          && orderId == 'ord_' + incoming().requestDocId
           && incoming().status == 'CONFIRMED'
           && incoming().paymentStatus == 'unpaid'
           && incoming().invoiceId == ''
@@ -824,11 +832,13 @@ service cloud.firestore {
           && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
           && incoming().deliveryCharge in [0, 70, 130]
           && exists(/databases/$(database)/documents/products/$(incoming().productId))
-          && get(/databases/$(database)/documents/products/$(incoming().productId)).data.active == true
-          && get(/databases/$(database)/documents/products/$(incoming().productId)).data.stockQuantity >= incoming().quantity
-          && ('sellingPrice' in get(/databases/$(database)/documents/products/$(incoming().productId)).data)
-          && get(/databases/$(database)/documents/products/$(incoming().productId)).data.sellingPrice > 0
-          && incoming().adminFinalPrice == get(/databases/$(database)/documents/products/$(incoming().productId)).data.sellingPrice
+          && productDoc(incoming().productId).active == true
+          && productDoc(incoming().productId).stockQuantity is number
+          && productDoc(incoming().productId).stockQuantity >= incoming().quantity
+          && ('sellingPrice' in productDoc(incoming().productId))
+          && productDoc(incoming().productId).sellingPrice is number
+          && productDoc(incoming().productId).sellingPrice > 0
+          && incoming().adminFinalPrice == productDoc(incoming().productId).sellingPrice
           && incoming().finalTotal >= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge - 0.01
           && incoming().finalTotal <= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge + 0.01
           && existsAfter(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId))

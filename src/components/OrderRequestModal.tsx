@@ -7,9 +7,13 @@ import {
   ShoppingBag,
   X,
 } from 'lucide-react';
-import { submitCustomerOrderRequest } from '../firebase/orderStore';
+import {
+  formatOrderSubmissionError,
+  submitCustomerOrderRequest,
+} from '../firebase/orderStore';
 import type { CustomerProduct, OrderRequest } from '../types/business';
 import { BD_DISTRICTS } from '../utils/orders';
+import { parseCustomerMobileNumber } from '../utils/security';
 
 interface OrderRequestModalProps {
   product: CustomerProduct;
@@ -55,6 +59,11 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
       setError('মোবাইল নম্বর লিখুন।');
       return;
     }
+    const parsedPhone = parseCustomerMobileNumber(phone);
+    if (!parsedPhone.valid) {
+      setError(parsedPhone.error || 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
+      return;
+    }
     if (!district.trim()) {
       setError('জেলা নির্বাচন করুন।');
       return;
@@ -75,6 +84,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     setError('');
     setSubmitting(true);
     try {
@@ -96,7 +106,10 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
       setStep('success');
       onSubmitted(req);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'অর্ডার রিকোয়েস্ট জমা দেওয়া যায়নি।');
+      console.error('Order request submission failed:', err);
+      setError(
+        formatOrderSubmissionError(err, 'অর্ডার রিকোয়েস্ট জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')
+      );
     } finally {
       setSubmitting(false);
     }

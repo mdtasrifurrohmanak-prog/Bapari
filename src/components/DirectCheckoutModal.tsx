@@ -10,7 +10,10 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { submitDirectCodOrder } from '../firebase/orderStore';
+import {
+  formatOrderSubmissionError,
+  submitDirectCodOrder,
+} from '../firebase/orderStore';
 import type { CustomerOrder, CustomerProduct } from '../types/business';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
@@ -81,19 +84,10 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       setConfirmedOrder(order);
       onSubmitted(order);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      let friendly = 'অর্ডার জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
-      if (raw && !raw.trim().startsWith('{')) {
-        friendly = raw;
-      } else if (raw) {
-        const lower = raw.toLowerCase();
-        if (lower.includes('permission') || lower.includes('insufficient')) {
-          friendly = 'নিরাপত্তা যাচাইয়ে অর্ডারটি গ্রহণ করা যায়নি। পণ্যের মূল্য বা স্টক পরিবর্তন হয়ে থাকতে পারে—তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।';
-        } else if (lower.includes('unavailable') || lower.includes('network') || lower.includes('offline')) {
-          friendly = 'ইন্টারনেট সংযোগের সমস্যার কারণে অর্ডার সম্পন্ন হয়নি। সংযোগ যাচাই করে আবার চেষ্টা করুন।';
-        }
-      }
-      setError(friendly);
+      console.error('Direct order submission failed:', err);
+      setError(
+        formatOrderSubmissionError(err, 'অর্ডার জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।')
+      );
     } finally {
       setSubmitting(false);
     }
