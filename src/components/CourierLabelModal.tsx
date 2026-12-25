@@ -98,12 +98,19 @@ const ShippingLabelSheet: React.FC<{
           <div className="flex items-center gap-2 min-w-0">
             <img
               src={data.logoUrl || OFFICIAL_LABEL_LOGO}
-              alt="BAPARI SHOP"
+              alt="Bapari Shop"
               className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} object-contain rounded border border-black/20 bg-white shrink-0`}
             />
             <div className="min-w-0 leading-tight">
-              <div className={`${compact ? 'text-sm' : 'text-base'} font-extrabold tracking-wide uppercase truncate`}>
-                {data.shopName || 'BAPARI SHOP'}
+              <div
+                className={`font-display font-normal tracking-wide truncate ${compact ? 'text-[15px]' : 'text-[17px]'}`}
+                style={{
+                  fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
+                  fontWeight: 400,
+                  fontSynthesis: 'none',
+                }}
+              >
+                {data.shopName || 'Bapari Shop'}
               </div>
               {data.shopPhone && (
                 <div className="text-[10px] font-bold font-mono-num">Tel: {data.shopPhone}</div>
@@ -222,7 +229,17 @@ const ShippingLabelSheet: React.FC<{
             {instructions || 'ডেলিভারির আগে কাস্টমারকে কল করুন।'}
           </div>
           <div className="pt-1.5 text-center text-[8.5px] font-bold tracking-wider uppercase border-t border-black/20 mt-1.5">
-            Thank You For Shopping With {data.shopName || 'BAPARI SHOP'}
+            Thank You For Shopping With{' '}
+            <span
+              className="font-display font-normal normal-case tracking-wide text-[9.5px]"
+              style={{
+                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
+                fontWeight: 400,
+                fontSynthesis: 'none',
+              }}
+            >
+              {data.shopName || 'Bapari Shop'}
+            </span>
           </div>
         </div>
       </div>

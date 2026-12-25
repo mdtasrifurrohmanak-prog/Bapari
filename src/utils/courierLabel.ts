@@ -65,7 +65,7 @@ export function buildLabelDataFromOrder(params: {
     .join(', ');
 
   return {
-    shopName: shopName || 'BAPARI SHOP',
+    shopName: shopName || 'Bapari Shop',
     shopPhone,
     shopAddress,
     logoUrl: logoUrl || OFFICIAL_LABEL_LOGO,
@@ -120,7 +120,7 @@ export function buildLabelDataFromInvoice(params: {
       : invoice.simpleDescription || 'Bapari Shop Order';
 
   return {
-    shopName: shopName || 'BAPARI SHOP',
+    shopName: shopName || 'Bapari Shop',
     shopPhone,
     shopAddress,
     logoUrl: logoUrl || OFFICIAL_LABEL_LOGO,

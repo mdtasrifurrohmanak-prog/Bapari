@@ -78,12 +78,15 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
 
           <div>
             <h1
+              className="font-display"
               style={{
                 margin: 0,
-                fontSize: '24px',
-                fontWeight: 800,
+                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
+                fontSize: '26px',
+                fontWeight: 400,
+                fontSynthesis: 'none',
                 color: '#0D3B26',
-                letterSpacing: '0.03em',
+                letterSpacing: '0.025em',
                 lineHeight: 1.15,
               }}
             >
@@ -551,7 +554,19 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             {settings.invoiceFooter || 'ধন্যবাদ! আপনার আবার আসার আমন্ত্রণ রইল।'}
           </div>
           <div style={{ fontSize: '11.5px', color: '#52665C', marginTop: '4px' }}>
-            {settings.shopName} · ইনভয়েস: {invoice.invoiceNumber}
+            <span
+              className="font-display"
+              style={{
+                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
+                fontWeight: 400,
+                fontSynthesis: 'none',
+                letterSpacing: '0.02em',
+                color: '#0D3B26',
+              }}
+            >
+              {settings.shopName || 'Bapari Shop'}
+            </span>{' '}
+            · ইনভয়েস: {invoice.invoiceNumber}
           </div>
         </div>
 
