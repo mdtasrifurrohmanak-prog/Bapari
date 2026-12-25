@@ -692,6 +692,34 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/products/$(productId)).data;
     }
 
+    function orderRequestDoc(requestDocId) {
+      return get(/databases/$(database)/documents/orderRequests/$(requestDocId)).data;
+    }
+
+    function isValidDirectCodAgainstProduct(data, prod) {
+      return prod.active == true
+        && ('sellingPrice' in prod)
+        && prod.sellingPrice is number
+        && prod.sellingPrice > 0
+        && prod.stockQuantity is number
+        && prod.stockQuantity >= data.quantity
+        && data.adminFinalPrice == prod.sellingPrice
+        && data.finalTotal >= data.adminFinalPrice * data.quantity + data.deliveryCharge - 0.01
+        && data.finalTotal <= data.adminFinalPrice * data.quantity + data.deliveryCharge + 0.01;
+    }
+
+    function isMatchingConfirmedOffer(orderData, reqData) {
+      return reqData.status == 'AWAITING_CUSTOMER_CONFIRMATION'
+        && orderData.adminFinalPrice == reqData.adminFinalPrice
+        && orderData.deliveryCharge == reqData.deliveryCharge
+        && orderData.discount == reqData.discount
+        && orderData.finalTotal == reqData.finalTotal
+        && orderData.quantity == reqData.quantity
+        && orderData.productId == reqData.productId
+        && orderData.customerPhone == reqData.customerPhone
+        && orderData.offerVersion == reqData.offerVersion;
+    }
+
     // 11. Order Requests (Negotiated-Price Workflow & Direct COD Mirror)
     match /orderRequests/{requestId} {
       allow get: if isValidId(requestId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
@@ -699,11 +727,11 @@ service cloud.firestore {
       allow create: if isValidId(requestId)
         && isValidOrderRequest(incoming(), requestId)
         && exists(/databases/$(database)/documents/products/$(incoming().productId))
-        && productDoc(incoming().productId).active == true
         && (
           // Path A: Negotiated price request (price unset/discussed later)
           (
             (!('orderType' in incoming()) || incoming().orderType == 'request')
+            && productDoc(incoming().productId).active == true
             && incoming().status == 'PENDING_ADMIN_REVIEW'
             && incoming().adminFinalPrice == 0
             && incoming().deliveryCharge == 0
@@ -727,20 +755,15 @@ service cloud.firestore {
           )
           // Path B: Direct COD order (strictly server-verified against live products/{productId}.sellingPrice)
           || (
-            incoming().orderType == 'direct'
+            ('orderType' in incoming())
+            && incoming().orderType == 'direct'
             && incoming().paymentMethod == 'cod'
             && incoming().status == 'CONFIRMED'
             && incoming().discount == 0
             && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
             && incoming().deliveryCharge in [0, 70, 130]
-            && ('sellingPrice' in productDoc(incoming().productId))
-            && productDoc(incoming().productId).sellingPrice is number
-            && productDoc(incoming().productId).sellingPrice > 0
-            && productDoc(incoming().productId).stockQuantity is number
-            && productDoc(incoming().productId).stockQuantity >= incoming().quantity
-            && incoming().adminFinalPrice == productDoc(incoming().productId).sellingPrice
-            && incoming().finalTotal >= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge - 0.01
-            && incoming().finalTotal <= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge + 0.01
+            && incoming().offerVersion == 1
+            && incoming().confirmedOfferVersion == 1
             && incoming().totalPaid == 0
             && incoming().dueAmount == incoming().finalTotal
             && (!('paymentHistory' in incoming()) || incoming().paymentHistory.size() == 0)
@@ -751,6 +774,7 @@ service cloud.firestore {
             && incoming().stockShortage == false
             && incoming().finalOrderId == 'ord_' + requestId
             && incoming().orderNumber.size() >= 4
+            && isValidDirectCodAgainstProduct(incoming(), productDoc(incoming().productId))
             && existsAfter(/databases/$(database)/documents/orders/$(incoming().finalOrderId))
           )
         );
@@ -797,6 +821,7 @@ service cloud.firestore {
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(orderId) && isValidCustomerOrder(incoming(), orderId) && (
         isAuthorizedUser()
+        // Path A: Customer confirming an admin-sent negotiated offer
         || (
           (!('orderType' in incoming()) || incoming().orderType == 'request')
           && orderId == 'ord_' + incoming().requestDocId
@@ -806,42 +831,29 @@ service cloud.firestore {
           && incoming().invoiceNumber == ''
           && incoming().stockDeducted == false
           && exists(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId))
-          && get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.status == 'AWAITING_CUSTOMER_CONFIRMATION'
-          && incoming().adminFinalPrice == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.adminFinalPrice
-          && incoming().deliveryCharge == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.deliveryCharge
-          && incoming().discount == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.discount
-          && incoming().finalTotal == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.finalTotal
-          && incoming().quantity == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.quantity
-          && incoming().productId == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.productId
-          && incoming().customerPhone == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.customerPhone
-          && incoming().offerVersion == get(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId)).data.offerVersion
+          && isMatchingConfirmedOffer(incoming(), orderRequestDoc(incoming().requestDocId))
         )
+        // Path B: Direct COD order (no mutual existsAfter cycle; strictly verified against live products/{productId})
         || (
           orderId == 'ord_' + incoming().requestDocId
+          && ('orderType' in incoming())
           && incoming().orderType == 'direct'
           && incoming().paymentMethod == 'cod'
           && incoming().status == 'CONFIRMED'
           && incoming().paymentStatus == 'unpaid'
+          && incoming().offerVersion == 1
           && incoming().totalPaid == 0
           && incoming().dueAmount == incoming().finalTotal
           && (!('paymentHistory' in incoming()) || incoming().paymentHistory.size() == 0)
           && incoming().invoiceId == ''
           && incoming().invoiceNumber == ''
           && incoming().stockDeducted == false
+          && incoming().stockShortage == false
           && incoming().discount == 0
           && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
           && incoming().deliveryCharge in [0, 70, 130]
           && exists(/databases/$(database)/documents/products/$(incoming().productId))
-          && productDoc(incoming().productId).active == true
-          && productDoc(incoming().productId).stockQuantity is number
-          && productDoc(incoming().productId).stockQuantity >= incoming().quantity
-          && ('sellingPrice' in productDoc(incoming().productId))
-          && productDoc(incoming().productId).sellingPrice is number
-          && productDoc(incoming().productId).sellingPrice > 0
-          && incoming().adminFinalPrice == productDoc(incoming().productId).sellingPrice
-          && incoming().finalTotal >= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge - 0.01
-          && incoming().finalTotal <= incoming().adminFinalPrice * incoming().quantity + incoming().deliveryCharge + 0.01
-          && existsAfter(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId))
+          && isValidDirectCodAgainstProduct(incoming(), productDoc(incoming().productId))
         )
       );
       allow update: if isValidId(orderId)
@@ -864,11 +876,11 @@ service cloud.firestore {
       allow get: if isValidId(historyId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(historyId) && isValidOrderStatusHistory(incoming(), historyId) && (
-        isAuthorizedUser()
-        || (
+        (
           incoming().actorType == 'customer'
           && incoming().toStatus in ['PENDING_ADMIN_REVIEW', 'CONFIRMED', 'CUSTOMER_CANCELLED']
         )
+        || isAuthorizedUser()
       );
       allow update, delete: if false;
     }
@@ -881,8 +893,8 @@ service cloud.firestore {
         && isValidAppNotification(incoming(), notificationId)
         && incoming().read == false
         && (
-          isAuthorizedUser()
-          || incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY']
+          incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY']
+          || isAuthorizedUser()
         );
       allow update: if isValidId(notificationId)
         && isValidAppNotification(incoming(), notificationId)
