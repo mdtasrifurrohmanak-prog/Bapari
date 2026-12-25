@@ -48,7 +48,7 @@ import {
   isLegacyShoeBrandName,
 } from '../utils/categories';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
-import { computeInvoiceFinancials, mulMoney, roundMoney, toPaisa } from '../utils/money';
+import { computeInvoiceFinancials, mulMoney, parsePositivePrice, roundMoney, toPaisa } from '../utils/money';
 import {
   generateId,
   hashEmailForAllowlist,
@@ -355,12 +355,7 @@ export function subscribeCustomerProducts(
     (snap) => {
       const list: CustomerProduct[] = snap.docs.map((d) => {
         const raw = d.data() as Product;
-        const publicSellingPrice =
-          typeof raw.sellingPrice === 'number' &&
-          Number.isFinite(raw.sellingPrice) &&
-          raw.sellingPrice > 0
-            ? roundMoney(raw.sellingPrice)
-            : undefined;
+        const publicSellingPrice = parsePositivePrice(raw.sellingPrice);
         return {
           id: raw.id,
           name: raw.name,
@@ -1444,7 +1439,11 @@ export async function updateCloudInvoiceDetails(params: {
         lineTotal: mulMoney(qty, price),
       });
     });
-    subtotal = roundMoney(items.reduce((s, it) => s + it.lineTotal, 0));
+    const preservedDelivery = Math.max(0, Number(invoice.deliveryCharge ?? 0));
+    const preservedOther = Math.max(0, Number(invoice.otherCharges ?? 0));
+    subtotal = roundMoney(
+      items.reduce((s, it) => s + it.lineTotal, 0) + preservedDelivery + preservedOther
+    );
   }
 
   const discount = roundMoney(Math.max(0, Number(params.discount ?? 0)));
@@ -1496,6 +1495,19 @@ export async function updateCloudInvoiceDetails(params: {
 
   const batch = writeBatch(db);
   batch.set(doc(db, 'invoices', invoice.id), updatedInvoice);
+  if (invoice.orderId && invoice.orderId.startsWith('ord_')) {
+    const requestDocId = invoice.orderId.slice(4);
+    const syncPatch = {
+      paymentStatus: financials.status,
+      totalPaid: financials.totalPaid,
+      dueAmount: financials.dueAmount,
+      updatedAt: nowIso,
+    };
+    batch.update(doc(db, 'orders', invoice.orderId), syncPatch);
+    if (requestDocId) {
+      batch.update(doc(db, 'orderRequests', requestDocId), syncPatch);
+    }
+  }
 
   // Sync stock deltas if quantities changed on product-linked items
   const oldQtyByProduct = new Map<string, number>();

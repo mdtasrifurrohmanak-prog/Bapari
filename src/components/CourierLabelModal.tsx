@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, Printer, Save, Truck, X } from 'lucide-react';
 import type { CourierProvider } from '../types/business';
 import {
@@ -76,7 +77,7 @@ const ShippingLabelSheet: React.FC<{
 
   return (
     <div
-      className={`bg-white text-black border-2 border-black mx-auto font-sans ${
+      className={`bg-white text-black border-2 border-black mx-auto font-sans break-inside-avoid ${
         sizeMode === 'a4' ? 'border-dashed p-3' : ''
       }`}
       style={{
@@ -87,11 +88,13 @@ const ShippingLabelSheet: React.FC<{
               ? '76mm'
               : '112mm',
         boxSizing: 'border-box',
+        pageBreakInside: 'avoid',
+        breakInside: 'avoid',
       }}
     >
       <div className={sizeMode === 'a4' ? 'border-2 border-black' : ''}>
         {/* Brand Header */}
-        <div className="border-b-2 border-black px-3 py-2 flex items-center justify-between gap-2">
+        <div className="border-b-2 border-black px-3 py-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img
               src={data.logoUrl || OFFICIAL_LABEL_LOGO}
@@ -119,7 +122,7 @@ const ShippingLabelSheet: React.FC<{
         </div>
 
         {/* Order & Invoice Metadata + Barcode */}
-        <div className="border-b-2 border-black px-3 py-2 space-y-1.5">
+        <div className="border-b-2 border-black px-3 py-1.5 space-y-1">
           <div className="grid grid-cols-2 gap-1 text-[10px] leading-tight">
             <div>
               <span className="text-neutral-600 uppercase block text-[8px] font-bold">Order ID</span>
@@ -162,7 +165,7 @@ const ShippingLabelSheet: React.FC<{
         </div>
 
         {/* Recipient (Customer) Info */}
-        <div className="border-b-2 border-black px-3 py-2.5 space-y-1">
+        <div className="border-b-2 border-black px-3 py-2 space-y-0.5">
           <div className="text-[9px] font-extrabold uppercase tracking-wider text-neutral-700">
             Deliver To (প্রাপকের তথ্য)
           </div>
@@ -183,7 +186,7 @@ const ShippingLabelSheet: React.FC<{
         </div>
 
         {/* Product & Quantity */}
-        <div className="border-b-2 border-black px-3 py-2 space-y-1 text-[10.5px]">
+        <div className="border-b-2 border-black px-3 py-1.5 space-y-1 text-[10.5px]">
           <div className="flex justify-between gap-2 font-bold">
             <span>Product Details</span>
             <span>Qty: {data.totalQuantity}</span>
@@ -196,7 +199,7 @@ const ShippingLabelSheet: React.FC<{
         </div>
 
         {/* Prominent COD Amount Box */}
-        <div className="border-b-2 border-black px-3 py-2.5 flex items-center justify-between gap-2 bg-neutral-100">
+        <div className="border-b-2 border-black px-3 py-2 flex items-center justify-between gap-2 bg-neutral-100">
           <div>
             <div className="text-[10px] font-extrabold uppercase tracking-wider">
               {isPaid ? 'Payment Status' : 'COD Amount (Collect)'}
@@ -211,7 +214,7 @@ const ShippingLabelSheet: React.FC<{
         </div>
 
         {/* Delivery Instructions */}
-        <div className="px-3 py-2 text-[10px] space-y-0.5">
+        <div className="px-3 py-1.5 text-[10px] space-y-0.5">
           <div className="font-extrabold uppercase text-[8.5px] tracking-wider text-neutral-700">
             Delivery Instructions
           </div>
@@ -241,11 +244,22 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
   const [trackingCode, setTrackingCode] = useState(data.trackingCode || '');
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+      delete document.body.dataset.printMode;
+      document.getElementById('bapari-dynamic-label-page-style')?.remove();
+    };
+  }, []);
 
   const handleSaveMeta = async () => {
     if (!onSaveMeta || saving) return;
     setSaving(true);
     setSavedMsg('');
+    setSaveError('');
     try {
       await onSaveMeta({
         provider,
@@ -255,12 +269,20 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
       });
       setSavedMsg('কুরিয়ার ও ডেলিভারি নির্দেশনা সংরক্ষণ হয়েছে।');
       window.setTimeout(() => setSavedMsg(''), 3000);
+    } catch (err) {
+      setSaveError(
+        err instanceof Error && !err.message.trim().startsWith('{')
+          ? err.message
+          : 'কুরিয়ার তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handlePrintLabel = () => {
+    cleanupRef.current?.();
+
     const styleId = 'bapari-dynamic-label-page-style';
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
     if (!styleEl) {
@@ -272,31 +294,53 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
 
     document.body.dataset.printMode = 'label';
 
+    const mediaQuery = window.matchMedia?.('print');
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) {
+        cleanup();
+      }
+    };
+
     const cleanup = () => {
       delete document.body.dataset.printMode;
+      document.getElementById(styleId)?.remove();
       window.removeEventListener('afterprint', cleanup);
+      if (mediaQuery) {
+        if (typeof mediaQuery.removeEventListener === 'function') {
+          mediaQuery.removeEventListener('change', handleMediaChange);
+        }
+      }
+      cleanupRef.current = null;
     };
+
+    cleanupRef.current = cleanup;
     window.addEventListener('afterprint', cleanup);
+    if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleMediaChange);
+    }
 
     window.setTimeout(() => {
       window.print();
-      window.setTimeout(cleanup, 1200);
-    }, 60);
+    }, 80);
   };
 
   return (
     <>
-      {/* Isolated Print-Only Label Sheet */}
-      <div className="hidden print-label-only">
-        <ShippingLabelSheet
-          data={data}
-          instructions={instructions}
-          provider={provider}
-          consignmentId={consignmentId}
-          trackingCode={trackingCode}
-          sizeMode={sizeMode}
-        />
-      </div>
+      {/* Isolated Print-Only Label Sheet portaled directly to document.body so no .no-print ancestor hides it */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="hidden print-label-only">
+            <ShippingLabelSheet
+              data={data}
+              instructions={instructions}
+              provider={provider}
+              consignmentId={consignmentId}
+              trackingCode={trackingCode}
+              sizeMode={sizeMode}
+            />
+          </div>,
+          document.body
+        )}
 
       {/* Screen Modal */}
       <div
@@ -413,6 +457,12 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
                   <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 text-[11px] font-semibold text-[#065F46] flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>{savedMsg}</span>
+                  </div>
+                )}
+
+                {saveError && (
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-semibold text-rose-800">
+                    {saveError}
                   </div>
                 )}
 

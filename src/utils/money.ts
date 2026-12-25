@@ -63,6 +63,34 @@ export function roundMoney(amount: number): number {
   return fromPaisa(toPaisa(amount));
 }
 
+const BENGALI_NUM_MAP: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+export function parsePositivePrice(value: unknown): number | undefined {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? roundMoney(value) : undefined;
+  }
+  if (typeof value === 'string') {
+    const ascii = value
+      .replace(/[০-৯]/g, (ch) => BENGALI_NUM_MAP[ch] ?? ch)
+      .replace(/[,৳\s]/g, '');
+    if (!ascii) return undefined;
+    const parsed = Number(ascii);
+    return Number.isFinite(parsed) && parsed > 0 ? roundMoney(parsed) : undefined;
+  }
+  return undefined;
+}
+
 export function addMoney(...amounts: number[]): number {
   const totalPaisa = amounts.reduce((sum, val) => sum + toPaisa(val), 0);
   return fromPaisa(totalPaisa);

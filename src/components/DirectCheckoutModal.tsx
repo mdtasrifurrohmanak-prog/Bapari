@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { submitDirectCodOrder } from '../firebase/orderStore';
 import type { CustomerOrder, CustomerProduct } from '../types/business';
-import { formatBDT, mulMoney, roundMoney } from '../utils/money';
+import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
 
 interface DirectCheckoutModalProps {
@@ -30,7 +30,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   onClose,
   onSubmitted,
 }) => {
-  const unitPrice = roundMoney(Number(product.sellingPrice ?? 0));
+  const unitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState(sessionPhone);
   const [district, setDistrict] = useState('ঢাকা');
@@ -81,11 +81,19 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       setConfirmedOrder(order);
       onSubmitted(order);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'অর্ডার জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
-      );
+      const raw = err instanceof Error ? err.message : '';
+      let friendly = 'অর্ডার জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      if (raw && !raw.trim().startsWith('{')) {
+        friendly = raw;
+      } else if (raw) {
+        const lower = raw.toLowerCase();
+        if (lower.includes('permission') || lower.includes('insufficient')) {
+          friendly = 'নিরাপত্তা যাচাইয়ে অর্ডারটি গ্রহণ করা যায়নি। পণ্যের মূল্য বা স্টক পরিবর্তন হয়ে থাকতে পারে—তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।';
+        } else if (lower.includes('unavailable') || lower.includes('network') || lower.includes('offline')) {
+          friendly = 'ইন্টারনেট সংযোগের সমস্যার কারণে অর্ডার সম্পন্ন হয়নি। সংযোগ যাচাই করে আবার চেষ্টা করুন।';
+        }
+      }
+      setError(friendly);
     } finally {
       setSubmitting(false);
     }

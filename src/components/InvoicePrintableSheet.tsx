@@ -23,6 +23,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
   return (
     <div
       ref={sheetRef}
+      className="invoice-printable-sheet"
       style={{
         width: '794px',
         backgroundColor: '#FFFFFF',
@@ -165,6 +166,14 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 <strong style={{ color: '#0D3B26', fontSize: '12px' }}>
                   {ORDER_STATUS_META[invoice.orderStatus].shortBn}
                 </strong>
+              </div>
+            )}
+            {invoice.deliveryOption && (
+              <div>
+                <span style={{ color: '#52665C' }}>ডেলিভারি: </span>
+                <span style={{ color: '#0F1F17', fontSize: '12px', fontWeight: 600 }}>
+                  {invoice.deliveryOption}
+                </span>
               </div>
             )}
           </div>
@@ -435,20 +444,35 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             flexShrink: 0,
           }}
         >
-          {(invoice.deliveryCharge ?? 0) > 0 ? (
+          {((invoice.deliveryCharge ?? 0) > 0 || (invoice.otherCharges ?? 0) > 0) ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
                 <span style={{ color: '#52665C' }}>পণ্যের মূল্য</span>
                 <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {formatBDT(Math.max(0, invoice.subtotal - (invoice.deliveryCharge ?? 0)))}
+                  {formatBDT(
+                    Math.max(
+                      0,
+                      invoice.subtotal - (invoice.deliveryCharge ?? 0) - (invoice.otherCharges ?? 0)
+                    )
+                  )}
                 </strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-                <span style={{ color: '#52665C' }}>ডেলিভারি চার্জ</span>
-                <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
-                  + {formatBDT(invoice.deliveryCharge ?? 0)}
-                </strong>
-              </div>
+              {(invoice.deliveryCharge ?? 0) > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
+                  <span style={{ color: '#52665C' }}>ডেলিভারি চার্জ</span>
+                  <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
+                    + {formatBDT(invoice.deliveryCharge ?? 0)}
+                  </strong>
+                </div>
+              )}
+              {(invoice.otherCharges ?? 0) > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
+                  <span style={{ color: '#52665C' }}>অন্যান্য চার্জ</span>
+                  <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
+                    + {formatBDT(invoice.otherCharges ?? 0)}
+                  </strong>
+                </div>
+              )}
             </>
           ) : (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>

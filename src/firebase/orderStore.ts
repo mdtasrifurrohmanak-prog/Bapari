@@ -32,7 +32,7 @@ import type {
 } from '../types/business';
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
-import { computeInvoiceFinancials, mulMoney, roundMoney } from '../utils/money';
+import { computeInvoiceFinancials, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import {
   ALLOWED_DIRECT_DELIVERY_CHARGES,
   buildCustomerIdFromPhone,
@@ -518,8 +518,8 @@ export async function submitDirectCodOrder(
       if (!prod.active) {
         throw new Error('এই পণ্যটি বর্তমানে বন্ধ রয়েছে।');
       }
-      const liveSellingPrice = Number(prod.sellingPrice ?? 0);
-      if (!Number.isFinite(liveSellingPrice) || liveSellingPrice <= 0) {
+      const liveSellingPrice = parsePositivePrice(prod.sellingPrice) ?? 0;
+      if (liveSellingPrice <= 0) {
         throw new Error('এই পণ্যের নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে। অনুগ্রহ করে "অর্ডার রিকোয়েস্ট করুন" ব্যবহার করুন।');
       }
       const liveStock = Number(prod.stockQuantity ?? 0);

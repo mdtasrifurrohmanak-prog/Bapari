@@ -1548,6 +1548,11 @@ function AppShell() {
         <InvoiceDetailModal
           key={selectedInvoice.id + selectedInvoice.updatedAt}
           invoice={selectedInvoice}
+          linkedOrder={
+            selectedInvoice.orderId
+              ? customerOrdersList.find((o) => o.id === selectedInvoice.orderId) ?? null
+              : null
+          }
           settings={settings}
           actor={actor}
           onClose={() => setSelectedInvoiceId(null)}

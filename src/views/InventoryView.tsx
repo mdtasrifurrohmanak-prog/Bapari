@@ -34,7 +34,7 @@ import {
   MAIN_CATEGORIES,
 } from '../utils/categories';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
-import { formatBDT } from '../utils/money';
+import { formatBDT, parsePositivePrice } from '../utils/money';
 import { canViewPurchasePrice } from '../utils/permissions';
 import {
   analyzeProductWithAI,
@@ -341,7 +341,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormSize(p.size);
     setFormColor(p.color);
     setFormPurchaseCost(String(costsMap.get(p.id) ?? 0));
-    setFormSellingPrice(p.sellingPrice && p.sellingPrice > 0 ? String(p.sellingPrice) : '');
+    const existingSell = parsePositivePrice(p.sellingPrice);
+    setFormSellingPrice(existingSell !== undefined ? String(existingSell) : '');
     setFormStock(String(p.stockQuantity));
     setFormLowThreshold(String(p.lowStockThreshold));
     setFormSupplier(p.supplierName);
@@ -477,7 +478,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setError('');
     setSaving(true);
     try {
-      const parsedSellingPrice = formSellingPrice.trim() ? parseFloat(formSellingPrice) : undefined;
+      const parsedSellingPrice = formSellingPrice.trim()
+        ? parsePositivePrice(formSellingPrice)
+        : undefined;
       await saveCloudProduct(
         {
           id: editingProduct?.id,
@@ -488,10 +491,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           size: formSize,
           color: formColor,
           purchaseCost: parseFloat(formPurchaseCost) || 0,
-          sellingPrice:
-            parsedSellingPrice !== undefined && Number.isFinite(parsedSellingPrice) && parsedSellingPrice > 0
-              ? parsedSellingPrice
-              : undefined,
+          sellingPrice: parsedSellingPrice,
           stockQuantity: parseInt(formStock, 10) || 0,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
@@ -897,10 +897,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         {p.size && p.color ? ' · ' : ''}
                         {p.color ? `রঙ: ${p.color}` : ''}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums">
-                        {p.sellingPrice !== undefined && p.sellingPrice > 0 && (
-                          <span className="font-bold text-[#0D3B26]">
-                            বিক্রয়মূল্য: {formatBDT(p.sellingPrice)}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+                        {parsePositivePrice(p.sellingPrice) !== undefined ? (
+                          <>
+                            <span className="font-bold text-[#0D3B26]">
+                              বিক্রয়মূল্য: {formatBDT(parsePositivePrice(p.sellingPrice)!)}
+                            </span>
+                            <span className="text-[10.5px] font-bold text-[#15803D] bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 rounded-md">
+                              ডাইরেক্ট অর্ডার চালু
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
+                            আলোচনা সাপেক্ষে (রিকোয়েস্ট)
                           </span>
                         )}
                         {canViewPurchasePrice(actor) && cost !== undefined && (

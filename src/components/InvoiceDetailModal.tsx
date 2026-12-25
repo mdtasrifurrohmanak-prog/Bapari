@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Ban,
   CheckCircle2,
@@ -14,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveCourierMeta } from '../firebase/cloudStore';
-import type { BusinessSettings, Invoice, UserRoleProfile } from '../types/business';
+import type { BusinessSettings, CustomerOrder, Invoice, UserRoleProfile } from '../types/business';
 import { buildLabelDataFromInvoice } from '../utils/courierLabel';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { downloadBlob, generateElementPdfBlob, sharePdfBlob } from '../utils/exportPdfCsv';
@@ -26,6 +27,7 @@ import { PaymentModal, type PaymentSubmitEntry } from './PaymentModal';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice;
+  linkedOrder?: CustomerOrder | null;
   settings: BusinessSettings;
   actor: UserRoleProfile;
   onClose: () => void;
@@ -58,6 +60,7 @@ interface InvoiceDetailModalProps {
 
 export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   invoice,
+  linkedOrder,
   settings,
   actor,
   onClose,
@@ -151,6 +154,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   };
 
   const handlePrint = () => {
+    delete document.body.dataset.printMode;
+    document.getElementById('bapari-dynamic-label-page-style')?.remove();
     window.print();
   };
 
@@ -213,10 +218,14 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
   return (
     <>
-      {/* Hidden Print-Only Copy */}
-      <div className="hidden print-only-container">
-        <InvoicePrintableSheet invoice={invoice} settings={settings} />
-      </div>
+      {/* Hidden Print-Only Copy portaled to document.body so no .no-print ancestor hides it */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="hidden print-only-container">
+            <InvoicePrintableSheet invoice={invoice} settings={settings} />
+          </div>,
+          document.body
+        )}
 
       {/* Offscreen 794px Sheet for Pixel-Perfect PDF */}
       <div
@@ -696,6 +705,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         <CourierLabelModal
           data={buildLabelDataFromInvoice({
             invoice,
+            order: linkedOrder ?? null,
             shopName: settings.shopName,
             shopPhone: settings.phone,
             shopAddress: settings.address,

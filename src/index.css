@@ -159,17 +159,43 @@
     border: none !important;
   }
 
+  .print-only-container .invoice-printable-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    padding: 10px 12px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body[data-print-mode="label"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    background: #ffffff !important;
+  }
+
+  body[data-print-mode="label"] > *:not(.print-label-only) {
+    display: none !important;
+  }
+
   body[data-print-mode="label"] .print-only-container {
     display: none !important;
   }
 
   body[data-print-mode="label"] .print-label-only {
-    display: block !important;
+    display: flex !important;
+    justify-content: center;
+    align-items: flex-start;
     position: static !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

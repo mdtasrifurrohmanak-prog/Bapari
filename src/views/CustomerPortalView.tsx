@@ -39,7 +39,7 @@ import {
   getSubCategories,
   inferMainCategory,
 } from '../utils/categories';
-import { formatBDT } from '../utils/money';
+import { formatBDT, parsePositivePrice } from '../utils/money';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
@@ -131,14 +131,25 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [orderSubmittedNotice, setOrderSubmittedNotice] = useState<string>('');
 
-  const hasFixedPrice = (p: CustomerProduct) =>
-    typeof p.sellingPrice === 'number' && Number.isFinite(p.sellingPrice) && p.sellingPrice > 0;
+  const getSellingPrice = (p: CustomerProduct): number | undefined =>
+    parsePositivePrice(p.sellingPrice);
+
+  const hasFixedPrice = (p: CustomerProduct) => getSellingPrice(p) !== undefined;
+
+  const findLiveProduct = (p: CustomerProduct | null): CustomerProduct | null =>
+    p ? products.find((item) => item.id === p.id) ?? p : null;
+
+  const activeSelectedProduct = findLiveProduct(selectedProduct);
+  const activeContactProduct = findLiveProduct(contactProduct);
+  const activeOrderModalProduct = findLiveProduct(orderModalProduct);
+  const activeDirectOrderProduct = findLiveProduct(directOrderProduct);
 
   const openOrderFlow = (p: CustomerProduct) => {
-    if (hasFixedPrice(p)) {
-      setDirectOrderProduct(p);
+    const live = findLiveProduct(p) ?? p;
+    if (hasFixedPrice(live)) {
+      setDirectOrderProduct(live);
     } else {
-      setOrderModalProduct(p);
+      setOrderModalProduct(live);
     }
   };
   const [copiedPhone, setCopiedPhone] = useState(false);
@@ -549,7 +560,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
                                   <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
-                                    {formatBDT(product.sellingPrice!)}
+                                    {formatBDT(getSellingPrice(product)!)}
                                   </span>
                                 ) : (
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
@@ -759,7 +770,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
                                   <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
-                                    {formatBDT(product.sellingPrice!)}
+                                    {formatBDT(getSellingPrice(product)!)}
                                   </span>
                                 ) : (
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
@@ -960,7 +971,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   {settings.shopName} দীর্ঘদিন ধরে ক্রেতাদের জন্য মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিস সংগ্রহ সরবরাহ করে আসছে। প্রতিটি পণ্য সরাসরি যাচাই করে সংগ্রহ করা হয় যেন আরাম, ডিজাইন ও স্থায়িত্ব একসাথে পাওয়া যায়।
                 </p>
                 <p>
-                  আমাদের দোকানে অনলাইনে কোনো মূল্য প্রদর্শন করা হয় না — কাস্টমার দোকানে এসে বা ফোনে যোগাযোগ করে পণ্য দেখে দরদামের মাধ্যমে সেরা মূল্যে ক্রয় করতে পারেন। প্রতিটি বিক্রয়ে আমরা ডিজিটাল ক্যাশ মেমো ও স্বচ্ছ হিসাব প্রদান করি।
+                  নির্ধারিত বিক্রয়মূল্য যুক্ত পণ্যগুলোতে সরাসরি Cash on Delivery (COD) অর্ডার করা যায়, এবং যেসব পণ্যের মূল্য আলোচনা সাপেক্ষে সেখানে ফোনে, WhatsApp-এ বা অর্ডার রিকোয়েস্টের মাধ্যমে সেরা মূল্যে ক্রয় করতে পারেন। প্রতিটি বিক্রয়ে আমরা ডিজিটাল ক্যাশ মেমো ও স্বচ্ছ হিসাব প্রদান করি।
                 </p>
               </div>
 
@@ -1002,7 +1013,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       </main>
 
       {/* Product Quick View Modal (Strictly NO PRICE) */}
-      {selectedProduct && (
+      {activeSelectedProduct && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4"
           onClick={() => setSelectedProduct(null)}
@@ -1014,13 +1025,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             <div className="px-5 py-4 border-b border-[#E2E8E4] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-xs text-[#52665C]">
-                  {selectedProduct.category} ·{' '}
+                  {activeSelectedProduct.category} ·{' '}
                   <span className="font-mono-num font-semibold text-[#0D3B26]">
-                    {selectedProduct.code}
+                    {activeSelectedProduct.code}
                   </span>
                 </div>
                 <h3 className="text-base font-bold text-[#0F1F17] truncate">
-                  {selectedProduct.name}
+                  {activeSelectedProduct.name}
                 </h3>
               </div>
               <button
@@ -1035,10 +1046,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
             <div className="overflow-y-auto p-5 space-y-4">
               <div className="aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#E2E8E4] overflow-hidden flex items-center justify-center">
-                {selectedProduct.imageDataUrl && !failedImages[selectedProduct.id] ? (
+                {activeSelectedProduct.imageDataUrl && !failedImages[activeSelectedProduct.id] ? (
                   <img
-                    src={selectedProduct.imageDataUrl}
-                    alt={selectedProduct.name}
+                    src={activeSelectedProduct.imageDataUrl}
+                    alt={activeSelectedProduct.name}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
                   />
@@ -1046,7 +1057,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   <div className="flex flex-col items-center gap-2 text-[#94A3B8]">
                     <Footprints className="w-12 h-12" />
                     <span className="text-xs font-medium text-[#64748B]">
-                      {selectedProduct.name}
+                      {activeSelectedProduct.name}
                     </span>
                   </div>
                 )}
@@ -1056,22 +1067,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
                   <div className="text-[#52665C]">সাইজ</div>
                   <div className="font-bold text-[#0F1F17] mt-0.5">
-                    {selectedProduct.size || 'দোকানে জিজ্ঞাসা করুন'}
+                    {activeSelectedProduct.size || 'দোকানে জিজ্ঞাসা করুন'}
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
                   <div className="text-[#52665C]">রঙ (Color)</div>
                   <div className="font-bold text-[#0F1F17] mt-0.5">
-                    {selectedProduct.color || 'বিভিন্ন রঙ'}
+                    {activeSelectedProduct.color || 'বিভিন্ন রঙ'}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs">
                 <span className="font-semibold text-[#52665C]">বিক্রয় মূল্য</span>
-                {hasFixedPrice(selectedProduct) ? (
+                {hasFixedPrice(activeSelectedProduct) ? (
                   <span className="font-mono-num text-base font-bold text-[#0D3B26] tabular-nums">
-                    {formatBDT(selectedProduct.sellingPrice!)}
+                    {formatBDT(getSellingPrice(activeSelectedProduct)!)}
                   </span>
                 ) : (
                   <span className="font-bold text-amber-800">দাম আলোচনা সাপেক্ষে</span>
@@ -1082,23 +1093,23 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 <span className="font-semibold text-[#52665C]">স্টকের অবস্থা</span>
                 <span
                   className={`inline-flex items-center gap-1.5 font-bold ${
-                    selectedProduct.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                    activeSelectedProduct.inStock ? 'text-[#15803D]' : 'text-rose-700'
                   }`}
                 >
-                  {selectedProduct.inStock ? (
+                  {activeSelectedProduct.inStock ? (
                     <CheckCircle2 className="w-4 h-4" />
                   ) : (
                     <XCircle className="w-4 h-4" />
                   )}
-                  <span>{selectedProduct.inStock ? 'স্টকে আছে' : 'বর্তমানে স্টক শেষ'}</span>
+                  <span>{activeSelectedProduct.inStock ? 'স্টকে আছে' : 'বর্তমানে স্টক শেষ'}</span>
                 </span>
               </div>
 
-              {selectedProduct.description && (
+              {activeSelectedProduct.description && (
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-[#52665C]">বিবরণ</div>
                   <p className="text-sm text-[#0F1F17] leading-relaxed">
-                    {selectedProduct.description}
+                    {activeSelectedProduct.description}
                   </p>
                 </div>
               )}
@@ -1106,21 +1117,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const target = selectedProduct;
+                  const target = activeSelectedProduct;
                   setSelectedProduct(null);
                   openOrderFlow(target);
                 }}
                 className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>{hasFixedPrice(selectedProduct) ? 'অর্ডার করুন (Cash on Delivery)' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
+                <span>{hasFixedPrice(activeSelectedProduct) ? 'অর্ডার করুন (Cash on Delivery)' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
               </button>
 
               <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-2.5">
                 <p className="leading-relaxed">
-                  {hasFixedPrice(selectedProduct)
-                    ? <>এই পণ্য সম্পর্কে জানতে কোড <strong>{selectedProduct.code}</strong> উল্লেখ করে সরাসরি কল বা WhatsApp-এ যোগাযোগ করুন।</>
-                    : <>এই পণ্যের মূল্য জানতে কোড <strong>{selectedProduct.code}</strong> উল্লেখ করে দোকানে সরাসরি কল করুন অথবা WhatsApp-এ যোগাযোগ করে দাম আলোচনা করুন।</>}
+                  {hasFixedPrice(activeSelectedProduct)
+                    ? <>এই পণ্য সম্পর্কে জানতে কোড <strong>{activeSelectedProduct.code}</strong> উল্লেখ করে সরাসরি কল বা WhatsApp-এ যোগাযোগ করুন।</>
+                    : <>এই পণ্যের মূল্য জানতে কোড <strong>{activeSelectedProduct.code}</strong> উল্লেখ করে দোকানে সরাসরি কল করুন অথবা WhatsApp-এ যোগাযোগ করে দাম আলোচনা করুন।</>}
                 </p>
                 {shopPhone ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1131,7 +1142,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         rel="noopener noreferrer"
                         onClick={() => {
                           void recordCustomerInquiryNotification({
-                            product: selectedProduct,
+                            product: activeSelectedProduct,
                             customerPhone: customerSession.phone,
                             channel: 'call',
                           });
@@ -1143,7 +1154,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       </a>
                     )}
                     {(() => {
-                      const waUrl = buildWhatsAppUrl(shopPhone, settings.shopName, selectedProduct);
+                      const waUrl = buildWhatsAppUrl(shopPhone, settings.shopName, activeSelectedProduct);
                       return waUrl ? (
                         <a
                           href={waUrl}
@@ -1151,7 +1162,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           rel="noopener noreferrer"
                           onClick={() => {
                             void recordCustomerInquiryNotification({
-                              product: selectedProduct,
+                              product: activeSelectedProduct,
                               customerPhone: customerSession.phone,
                               channel: 'whatsapp',
                             });
@@ -1176,7 +1187,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       )}
 
       {/* Per-Product Contact Sheet Modal (Call & WhatsApp — Strictly NO PRICE) */}
-      {contactProduct && (
+      {activeContactProduct && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4"
           onClick={() => setContactProduct(null)}
@@ -1205,13 +1216,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </div>
 
             <div className="p-5 space-y-4">
-              {/* Compact Product Context (NO Price) */}
+              {/* Compact Product Context */}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
                 <div className="w-14 h-14 rounded-lg bg-[#F0F4F1] border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
-                  {contactProduct.imageDataUrl && !failedImages[contactProduct.id] ? (
+                  {activeContactProduct.imageDataUrl && !failedImages[activeContactProduct.id] ? (
                     <img
-                      src={contactProduct.imageDataUrl}
-                      alt={contactProduct.name}
+                      src={activeContactProduct.imageDataUrl}
+                      alt={activeContactProduct.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
@@ -1221,13 +1232,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="text-[11px] text-[#52665C] truncate">
-                    {contactProduct.category} ·{' '}
+                    {activeContactProduct.category} ·{' '}
                     <span className="font-mono-num font-bold text-[#0D3B26]">
-                      {contactProduct.code}
+                      {activeContactProduct.code}
                     </span>
                   </div>
                   <div className="text-sm font-bold text-[#0F1F17] line-clamp-2 leading-snug">
-                    {contactProduct.name}
+                    {activeContactProduct.name}
                   </div>
                 </div>
               </div>
@@ -1268,14 +1279,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const target = contactProduct;
+                        const target = activeContactProduct;
                         setContactProduct(null);
                         openOrderFlow(target);
                       }}
                       className="min-h-[46px] w-full px-4 rounded-xl bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-sm font-bold inline-flex items-center justify-center gap-2 transition"
                     >
                       <ShoppingBag className="w-4 h-4 shrink-0" />
-                      <span>{hasFixedPrice(contactProduct) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
+                      <span>{hasFixedPrice(activeContactProduct) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
                     </button>
 
                     {shopTelHref && (
@@ -1285,7 +1296,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         rel="noopener noreferrer"
                         onClick={() => {
                           void recordCustomerInquiryNotification({
-                            product: contactProduct,
+                            product: activeContactProduct,
                             customerPhone: customerSession.phone,
                             channel: 'call',
                           });
@@ -1298,7 +1309,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     )}
 
                     {(() => {
-                      const waUrl = buildWhatsAppUrl(shopPhone, settings.shopName, contactProduct);
+                      const waUrl = buildWhatsAppUrl(shopPhone, settings.shopName, activeContactProduct);
                       return waUrl ? (
                         <a
                           href={waUrl}
@@ -1306,7 +1317,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           rel="noopener noreferrer"
                           onClick={() => {
                             void recordCustomerInquiryNotification({
-                              product: contactProduct,
+                              product: activeContactProduct,
                               customerPhone: customerSession.phone,
                               channel: 'whatsapp',
                             });
@@ -1321,14 +1332,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   </div>
 
                   <p className="text-[11px] text-center text-[#52665C] leading-relaxed">
-                    WhatsApp বাটনে ক্লিক করলে এই পণ্যের নাম ও কোড (<strong>{contactProduct.code}</strong>) সহ মেসেজ স্বয়ংক্রিয়ভাবে প্রস্তুত হয়ে যাবে।
+                    WhatsApp বাটনে ক্লিক করলে এই পণ্যের নাম ও কোড (<strong>{activeContactProduct.code}</strong>) সহ মেসেজ স্বয়ংক্রিয়ভাবে প্রস্তুত হয়ে যাবে।
                   </p>
                 </>
               ) : (
                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 text-center space-y-1">
                   <p className="font-bold">দোকানের ফোন নম্বর এখনো যুক্ত করা হয়নি</p>
                   <p className="text-[11px]">
-                    দামের তথ্য জানতে সরাসরি শোরুমে এসে কোড <strong>{contactProduct.code}</strong> দেখান।
+                    দামের তথ্য জানতে সরাসরি শোরুমে এসে কোড <strong>{activeContactProduct.code}</strong> দেখান।
                   </p>
                 </div>
               )}
@@ -1338,11 +1349,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       )}
 
       {/* Order Request Modal (Negotiable Price) */}
-      {orderModalProduct && (
+      {activeOrderModalProduct && (
         <OrderRequestModal
-          product={orderModalProduct}
+          product={activeOrderModalProduct}
           sessionPhone={customerSession.phone}
-          whatsAppUrl={shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, orderModalProduct) : null}
+          whatsAppUrl={shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, activeOrderModalProduct) : null}
           onClose={() => setOrderModalProduct(null)}
           onSubmitted={(req) => {
             if ((customerSession.isGuest || !customerSession.phone) && req.customerPhone) {
@@ -1356,9 +1367,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       )}
 
       {/* Direct COD Checkout Modal (Fixed Selling Price) */}
-      {directOrderProduct && (
+      {activeDirectOrderProduct && (
         <DirectCheckoutModal
-          product={directOrderProduct}
+          product={activeDirectOrderProduct}
           sessionPhone={customerSession.phone}
           shopName={settings.shopName}
           onClose={() => setDirectOrderProduct(null)}
