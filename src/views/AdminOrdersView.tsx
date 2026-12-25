@@ -17,8 +17,13 @@ import {
   Search,
   Send,
   ShoppingBag,
+  Truck,
+  Wallet,
   X,
 } from 'lucide-react';
+import { CourierLabelModal } from '../components/CourierLabelModal';
+import { PaymentModal, type PaymentSubmitEntry } from '../components/PaymentModal';
+import { saveCourierMeta } from '../firebase/cloudStore';
 import {
   finalizeConfirmedOrderWithInvoice,
   sendAdminFinalOrderOffer,
@@ -40,6 +45,7 @@ import type {
 } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
+import { buildLabelDataFromOrder } from '../utils/courierLabel';
 import {
   calculateOrderTotal,
   isOfferExpired,
@@ -59,6 +65,11 @@ interface AdminOrdersViewProps {
   settings: BusinessSettings;
   actor: UserRoleProfile;
   onOpenInvoice: (invoiceId: string) => void;
+  onAddPayments?: (
+    invoiceId: string,
+    entries: PaymentSubmitEntry[],
+    allowAdvance: boolean
+  ) => Promise<void>;
 }
 
 type AdminOrderTab = 'pending' | 'awaiting' | 'confirmed' | 'delivered' | 'cancelled' | 'all';
@@ -131,6 +142,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   settings,
   actor,
   onOpenInvoice,
+  onAddPayments,
 }) => {
   const isOwner = actor.role === 'owner';
   const [tab, setTab] = useState<AdminOrderTab>('pending');
@@ -140,6 +152,10 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = useState<Record<string, { type: 'ok' | 'err'; msg: string }>>({});
+
+  // Payment update & courier shipping label modal state
+  const [paymentTargetInvoice, setPaymentTargetInvoice] = useState<Invoice | null>(null);
+  const [labelTargetOrder, setLabelTargetOrder] = useState<CustomerOrder | null>(null);
 
   // Owner cancel modal state
   const [cancelOrderTarget, setCancelOrderTarget] = useState<CustomerOrder | null>(null);
@@ -557,6 +573,11 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                 <div className="px-4 py-3 bg-[#F7F9F8] border-b border-[#E2E8E4] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                     <span className="font-mono-num font-bold text-[#0D3B26]">{req.requestId}</span>
+                    {req.orderType === 'direct' && (
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-200 text-emerald-900 text-[10.5px] font-bold">
+                        ডাইরেক্ট COD অর্ডার
+                      </span>
+                    )}
                     {linkedOrder?.orderNumber && (
                       <span className="font-mono-num font-bold bg-white border border-[#DCE5DF] px-2 py-0.5 rounded-md text-[11px] text-[#0F1F17]">
                         অর্ডার: {linkedOrder.orderNumber}
@@ -845,7 +866,17 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                   )}
 
                   {/* Confirmed Order Summary, Invoice & Status Actions */}
-                  {linkedOrder && (
+                  {linkedOrder && (() => {
+                    const linkedInvoice = linkedOrder.invoiceId
+                      ? invoices.find((inv) => inv.id === linkedOrder.invoiceId)
+                      : undefined;
+                    const effectivePaid = linkedInvoice
+                      ? linkedInvoice.totalPaid
+                      : Number(linkedOrder.totalPaid ?? 0);
+                    const effectiveDue = linkedInvoice
+                      ? linkedInvoice.dueAmount
+                      : Number(linkedOrder.dueAmount ?? linkedOrder.finalTotal);
+                    return (
                     <div className="rounded-2xl bg-[#FAFBFB] border border-[#DCE5DF] p-4 space-y-3.5">
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                         <div className="bg-white rounded-xl border border-[#E2E8E4] p-2.5">
@@ -867,6 +898,25 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           </div>
                         </div>
                       </div>
+
+                      {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="bg-[#ECFDF5] rounded-xl border border-[#A7F3D0] px-3 py-2 flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#065F46]">পরিশোধিত (Paid)</span>
+                            <span className="font-mono-num font-bold text-[#065F46]">{formatBDT(effectivePaid)}</span>
+                          </div>
+                          <div
+                            className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${
+                              effectiveDue > 0
+                                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                                : 'bg-white border-[#E2E8E4] text-[#52665C]'
+                            }`}
+                          >
+                            <span className="text-[11px] font-semibold">বকেয়া / COD</span>
+                            <span className="font-mono-num font-bold">{formatBDT(Math.max(0, effectiveDue))}</span>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap items-center gap-2">
                         {linkedOrder.invoiceId ? (
@@ -891,6 +941,32 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                             </button>
                           )
                         )}
+
+                        {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                          <button
+                            type="button"
+                            onClick={() => setLabelTargetOrder(linkedOrder)}
+                            className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#F0F8F3] text-[#0D3B26] border border-[#0D3B26]/30 text-xs font-bold inline-flex items-center gap-1.5"
+                          >
+                            <Truck className="w-4 h-4" />
+                            <span>Print Label</span>
+                          </button>
+                        )}
+
+                        {isOwner &&
+                          linkedInvoice &&
+                          linkedInvoice.status !== 'cancelled' &&
+                          linkedInvoice.dueAmount > 0 &&
+                          onAddPayments && (
+                            <button
+                              type="button"
+                              onClick={() => setPaymentTargetInvoice(linkedInvoice)}
+                              className="min-h-[40px] px-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Wallet className="w-4 h-4" />
+                              <span>Payment Update</span>
+                            </button>
+                          )}
 
                         {isOwner && linkedOrder.status !== 'ADMIN_CANCELLED' && (
                           <button
@@ -938,7 +1014,8 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                         </div>
                       )}
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Cancellation Info */}
                   {isCancelled && (
@@ -1063,6 +1140,46 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Owner-only Payment Update Modal */}
+      {isOwner && paymentTargetInvoice && onAddPayments && (
+        <PaymentModal
+          invoice={paymentTargetInvoice}
+          onClose={() => setPaymentTargetInvoice(null)}
+          onSubmit={async (entries, allowAdvance) => {
+            await onAddPayments(paymentTargetInvoice.id, entries, allowAdvance);
+            setPaymentTargetInvoice(null);
+          }}
+        />
+      )}
+
+      {/* Courier Shipping Label Print Modal */}
+      {labelTargetOrder && (
+        <CourierLabelModal
+          data={buildLabelDataFromOrder({
+            order: labelTargetOrder,
+            invoice: labelTargetOrder.invoiceId
+              ? invoices.find((inv) => inv.id === labelTargetOrder.invoiceId) ?? null
+              : null,
+            shopName: settings.shopName,
+            shopPhone: settings.phone,
+            shopAddress: settings.address,
+            logoUrl: settings.logoDataUrl,
+          })}
+          onClose={() => setLabelTargetOrder(null)}
+          onSaveMeta={async (meta) => {
+            await saveCourierMeta({
+              invoiceId: labelTargetOrder.invoiceId || undefined,
+              orderId: labelTargetOrder.id,
+              provider: meta.provider,
+              instructions: meta.instructions,
+              consignmentId: meta.consignmentId,
+              trackingCode: meta.trackingCode,
+              actor,
+            });
+          }}
+        />
       )}
     </div>
   );

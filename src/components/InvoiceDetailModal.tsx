@@ -9,16 +9,20 @@ import {
   Printer,
   Share2,
   Trash2,
+  Truck,
   Wallet,
   X,
 } from 'lucide-react';
-import type { BusinessSettings, Invoice, PaymentMethod, UserRoleProfile } from '../types/business';
+import { saveCourierMeta } from '../firebase/cloudStore';
+import type { BusinessSettings, Invoice, UserRoleProfile } from '../types/business';
+import { buildLabelDataFromInvoice } from '../utils/courierLabel';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { downloadBlob, generateElementPdfBlob, sharePdfBlob } from '../utils/exportPdfCsv';
 import { formatBDT, mulMoney } from '../utils/money';
 import { generateId } from '../utils/security';
+import { CourierLabelModal } from './CourierLabelModal';
 import { InvoicePrintableSheet } from './InvoicePrintableSheet';
-import { PaymentModal } from './PaymentModal';
+import { PaymentModal, type PaymentSubmitEntry } from './PaymentModal';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice;
@@ -27,7 +31,7 @@ interface InvoiceDetailModalProps {
   onClose: () => void;
   onAddPayments: (
     invoiceId: string,
-    entries: Array<{ amount: number; method: PaymentMethod; paymentDate: string; reference?: string }>,
+    entries: PaymentSubmitEntry[],
     allowAdvance: boolean
   ) => Promise<void>;
   onUpdateInvoice: (input: {
@@ -66,6 +70,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [busyAction, setBusyAction] = useState<'download' | 'share' | null>(null);
   const [toast, setToast] = useState('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showLabelModal, setShowLabelModal] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -283,14 +288,23 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <span>প্রিন্ট</span>
             </button>
 
-            {invoice.status !== 'cancelled' && invoice.dueAmount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowLabelModal(true)}
+              className="min-h-[40px] px-3.5 rounded-xl border border-[#0D3B26]/30 bg-[#E7F4EC] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D8EDE1] whitespace-nowrap shrink-0"
+            >
+              <Truck className="w-4 h-4" />
+              <span>Print Label</span>
+            </button>
+
+            {isOwner && invoice.status !== 'cancelled' && invoice.dueAmount > 0 && (
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(true)}
                 className="min-h-[40px] px-3.5 rounded-xl bg-[#15803D] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#166534] whitespace-nowrap shrink-0"
               >
                 <Wallet className="w-4 h-4" />
-                <span>পেমেন্ট নিন</span>
+                <span>Payment Update</span>
               </button>
             )}
 
@@ -665,14 +679,39 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
       )}
 
-      {/* Payment Entry Modal */}
-      {showPaymentModal && (
+      {/* Payment Entry Modal (Owner Only) */}
+      {isOwner && showPaymentModal && (
         <PaymentModal
           invoice={invoice}
           onClose={() => setShowPaymentModal(false)}
           onSubmit={async (entries, allowAdvance) => {
             await onAddPayments(invoice.id, entries, allowAdvance);
             showToastMessage('পেমেন্ট সফলভাবে যুক্ত হয়েছে এবং স্ট্যাটাস আপডেট হয়েছে।');
+          }}
+        />
+      )}
+
+      {/* Courier Shipping Label Print Modal */}
+      {showLabelModal && (
+        <CourierLabelModal
+          data={buildLabelDataFromInvoice({
+            invoice,
+            shopName: settings.shopName,
+            shopPhone: settings.phone,
+            shopAddress: settings.address,
+            logoUrl: settings.logoDataUrl,
+          })}
+          onClose={() => setShowLabelModal(false)}
+          onSaveMeta={async (meta) => {
+            await saveCourierMeta({
+              invoiceId: invoice.id,
+              orderId: invoice.orderId || undefined,
+              provider: meta.provider,
+              instructions: meta.instructions,
+              consignmentId: meta.consignmentId,
+              trackingCode: meta.trackingCode,
+              actor,
+            });
           }}
         />
       )}

@@ -355,6 +355,12 @@ export function subscribeCustomerProducts(
     (snap) => {
       const list: CustomerProduct[] = snap.docs.map((d) => {
         const raw = d.data() as Product;
+        const publicSellingPrice =
+          typeof raw.sellingPrice === 'number' &&
+          Number.isFinite(raw.sellingPrice) &&
+          raw.sellingPrice > 0
+            ? roundMoney(raw.sellingPrice)
+            : undefined;
         return {
           id: raw.id,
           name: raw.name,
@@ -363,6 +369,7 @@ export function subscribeCustomerProducts(
           category: raw.category,
           size: raw.size,
           color: raw.color,
+          sellingPrice: publicSellingPrice,
           inStock: Number(raw.stockQuantity ?? 0) > 0,
           description: raw.description,
           imageDataUrl: raw.imageDataUrl,
@@ -1198,11 +1205,15 @@ export async function addCloudPayments(params: {
   actor: UserRoleProfile;
 }): Promise<void> {
   const { invoice, entries, allowAdvance, actor } = params;
+  if (actor.role !== 'owner') {
+    throw new Error('পেমেন্ট আপডেট করার অনুমতি শুধুমাত্র অ্যাডমিন/মালিকের রয়েছে।');
+  }
   if (invoice.status === 'cancelled') {
     throw new Error('বাতিলকৃত ইনভয়েসে পেমেন্ট যোগ করা যাবে না।');
   }
 
   const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
   const defaultDate = getDhakaDateString();
   const defaultTime = getDhakaTimeString();
 
@@ -1212,12 +1223,24 @@ export async function addCloudPayments(params: {
     if (!Number.isFinite(amt) || amt <= 0) continue;
     const refStr = e.reference?.trim();
     if (refStr) {
-      const dup = invoice.payments.some(
-        (existingPay) => existingPay.reference && existingPay.reference === refStr && existingPay.method === e.method
+      const dup = [...invoice.payments, ...newEntries].some(
+        (existingPay) =>
+          existingPay.reference &&
+          existingPay.reference.toLowerCase() === refStr.toLowerCase() &&
+          existingPay.method === e.method
       );
       if (dup) {
         throw new Error(`ট্রানজেকশন রেফারেন্স "${refStr}" ইতিমধ্যেই এই বিলে যুক্ত আছে।`);
       }
+    }
+    const rapidDup = invoice.payments.some((existingPay) => {
+      if (existingPay.method !== e.method) return false;
+      if (Math.abs(existingPay.amount - amt) > 0.001) return false;
+      const existingMs = Date.parse(existingPay.createdAt || '');
+      return Number.isFinite(existingMs) && Math.abs(nowMs - existingMs) < 15_000;
+    });
+    if (rapidDup && !refStr) {
+      throw new Error('একই পরিমাণ পেমেন্ট মাত্রই জমা দেওয়া হয়েছে। অনুগ্রহ করে পেমেন্ট হিস্ট্রি যাচাই করুন।');
     }
     newEntries.push(
       stripUndefined({
@@ -1261,6 +1284,19 @@ export async function addCloudPayments(params: {
     summary: `পেমেন্ট জমা ৳${addedSum} (${actor.displayName}) — বর্তমান বকেয়া ৳${financials.dueAmount}`,
   };
 
+  const customerPaymentHistory = combinedPayments.slice(-50).map((p) =>
+    stripUndefined({
+      id: p.id,
+      amount: p.amount,
+      method: p.method,
+      paymentDate: p.paymentDate,
+      paymentTime: p.paymentTime,
+      reference: p.reference,
+      note: p.note,
+      createdAt: p.createdAt,
+    })
+  );
+
   try {
     const batch = writeBatch(db);
     batch.set(
@@ -1280,11 +1316,17 @@ export async function addCloudPayments(params: {
       const requestDocId = invoice.orderId.slice(4);
       batch.update(doc(db, 'orders', invoice.orderId), {
         paymentStatus: financials.status,
+        totalPaid: financials.totalPaid,
+        dueAmount: financials.dueAmount,
+        paymentHistory: customerPaymentHistory,
         updatedAt: nowIso,
       });
       if (requestDocId) {
         batch.update(doc(db, 'orderRequests', requestDocId), {
           paymentStatus: financials.status,
+          totalPaid: financials.totalPaid,
+          dueAmount: financials.dueAmount,
+          paymentHistory: customerPaymentHistory,
           updatedAt: nowIso,
         });
       }
@@ -1292,6 +1334,50 @@ export async function addCloudPayments(params: {
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `invoices/${invoice.id}`);
+  }
+}
+
+export async function saveCourierMeta(params: {
+  invoiceId?: string;
+  orderId?: string;
+  provider: 'manual' | 'steadfast' | 'pathao';
+  instructions?: string;
+  consignmentId?: string;
+  trackingCode?: string;
+  actor: UserRoleProfile;
+}): Promise<void> {
+  if (params.actor.role !== 'owner' && params.actor.role !== 'staff') {
+    throw new Error('কুরিয়ার তথ্য সংরক্ষণের অনুমতি নেই।');
+  }
+  const nowIso = new Date().toISOString();
+  const meta = stripUndefined({
+    provider: params.provider,
+    instructions: (params.instructions ?? '').trim().slice(0, 300) || undefined,
+    consignmentId: (params.consignmentId ?? '').trim().slice(0, 80) || undefined,
+    trackingCode: (params.trackingCode ?? '').trim().slice(0, 80) || undefined,
+    updatedAt: nowIso,
+  });
+  const batch = writeBatch(db);
+  let hasWrite = false;
+  if (params.invoiceId) {
+    batch.update(doc(db, 'invoices', params.invoiceId), {
+      courierMeta: meta,
+      updatedAt: nowIso,
+    });
+    hasWrite = true;
+  }
+  if (params.orderId) {
+    batch.update(doc(db, 'orders', params.orderId), {
+      courierMeta: meta,
+      updatedAt: nowIso,
+    });
+    hasWrite = true;
+  }
+  if (!hasWrite) return;
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, params.invoiceId ? `invoices/${params.invoiceId}` : `orders/${params.orderId}`);
   }
 }
 

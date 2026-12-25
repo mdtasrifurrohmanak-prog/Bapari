@@ -130,6 +130,10 @@
 }
 
 /* Print Styles for Clean A4 Invoice & Report Printing */
+.print-label-only {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -150,6 +154,20 @@
     position: static !important;
     width: 100% !important;
     margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  body[data-print-mode="label"] .print-only-container {
+    display: none !important;
+  }
+
+  body[data-print-mode="label"] .print-label-only {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;

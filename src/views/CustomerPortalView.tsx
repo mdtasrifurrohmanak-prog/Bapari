@@ -20,6 +20,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { OrderRequestModal } from '../components/OrderRequestModal';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
@@ -38,6 +39,7 @@ import {
   getSubCategories,
   inferMainCategory,
 } from '../utils/categories';
+import { formatBDT } from '../utils/money';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
@@ -125,8 +127,20 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const [selectedProduct, setSelectedProduct] = useState<CustomerProduct | null>(null);
   const [contactProduct, setContactProduct] = useState<CustomerProduct | null>(null);
   const [orderModalProduct, setOrderModalProduct] = useState<CustomerProduct | null>(null);
+  const [directOrderProduct, setDirectOrderProduct] = useState<CustomerProduct | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [orderSubmittedNotice, setOrderSubmittedNotice] = useState<string>('');
+
+  const hasFixedPrice = (p: CustomerProduct) =>
+    typeof p.sellingPrice === 'number' && Number.isFinite(p.sellingPrice) && p.sellingPrice > 0;
+
+  const openOrderFlow = (p: CustomerProduct) => {
+    if (hasFixedPrice(p)) {
+      setDirectOrderProduct(p);
+    } else {
+      setOrderModalProduct(p);
+    }
+  };
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -532,9 +546,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             </div>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
-                              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
+                              <div className="flex items-center justify-between gap-1">
+                                {hasFixedPrice(product) ? (
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                    {formatBDT(product.sellingPrice!)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                    দাম আলোচনা সাপেক্ষে
+                                  </span>
+                                )}
                                 <span
-                                  className={`inline-flex items-center gap-1 font-semibold ${
+                                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
                                     product.inStock ? 'text-[#15803D]' : 'text-rose-700'
                                   }`}
                                 >
@@ -543,22 +566,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   ) : (
                                     <XCircle className="w-3 h-3 shrink-0" />
                                   )}
-                                  <span>{product.inStock ? 'স্টকে আছে' : 'স্টক শেষ'}</span>
+                                  <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
                                 </span>
-                                <span className="font-semibold text-[#0D3B26] shrink-0">দেখুন</span>
                               </div>
                               <div className="grid grid-cols-1 gap-1.5">
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setOrderModalProduct(product);
+                                    openOrderFlow(product);
                                   }}
                                   onKeyDown={(e) => e.stopPropagation()}
                                   className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                                 >
                                   <ShoppingBag className="w-3 h-3 shrink-0" />
-                                  <span>অর্ডার রিকোয়েস্ট</span>
+                                  <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -734,9 +756,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             </div>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
-                              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
+                              <div className="flex items-center justify-between gap-1">
+                                {hasFixedPrice(product) ? (
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                    {formatBDT(product.sellingPrice!)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                    দাম আলোচনা সাপেক্ষে
+                                  </span>
+                                )}
                                 <span
-                                  className={`inline-flex items-center gap-1 font-semibold ${
+                                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
                                     product.inStock ? 'text-[#15803D]' : 'text-rose-700'
                                   }`}
                                 >
@@ -745,23 +776,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   ) : (
                                     <XCircle className="w-3 h-3 shrink-0" />
                                   )}
-                                  <span>{product.inStock ? 'স্টকে আছে' : 'স্টক শেষ'}</span>
+                                  <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
                                 </span>
-
-                                <span className="font-semibold text-[#0D3B26] shrink-0">দেখুন</span>
                               </div>
                               <div className="grid grid-cols-1 gap-1.5">
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setOrderModalProduct(product);
+                                    openOrderFlow(product);
                                   }}
                                   onKeyDown={(e) => e.stopPropagation()}
                                   className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                                 >
                                   <ShoppingBag className="w-3 h-3 shrink-0" />
-                                  <span>অর্ডার রিকোয়েস্ট</span>
+                                  <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1039,6 +1068,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs">
+                <span className="font-semibold text-[#52665C]">বিক্রয় মূল্য</span>
+                {hasFixedPrice(selectedProduct) ? (
+                  <span className="font-mono-num text-base font-bold text-[#0D3B26] tabular-nums">
+                    {formatBDT(selectedProduct.sellingPrice!)}
+                  </span>
+                ) : (
+                  <span className="font-bold text-amber-800">দাম আলোচনা সাপেক্ষে</span>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs">
                 <span className="font-semibold text-[#52665C]">স্টকের অবস্থা</span>
                 <span
                   className={`inline-flex items-center gap-1.5 font-bold ${
@@ -1068,17 +1108,19 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 onClick={() => {
                   const target = selectedProduct;
                   setSelectedProduct(null);
-                  setOrderModalProduct(target);
+                  openOrderFlow(target);
                 }}
                 className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>অর্ডার রিকোয়েস্ট করুন</span>
+                <span>{hasFixedPrice(selectedProduct) ? 'অর্ডার করুন (Cash on Delivery)' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
               </button>
 
               <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-2.5">
                 <p className="leading-relaxed">
-                  এই পণ্যের মূল্য জানতে কোড <strong>{selectedProduct.code}</strong> উল্লেখ করে দোকানে সরাসরি কল করুন অথবা WhatsApp-এ যোগাযোগ করে দাম আলোচনা করুন।
+                  {hasFixedPrice(selectedProduct)
+                    ? <>এই পণ্য সম্পর্কে জানতে কোড <strong>{selectedProduct.code}</strong> উল্লেখ করে সরাসরি কল বা WhatsApp-এ যোগাযোগ করুন।</>
+                    : <>এই পণ্যের মূল্য জানতে কোড <strong>{selectedProduct.code}</strong> উল্লেখ করে দোকানে সরাসরি কল করুন অথবা WhatsApp-এ যোগাযোগ করে দাম আলোচনা করুন।</>}
                 </p>
                 {shopPhone ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1228,12 +1270,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       onClick={() => {
                         const target = contactProduct;
                         setContactProduct(null);
-                        setOrderModalProduct(target);
+                        openOrderFlow(target);
                       }}
                       className="min-h-[46px] w-full px-4 rounded-xl bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-sm font-bold inline-flex items-center justify-center gap-2 transition"
                     >
                       <ShoppingBag className="w-4 h-4 shrink-0" />
-                      <span>অর্ডার রিকোয়েস্ট করুন</span>
+                      <span>{hasFixedPrice(contactProduct) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
                     </button>
 
                     {shopTelHref && (
@@ -1295,7 +1337,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         </div>
       )}
 
-      {/* Order Request Modal */}
+      {/* Order Request Modal (Negotiable Price) */}
       {orderModalProduct && (
         <OrderRequestModal
           product={orderModalProduct}
@@ -1309,6 +1351,25 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             setOrderSubmittedNotice(
               `আপনার অর্ডার রিকোয়েস্ট (${req.requestId}) গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হবে।`
             );
+          }}
+        />
+      )}
+
+      {/* Direct COD Checkout Modal (Fixed Selling Price) */}
+      {directOrderProduct && (
+        <DirectCheckoutModal
+          product={directOrderProduct}
+          sessionPhone={customerSession.phone}
+          shopName={settings.shopName}
+          onClose={() => setDirectOrderProduct(null)}
+          onSubmitted={(order) => {
+            if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
+              onAttachCustomerPhone?.(order.customerPhone);
+            }
+            setOrderSubmittedNotice(
+              `আপনার অর্ডার (${order.orderNumber}) কনফার্ম হয়েছে! মোট প্রদেয় (Cash on Delivery): ${formatBDT(order.finalTotal)}।`
+            );
+            setActiveTab('orders');
           }}
         />
       )}

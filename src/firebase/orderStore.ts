@@ -34,8 +34,10 @@ import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
 import { computeInvoiceFinancials, mulMoney, roundMoney } from '../utils/money';
 import {
+  ALLOWED_DIRECT_DELIVERY_CHARGES,
   buildCustomerIdFromPhone,
   calculateOrderTotal,
+  DELIVERY_OPTIONS,
   generateShortCode,
   isOfferExpired,
 } from '../utils/orders';
@@ -436,6 +438,258 @@ export async function submitCustomerOrderRequest(
     return requestDoc;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `orderRequests/${requestDocId}`);
+  }
+}
+
+export interface SubmitDirectCodOrderInput {
+  product: CustomerProduct;
+  customerName: string;
+  customerPhone: string;
+  sessionPhone: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  fullAddress: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+  deliveryOptionId: string;
+  customerNote?: string;
+}
+
+export async function submitDirectCodOrder(
+  input: SubmitDirectCodOrderInput
+): Promise<{ order: CustomerOrder; request: OrderRequest }> {
+  const customerName = input.customerName.trim().slice(0, 160);
+  if (!customerName) throw new Error('আপনার পূর্ণ নাম লিখুন।');
+
+  const parsedPhone = parseCustomerMobileNumber(input.customerPhone || input.sessionPhone);
+  if (!parsedPhone.valid) {
+    throw new Error(parsedPhone.error || 'সঠিক মোবাইল নম্বর লিখুন।');
+  }
+  const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
+  const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
+
+  const district = input.district.trim().slice(0, 80);
+  const upazila = input.upazila.trim().slice(0, 80);
+  const villageArea = input.villageArea.trim().slice(0, 160);
+  const fullAddress = input.fullAddress.trim();
+  if (!district) throw new Error('জেলা নির্বাচন করুন বা লিখুন।');
+  if (!upazila) throw new Error('উপজেলা / থানা লিখুন।');
+  if (!villageArea) throw new Error('গ্রাম / এলাকা লিখুন।');
+
+  const deliveryAddress = (fullAddress || `${villageArea}, ${upazila}, ${district}`).slice(0, 400);
+
+  const quantity = Math.floor(Number(input.quantity));
+  if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
+    throw new Error('পণ্যের পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
+  }
+
+  const chosenDelivery =
+    DELIVERY_OPTIONS.find((opt) => opt.id === input.deliveryOptionId) ?? DELIVERY_OPTIONS[0];
+  if (
+    !(ALLOWED_DIRECT_DELIVERY_CHARGES as readonly number[]).includes(chosenDelivery.charge)
+  ) {
+    throw new Error('সঠিক ডেলিভারি অপশন নির্বাচন করুন।');
+  }
+
+  const requestDocId = `req_${generateId()}`;
+  const orderId = `ord_${requestDocId}`;
+  const requestId = generateShortCode('REQ');
+  const orderNumber = generateShortCode('ORD');
+  const customerId = buildCustomerIdFromPhone(ownerPhone);
+  const customerNote = (input.customerNote ?? '').trim().slice(0, 500);
+  const contactNote =
+    parsedPhone.normalized !== ownerPhone
+      ? `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`.slice(0, 500)
+      : customerNote;
+
+  const prodRef = doc(db, 'products', input.product.id);
+  const reqRef = doc(db, 'orderRequests', requestDocId);
+  const ordRef = doc(db, 'orders', orderId);
+
+  try {
+    return await runTransaction(db, async (tx) => {
+      const prodSnap = await tx.get(prodRef);
+      if (!prodSnap.exists()) {
+        throw new Error('পণ্যটি আর পাওয়া যাচ্ছে না। অনুগ্রহ করে তালিকা রিফ্রেশ করুন।');
+      }
+      const prod = prodSnap.data() as Product;
+      if (!prod.active) {
+        throw new Error('এই পণ্যটি বর্তমানে বন্ধ রয়েছে।');
+      }
+      const liveSellingPrice = Number(prod.sellingPrice ?? 0);
+      if (!Number.isFinite(liveSellingPrice) || liveSellingPrice <= 0) {
+        throw new Error('এই পণ্যের নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে। অনুগ্রহ করে "অর্ডার রিকোয়েস্ট করুন" ব্যবহার করুন।');
+      }
+      const liveStock = Number(prod.stockQuantity ?? 0);
+      if (liveStock < quantity) {
+        throw new Error(
+          liveStock <= 0
+            ? 'দুঃখিত, এই পণ্যটি বর্তমানে স্টক আউট রয়েছে।'
+            : `দুঃখিত, বর্তমানে মাত্র ${liveStock}টি স্টকে রয়েছে।`
+        );
+      }
+
+      const unitPrice = roundMoney(liveSellingPrice);
+      const deliveryCharge = chosenDelivery.charge;
+      const pricing = calculateOrderTotal({
+        unitPrice,
+        quantity,
+        deliveryCharge,
+        discount: 0,
+      });
+      const finalTotal = pricing.finalTotal;
+      const nowIso = new Date().toISOString();
+
+      const safeImage =
+        (prod.imageDataUrl && prod.imageDataUrl.length <= 440000
+          ? prod.imageDataUrl
+          : input.product.imageDataUrl && input.product.imageDataUrl.length <= 440000
+            ? input.product.imageDataUrl
+            : '');
+
+      const requestDoc: OrderRequest = {
+        id: requestDocId,
+        requestId,
+        customerId,
+        customerPhone: ownerPhone,
+        customerName,
+        district,
+        upazila,
+        villageArea,
+        deliveryAddress,
+        productId: prod.id,
+        productCode: prod.code.slice(0, 64),
+        productName: prod.name.slice(0, 160),
+        productImageDataUrl: safeImage,
+        selectedSize: input.selectedSize.trim().slice(0, 64),
+        selectedColor: input.selectedColor.trim().slice(0, 64),
+        quantity,
+        customerNote: contactNote,
+        requestedAt: nowIso,
+        status: 'CONFIRMED',
+        adminFinalPrice: unitPrice,
+        deliveryCharge,
+        deliveryOption: chosenDelivery.labelBn,
+        otherCharges: 0,
+        discount: 0,
+        finalTotal,
+        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
+        offerVersion: 1,
+        offerSentAt: nowIso,
+        offerExpiry: '',
+        offerSentByUid: 'system',
+        offerSentByName: 'Direct Checkout',
+        confirmedOfferVersion: 1,
+        customerResponseAt: nowIso,
+        cancelReason: '',
+        finalOrderId: orderId,
+        orderNumber,
+        invoiceId: '',
+        invoiceNumber: '',
+        paymentStatus: 'unpaid',
+        orderType: 'direct',
+        paymentMethod: 'cod',
+        totalPaid: 0,
+        dueAmount: finalTotal,
+        paymentHistory: [],
+        stockDeducted: false,
+        stockShortage: false,
+        updatedAt: nowIso,
+      };
+
+      const orderDoc: CustomerOrder = {
+        id: orderId,
+        orderNumber,
+        requestDocId,
+        requestId,
+        customerId,
+        customerPhone: ownerPhone,
+        customerName,
+        district,
+        upazila,
+        villageArea,
+        deliveryAddress,
+        productId: prod.id,
+        productCode: prod.code.slice(0, 64),
+        productName: prod.name.slice(0, 160),
+        productImageDataUrl: safeImage,
+        selectedSize: input.selectedSize.trim().slice(0, 64),
+        selectedColor: input.selectedColor.trim().slice(0, 64),
+        quantity,
+        customerNote: contactNote,
+        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
+        adminFinalPrice: unitPrice,
+        deliveryCharge,
+        deliveryOption: chosenDelivery.labelBn,
+        otherCharges: 0,
+        discount: 0,
+        finalTotal,
+        offerVersion: 1,
+        status: 'CONFIRMED',
+        paymentStatus: 'unpaid',
+        orderType: 'direct',
+        paymentMethod: 'cod',
+        totalPaid: 0,
+        dueAmount: finalTotal,
+        paymentHistory: [],
+        invoiceId: '',
+        invoiceNumber: '',
+        stockDeducted: false,
+        stockShortage: false,
+        confirmedAt: nowIso,
+        cancelReason: '',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const history = makeHistory({
+        requestDocId,
+        requestId,
+        orderId,
+        customerPhone: ownerPhone,
+        fromStatus: 'NONE',
+        toStatus: 'CONFIRMED',
+        actorType: 'customer',
+        actorName: customerName,
+        note: `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name} × ${quantity} · মোট ৳${finalTotal}`,
+        nowIso,
+      });
+
+      const adminNtf = makeNotification({
+        recipientType: 'admin',
+        eventType: 'ORDER_CONFIRMED',
+        title: `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
+        message: `${customerName} (${ownerPhone}) · ${prod.name} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
+        requestDocId,
+        requestId,
+        orderId,
+        nowIso,
+      });
+
+      const custNtf = makeNotification({
+        recipientType: 'customer',
+        customerPhone: ownerPhone,
+        eventType: 'ORDER_CONFIRMED',
+        title: `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
+        message: `আপনার "${prod.name}" (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
+        requestDocId,
+        requestId,
+        orderId,
+        nowIso,
+      });
+
+      tx.set(reqRef, requestDoc);
+      tx.set(ordRef, orderDoc);
+      tx.set(doc(db, 'orderStatusHistory', history.id), history);
+      tx.set(doc(db, 'notifications', adminNtf.id), adminNtf);
+      tx.set(doc(db, 'notifications', custNtf.id), custNtf);
+
+      return { order: orderDoc, request: requestDoc };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `orders/${orderId}`);
   }
 }
 
@@ -1073,6 +1327,7 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
         orderId: freshOrder.id,
         orderRequestId: freshOrder.requestId,
         deliveryCharge,
+        deliveryOption: freshOrder.deliveryOption,
         deliveryAddress: freshOrder.deliveryAddress.slice(0, 400),
         orderStatus: freshOrder.status,
         createdAt: nowIso,
@@ -1138,22 +1393,23 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
         tx.set(doc(db, 'salesProfitLedger', ledgerEntry.id), ledgerEntry);
       }
 
-      tx.update(orderRef, {
+      const orderUpdatePayload: Record<string, unknown> = {
         invoiceId,
         invoiceNumber,
         stockDeducted: true,
         stockShortage: false,
         updatedAt: nowIso,
-      });
+      };
+      if (actor.role === 'owner') {
+        orderUpdatePayload.totalPaid = 0;
+        orderUpdatePayload.dueAmount = financials.grandTotal;
+        orderUpdatePayload.paymentHistory = freshOrder.paymentHistory ?? [];
+      }
+
+      tx.update(orderRef, orderUpdatePayload);
 
       if (freshReqSnap.exists()) {
-        tx.update(reqRef, {
-          invoiceId,
-          invoiceNumber,
-          stockDeducted: true,
-          stockShortage: false,
-          updatedAt: nowIso,
-        });
+        tx.update(reqRef, orderUpdatePayload);
       }
 
       const history = makeHistory({

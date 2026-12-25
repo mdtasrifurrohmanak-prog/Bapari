@@ -31,9 +31,11 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { CourierLabelModal } from './components/CourierLabelModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InvoiceDetailModal } from './components/InvoiceDetailModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
+import type { PaymentSubmitEntry } from './components/PaymentModal';
 import { PinLockScreen } from './components/PinLockScreen';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { computeCustomersWithStats, getDefaultSettings } from './db/database';
@@ -46,6 +48,7 @@ import {
   migrateLocalDataToCloud,
   resolveOrClaimUserRole,
   saveCloudSettings,
+  saveCourierMeta,
   subscribeAuthorizedUsers,
   subscribeCurrentUserRole,
   subscribeCustomerProducts,
@@ -87,6 +90,7 @@ import {
   createGoogleAuthProvider,
   testFirestoreConnection,
 } from './firebase/config';
+import { buildLabelDataFromInvoice } from './utils/courierLabel';
 import { triggerOptionalBrowserNotification } from './utils/orders';
 import { canViewPurchasePrice } from './utils/permissions';
 import {
@@ -107,7 +111,6 @@ import type {
   Invoice,
   MainCategory,
   OrderRequest,
-  PaymentMethod,
   Product,
   ProductCost,
   SalesProfitLedgerEntry,
@@ -245,6 +248,7 @@ function AppShell() {
   const [activeSection, setActiveSection] = useState<AppSection>('dashboard');
   const [selectedInventoryCategory, setSelectedInventoryCategory] = useState<MainCategory | 'all'>('all');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [labelInvoice, setLabelInvoice] = useState<Invoice | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Migration state for upgrading existing IndexedDB records into Cloud Firestore
@@ -926,7 +930,7 @@ function AppShell() {
 
   const handleAddPayments = async (
     invoiceId: string,
-    entries: Array<{ amount: number; method: PaymentMethod; paymentDate: string; reference?: string }>,
+    entries: PaymentSubmitEntry[],
     allowAdvance: boolean
   ) => {
     if (!actor) return;
@@ -1300,6 +1304,7 @@ function AppShell() {
               settings={settings}
               actor={actor}
               onOpenInvoice={(invId) => setSelectedInvoiceId(invId)}
+              onAddPayments={handleAddPayments}
             />
           )}
 
@@ -1331,6 +1336,7 @@ function AppShell() {
             <AllInvoicesView
               invoices={invoices}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
+              onPrintLabel={(inv) => setLabelInvoice(inv)}
             />
           )}
 
@@ -1370,6 +1376,7 @@ function AppShell() {
           {activeSection === 'due-collection' && (
             <DueCollectionView
               invoices={invoices}
+              isOwner={actor.role === 'owner'}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
               onAddPayments={handleAddPayments}
             />
@@ -1547,6 +1554,34 @@ function AppShell() {
           onAddPayments={handleAddPayments}
           onUpdateInvoice={handleUpdateInvoice}
           onCancelInvoice={handleCancelInvoice}
+        />
+      )}
+
+      {/* Quick Courier Shipping Label Print Modal (from All Invoices) */}
+      {labelInvoice && (
+        <CourierLabelModal
+          data={buildLabelDataFromInvoice({
+            invoice: labelInvoice,
+            order: labelInvoice.orderId
+              ? customerOrdersList.find((o) => o.id === labelInvoice.orderId) ?? null
+              : null,
+            shopName: settings.shopName,
+            shopPhone: settings.phone,
+            shopAddress: settings.address,
+            logoUrl: settings.logoDataUrl,
+          })}
+          onClose={() => setLabelInvoice(null)}
+          onSaveMeta={async (meta) => {
+            await saveCourierMeta({
+              invoiceId: labelInvoice.id,
+              orderId: labelInvoice.orderId || undefined,
+              provider: meta.provider,
+              instructions: meta.instructions,
+              consignmentId: meta.consignmentId,
+              trackingCode: meta.trackingCode,
+              actor,
+            });
+          }}
         />
       )}
     </div>

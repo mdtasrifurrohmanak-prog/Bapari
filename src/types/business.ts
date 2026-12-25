@@ -1,4 +1,4 @@
-export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'rocket' | 'other';
+export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank' | 'rocket' | 'other';
 
 export type InvoiceType = 'simple' | 'itemized';
 
@@ -124,6 +124,27 @@ export interface AuditEntry {
   summary: string;
 }
 
+export type CourierProvider = 'manual' | 'steadfast' | 'pathao';
+
+export interface CourierMeta {
+  provider: CourierProvider;
+  consignmentId?: string;
+  trackingCode?: string;
+  instructions?: string;
+  updatedAt?: string;
+}
+
+export interface CustomerPaymentRecord {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  paymentDate: string;
+  paymentTime?: string;
+  reference?: string;
+  note?: string;
+  createdAt: string;
+}
+
 export interface Invoice {
   id: string;
   invoiceNumber: string;
@@ -137,6 +158,7 @@ export interface Invoice {
   simpleDescription?: string;
   subtotal: number;
   discount: number;
+  otherCharges?: number;
   grandTotal: number;
   payments: PaymentEntry[];
   totalPaid: number;
@@ -157,8 +179,10 @@ export interface Invoice {
   orderId?: string;
   orderRequestId?: string;
   deliveryCharge?: number;
+  deliveryOption?: string;
   deliveryAddress?: string;
   orderStatus?: OrderStatus;
+  courierMeta?: CourierMeta;
   createdAt: string;
   updatedAt: string;
 }
@@ -253,6 +277,7 @@ export interface CustomerProduct {
   category: string;
   size: string;
   color: string;
+  sellingPrice?: number;
   inStock: boolean;
   description: string;
   imageDataUrl: string;
@@ -316,6 +341,13 @@ export interface OrderRequest {
   invoiceId: string;
   invoiceNumber: string;
   paymentStatus: InvoiceStatus;
+  orderType?: 'direct' | 'request';
+  paymentMethod?: 'cod' | 'negotiated';
+  deliveryOption?: string;
+  otherCharges?: number;
+  totalPaid?: number;
+  dueAmount?: number;
+  paymentHistory?: CustomerPaymentRecord[];
   stockDeducted: boolean;
   stockShortage: boolean;
   updatedAt: string;
@@ -344,11 +376,19 @@ export interface CustomerOrder {
   adminNote: string;
   adminFinalPrice: number;
   deliveryCharge: number;
+  deliveryOption?: string;
+  otherCharges?: number;
   discount: number;
   finalTotal: number;
   offerVersion: number;
   status: OrderStatus;
   paymentStatus: InvoiceStatus;
+  orderType?: 'direct' | 'request';
+  paymentMethod?: 'cod' | 'negotiated';
+  totalPaid?: number;
+  dueAmount?: number;
+  paymentHistory?: CustomerPaymentRecord[];
+  courierMeta?: CourierMeta;
   invoiceId: string;
   invoiceNumber: string;
   stockDeducted: boolean;

@@ -27,7 +27,7 @@ import type {
   OrderStatusHistoryEntry,
 } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
-import { formatBDT } from '../utils/money';
+import { formatBDT, PAYMENT_METHOD_META } from '../utils/money';
 import {
   calculateOrderTotal,
   getTrackingStepIndex,
@@ -140,6 +140,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+
+  // Read-only customer invoice modal
+  const [invoiceTarget, setInvoiceTarget] = useState<{
+    req: OrderRequest;
+    order?: CustomerOrder;
+  } | null>(null);
 
   const ordersByReqDocId = useMemo(() => {
     const map = new Map<string, CustomerOrder>();
@@ -544,16 +550,49 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Invoice Link Notice (Once Generated) */}
-                  {invoiceNum && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#065F46]">
-                      <div className="flex items-center gap-2 font-semibold">
-                        <FileText className="w-4 h-4 shrink-0" />
-                        <span>অফিসিয়াল ইনভয়েস প্রস্তুত: <strong className="font-mono-num">{invoiceNum}</strong></span>
+                  {/* Invoice & Payment Summary Notice (Once Confirmed or Generated) */}
+                  {(invoiceNum || linkedOrder || req.orderType === 'direct') && (
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#065F46]">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2 font-semibold flex-wrap">
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>
+                            {invoiceNum ? (
+                              <>অফিসিয়াল ইনভয়েস: <strong className="font-mono-num">{invoiceNum}</strong></>
+                            ) : (
+                              <>অর্ডার ইনভয়েস প্রস্তুত ({orderNum})</>
+                            )}
+                          </span>
+                          {req.orderType === 'direct' && (
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-[#A7F3D0] text-[10px] font-bold">
+                              Cash on Delivery
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
+                          <span>মোট: <strong>{formatBDT(linkedOrder?.finalTotal ?? req.finalTotal)}</strong></span>
+                          <span>পরিশোধিত: <strong>{formatBDT(linkedOrder?.totalPaid ?? req.totalPaid ?? 0)}</strong></span>
+                          <span>
+                            বকেয়া:{' '}
+                            <strong className={(linkedOrder?.dueAmount ?? req.dueAmount ?? (linkedOrder?.finalTotal ?? req.finalTotal)) > 0 ? 'text-amber-800' : 'text-emerald-800'}>
+                              {formatBDT(
+                                paymentStatus === 'cancelled'
+                                  ? 0
+                                  : (linkedOrder?.dueAmount ?? req.dueAmount ?? (linkedOrder?.finalTotal ?? req.finalTotal))
+                              )}
+                            </strong>
+                          </span>
+                          <span>স্ট্যাটাস: <strong>{paymentMeta.labelBn}</strong></span>
+                        </div>
                       </div>
-                      <span className="text-[11px]">
-                        পেমেন্ট অবস্থা: <strong>{paymentMeta.labelBn}</strong>
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInvoiceTarget({ req, order: linkedOrder })}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] hover:bg-[#145335] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>ইনভয়েস দেখুন</span>
+                      </button>
                     </div>
                   )}
 
@@ -861,6 +900,174 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           </div>
         </div>
       )}
+
+      {/* Read-Only Customer Invoice & Payment History Modal */}
+      {invoiceTarget && (() => {
+        const { req, order } = invoiceTarget;
+        const unitPrice = order?.adminFinalPrice ?? req.adminFinalPrice;
+        const deliveryCharge = order?.deliveryCharge ?? req.deliveryCharge;
+        const otherCharges = Number(order?.otherCharges ?? req.otherCharges ?? 0);
+        const discount = order?.discount ?? req.discount;
+        const calc = calculateOrderTotal({
+          unitPrice,
+          quantity: req.quantity,
+          deliveryCharge,
+          otherCharges,
+          discount,
+        });
+        const totalPaid = Number(order?.totalPaid ?? req.totalPaid ?? 0);
+        const paymentStatus = order?.paymentStatus ?? req.paymentStatus;
+        const dueAmount =
+          paymentStatus === 'cancelled'
+            ? 0
+            : Math.max(0, Number(order?.dueAmount ?? req.dueAmount ?? (calc.finalTotal - totalPaid)));
+        const payMeta = PAYMENT_STATUS_LABEL_BN[paymentStatus];
+        const history = order?.paymentHistory ?? req.paymentHistory ?? [];
+        const invNo = order?.invoiceNumber || req.invoiceNumber || order?.orderNumber || req.orderNumber || req.requestId;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+            onClick={() => setInvoiceTarget(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] max-h-[90dvh] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="text-[11px] text-[#E5C158] font-bold">BAPARI SHOP · কাস্টমার ইনভয়েস</div>
+                  <h3 className="text-sm sm:text-base font-bold font-mono-num truncate">{invNo}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceTarget(null)}
+                  className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15 shrink-0"
+                  aria-label="বন্ধ করুন"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8E4]">
+                  <div>
+                    <div className="text-[11px] text-[#52665C]">কাস্টমার</div>
+                    <div className="font-bold text-sm text-[#0F1F17]">{req.customerName}</div>
+                    <div className="font-mono-num text-[#52665C]">{req.customerPhone}</div>
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold ${payMeta.className}`}>
+                    {payMeta.labelBn}
+                  </span>
+                </div>
+
+                <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-3 space-y-1">
+                  <div className="text-[11px] font-semibold text-[#52665C]">ডেলিভারি ঠিকানা</div>
+                  <div className="text-[#0F1F17]">{req.deliveryAddress}</div>
+                </div>
+
+                {/* Product & Financial Breakdown */}
+                <div className="rounded-xl border border-[#DCE5DF] overflow-hidden">
+                  <div className="bg-[#F4F8F5] px-3.5 py-2 font-bold text-[#0D3B26]">পণ্যের বিবরণ</div>
+                  <div className="p-3.5 space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-[#0F1F17]">{req.productName}</div>
+                        <div className="text-[11px] text-[#52665C]">
+                          কোড: {req.productCode} · পরিমাণ: {req.quantity}টি
+                          {req.selectedSize ? ` · সাইজ: ${req.selectedSize}` : ''}
+                          {req.selectedColor ? ` · রঙ: ${req.selectedColor}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-mono-num font-bold text-[#0F1F17] shrink-0">
+                        {formatBDT(calc.productTotal)}
+                      </span>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#EEF2EF] space-y-1.5 tabular-nums">
+                      <div className="flex justify-between text-[#52665C]">
+                        <span>পণ্যের মূল্য ({req.quantity} × {formatBDT(calc.unitPrice)})</span>
+                        <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(calc.productTotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-[#52665C]">
+                        <span>ডেলিভারি চার্জ</span>
+                        <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(calc.deliveryCharge)}</span>
+                      </div>
+                      {calc.otherCharges > 0 && (
+                        <div className="flex justify-between text-[#52665C]">
+                          <span>অন্যান্য চার্জ</span>
+                          <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(calc.otherCharges)}</span>
+                        </div>
+                      )}
+                      {calc.discount > 0 && (
+                        <div className="flex justify-between text-[#15803D]">
+                          <span>ছাড় / ডিসকাউন্ট</span>
+                          <span className="font-mono-num font-semibold">− {formatBDT(calc.discount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-[#CBD5E1] text-sm font-bold text-[#0D3B26]">
+                        <span>মোট বিল (Total Amount)</span>
+                        <span className="font-mono-num">{formatBDT(calc.finalTotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-[#15803D] font-bold">
+                        <span>পরিশোধিত (Paid Amount)</span>
+                        <span className="font-mono-num">{formatBDT(totalPaid)}</span>
+                      </div>
+                      <div className="flex justify-between text-[#B91C1C] font-bold text-sm">
+                        <span>বকেয়া (Due Amount)</span>
+                        <span className="font-mono-num">{formatBDT(dueAmount)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Read-Only Payment History */}
+                <div className="rounded-xl border border-[#DCE5DF] overflow-hidden">
+                  <div className="bg-[#F4F8F5] px-3.5 py-2 font-bold text-[#0D3B26]">
+                    পেমেন্ট হিস্ট্রি (Payment History)
+                  </div>
+                  {history.length === 0 ? (
+                    <div className="p-3.5 text-[#52665C] text-center">
+                      এখনও কোনো পেমেন্ট রেকর্ড যুক্ত হয়নি। (Cash on Delivery হলে পণ্য হাতে পেয়ে পরিশোধ করবেন।)
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#EEF2EF]">
+                      {history.map((p) => (
+                        <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#0F1F17]">
+                              {PAYMENT_METHOD_META[p.method]?.labelBn ?? p.method}
+                            </div>
+                            <div className="text-[11px] text-[#52665C]">
+                              {p.paymentDate}
+                              {p.paymentTime ? ` · ${p.paymentTime}` : ''}
+                              {p.reference ? ` · TrxID: ${p.reference}` : ''}
+                            </div>
+                            {p.note && (
+                              <div className="text-[11px] text-[#64748B] truncate">{p.note}</div>
+                            )}
+                          </div>
+                          <span className="font-mono-num font-bold text-[#15803D] shrink-0">
+                            {formatBDT(p.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setInvoiceTarget(null)}
+                  className="w-full min-h-[42px] rounded-xl bg-[#0D3B26] text-white font-bold hover:bg-[#145335]"
+                >
+                  বন্ধ করুন
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

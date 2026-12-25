@@ -6,7 +6,7 @@ export const PAYMENT_METHOD_META: Record<
 > = {
   cash: {
     id: 'cash',
-    labelBn: 'ক্যাশ (নগদ টাকা)',
+    labelBn: 'ক্যাশ (Delivery Man / নগদ)',
     shortLabel: 'ক্যাশ',
     badgeBg: '#ECFDF5',
     badgeText: '#065F46',
@@ -25,6 +25,13 @@ export const PAYMENT_METHOD_META: Record<
     badgeBg: '#FFF7ED',
     badgeText: '#9A3412',
   },
+  bank: {
+    id: 'bank',
+    labelBn: 'ব্যাংক ট্রান্সফার (Bank Transfer)',
+    shortLabel: 'ব্যাংক',
+    badgeBg: '#EFF6FF',
+    badgeText: '#1D4ED8',
+  },
   rocket: {
     id: 'rocket',
     labelBn: 'রকেট (Rocket)',
@@ -41,7 +48,7 @@ export const PAYMENT_METHOD_META: Record<
   },
 };
 
-export const PAYMENT_METHODS_LIST: PaymentMethod[] = ['cash', 'bkash', 'nagad', 'rocket', 'other'];
+export const PAYMENT_METHODS_LIST: PaymentMethod[] = ['cash', 'bkash', 'nagad', 'bank', 'rocket', 'other'];
 
 export function toPaisa(amount: number): number {
   if (!Number.isFinite(amount)) return 0;

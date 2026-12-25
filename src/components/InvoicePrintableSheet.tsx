@@ -345,11 +345,21 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               <tbody>
                 {invoice.payments.map((p) => (
                   <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F3' }}>
-                    <td style={{ padding: '6px 4px', color: '#374151' }}>{formatBanglaDate(p.paymentDate)}</td>
+                    <td style={{ padding: '6px 4px', color: '#374151' }}>
+                      <div>{formatBanglaDate(p.paymentDate)}</div>
+                      {p.paymentTime && (
+                        <div style={{ fontSize: '10px', color: '#64748B' }}>{p.paymentTime}</div>
+                      )}
+                    </td>
                     <td style={{ padding: '6px 4px', fontWeight: 600, color: '#0F1F17' }}>
                       {PAYMENT_METHOD_META[p.method].labelBn}
                     </td>
-                    <td style={{ padding: '6px 4px', color: '#52665C' }}>{p.reference || '—'}</td>
+                    <td style={{ padding: '6px 4px', color: '#52665C' }}>
+                      <div>{p.reference || '—'}</div>
+                      {p.note && (
+                        <div style={{ fontSize: '10px', color: '#64748B' }}>{p.note}</div>
+                      )}
+                    </td>
                     <td
                       style={{
                         padding: '6px 4px',

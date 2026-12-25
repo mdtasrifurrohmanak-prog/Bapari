@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Filter, Search, X } from 'lucide-react';
+import { Filter, Search, Truck, X } from 'lucide-react';
 import type { Invoice, InvoiceStatus } from '../types/business';
 import { BENGALI_MONTHS, formatBanglaDate } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
@@ -7,9 +7,14 @@ import { formatBDT } from '../utils/money';
 interface AllInvoicesViewProps {
   invoices: Invoice[];
   onSelectInvoice: (invoice: Invoice) => void;
+  onPrintLabel?: (invoice: Invoice) => void;
 }
 
-export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({ invoices, onSelectInvoice }) => {
+export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
+  invoices,
+  onSelectInvoice,
+  onPrintLabel,
+}) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
   const [dateMode, setDateMode] = useState<'all' | 'specific' | 'range' | 'month' | 'year'>('all');
@@ -246,51 +251,67 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({ invoices, onSe
                   : 'text-slate-500';
 
               return (
-                <button
+                <div
                   key={inv.id}
-                  type="button"
-                  onClick={() => onSelectInvoice(inv)}
-                  className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[#F7F9F8] transition flex items-center justify-between gap-3"
+                  className="px-4 sm:px-5 py-3.5 hover:bg-[#F7F9F8] transition flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</span>
-                      {inv.customerPhone && (
-                        <span className="text-xs text-[#52665C] font-mono-num hidden sm:inline">
-                          · {inv.customerPhone}
-                        </span>
-                      )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectInvoice(inv)}
+                    className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</span>
+                        {inv.customerPhone && (
+                          <span className="text-xs text-[#52665C] font-mono-num hidden sm:inline">
+                            · {inv.customerPhone}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[#52665C] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatBanglaDate(inv.invoiceDate)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className={`font-bold ${statusColor}`}>{statusLabel}</span>
+                      </div>
                     </div>
-                    <div className="text-xs text-[#52665C] mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatBanglaDate(inv.invoiceDate)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className={`font-bold ${statusColor}`}>{statusLabel}</span>
+                    <div className="text-right shrink-0">
+                      <div
+                        className={`text-sm font-bold tabular-nums ${
+                          inv.status === 'cancelled' ? 'text-slate-400 line-through' : 'text-[#0F1F17]'
+                        }`}
+                      >
+                        {formatBDT(inv.grandTotal)}
+                      </div>
+                      <div className="text-[11px] tabular-nums text-[#52665C]">
+                        {inv.status === 'cancelled' ? (
+                          <span className="text-rose-700 font-semibold">বাতিল (VOID)</span>
+                        ) : (
+                          <>
+                            জমা {formatBDT(inv.totalPaid)}
+                            {inv.dueAmount > 0 && (
+                              <span className="text-[#B91C1C] font-semibold"> · বাকি {formatBDT(inv.dueAmount)}</span>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div
-                      className={`text-sm font-bold tabular-nums ${
-                        inv.status === 'cancelled' ? 'text-slate-400 line-through' : 'text-[#0F1F17]'
-                      }`}
+                  </button>
+                  {onPrintLabel && inv.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => onPrintLabel(inv)}
+                      title="Print Shipping Label"
+                      aria-label="Print Shipping Label"
+                      className="min-h-[36px] px-2.5 rounded-lg border border-[#0D3B26]/25 bg-[#E7F4EC] hover:bg-[#D8EDE1] text-[#0D3B26] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
                     >
-                      {formatBDT(inv.grandTotal)}
-                    </div>
-                    <div className="text-[11px] tabular-nums text-[#52665C]">
-                      {inv.status === 'cancelled' ? (
-                        <span className="text-rose-700 font-semibold">বাতিল (VOID)</span>
-                      ) : (
-                        <>
-                          জমা {formatBDT(inv.totalPaid)}
-                          {inv.dueAmount > 0 && (
-                            <span className="text-[#B91C1C] font-semibold"> · বাকি {formatBDT(inv.dueAmount)}</span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </button>
+                      <Truck className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Label</span>
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>

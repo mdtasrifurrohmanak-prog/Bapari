@@ -48,6 +48,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       cash: 0,
       bkash: 0,
       nagad: 0,
+      bank: 0,
       rocket: 0,
       other: 0,
     };

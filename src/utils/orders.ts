@@ -2,11 +2,42 @@ import type { InvoiceStatus, OrderRequestStatus, OrderStatus } from '../types/bu
 import { getDhakaDateString } from './dhakaTime';
 import { mulMoney, roundMoney } from './money';
 
+export interface DeliveryOption {
+  id: string;
+  labelBn: string;
+  subtitleBn: string;
+  charge: number;
+}
+
+export const DELIVERY_OPTIONS: DeliveryOption[] = [
+  {
+    id: 'inside_dhaka',
+    labelBn: 'ঢাকার ভেতরে হোম ডেলিভারি',
+    subtitleBn: '১–২ কার্যদিবস',
+    charge: 70,
+  },
+  {
+    id: 'outside_dhaka',
+    labelBn: 'ঢাকার বাইরে হোম ডেলিভারি',
+    subtitleBn: '২–৪ কার্যদিবস (কুরিয়ার)',
+    charge: 130,
+  },
+  {
+    id: 'pickup',
+    labelBn: 'দোকান থেকে সংগ্রহ (Pickup)',
+    subtitleBn: 'কোনো ডেলিভারি চার্জ নেই',
+    charge: 0,
+  },
+];
+
+export const ALLOWED_DIRECT_DELIVERY_CHARGES = [0, 70, 130] as const;
+
 export interface OrderPricingBreakdown {
   unitPrice: number;
   quantity: number;
   productTotal: number;
   deliveryCharge: number;
+  otherCharges: number;
   discount: number;
   finalTotal: number;
 }
@@ -15,21 +46,24 @@ export function calculateOrderTotal(params: {
   unitPrice: number;
   quantity: number;
   deliveryCharge: number;
+  otherCharges?: number;
   discount: number;
 }): OrderPricingBreakdown {
   const unitPrice = roundMoney(Math.max(0, Number(params.unitPrice) || 0));
   const quantity = Math.max(1, Math.floor(Number(params.quantity) || 1));
   const productTotal = mulMoney(quantity, unitPrice);
   const deliveryCharge = roundMoney(Math.max(0, Number(params.deliveryCharge) || 0));
-  const maxDiscount = roundMoney(productTotal + deliveryCharge);
+  const otherCharges = roundMoney(Math.max(0, Number(params.otherCharges) || 0));
+  const maxDiscount = roundMoney(productTotal + deliveryCharge + otherCharges);
   const rawDiscount = roundMoney(Math.max(0, Number(params.discount) || 0));
   const discount = Math.min(rawDiscount, maxDiscount);
-  const finalTotal = roundMoney(Math.max(0, productTotal + deliveryCharge - discount));
+  const finalTotal = roundMoney(Math.max(0, productTotal + deliveryCharge + otherCharges - discount));
   return {
     unitPrice,
     quantity,
     productTotal,
     deliveryCharge,
+    otherCharges,
     discount,
     finalTotal,
   };

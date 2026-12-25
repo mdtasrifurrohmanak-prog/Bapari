@@ -1414,7 +1414,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     className="w-full min-h-[44px] rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold tabular-nums"
                   />
                   <span className="text-[11px] text-emerald-900 mt-1 block">
-                    ইনভয়েসে স্বয়ংক্রিয়ভাবে বসবে (কাস্টমার পোর্টালে কখনোই দেখানো হবে না)।
+                    মূল্য দিলে কাস্টমার ওয়েবসাইটে দেখাবে ও "অর্ডার করুন" (COD) চালু হবে। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।
                   </span>
                 </div>
               </div>

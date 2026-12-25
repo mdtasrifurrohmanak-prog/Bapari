@@ -1,22 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Search, Wallet } from 'lucide-react';
-import { PaymentModal } from '../components/PaymentModal';
-import type { Invoice, PaymentMethod } from '../types/business';
+import { PaymentModal, type PaymentSubmitEntry } from '../components/PaymentModal';
+import type { Invoice } from '../types/business';
 import { formatBanglaDate } from '../utils/dhakaTime';
 import { formatBDT, roundMoney } from '../utils/money';
 
 interface DueCollectionViewProps {
   invoices: Invoice[];
+  isOwner?: boolean;
   onSelectInvoice: (invoice: Invoice) => void;
   onAddPayments: (
     invoiceId: string,
-    entries: Array<{ amount: number; method: PaymentMethod; paymentDate: string; reference?: string }>,
+    entries: PaymentSubmitEntry[],
     allowAdvance: boolean
   ) => Promise<void>;
 }
 
 export const DueCollectionView: React.FC<DueCollectionViewProps> = ({
   invoices,
+  isOwner = false,
   onSelectInvoice,
   onAddPayments,
 }) => {
@@ -121,14 +123,16 @@ export const DueCollectionView: React.FC<DueCollectionViewProps> = ({
                       {formatBDT(inv.dueAmount)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setPayingInvoice(inv)}
-                    className="min-h-[42px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] whitespace-nowrap"
-                  >
-                    <Wallet className="w-4 h-4" />
-                    <span>টাকা নিন</span>
-                  </button>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setPayingInvoice(inv)}
+                      className="min-h-[42px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] whitespace-nowrap"
+                    >
+                      <Wallet className="w-4 h-4" />
+                      <span>Payment Update</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -136,7 +140,7 @@ export const DueCollectionView: React.FC<DueCollectionViewProps> = ({
         )}
       </div>
 
-      {payingInvoice && (
+      {isOwner && payingInvoice && (
         <PaymentModal
           invoice={payingInvoice}
           onClose={() => setPayingInvoice(null)}
