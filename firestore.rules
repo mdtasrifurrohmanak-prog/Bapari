@@ -719,33 +719,38 @@ service cloud.firestore {
         && isValidInvoice(incoming(), invoiceId)
         && incoming().createdByUid == request.auth.uid
         && (isOwner() || incoming().profitSynced == false);
-      allow update: if isValidId(invoiceId) && isValidInvoice(incoming(), invoiceId)
-        && existing().status != 'cancelled'
-        && incoming().id == existing().id
-        && incoming().invoiceNumber == existing().invoiceNumber
-        && incoming().createdAt == existing().createdAt
-        && incoming().createdByUid == existing().createdByUid
-        && (
-          (
-            isOwner()
-            && (
-              incoming().status != 'cancelled'
-              || (
-                incoming().cancelledAt is string && incoming().cancelledAt.size() >= 10
-                && incoming().cancelledByUid == request.auth.uid
-                && incoming().cancelledByName is string && incoming().cancelledByName.size() >= 1
-                && incoming().cancelReason is string && incoming().cancelReason.size() >= 1
-                && incoming().totalPaid == 0
-                && incoming().dueAmount == 0
-                && incoming().advanceAmount == 0
-              )
+      allow update: if isValidId(invoiceId) && (
+        // Lean status / courier metadata sync (Owner & Staff, never touches financial fields)
+        (
+          isAuthorizedUser()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'courierMeta', 'updatedAt'])
+          && (!('orderStatus' in incoming()) || incoming().orderStatus in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED'])
+          && isValidCourierMeta(incoming())
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+        // Full Owner financial / void / edit update
+        || (
+          isOwner()
+          && isValidInvoice(incoming(), invoiceId)
+          && existing().status != 'cancelled'
+          && incoming().id == existing().id
+          && incoming().invoiceNumber == existing().invoiceNumber
+          && incoming().createdAt == existing().createdAt
+          && incoming().createdByUid == existing().createdByUid
+          && (
+            incoming().status != 'cancelled'
+            || (
+              incoming().cancelledAt is string && incoming().cancelledAt.size() >= 10
+              && incoming().cancelledByUid == request.auth.uid
+              && incoming().cancelledByName is string && incoming().cancelledByName.size() >= 1
+              && incoming().cancelReason is string && incoming().cancelReason.size() >= 1
+              && incoming().totalPaid == 0
+              && incoming().dueAmount == 0
+              && incoming().advanceAmount == 0
             )
           )
-          || (
-            isActiveStaff()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'courierMeta', 'updatedAt'])
-          )
-        );
+        )
+      );
       allow delete: if false;
     }
 
@@ -866,15 +871,18 @@ service cloud.firestore {
       allow create: if isValidId(requestId)
         && isValidOrderRequestCreate(request.resource.data, requestId, 'orders');
       allow update: if isValidId(requestId) && (
-        // Action A: Authorized Owner/Staff pricing, revision, invoice linking & status management
+        // Action A: Authorized Owner/Staff pricing, revision, invoice linking, cancel & status management (lean diff-guarded)
         (
           isAuthorizedUser()
-          && isValidOrderRequest(incoming(), requestId)
-          && incoming().id == existing().id
-          && incoming().requestId == existing().requestId
-          && incoming().requestedAt == existing().requestedAt
-          && incoming().customerPhone == existing().customerPhone
-          && incoming().productId == existing().productId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
+          && incoming().status in ['PENDING_ADMIN_REVIEW', 'AWAITING_CUSTOMER_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
+          && incoming().paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
+          && incoming().adminFinalPrice is number && incoming().adminFinalPrice >= 0
+          && incoming().deliveryCharge is number && incoming().deliveryCharge >= 0
+          && incoming().discount is number && incoming().discount >= 0
+          && incoming().finalTotal is number && incoming().finalTotal >= 0
+          && incoming().get('cancelReason', '') is string && incoming().get('cancelReason', '').size() <= 300
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
         )
         // Action B: Customer Confirm Order (STRICTLY price-locked + paired 1:1 with deterministic orders/ord_<id> + atomic stock deduct)
         || (
@@ -982,33 +990,37 @@ service cloud.firestore {
       allow create: if isValidId(orderId)
         && isValidCustomerOrderCreate(request.resource.data, orderId);
       allow update: if isValidId(orderId) && (
-        // Customer Cancel BEFORE Courier Shipped (lean diff-guarded rule)
-        isCustomerOrderCancelUpdate(incoming(), existing())
-        // Customer 24-Hour Return Request (strict server-time request.time enforcement!)
-        || isCustomerReturnRequestUpdate(incoming(), existing())
-        // Authorized Owner
-        || (
+        // Authorized Owner (lean diff-guarded; locks identity/price/product fields & duplicate-refund)
+        (
           isOwner()
-          && isValidCustomerOrder(incoming(), orderId)
-          && incoming().id == existing().id
-          && incoming().requestDocId == existing().requestDocId
-          && incoming().createdAt == existing().createdAt
-          && incoming().get('refundAmount', 0) <= incoming().adminFinalPrice * incoming().quantity + 0.01
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'adminNote', 'updatedAt'])
+          && incoming().status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
+          && incoming().paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
+          && incoming().get('returnStatus', 'NONE') in ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED', 'RECEIVED']
+          && incoming().get('refundStatus', 'none') in ['none', 'pending', 'refunded']
+          && incoming().get('cancelReason', '') is string && incoming().get('cancelReason', '').size() <= 300
+          && incoming().get('refundAmount', 0) is number
+          && incoming().get('refundAmount', 0) >= 0
+          && incoming().get('refundAmount', 0) <= existing().adminFinalPrice * existing().quantity + 0.01
           && (
             existing().get('refundStatus', 'none') != 'refunded'
             || !incoming().diff(existing()).affectedKeys().hasAny(['refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundedAt'])
           )
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
         )
         // Authorized Staff (cannot touch payments, return review, or refunds; mandatory reason on cancel)
         || (
           isActiveStaff()
-          && isValidCustomerOrder(incoming(), orderId)
-          && incoming().id == existing().id
-          && incoming().requestDocId == existing().requestDocId
-          && incoming().createdAt == existing().createdAt
-          && !incoming().diff(existing()).affectedKeys().hasAny(['paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'returnInstructions', 'returnRejectReason', 'returnOverride24h', 'returnReviewedAt', 'returnReviewedByName', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt'])
-          && (incoming().status != 'ADMIN_CANCELLED' || incoming().cancelReason.size() >= 1)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'courierMeta', 'adminNote', 'updatedAt'])
+          && incoming().status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
+          && incoming().get('cancelReason', '') is string && incoming().get('cancelReason', '').size() <= 300
+          && (incoming().status != 'ADMIN_CANCELLED' || incoming().get('cancelReason', '').size() >= 1)
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
         )
+        // Customer Cancel BEFORE Courier Shipped (lean diff-guarded rule)
+        || isCustomerOrderCancelUpdate(incoming(), existing())
+        // Customer 24-Hour Return Request (strict server-time request.time enforcement!)
+        || isCustomerReturnRequestUpdate(incoming(), existing())
       );
       allow delete: if false;
     }

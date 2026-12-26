@@ -140,6 +140,18 @@ interface PricingDraft {
   adminNote: string;
 }
 
+function formatAdminError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (!trimmed.startsWith('{')) return trimmed;
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return `${fallback} (অনুমতি যাচাইয়ে সমস্যা — permission-denied)। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।`;
+  }
+  return fallback;
+}
+
 export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   orderRequests,
   orders,
@@ -377,7 +389,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         ...prev,
         [req.id]: {
           type: 'err',
-          msg: err instanceof Error ? err.message : 'ইনভয়েস তৈরি করা যায়নি।',
+          msg: formatAdminError(err, 'ইনভয়েস তৈরি করা যায়নি।'),
         },
       }));
     } finally {
@@ -409,7 +421,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         ...prev,
         [req.id]: {
           type: 'err',
-          msg: err instanceof Error ? err.message : 'স্ট্যাটাস পরিবর্তন করা যায়নি।',
+          msg: formatAdminError(err, 'স্ট্যাটাস পরিবর্তন করা যায়নি।'),
         },
       }));
     } finally {
@@ -447,7 +459,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
       setCancelOrderTarget(null);
       setCancelReason('');
     } catch (err) {
-      setCancelError(err instanceof Error ? err.message : 'অর্ডার বাতিল করা যায়নি।');
+      setCancelError(formatAdminError(err, 'অর্ডার বাতিল করা যায়নি।'));
     } finally {
       setCancellingOrder(false);
     }

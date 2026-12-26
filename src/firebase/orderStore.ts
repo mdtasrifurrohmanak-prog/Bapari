@@ -1861,73 +1861,64 @@ export async function updateAdminOrderStatus(params: {
     const reqRef = doc(db, 'orderRequests', order.requestDocId);
     const prodRef = doc(db, 'products', order.productId);
 
-    const txOutcome = await runTransaction(db, async (tx) => {
-      const [orderSnap, reqSnap, prodSnap] = await Promise.all([
-        tx.get(orderRef),
-        tx.get(reqRef),
-        tx.get(prodRef),
-      ]);
-      if (!orderSnap.exists()) {
-        throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
-      }
-      const freshOrder = orderSnap.data() as CustomerOrder;
-      let restoredNow = false;
-
-      if (freshOrder.stockDeducted && !freshOrder.stockRestored && prodSnap.exists()) {
-        const prod = prodSnap.data() as Product;
-        const restored = restoreProductStock(
-          prod,
-          freshOrder.selectedSize,
-          freshOrder.selectedColor,
-          freshOrder.quantity
-        );
-        const prodUpdate: Record<string, unknown> = {
-          stockQuantity: restored.newStock,
-          lastStockOrderId: freshOrder.id,
-          updatedAt: nowIso,
-        };
-        if (restored.nextVariants) {
-          prodUpdate.variants = restored.nextVariants;
+    let txOutcome: { restoredNow: boolean; alreadyRestored: boolean };
+    try {
+      txOutcome = await runTransaction(db, async (tx) => {
+        const [orderSnap, reqSnap, prodSnap] = await Promise.all([
+          tx.get(orderRef),
+          tx.get(reqRef),
+          tx.get(prodRef),
+        ]);
+        if (!orderSnap.exists()) {
+          throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
         }
-        tx.update(prodRef, prodUpdate);
-        const movId = generateId();
-        tx.set(doc(db, 'stockMovements', movId), {
-          id: movId,
-          productId: prod.id,
-          productCode: prod.code,
-          productName: prod.name,
-          mainCategory: inferMainCategory(prod),
-          type: 'cancel_restore',
-          quantityDelta: freshOrder.quantity,
-          previousStock: restored.previousStock,
-          newStock: restored.newStock,
-          invoiceNumber: freshOrder.invoiceNumber || undefined,
-          note: `অর্ডার ${freshOrder.orderNumber} বাতিল (${actor.displayName}) — স্টক ফেরত (${cleanReason.slice(0, 120)})`,
-          createdByUid: actor.uid,
-          createdByName: actor.displayName.slice(0, 120),
-          createdAt: nowIso,
-        });
-        restoredNow = true;
-      }
+        const freshOrder = orderSnap.data() as CustomerOrder;
+        if (freshOrder.status === 'ADMIN_CANCELLED') {
+          return { restoredNow: false, alreadyRestored: Boolean(freshOrder.stockRestored) };
+        }
+        let restoredNow = false;
 
-      const orderPatch: Record<string, unknown> = {
-        status: 'ADMIN_CANCELLED',
-        cancelReason: cleanReason,
-        cancelledByRole: actor.role,
-        cancelledByName: actor.displayName.slice(0, 120),
-        cancelledAt: nowIso,
-        updatedAt: nowIso,
-      };
-      if (actor.role === 'owner') {
-        orderPatch.paymentStatus = 'cancelled';
-      }
-      if (restoredNow) {
-        orderPatch.stockRestored = true;
-      }
-      tx.update(orderRef, orderPatch);
+        if (freshOrder.stockDeducted && !freshOrder.stockRestored && prodSnap.exists()) {
+          const prod = prodSnap.data() as Product;
+          const restored = restoreProductStock(
+            prod,
+            freshOrder.selectedSize,
+            freshOrder.selectedColor,
+            freshOrder.quantity
+          );
+          const prodUpdate: Record<string, unknown> = {
+            stockQuantity: restored.newStock,
+            lastStockOrderId: freshOrder.id,
+            updatedAt: nowIso,
+          };
+          if (restored.nextVariants) {
+            prodUpdate.variants = restored.nextVariants;
+          }
+          tx.update(prodRef, prodUpdate);
+          const movId = generateId();
+          tx.set(
+            doc(db, 'stockMovements', movId),
+            stripUndefined({
+              id: movId,
+              productId: prod.id,
+              productCode: prod.code,
+              productName: prod.name,
+              mainCategory: inferMainCategory(prod),
+              type: 'cancel_restore',
+              quantityDelta: freshOrder.quantity,
+              previousStock: restored.previousStock,
+              newStock: restored.newStock,
+              invoiceNumber: freshOrder.invoiceNumber || undefined,
+              note: `অর্ডার ${freshOrder.orderNumber} বাতিল (${actor.displayName}) — স্টক ফেরত (${cleanReason.slice(0, 120)})`.slice(0, 300),
+              createdByUid: actor.uid,
+              createdByName: actor.displayName.slice(0, 120),
+              createdAt: nowIso,
+            })
+          );
+          restoredNow = true;
+        }
 
-      if (reqSnap.exists()) {
-        const reqPatch: Record<string, unknown> = {
+        const orderPatch: Record<string, unknown> = {
           status: 'ADMIN_CANCELLED',
           cancelReason: cleanReason,
           cancelledByRole: actor.role,
@@ -1936,16 +1927,39 @@ export async function updateAdminOrderStatus(params: {
           updatedAt: nowIso,
         };
         if (actor.role === 'owner') {
-          reqPatch.paymentStatus = 'cancelled';
+          orderPatch.paymentStatus = 'cancelled';
         }
         if (restoredNow) {
-          reqPatch.stockRestored = true;
+          orderPatch.stockRestored = true;
         }
-        tx.update(reqRef, reqPatch);
-      }
+        tx.update(orderRef, orderPatch);
 
-      return { restoredNow, alreadyRestored: Boolean(freshOrder.stockRestored) };
-    });
+        if (reqSnap.exists()) {
+          const reqPatch: Record<string, unknown> = {
+            status: 'ADMIN_CANCELLED',
+            cancelReason: cleanReason,
+            cancelledByRole: actor.role,
+            cancelledByName: actor.displayName.slice(0, 120),
+            cancelledAt: nowIso,
+            updatedAt: nowIso,
+          };
+          if (actor.role === 'owner') {
+            reqPatch.paymentStatus = 'cancelled';
+          }
+          if (restoredNow) {
+            reqPatch.stockRestored = true;
+          }
+          tx.update(reqRef, reqPatch);
+        }
+
+        return { restoredNow, alreadyRestored: Boolean(freshOrder.stockRestored) };
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('অর্ডারটি খুঁজে পাওয়া যায়নি')) {
+        throw err;
+      }
+      handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+    }
 
     stockRestoredNow = txOutcome.restoredNow;
 
@@ -2044,10 +2058,13 @@ export async function updateAdminOrderStatus(params: {
   batch.update(doc(db, 'orders', order.id), orderUpdate);
   batch.update(doc(db, 'orderRequests', order.requestDocId), reqUpdate);
   if (order.invoiceId) {
-    batch.update(doc(db, 'invoices', order.invoiceId), {
-      orderStatus: nextStatus,
-      updatedAt: nowIso,
-    });
+    const linkedInv = invoices.find((i) => i.id === order.invoiceId);
+    if (linkedInv && linkedInv.status !== 'cancelled') {
+      batch.update(doc(db, 'invoices', order.invoiceId), {
+        orderStatus: nextStatus,
+        updatedAt: nowIso,
+      });
+    }
   }
 
   const meta =
@@ -2302,22 +2319,25 @@ export async function reviewReturnRequestByOwner(params: {
         }
         tx.update(prodRef, prodUpdate);
         const movId = generateId();
-        tx.set(doc(db, 'stockMovements', movId), {
-          id: movId,
-          productId: prod.id,
-          productCode: prod.code,
-          productName: prod.name,
-          mainCategory: inferMainCategory(prod),
-          type: 'return_restore',
-          quantityDelta: freshOrder.quantity,
-          previousStock: restored.previousStock,
-          newStock: restored.newStock,
-          invoiceNumber: freshOrder.invoiceNumber || undefined,
-          note: `রিটার্ন পণ্য গ্রহণ (${freshOrder.orderNumber}) — স্টক পুনরায় যুক্ত`,
-          createdByUid: actor.uid,
-          createdByName: actor.displayName.slice(0, 120),
-          createdAt: nowIso,
-        });
+        tx.set(
+          doc(db, 'stockMovements', movId),
+          stripUndefined({
+            id: movId,
+            productId: prod.id,
+            productCode: prod.code,
+            productName: prod.name,
+            mainCategory: inferMainCategory(prod),
+            type: 'return_restore',
+            quantityDelta: freshOrder.quantity,
+            previousStock: restored.previousStock,
+            newStock: restored.newStock,
+            invoiceNumber: freshOrder.invoiceNumber || undefined,
+            note: `রিটার্ন পণ্য গ্রহণ (${freshOrder.orderNumber}) — স্টক পুনরায় যুক্ত`,
+            createdByUid: actor.uid,
+            createdByName: actor.displayName.slice(0, 120),
+            createdAt: nowIso,
+          })
+        );
         orderPatch.returnStockRestored = true;
         stockRestoredNow = true;
       }
