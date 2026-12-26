@@ -35,7 +35,6 @@ import type {
   PaymentMethod,
   Product,
   ProductCost,
-  ProductScheduledDiscount,
   ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
@@ -402,7 +401,6 @@ export function subscribeCustomerProducts(
           description: raw.description,
           imageDataUrl: raw.imageDataUrl,
           isFeatured: raw.isFeatured === true,
-          scheduledDiscount: raw.scheduledDiscount,
         });
       });
       list.sort((a, b) => a.name.localeCompare(b.name, 'bn'));
@@ -607,7 +605,6 @@ export interface SaveProductInput {
   description: string;
   imageDataUrl: string;
   active: boolean;
-  scheduledDiscount?: ProductScheduledDiscount;
   stockNote?: string;
 }
 
@@ -702,7 +699,6 @@ export async function saveCloudProduct(
     description: input.description.trim().slice(0, 500),
     imageDataUrl: input.imageDataUrl.slice(0, 450000),
     isFeatured: existingProduct?.isFeatured === true ? true : undefined,
-    scheduledDiscount: input.scheduledDiscount ?? existingProduct?.scheduledDiscount,
     active: input.active,
     lastStockOrderId: existingProduct?.lastStockOrderId,
     createdByUid: existingProduct?.createdByUid ?? actor.uid,
