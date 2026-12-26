@@ -14,6 +14,7 @@ import {
   History,
   MapPin,
   Phone,
+  RotateCcw,
   Search,
   Send,
   ShoppingBag,
@@ -23,12 +24,14 @@ import {
 } from 'lucide-react';
 import { CourierLabelModal } from '../components/CourierLabelModal';
 import { PaymentModal, type PaymentSubmitEntry } from '../components/PaymentModal';
-import { saveCourierMeta } from '../firebase/cloudStore';
+import { cancelCloudInvoice, saveCourierMeta } from '../firebase/cloudStore';
 import {
   finalizeConfirmedOrderWithInvoice,
+  reviewReturnRequestByOwner,
   sendAdminFinalOrderOffer,
   subscribeOrderHistory,
   updateAdminOrderStatus,
+  updateOrderRefundByOwner,
 } from '../firebase/orderStore';
 import type {
   BusinessSettings,
@@ -38,6 +41,7 @@ import type {
   OrderRequest,
   OrderStatus,
   OrderStatusHistoryEntry,
+  PaymentMethod,
   Product,
   ProductCost,
   SalesProfitLedgerEntry,
@@ -48,10 +52,15 @@ import { formatBDT } from '../utils/money';
 import { buildLabelDataFromOrder } from '../utils/courierLabel';
 import {
   calculateOrderTotal,
+  calculateRefundableProductAmount,
+  formatRemainingDurationBn,
+  getReturnWindowRemainingMs,
   isOfferExpired,
   NEXT_ADMIN_ORDER_STATUSES,
   ORDER_STATUS_META,
   PAYMENT_STATUS_LABEL_BN,
+  REFUND_STATUS_META,
+  RETURN_STATUS_META,
 } from '../utils/orders';
 
 interface AdminOrdersViewProps {
@@ -72,7 +81,7 @@ interface AdminOrdersViewProps {
   ) => Promise<void>;
 }
 
-type AdminOrderTab = 'pending' | 'awaiting' | 'confirmed' | 'delivered' | 'cancelled' | 'all';
+type AdminOrderTab = 'pending' | 'awaiting' | 'confirmed' | 'delivered' | 'returns' | 'cancelled' | 'all';
 
 function formatTelLink(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, '');
@@ -157,11 +166,34 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   const [paymentTargetInvoice, setPaymentTargetInvoice] = useState<Invoice | null>(null);
   const [labelTargetOrder, setLabelTargetOrder] = useState<CustomerOrder | null>(null);
 
-  // Owner cancel modal state
+  // Owner & Staff cancel modal state
   const [cancelOrderTarget, setCancelOrderTarget] = useState<CustomerOrder | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancellingOrder, setCancellingOrder] = useState(false);
   const [cancelError, setCancelError] = useState('');
+
+  // Owner Return Review / Override modal state
+  const [returnModal, setReturnModal] = useState<{
+    order: CustomerOrder;
+    mode: 'approve' | 'reject' | 'receive';
+    specialOverride24h?: boolean;
+  } | null>(null);
+  const [retInstructions, setRetInstructions] = useState('');
+  const [retCourierNote, setRetCourierNote] = useState('');
+  const [retRejectReason, setRetRejectReason] = useState('');
+  const [retRestoreStock, setRetRestoreStock] = useState(true);
+  const [retBusy, setRetBusy] = useState(false);
+  const [retError, setRetError] = useState('');
+
+  // Owner Refund Update modal state
+  const [refundTarget, setRefundTarget] = useState<CustomerOrder | null>(null);
+  const [refundStatus, setRefundStatus] = useState<'pending' | 'refunded'>('refunded');
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundMethod, setRefundMethod] = useState<PaymentMethod | ''>('bkash');
+  const [refundRef, setRefundRef] = useState('');
+  const [refundNote, setRefundNote] = useState('');
+  const [refundBusy, setRefundBusy] = useState(false);
+  const [refundError, setRefundError] = useState('');
 
   const productsById = useMemo(() => {
     const map = new Map<string, Product>();
@@ -176,7 +208,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   }, [orders]);
 
   const counts = useMemo(() => {
-    const c = { pending: 0, awaiting: 0, confirmed: 0, delivered: 0, cancelled: 0, all: 0, shortage: 0 };
+    const c = { pending: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0 };
     for (const r of orderRequests) {
       const o = ordersByReqDocId.get(r.id);
       const eff = o?.status ?? r.status;
@@ -187,6 +219,10 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         c.confirmed += 1;
       } else if (eff === 'DELIVERED') c.delivered += 1;
       else c.cancelled += 1;
+
+      if (o?.returnStatus && o.returnStatus !== 'NONE') {
+        c.returns += 1;
+      }
 
       if ((r.stockShortage || o?.stockShortage) && eff !== 'CUSTOMER_CANCELLED' && eff !== 'ADMIN_CANCELLED') {
         c.shortage += 1;
@@ -212,7 +248,9 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                 ? eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED'
                 : tab === 'delivered'
                   ? eff === 'DELIVERED'
-                  : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
+                  : tab === 'returns'
+                    ? Boolean(o?.returnStatus && o.returnStatus !== 'NONE')
+                    : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
 
       if (!tabMatch) return false;
       if (!q) return true;
@@ -401,7 +439,9 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         ...prev,
         [cancelOrderTarget.requestDocId]: {
           type: 'ok',
-          msg: 'অর্ডারটি বাতিল করা হয়েছে। ইনভয়েস (থাকলে) VOID ও স্টক পুনরায় যুক্ত হয়েছে।',
+          msg: isOwner
+            ? 'অর্ডারটি বাতিল করা হয়েছে। ইনভয়েস (থাকলে) VOID ও স্টক পুনরায় যুক্ত হয়েছে।'
+            : 'অর্ডারটি বাতিল করা হয়েছে, কাস্টমারকে নোটিফিকেশন পাঠানো হয়েছে ও স্টক ফেরত যুক্ত হয়েছে।',
         },
       }));
       setCancelOrderTarget(null);
@@ -413,11 +453,115 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
     }
   };
 
+  const handleVoidLinkedInvoice = async (order: CustomerOrder, inv: Invoice) => {
+    if (!isOwner || busyIds[order.requestDocId]) return;
+    setBusyIds((prev) => ({ ...prev, [order.requestDocId]: true }));
+    try {
+      await cancelCloudInvoice({
+        invoice: inv,
+        reason: `কাস্টমার বাতিলকৃত অর্ডার ${order.orderNumber} (${order.cancelReason || 'বাতিল'})`,
+        products,
+        ledgerEntries: salesProfitLedger ?? [],
+        actor,
+        skipStockRestore: Boolean(order.stockRestored || !order.stockDeducted),
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [order.requestDocId]: {
+          type: 'ok',
+          msg: `ইনভয়েস ${inv.invoiceNumber} সফলভাবে VOID করা হয়েছে।`,
+        },
+      }));
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [order.requestDocId]: {
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'ইনভয়েস VOID করা যায়নি।',
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [order.requestDocId]: false }));
+    }
+  };
+
+  const handleSubmitReturnDecision = async () => {
+    if (!returnModal || retBusy) return;
+    if (returnModal.mode === 'reject' && !retRejectReason.trim()) {
+      setRetError('রিটার্ন প্রত্যাখ্যানের কারণ লিখুন।');
+      return;
+    }
+    setRetBusy(true);
+    setRetError('');
+    try {
+      const res = await reviewReturnRequestByOwner({
+        order: returnModal.order,
+        decision: returnModal.mode,
+        specialOverride24h: returnModal.specialOverride24h,
+        instructions: retInstructions,
+        courierNote: retCourierNote,
+        rejectReason: retRejectReason,
+        restoreStock: returnModal.mode === 'receive' ? retRestoreStock : false,
+        actor,
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [returnModal.order.requestDocId]: {
+          type: 'ok',
+          msg:
+            returnModal.mode === 'approve'
+              ? 'রিটার্ন রিকোয়েস্ট অনুমোদিত হয়েছে ও কাস্টমারকে জানানো হয়েছে।'
+              : returnModal.mode === 'reject'
+                ? 'রিটার্ন রিকোয়েস্ট প্রত্যাখ্যান করা হয়েছে।'
+                : `রিটার্ন পণ্য গ্রহণ করা হয়েছে${res.stockRestoredNow ? ' এবং স্টক পুনরায় যুক্ত হয়েছে।' : '।'}`,
+        },
+      }));
+      setReturnModal(null);
+    } catch (err) {
+      setRetError(err instanceof Error ? err.message : 'রিটার্ন আপডেট করা যায়নি।');
+    } finally {
+      setRetBusy(false);
+    }
+  };
+
+  const handleSubmitRefund = async () => {
+    if (!refundTarget || refundBusy) return;
+    setRefundBusy(true);
+    setRefundError('');
+    try {
+      await updateOrderRefundByOwner({
+        order: refundTarget,
+        refundStatus,
+        refundAmount: Number(refundAmount) || 0,
+        refundMethod,
+        refundReference: refundRef,
+        refundNote,
+        actor,
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [refundTarget.requestDocId]: {
+          type: 'ok',
+          msg:
+            refundStatus === 'refunded'
+              ? `রিফান্ড সম্পন্ন (৳${Number(refundAmount) || 0}) হিসেবে সংরক্ষণ করা হয়েছে ও কাস্টমারকে জানানো হয়েছে।`
+              : 'রিফান্ড স্ট্যাটাস "প্রক্রিয়াধীন" হিসেবে সংরক্ষণ করা হয়েছে।',
+        },
+      }));
+      setRefundTarget(null);
+    } catch (err) {
+      setRefundError(err instanceof Error ? err.message : 'রিফান্ড আপডেট করা যায়নি।');
+    } finally {
+      setRefundBusy(false);
+    }
+  };
+
   const tabItems: Array<{ key: AdminOrderTab; label: string; count: number; alert?: boolean }> = [
     { key: 'pending', label: 'নতুন রিকোয়েস্ট', count: counts.pending, alert: counts.pending > 0 },
     { key: 'awaiting', label: 'অফার পাঠানো', count: counts.awaiting },
     { key: 'confirmed', label: 'কনফার্মড / চলমান', count: counts.confirmed },
     { key: 'delivered', label: 'সম্পন্ন', count: counts.delivered },
+    { key: 'returns', label: 'রিটার্ন রিকোয়েস্ট', count: counts.returns, alert: counts.returns > 0 },
     { key: 'cancelled', label: 'বাতিল', count: counts.cancelled },
     { key: 'all', label: 'সব', count: counts.all },
   ];
@@ -634,9 +778,17 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           <span>কোড: <strong className="font-mono-num text-[#0D3B26]">{req.productCode}</strong></span>
                           <span>· পরিমাণ: <strong className="text-[#0F1F17]">{req.quantity}টি</strong></span>
                         </div>
-                        <div className="text-[#52665C] flex flex-wrap gap-x-2">
-                          {req.selectedSize && <span>সাইজ: <strong>{req.selectedSize}</strong></span>}
-                          {req.selectedColor && <span>রঙ: <strong>{req.selectedColor}</strong></span>}
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {(linkedOrder?.selectedSize || req.selectedSize) && (
+                            <span className="inline-flex items-center rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-[11px] font-bold text-[#0F1F17]">
+                              সাইজ: {linkedOrder?.selectedSize || req.selectedSize}
+                            </span>
+                          )}
+                          {(linkedOrder?.selectedColor || req.selectedColor) && (
+                            <span className="inline-flex items-center rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-[11px] font-bold text-[#0F1F17]">
+                              রঙ: {linkedOrder?.selectedColor || req.selectedColor}
+                            </span>
+                          )}
                         </div>
                         <div>
                           <span
@@ -899,7 +1051,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                         </div>
                       </div>
 
-                      {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                      {linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="bg-[#ECFDF5] rounded-xl border border-[#A7F3D0] px-3 py-2 flex items-center justify-between gap-2">
                             <span className="text-[11px] font-semibold text-[#065F46]">পরিশোধিত (Paid)</span>
@@ -929,7 +1081,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                             <span>ইনভয়েস দেখুন ({linkedOrder.invoiceNumber})</span>
                           </button>
                         ) : (
-                          linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                          linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
                             <button
                               type="button"
                               disabled={isBusy}
@@ -942,7 +1094,22 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           )
                         )}
 
-                        {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                        {isOwner &&
+                          linkedOrder.status === 'CUSTOMER_CANCELLED' &&
+                          linkedInvoice &&
+                          linkedInvoice.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleVoidLinkedInvoice(linkedOrder, linkedInvoice)}
+                              className="min-h-[40px] px-3.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>ইনভয়েস VOID করুন ({linkedInvoice.invoiceNumber})</span>
+                            </button>
+                          )}
+
+                        {linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
                           <button
                             type="button"
                             onClick={() => setLabelTargetOrder(linkedOrder)}
@@ -954,6 +1121,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                         )}
 
                         {isOwner &&
+                          linkedOrder.status !== 'CUSTOMER_CANCELLED' &&
                           linkedInvoice &&
                           linkedInvoice.status !== 'cancelled' &&
                           linkedInvoice.dueAmount > 0 &&
@@ -968,25 +1136,27 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                             </button>
                           )}
 
-                        {isOwner && linkedOrder.status !== 'ADMIN_CANCELLED' && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => {
-                              setCancelOrderTarget(linkedOrder);
-                              setCancelReason('');
-                              setCancelError('');
-                            }}
-                            className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"
-                          >
-                            <Ban className="w-3.5 h-3.5" />
-                            <span>অর্ডার বাতিল করুন</span>
-                          </button>
-                        )}
+                        {(isOwner || actor.role === 'staff') &&
+                          linkedOrder.status !== 'ADMIN_CANCELLED' &&
+                          linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setCancelOrderTarget(linkedOrder);
+                                setCancelReason('');
+                                setCancelError('');
+                              }}
+                              className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>অর্ডার বাতিল করুন</span>
+                            </button>
+                          )}
                       </div>
 
                       {/* Order Fulfillment Status Progression */}
-                      {linkedOrder.status !== 'ADMIN_CANCELLED' && (
+                      {linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
                         <div className="pt-2 border-t border-[#E2E8E4] space-y-2">
                           <div className="text-[11px] font-bold text-[#52665C]">
                             অর্ডার অগ্রগতি আপডেট করুন:
@@ -1013,6 +1183,153 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           </div>
                         </div>
                       )}
+
+                      {/* Return & Refund Management Panel (for DELIVERED orders) */}
+                      {linkedOrder.status === 'DELIVERED' && (() => {
+                        const retStatus = linkedOrder.returnStatus ?? 'NONE';
+                        const retMeta = RETURN_STATUS_META[retStatus];
+                        const refStatus = linkedOrder.refundStatus ?? 'none';
+                        const refMeta = REFUND_STATUS_META[refStatus];
+                        const remainingMs = getReturnWindowRemainingMs(
+                          linkedOrder.deliveredAtServer,
+                          linkedOrder.deliveredAt
+                        );
+                        const refundable = calculateRefundableProductAmount({
+                          adminFinalPrice: linkedOrder.adminFinalPrice,
+                          quantity: linkedOrder.quantity,
+                          discount: linkedOrder.discount,
+                        });
+                        return (
+                          <div className="pt-3 border-t border-[#DCE5DF] space-y-2.5 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-bold text-[#0F1F17] flex items-center gap-1.5">
+                                <RotateCcw className="w-4 h-4 text-[#0D3B26]" />
+                                <span>রিটার্ন ও রিফান্ড ব্যবস্থাপনা</span>
+                                {linkedOrder.returnOverride24h && (
+                                  <span className="rounded bg-purple-50 border border-purple-200 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">
+                                    ২৪ ঘণ্টা পর ওভাররাইড
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${retMeta.className}`}>
+                                  {retMeta.labelBn}
+                                </span>
+                                {retStatus !== 'NONE' && retStatus !== 'REJECTED' && (
+                                  <span className={`px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${refMeta.className}`}>
+                                    {refMeta.labelBn}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="text-[11px] text-[#52665C]">
+                              {retStatus === 'NONE'
+                                ? remainingMs > 0
+                                  ? `রিটার্ন সময়সীমা চালু আছে: ${formatRemainingDurationBn(remainingMs)} বাকি`
+                                  : 'সাধারণ ২৪ ঘণ্টা রিটার্ন সময়সীমা শেষ হয়ে গেছে।'
+                                : `কারণ: ${linkedOrder.returnReason || '—'}${linkedOrder.returnNote ? ` (${linkedOrder.returnNote})` : ''}`}
+                            </div>
+
+                            {retStatus !== 'NONE' && (
+                              <div className="text-[11px] text-[#374151] tabular-nums">
+                                ফেরতযোগ্য পণ্যের মূল্য: <strong>{formatBDT(linkedOrder.refundAmount ?? refundable)}</strong>
+                                {' · '}মূল ডেলিভারি চার্জ ({formatBDT(linkedOrder.deliveryCharge)}) অফেরতযোগ্য
+                                {' · '}রিটার্ন কুরিয়ার: Bapari Shop বহন করবে (৳০)
+                              </div>
+                            )}
+
+                            {isOwner && (
+                              <div className="flex flex-wrap gap-2">
+                                {retStatus === 'NONE' && remainingMs <= 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReturnModal({ order: linkedOrder, mode: 'approve', specialOverride24h: true });
+                                      setRetInstructions('২৪ ঘণ্টা পর মালিকের বিশেষ অনুমোদনে রিটার্ন গ্রহণ করা হলো। আমাদের কুরিয়ার প্রতিনিধি পণ্য সংগ্রহ করবেন।');
+                                      setRetCourierNote('রিটার্ন কুরিয়ার চার্জ: Bapari Shop বহন করবে (৳০)');
+                                      setRetRejectReason('');
+                                      setRetError('');
+                                    }}
+                                    className="min-h-[34px] px-3 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold"
+                                  >
+                                    স্পেশাল ওভাররাইড অনুমোদন (২৪ ঘণ্টা পর)
+                                  </button>
+                                )}
+                                {retStatus === 'REQUESTED' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReturnModal({ order: linkedOrder, mode: 'approve' });
+                                        setRetInstructions('আমাদের কুরিয়ার প্রতিনিধি আপনার ঠিকানা থেকে পণ্য সংগ্রহ করবেন। রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করবে (আপনার খরচ ৳০)।');
+                                        setRetCourierNote('রিটার্ন কুরিয়ার চার্জ: Bapari Shop বহন করবে (৳০)');
+                                        setRetRejectReason('');
+                                        setRetError('');
+                                      }}
+                                      className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] hover:bg-[#145335] text-white text-[11px] font-bold"
+                                    >
+                                      রিটার্ন অনুমোদন করুন
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReturnModal({ order: linkedOrder, mode: 'reject' });
+                                        setRetRejectReason('');
+                                        setRetError('');
+                                      }}
+                                      className="min-h-[34px] px-3 rounded-lg bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-bold"
+                                    >
+                                      প্রত্যাখ্যান করুন
+                                    </button>
+                                  </>
+                                )}
+                                {retStatus === 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReturnModal({ order: linkedOrder, mode: 'receive' });
+                                      setRetCourierNote(linkedOrder.returnCourierNote || 'রিটার্ন কুরিয়ার চার্জ: Bapari Shop বহন করেছে (৳০)');
+                                      setRetRestoreStock(!linkedOrder.returnStockRestored);
+                                      setRetError('');
+                                    }}
+                                    className="min-h-[34px] px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold"
+                                  >
+                                    পণ্য গ্রহণ সম্পন্ন করুন
+                                  </button>
+                                )}
+                                {(retStatus === 'APPROVED' || retStatus === 'RECEIVED') &&
+                                  linkedOrder.refundStatus !== 'refunded' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRefundTarget(linkedOrder);
+                                        setRefundStatus('refunded');
+                                        setRefundAmount(String(linkedOrder.refundAmount ?? refundable));
+                                        setRefundMethod((linkedOrder.refundMethod as PaymentMethod) || 'bkash');
+                                        setRefundRef(linkedOrder.refundReference || '');
+                                        setRefundNote(linkedOrder.refundNote || '');
+                                        setRefundError('');
+                                      }}
+                                      className="min-h-[34px] px-3 rounded-lg bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-[11px] font-bold"
+                                    >
+                                      রিফান্ড আপডেট করুন
+                                    </button>
+                                  )}
+                              </div>
+                            )}
+
+                            {linkedOrder.refundStatus === 'refunded' && (
+                              <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px] text-emerald-900">
+                                রিফান্ড সম্পন্ন: <strong>{formatBDT(linkedOrder.refundAmount ?? refundable)}</strong>
+                                {linkedOrder.refundMethod ? ` (${linkedOrder.refundMethod})` : ''}
+                                {linkedOrder.refundReference ? ` · Ref: ${linkedOrder.refundReference}` : ''}
+                                {linkedOrder.refundedAt ? ` · ${formatBanglaTimestamp(linkedOrder.refundedAt)}` : ''}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                     );
                   })()}
@@ -1020,9 +1337,28 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                   {/* Cancellation Info */}
                   {isCancelled && (
                     <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 space-y-0.5">
-                      <div className="font-bold">{statusMeta.labelBn}</div>
+                      <div className="font-bold flex flex-wrap items-center gap-1.5">
+                        <span>{statusMeta.labelBn}</span>
+                        {(linkedOrder?.cancelledByRole || req.cancelledByRole) && (
+                          <span className="rounded bg-white border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                            {(linkedOrder?.cancelledByRole || req.cancelledByRole) === 'owner'
+                              ? 'মালিক'
+                              : (linkedOrder?.cancelledByRole || req.cancelledByRole) === 'staff'
+                                ? 'স্টাফ'
+                                : 'কাস্টমার'}
+                            {(linkedOrder?.cancelledByName || req.cancelledByName)
+                              ? ` (${linkedOrder?.cancelledByName || req.cancelledByName})`
+                              : ''}
+                          </span>
+                        )}
+                      </div>
                       {(linkedOrder?.cancelReason || req.cancelReason) && (
                         <div>কারণ: {linkedOrder?.cancelReason || req.cancelReason}</div>
+                      )}
+                      {(linkedOrder?.cancelledAt || req.cancelledAt) && (
+                        <div className="text-[10.5px] text-rose-700">
+                          সময়: {formatBanglaTimestamp(linkedOrder?.cancelledAt || req.cancelledAt || '')}
+                        </div>
                       )}
                     </div>
                   )}
@@ -1081,7 +1417,9 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
           >
             <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold truncate">কনফার্মড অর্ডার বাতিল (Owner)</h3>
+                <h3 className="text-sm sm:text-base font-bold truncate">
+                  {isOwner ? 'অর্ডার বাতিল (Owner)' : 'অর্ডার বাতিল (Staff)'}
+                </h3>
                 <p className="text-[11px] text-rose-100 font-mono-num">{cancelOrderTarget.orderNumber}</p>
               </div>
               <button
@@ -1096,9 +1434,10 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             </div>
             <div className="p-5 space-y-4">
               <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
-                <strong>{cancelOrderTarget.productName}</strong> অর্ডারটি বাতিল করলে linked ইনভয়েস
-                {cancelOrderTarget.invoiceNumber ? ` (${cancelOrderTarget.invoiceNumber})` : ''} স্বয়ংক্রিয়ভাবে{' '}
-                <strong>VOID</strong> হবে এবং কাটা স্টক পুনরায় ইনভেন্টরিতে যুক্ত হবে।
+                <strong>{cancelOrderTarget.productName}</strong> অর্ডারটি বাতিল করলে কাস্টমার নোটিফিকেশন ও কারণ দেখতে পাবেন এবং কাটা স্টক পুনরায় যুক্ত হবে।
+                {isOwner && cancelOrderTarget.invoiceNumber
+                  ? ` Linked ইনভয়েস (${cancelOrderTarget.invoiceNumber}) স্বয়ংক্রিয়ভাবে VOID হবে।`
+                  : ''}
               </p>
 
               <label className="block space-y-1 text-xs">
@@ -1141,6 +1480,253 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Owner Return Review / Override / Receive Modal */}
+      {isOwner && returnModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !retBusy && setReturnModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold truncate">
+                  {returnModal.mode === 'approve'
+                    ? returnModal.specialOverride24h
+                      ? 'স্পেশাল রিটার্ন ওভাররাইড অনুমোদন'
+                      : 'রিটার্ন রিকোয়েস্ট অনুমোদন'
+                    : returnModal.mode === 'reject'
+                      ? 'রিটার্ন রিকোয়েস্ট প্রত্যাখ্যান'
+                      : 'রিটার্ন পণ্য গ্রহণ সম্পন্ন'}
+                </h3>
+                <p className="text-[11px] text-[#E5C158] font-mono-num">{returnModal.order.orderNumber}</p>
+              </div>
+              <button
+                type="button"
+                disabled={retBusy}
+                onClick={() => setReturnModal(null)}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3.5 text-xs">
+              {returnModal.mode === 'approve' && (
+                <>
+                  <label className="block space-y-1">
+                    <span className="font-bold text-[#0F1F17]">কাস্টমারের জন্য রিটার্ন নির্দেশনা</span>
+                    <textarea
+                      rows={3}
+                      value={retInstructions}
+                      onChange={(e) => setRetInstructions(e.target.value)}
+                      className="w-full rounded-xl border border-[#CBD5E1] p-2.5 text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-bold text-[#0F1F17]">রিটার্ন কুরিয়ার নোট</span>
+                    <input
+                      type="text"
+                      value={retCourierNote}
+                      onChange={(e) => setRetCourierNote(e.target.value)}
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                    />
+                  </label>
+                </>
+              )}
+              {returnModal.mode === 'reject' && (
+                <label className="block space-y-1">
+                  <span className="font-bold text-[#0F1F17]">প্রত্যাখ্যানের কারণ *</span>
+                  <textarea
+                    rows={3}
+                    required
+                    value={retRejectReason}
+                    onChange={(e) => setRetRejectReason(e.target.value)}
+                    placeholder="যেমন: পণ্য ব্যবহৃত বা ক্ষতিগ্রস্ত অবস্থায় রয়েছে"
+                    className="w-full rounded-xl border border-[#CBD5E1] p-2.5 text-sm"
+                  />
+                </label>
+              )}
+              {returnModal.mode === 'receive' && (
+                <>
+                  <label className="block space-y-1">
+                    <span className="font-bold text-[#0F1F17]">কুরিয়ার নোট</span>
+                    <input
+                      type="text"
+                      value={retCourierNote}
+                      onChange={(e) => setRetCourierNote(e.target.value)}
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                    />
+                  </label>
+                  {!returnModal.order.returnStockRestored && (
+                    <label className="flex items-center gap-2 p-3 rounded-xl bg-[#F0F8F3] border border-[#CBE0D3] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={retRestoreStock}
+                        onChange={(e) => setRetRestoreStock(e.target.checked)}
+                        className="w-4 h-4 accent-[#0D3B26]"
+                      />
+                      <span className="font-bold text-[#0D3B26]">
+                        ফেরত পাওয়া {returnModal.order.quantity}টি পণ্য পুনরায় ইনভেন্টরি স্টকে যুক্ত করুন
+                      </span>
+                    </label>
+                  )}
+                </>
+              )}
+              {retError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                  {retError}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={retBusy}
+                  onClick={() => setReturnModal(null)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] font-bold"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="button"
+                  disabled={retBusy}
+                  onClick={handleSubmitReturnDecision}
+                  className={`min-h-[42px] rounded-xl text-white font-bold disabled:opacity-60 ${
+                    returnModal.mode === 'reject' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-[#0D3B26] hover:bg-[#145335]'
+                  }`}
+                >
+                  {retBusy ? 'সংরক্ষণ হচ্ছে...' : 'নিশ্চিত করুন'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Owner Refund Update Modal */}
+      {isOwner && refundTarget && (() => {
+        const maxRef = calculateRefundableProductAmount({
+          adminFinalPrice: refundTarget.adminFinalPrice,
+          quantity: refundTarget.quantity,
+          discount: refundTarget.discount,
+        });
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+            onClick={() => !refundBusy && setRefundTarget(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold truncate">রিফান্ড আপডেট করুন</h3>
+                  <p className="text-[11px] text-[#E5C158] font-mono-num">{refundTarget.orderNumber}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={refundBusy}
+                  onClick={() => setRefundTarget(null)}
+                  className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-5 space-y-3.5 text-xs">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-950">
+                  সর্বোচ্চ রিফান্ডযোগ্য পণ্যের মূল্য: <strong>{formatBDT(maxRef)}</strong> (মূল ডেলিভারি চার্জ {formatBDT(refundTarget.deliveryCharge)} অফেরতযোগ্য)।
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1">
+                    <span className="font-bold text-[#0F1F17]">স্ট্যাটাস</span>
+                    <select
+                      value={refundStatus}
+                      onChange={(e) => setRefundStatus(e.target.value as 'pending' | 'refunded')}
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-sm"
+                    >
+                      <option value="pending">প্রক্রিয়াধীন (Pending)</option>
+                      <option value="refunded">সম্পন্ন (Refunded)</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-[#0F1F17]">রিফান্ড টাকা (৳)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={maxRef}
+                      step="any"
+                      value={refundAmount}
+                      onChange={(e) => setRefundAmount(e.target.value)}
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm font-mono-num"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1">
+                    <span className="font-bold text-[#0F1F17]">মাধ্যম</span>
+                    <select
+                      value={refundMethod}
+                      onChange={(e) => setRefundMethod(e.target.value as PaymentMethod | '')}
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-sm"
+                    >
+                      <option value="bkash">bKash</option>
+                      <option value="nagad">Nagad</option>
+                      <option value="cash">Cash</option>
+                      <option value="bank">Bank</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-[#0F1F17]">রেফারেন্স / TrxID</span>
+                    <input
+                      type="text"
+                      value={refundRef}
+                      onChange={(e) => setRefundRef(e.target.value)}
+                      placeholder="ঐচ্ছিক"
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm font-mono-num"
+                    />
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span className="font-bold text-[#0F1F17]">নোট (ঐচ্ছিক)</span>
+                  <input
+                    type="text"
+                    value={refundNote}
+                    onChange={(e) => setRefundNote(e.target.value)}
+                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                  />
+                </label>
+                {refundError && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                    {refundError}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={refundBusy}
+                    onClick={() => setRefundTarget(null)}
+                    className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] font-bold"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="button"
+                    disabled={refundBusy}
+                    onClick={handleSubmitRefund}
+                    className="min-h-[42px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white font-bold disabled:opacity-60"
+                  >
+                    {refundBusy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Owner-only Payment Update Modal */}
       {isOwner && paymentTargetInvoice && onAddPayments && (

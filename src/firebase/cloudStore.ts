@@ -35,6 +35,7 @@ import type {
   PaymentMethod,
   Product,
   ProductCost,
+  ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
   UserPermissions,
@@ -55,6 +56,15 @@ import {
   normalizePhone,
   parseAuthorizedGmail,
 } from '../utils/security';
+import {
+  computeTotalVariantStock,
+  dedupeOrderedStrings,
+  isProductInStock,
+  restoreProductStock,
+  sanitizeProductVariants,
+  summarizeColorsForLegacyField,
+  summarizeSizesForLegacyField,
+} from '../utils/variants';
 import { BOOTSTRAPPED_OWNER_EMAIL, db, handleFirestoreError, OperationType } from './config';
 
 function formatInvoiceNumber(prefix: string, seq: number): string {
@@ -356,7 +366,19 @@ export function subscribeCustomerProducts(
       const list: CustomerProduct[] = snap.docs.map((d) => {
         const raw = d.data() as Product;
         const publicSellingPrice = parsePositivePrice(raw.sellingPrice);
-        return {
+        const safeVariants =
+          Array.isArray(raw.variants) && raw.variants.length > 0
+            ? sanitizeProductVariants(raw.variants)
+            : undefined;
+        const safeSizes =
+          Array.isArray(raw.sizes) && raw.sizes.length > 0
+            ? dedupeOrderedStrings(raw.sizes)
+            : undefined;
+        const safeColors =
+          Array.isArray(raw.colors) && raw.colors.length > 0
+            ? dedupeOrderedStrings(raw.colors)
+            : undefined;
+        return stripUndefined({
           id: raw.id,
           name: raw.name,
           code: raw.code,
@@ -364,12 +386,22 @@ export function subscribeCustomerProducts(
           category: raw.category,
           size: raw.size,
           color: raw.color,
+          sizes: safeSizes,
+          colors: safeColors,
+          variants: safeVariants,
           sellingPrice: publicSellingPrice,
-          inStock: Number(raw.stockQuantity ?? 0) > 0,
+          inStock: isProductInStock({
+            size: raw.size,
+            color: raw.color,
+            sizes: safeSizes,
+            colors: safeColors,
+            variants: safeVariants,
+            stockQuantity: Number(raw.stockQuantity ?? 0),
+          }),
           description: raw.description,
           imageDataUrl: raw.imageDataUrl,
           isFeatured: raw.isFeatured === true,
-        };
+        });
       });
       list.sort((a, b) => a.name.localeCompare(b.name, 'bn'));
       onData(list);
@@ -562,6 +594,9 @@ export interface SaveProductInput {
   category: string;
   size: string;
   color: string;
+  sizes?: string[];
+  colors?: string[];
+  variants?: ProductVariant[];
   purchaseCost: number;
   sellingPrice?: number;
   stockQuantity: number;
@@ -622,22 +657,50 @@ export async function saveCloudProduct(
       ? roundMoney(input.sellingPrice)
       : undefined;
 
+  const cleanSizes =
+    Array.isArray(input.sizes) && input.sizes.length > 0
+      ? dedupeOrderedStrings(input.sizes).slice(0, 50)
+      : undefined;
+  const cleanColors =
+    Array.isArray(input.colors) && input.colors.length > 0
+      ? dedupeOrderedStrings(input.colors).slice(0, 50)
+      : undefined;
+  const cleanVariants =
+    Array.isArray(input.variants) && input.variants.length > 0
+      ? sanitizeProductVariants(input.variants)
+      : undefined;
+
+  const hasVariantMatrix = Boolean(cleanVariants && cleanVariants.length > 0);
+  const resolvedStock = hasVariantMatrix
+    ? computeTotalVariantStock(cleanVariants)
+    : Math.floor(input.stockQuantity);
+  const legacySize = cleanSizes
+    ? summarizeSizesForLegacyField(cleanSizes, input.size)
+    : input.size.trim().slice(0, 32);
+  const legacyColor = cleanColors
+    ? summarizeColorsForLegacyField(cleanColors, input.color)
+    : input.color.trim().slice(0, 48);
+
   const productDoc: Product = stripUndefined({
     id: productId,
     name: name.slice(0, 160),
     code: code.slice(0, 64),
     mainCategory: resolvedMainCategory,
     category: (input.category.trim() || 'Shoes').slice(0, 64),
-    size: input.size.trim().slice(0, 32),
-    color: input.color.trim().slice(0, 48),
+    size: legacySize,
+    color: legacyColor,
+    sizes: cleanSizes,
+    colors: cleanColors,
+    variants: cleanVariants,
     sellingPrice: cleanSellingPrice,
-    stockQuantity: Math.floor(input.stockQuantity),
+    stockQuantity: resolvedStock,
     lowStockThreshold: Math.max(0, Math.floor(input.lowStockThreshold || 3)),
     supplierName: input.supplierName.trim().slice(0, 120),
     description: input.description.trim().slice(0, 500),
     imageDataUrl: input.imageDataUrl.slice(0, 450000),
     isFeatured: existingProduct?.isFeatured === true ? true : undefined,
     active: input.active,
+    lastStockOrderId: existingProduct?.lastStockOrderId,
     createdByUid: existingProduct?.createdByUid ?? actor.uid,
     createdAt: existingProduct?.createdAt ?? nowIso,
     updatedAt: nowIso,
@@ -1582,8 +1645,9 @@ export async function cancelCloudInvoice(params: {
   products: Product[];
   ledgerEntries: SalesProfitLedgerEntry[];
   actor: UserRoleProfile;
+  skipStockRestore?: boolean;
 }): Promise<void> {
-  const { invoice, reason, ledgerEntries, actor } = params;
+  const { invoice, reason, ledgerEntries, actor, skipStockRestore = false } = params;
   if (actor.role !== 'owner') {
     throw new Error('ইনভয়েস বাতিল (VOID) করার অনুমতি শুধুমাত্র মালিকের (Owner) রয়েছে।');
   }
@@ -1708,31 +1772,63 @@ export async function cancelCloudInvoice(params: {
 
       tx.set(invoiceRef, cancelledInvoice);
 
-      for (const { pid, restoreQty, prod } of productSnapshots) {
-        const previousStock = Number(prod.stockQuantity) || 0;
-        const newStock = previousStock + restoreQty;
-        tx.update(doc(db, 'products', pid), {
-          stockQuantity: newStock,
-          updatedAt: nowIso,
-        });
+      if (!skipStockRestore) {
+        for (const { pid, restoreQty, prod } of productSnapshots) {
+          const matchingItems = freshInvoice.items.filter(
+            (it) => it.productId === pid && it.quantity > 0
+          );
+          let workingProd: Product = prod;
+          const previousStock = Number(prod.stockQuantity) || 0;
+          let finalNewStock = previousStock;
+          let updatedVariants: ProductVariant[] | undefined = prod.variants;
 
-        const movId = generateId();
-        tx.set(doc(db, 'stockMovements', movId), {
-          id: movId,
-          productId: pid,
-          productCode: prod.code,
-          productName: prod.name,
-          mainCategory: inferMainCategory(prod),
-          type: 'cancel_restore',
-          quantityDelta: restoreQty,
-          previousStock,
-          newStock,
-          invoiceNumber: freshInvoice.invoiceNumber,
-          note: `ইনভয়েস ${freshInvoice.invoiceNumber} বাতিল — স্টক ফেরত (${cleanReason.slice(0, 120)})`,
-          createdByUid: actor.uid,
-          createdByName: actorName,
-          createdAt: nowIso,
-        });
+          if (matchingItems.length > 0 && Array.isArray(prod.variants) && prod.variants.length > 0) {
+            for (const it of matchingItems) {
+              const res = restoreProductStock(
+                workingProd,
+                it.selectedSize || '',
+                it.selectedColor || '',
+                it.quantity
+              );
+              finalNewStock = res.newStock;
+              updatedVariants = res.nextVariants;
+              workingProd = {
+                ...workingProd,
+                stockQuantity: res.newStock,
+                variants: res.nextVariants,
+              };
+            }
+          } else {
+            finalNewStock = previousStock + restoreQty;
+          }
+
+          const prodUpdate: Record<string, unknown> = {
+            stockQuantity: finalNewStock,
+            updatedAt: nowIso,
+          };
+          if (updatedVariants && updatedVariants.length > 0) {
+            prodUpdate.variants = updatedVariants;
+          }
+          tx.update(doc(db, 'products', pid), prodUpdate);
+
+          const movId = generateId();
+          tx.set(doc(db, 'stockMovements', movId), {
+            id: movId,
+            productId: pid,
+            productCode: prod.code,
+            productName: prod.name,
+            mainCategory: inferMainCategory(prod),
+            type: 'cancel_restore',
+            quantityDelta: restoreQty,
+            previousStock,
+            newStock: finalNewStock,
+            invoiceNumber: freshInvoice.invoiceNumber,
+            note: `ইনভয়েস ${freshInvoice.invoiceNumber} বাতিল — স্টক ফেরত (${cleanReason.slice(0, 120)})`,
+            createdByUid: actor.uid,
+            createdByName: actorName,
+            createdAt: nowIso,
+          });
+        }
       }
 
       for (const item of ledgerRefsToCancel) {

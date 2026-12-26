@@ -40,6 +40,7 @@ import {
   inferMainCategory,
 } from '../utils/categories';
 import { formatBDT, parsePositivePrice } from '../utils/money';
+import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
@@ -219,6 +220,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         p.category.toLowerCase().includes(q) ||
         p.color.toLowerCase().includes(q) ||
         p.size.toLowerCase().includes(q) ||
+        formatProductSizesPreview(p).toLowerCase().includes(q) ||
+        formatProductColorsPreview(p).toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q)
       );
     });
@@ -552,7 +555,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 <span className="font-mono-num font-semibold text-[#0D3B26]">
                                   {product.code}
                                 </span>
-                                {product.size ? ` · সাইজ: ${product.size}` : ''}
+                                {formatProductSizesPreview(product) ? ` · সাইজ: ${formatProductSizesPreview(product)}` : ''}
                               </div>
                             </div>
 
@@ -757,11 +760,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 {product.name}
                               </h3>
 
-                              {(product.size || product.color) && (
+                              {(formatProductSizesPreview(product) || formatProductColorsPreview(product)) && (
                                 <p className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                  {product.size ? `সাইজ: ${product.size}` : ''}
-                                  {product.size && product.color ? ' · ' : ''}
-                                  {product.color ? `রঙ: ${product.color}` : ''}
+                                  {formatProductSizesPreview(product) ? `সাইজ: ${formatProductSizesPreview(product)}` : ''}
+                                  {formatProductSizesPreview(product) && formatProductColorsPreview(product) ? ' · ' : ''}
+                                  {formatProductColorsPreview(product) ? `রঙ: ${formatProductColorsPreview(product)}` : ''}
                                 </p>
                               )}
                             </div>
@@ -1067,13 +1070,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
                   <div className="text-[#52665C]">সাইজ</div>
                   <div className="font-bold text-[#0F1F17] mt-0.5">
-                    {activeSelectedProduct.size || 'দোকানে জিজ্ঞাসা করুন'}
+                    {formatProductSizesPreview(activeSelectedProduct) || 'দোকানে জিজ্ঞাসা করুন'}
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
                   <div className="text-[#52665C]">রঙ (Color)</div>
                   <div className="font-bold text-[#0F1F17] mt-0.5">
-                    {activeSelectedProduct.color || 'বিভিন্ন রঙ'}
+                    {formatProductColorsPreview(activeSelectedProduct) || 'বিভিন্ন রঙ'}
                   </div>
                 </div>
               </div>

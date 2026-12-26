@@ -165,6 +165,10 @@ service cloud.firestore {
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
         && data.size is string && data.size.size() <= 32
         && data.color is string && data.color.size() <= 48
+        && (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 50 && (data.sizes.size() == 0 || data.sizes[0] is string)))
+        && (!('colors' in data) || (data.colors is list && data.colors.size() <= 50 && (data.colors.size() == 0 || data.colors[0] is string)))
+        && (!('variants' in data) || (data.variants is list && data.variants.size() <= 200 && (data.variants.size() == 0 || data.variants[0] is map)))
+        && (!('lastStockOrderId' in data) || (data.lastStockOrderId is string && data.lastStockOrderId.size() <= 128))
         && (!('sellingPrice' in data) || (data.sellingPrice is number && data.sellingPrice >= 0))
         && data.stockQuantity is number && data.stockQuantity >= 0
         && data.lowStockThreshold is number && data.lowStockThreshold >= 0
@@ -180,13 +184,13 @@ service cloud.firestore {
 
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
         && isValidProductFields(data, productId);
     }
@@ -289,7 +293,7 @@ service cloud.firestore {
         && (!('deliveryCharge' in data) || (data.deliveryCharge is number && data.deliveryCharge >= 0))
         && (!('deliveryOption' in data) || (data.deliveryOption is string && data.deliveryOption.size() <= 120))
         && (!('deliveryAddress' in data) || (data.deliveryAddress is string && data.deliveryAddress.size() <= 400))
-        && (!('orderStatus' in data) || data.orderStatus in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'ADMIN_CANCELLED'])
+        && (!('orderStatus' in data) || data.orderStatus in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED'])
         && isValidCourierMeta(data)
         && data.createdAt is string && data.createdAt.size() <= 64
         && data.updatedAt is string && data.updatedAt.size() <= 64;
@@ -326,7 +330,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -382,7 +386,7 @@ service cloud.firestore {
 
     function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
         && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
@@ -409,6 +413,20 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    function isValidOrderExtraFields(data) {
+      return data.get('returnStatus', 'NONE') in ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED', 'RECEIVED']
+        && data.get('refundStatus', 'none') in ['none', 'pending', 'refunded']
+        && data.get('returnReason', '') is string && data.get('returnReason', '').size() <= 160
+        && data.get('returnNote', '') is string && data.get('returnNote', '').size() <= 500
+        && data.get('returnInstructions', '') is string && data.get('returnInstructions', '').size() <= 400
+        && data.get('returnRejectReason', '') is string && data.get('returnRejectReason', '').size() <= 300
+        && data.get('refundAmount', 0) is number && data.get('refundAmount', 0) >= 0
+        && data.get('refundMethod', '') in ['', 'cash', 'bkash', 'nagad', 'bank', 'other']
+        && data.get('cancelledByRole', 'customer') in ['customer', 'owner', 'staff']
+        && data.get('stockRestored', false) is bool
+        && data.get('returnStockRestored', false) is bool;
+    }
+
     function isValidCustomerOrder(data, docId) {
       return isValidCustomerOrderBase(data, docId)
         && data.adminFinalPrice is number && data.adminFinalPrice > 0
@@ -418,7 +436,7 @@ service cloud.firestore {
         && data.discount is number && data.discount >= 0
         && data.finalTotal is number && data.finalTotal >= 0
         && data.offerVersion is number && data.offerVersion >= 1
-        && data.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'ADMIN_CANCELLED']
+        && data.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
         && data.paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
         && data.get('orderType', 'request') in ['direct', 'request']
         && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated']
@@ -426,6 +444,7 @@ service cloud.firestore {
         && (!('dueAmount' in data) || (data.dueAmount is number && data.dueAmount >= 0))
         && isValidPaymentHistoryList(data)
         && isValidCourierMeta(data)
+        && isValidOrderExtraFields(data)
         && data.invoiceId is string && data.invoiceId.size() <= 128
         && data.invoiceNumber is string && data.invoiceNumber.size() <= 64
         && data.stockDeducted is bool
@@ -454,7 +473,7 @@ service cloud.firestore {
         && data.id is string && data.id == docId && isValidId(data.id)
         && data.recipientType in ['admin', 'customer']
         && data.customerPhone is string && data.customerPhone.size() <= 40
-        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY']
+        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURN_RECEIVED', 'REFUND_UPDATED']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
         && data.requestDocId is string && data.requestDocId.size() <= 128
@@ -589,6 +608,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function matchesOrderStockDeduct(d, old, productId) {
+      let o = getAfter(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
+      return o.productId == productId
+        && o.status == 'CONFIRMED'
+        && o.stockDeducted == true
+        && d.stockQuantity == old.stockQuantity - o.quantity;
+    }
+
+    function matchesOrderStockRestore(d, old, productId, targetStatus, allowShipped) {
+      let ob = get(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
+      let oa = getAfter(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
+      return ob.productId == productId
+        && ob.stockDeducted == true
+        && ob.get('stockRestored', false) == false
+        && (allowShipped ? !(ob.status in ['CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']) : ob.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY'])
+        && oa.status == targetStatus
+        && oa.stockRestored == true
+        && d.stockQuantity == old.stockQuantity + ob.quantity;
+    }
+
+    function isValidStockOnlyUpdate(d, old) {
+      return d.diff(old).affectedKeys().hasOnly(['stockQuantity', 'variants', 'lastStockOrderId', 'updatedAt'])
+        && d.stockQuantity is number && d.stockQuantity >= 0
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && (!('lastStockOrderId' in d) || (d.lastStockOrderId is string && isValidId(d.lastStockOrderId)))
+        && (!d.diff(old).affectedKeys().hasAny(['variants']) || (
+          d.variants is list && d.variants.size() <= 200
+          && d.variants.size() == old.get('variants', []).size()
+          && (d.variants.size() == 0 || d.variants[0] is map)
+        ));
+    }
+
     // 5. Products
     match /products/{productId} {
       allow get: if isValidId(productId) && (isAuthorizedUser() || resource == null || resource.data.active == true);
@@ -596,22 +647,36 @@ service cloud.firestore {
       allow create: if isValidId(productId) && isOwner()
         && isValidProductCreate(incoming(), productId)
         && incoming().createdByUid == request.auth.uid;
-      allow update: if isValidId(productId) && isValidProductUpdate(incoming(), productId)
-        && incoming().id == existing().id
-        && incoming().createdAt == existing().createdAt
-        && (
-          (isOwner() && !('regularPrice' in incoming()))
-          || (
-            isOwner()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['stockQuantity', 'updatedAt'])
+      allow update: if isValidId(productId) && (
+        (
+          isOwner()
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && (
+            (isValidProductUpdate(incoming(), productId) && !('regularPrice' in incoming()))
+            || isValidStockOnlyUpdate(incoming(), existing())
           )
-          || (
-            isActiveStaff()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['stockQuantity', 'updatedAt'])
-            && incoming().stockQuantity <= existing().stockQuantity
-            && incoming().stockQuantity >= 0
+        )
+        || (
+          isActiveStaff()
+          && isValidStockOnlyUpdate(incoming(), existing())
+          && (
+            (incoming().stockQuantity <= existing().stockQuantity)
+            || (
+              ('lastStockOrderId' in incoming())
+              && matchesOrderStockRestore(incoming(), existing(), productId, 'ADMIN_CANCELLED', true)
+            )
           )
-        );
+        )
+        || (
+          isValidStockOnlyUpdate(incoming(), existing())
+          && ('lastStockOrderId' in incoming())
+          && (
+            matchesOrderStockDeduct(incoming(), existing(), productId)
+            || matchesOrderStockRestore(incoming(), existing(), productId, 'CUSTOMER_CANCELLED', false)
+          )
+        )
+      );
       allow delete: if isValidId(productId) && isOwner();
     }
 
@@ -766,7 +831,8 @@ service cloud.firestore {
         && d.get('paymentHistory', []).size() == 0
         && d.invoiceId == ''
         && d.invoiceNumber == ''
-        && d.stockDeducted == false
+        && d.stockDeducted == true
+        && d.get('stockRestored', false) == false
         && d.stockShortage == false;
     }
 
@@ -799,40 +865,54 @@ service cloud.firestore {
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(requestId)
         && isValidOrderRequestCreate(request.resource.data, requestId, 'orders');
-      allow update: if isValidId(requestId) && isValidOrderRequest(incoming(), requestId)
-        && incoming().id == existing().id
-        && incoming().requestId == existing().requestId
-        && incoming().requestedAt == existing().requestedAt
-        && incoming().customerPhone == existing().customerPhone
-        && incoming().productId == existing().productId
-        && (
-          // Action A: Authorized Owner/Staff pricing, revision, invoice linking & status management
+      allow update: if isValidId(requestId) && (
+        // Action A: Authorized Owner/Staff pricing, revision, invoice linking & status management
+        (
           isAuthorizedUser()
-          // Action B: Customer Confirm Order (STRICTLY price-locked + paired 1:1 with deterministic orders/ord_<id>)
-          || (
-            existing().status == 'AWAITING_CUSTOMER_CONFIRMATION'
-            && incoming().status == 'CONFIRMED'
-            && existing().adminFinalPrice > 0
-            && incoming().confirmedOfferVersion == existing().offerVersion
-            && incoming().finalOrderId == 'ord_' + requestId
-            && incoming().orderNumber.size() >= 4
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedOfferVersion', 'customerResponseAt', 'finalOrderId', 'orderNumber', 'updatedAt'])
-            && existsAfter(/databases/$(database)/documents/orders/$(incoming().finalOrderId))
-          )
-          // Action C: Customer Cancel BEFORE Confirmation (no invoice, no stock deduction)
-          || (
-            existing().status in ['PENDING_ADMIN_REVIEW', 'AWAITING_CUSTOMER_CONFIRMATION']
-            && incoming().status == 'CUSTOMER_CANCELLED'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customerResponseAt', 'cancelReason', 'updatedAt'])
-          )
-          // Action D: Customer flags stock shortage discovered during confirm attempt
-          || (
-            existing().status == 'AWAITING_CUSTOMER_CONFIRMATION'
-            && incoming().status == 'AWAITING_CUSTOMER_CONFIRMATION'
-            && incoming().stockShortage == true
-            && incoming().diff(existing()).affectedKeys().hasOnly(['stockShortage', 'updatedAt'])
-          )
-        );
+          && isValidOrderRequest(incoming(), requestId)
+          && incoming().id == existing().id
+          && incoming().requestId == existing().requestId
+          && incoming().requestedAt == existing().requestedAt
+          && incoming().customerPhone == existing().customerPhone
+          && incoming().productId == existing().productId
+        )
+        // Action B: Customer Confirm Order (STRICTLY price-locked + paired 1:1 with deterministic orders/ord_<id> + atomic stock deduct)
+        || (
+          existing().status == 'AWAITING_CUSTOMER_CONFIRMATION'
+          && incoming().status == 'CONFIRMED'
+          && existing().adminFinalPrice > 0
+          && incoming().confirmedOfferVersion == existing().offerVersion
+          && incoming().finalOrderId == 'ord_' + requestId
+          && incoming().orderNumber is string && incoming().orderNumber.size() >= 4 && incoming().orderNumber.size() <= 64
+          && incoming().customerResponseAt is string && incoming().customerResponseAt.size() <= 64
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+          && incoming().stockDeducted == true
+          && incoming().get('stockRestored', false) is bool
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedOfferVersion', 'customerResponseAt', 'finalOrderId', 'orderNumber', 'stockDeducted', 'stockRestored', 'updatedAt'])
+          && existsAfter(/databases/$(database)/documents/orders/$(incoming().finalOrderId))
+        )
+        // Action C: Customer Cancel BEFORE Courier Shipped (CONFIRMED / PROCESSING / READY_FOR_DELIVERY allowed)
+        || (
+          existing().status in ['PENDING_ADMIN_REVIEW', 'AWAITING_CUSTOMER_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY']
+          && incoming().status == 'CUSTOMER_CANCELLED'
+          && incoming().get('cancelledByRole', 'customer') == 'customer'
+          && incoming().cancelReason is string && incoming().cancelReason.size() <= 300
+          && incoming().get('cancelledByName', '') is string && incoming().get('cancelledByName', '').size() <= 120
+          && incoming().get('cancelledAt', '') is string && incoming().get('cancelledAt', '').size() <= 64
+          && incoming().customerResponseAt is string && incoming().customerResponseAt.size() <= 64
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+          && incoming().get('stockRestored', false) is bool
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'stockRestored', 'updatedAt'])
+        )
+        // Action D: Customer flags stock shortage discovered during confirm attempt
+        || (
+          existing().status == 'AWAITING_CUSTOMER_CONFIRMATION'
+          && incoming().status == 'AWAITING_CUSTOMER_CONFIRMATION'
+          && incoming().stockShortage == true
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+          && incoming().diff(existing()).affectedKeys().hasOnly(['stockShortage', 'updatedAt'])
+        )
+      );
       allow delete: if false;
     }
 
@@ -849,7 +929,8 @@ service cloud.firestore {
               && d.paymentStatus == 'unpaid'
               && d.invoiceId == ''
               && d.invoiceNumber == ''
-              && d.stockDeducted == false
+              && d.stockDeducted == true
+              && d.get('stockRestored', false) == false
               && isMatchingConfirmedOffer(d, orderRequestDoc(d.requestDocId))
             )
             // Path B: Direct COD order (strictly verified against live products/{productId}; no mutual existsAfter cycle)
@@ -862,24 +943,73 @@ service cloud.firestore {
         );
     }
 
+    function isCustomerOrderCancelUpdate(d, old) {
+      return old.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY']
+        && d.status == 'CUSTOMER_CANCELLED'
+        && d.get('cancelledByRole', 'customer') == 'customer'
+        && d.cancelReason is string && d.cancelReason.size() <= 300
+        && d.get('cancelledByName', '') is string && d.get('cancelledByName', '').size() <= 120
+        && d.get('cancelledAt', '') is string && d.get('cancelledAt', '').size() <= 64
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && d.diff(old).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'stockRestored', 'updatedAt'])
+        && (
+          !d.diff(old).affectedKeys().hasAny(['stockRestored'])
+          || (old.stockDeducted == true && old.get('stockRestored', false) == false && d.stockRestored == true)
+        );
+    }
+
+    function isCustomerReturnRequestUpdate(d, old) {
+      return old.status == 'DELIVERED'
+        && old.get('returnStatus', 'NONE') == 'NONE'
+        && ('deliveredAtServer' in old)
+        && old.deliveredAtServer is timestamp
+        && request.time <= old.deliveredAtServer + duration.value(24, 'h')
+        && d.returnStatus == 'REQUESTED'
+        && d.get('returnReason', '') is string
+        && d.get('returnReason', '').size() >= 1
+        && d.get('returnReason', '').size() <= 160
+        && d.get('returnNote', '') is string && d.get('returnNote', '').size() <= 500
+        && d.get('returnRequestedAt', '') is string && d.get('returnRequestedAt', '').size() <= 64
+        && d.returnRequestedAtServer == request.time
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && d.diff(old).affectedKeys().hasOnly(['returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'updatedAt']);
+    }
+
     // 12. Confirmed Customer Orders (1:1 deterministic ID with orderRequests)
     match /orders/{orderId} {
       allow get: if isValidId(orderId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(orderId)
         && isValidCustomerOrderCreate(request.resource.data, orderId);
-      allow update: if isValidId(orderId)
-        && isValidCustomerOrder(incoming(), orderId)
-        && incoming().id == existing().id
-        && incoming().requestDocId == existing().requestDocId
-        && incoming().createdAt == existing().createdAt
-        && (
+      allow update: if isValidId(orderId) && (
+        // Customer Cancel BEFORE Courier Shipped (lean diff-guarded rule)
+        isCustomerOrderCancelUpdate(incoming(), existing())
+        // Customer 24-Hour Return Request (strict server-time request.time enforcement!)
+        || isCustomerReturnRequestUpdate(incoming(), existing())
+        // Authorized Owner
+        || (
           isOwner()
-          || (
-            isActiveStaff()
-            && !incoming().diff(existing()).affectedKeys().hasAny(['paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory'])
+          && isValidCustomerOrder(incoming(), orderId)
+          && incoming().id == existing().id
+          && incoming().requestDocId == existing().requestDocId
+          && incoming().createdAt == existing().createdAt
+          && incoming().get('refundAmount', 0) <= incoming().adminFinalPrice * incoming().quantity + 0.01
+          && (
+            existing().get('refundStatus', 'none') != 'refunded'
+            || !incoming().diff(existing()).affectedKeys().hasAny(['refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundedAt'])
           )
-        );
+        )
+        // Authorized Staff (cannot touch payments, return review, or refunds; mandatory reason on cancel)
+        || (
+          isActiveStaff()
+          && isValidCustomerOrder(incoming(), orderId)
+          && incoming().id == existing().id
+          && incoming().requestDocId == existing().requestDocId
+          && incoming().createdAt == existing().createdAt
+          && !incoming().diff(existing()).affectedKeys().hasAny(['paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'returnInstructions', 'returnRejectReason', 'returnOverride24h', 'returnReviewedAt', 'returnReviewedByName', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt'])
+          && (incoming().status != 'ADMIN_CANCELLED' || incoming().cancelReason.size() >= 1)
+        )
+      );
       allow delete: if false;
     }
 
@@ -890,7 +1020,7 @@ service cloud.firestore {
       allow create: if isValidId(historyId) && isValidOrderStatusHistory(incoming(), historyId) && (
         (
           incoming().actorType == 'customer'
-          && incoming().toStatus in ['PENDING_ADMIN_REVIEW', 'CONFIRMED', 'CUSTOMER_CANCELLED']
+          && incoming().toStatus in ['PENDING_ADMIN_REVIEW', 'CONFIRMED', 'CUSTOMER_CANCELLED', 'RETURN_REQUESTED']
         )
         || isAuthorizedUser()
       );
@@ -905,7 +1035,7 @@ service cloud.firestore {
         && isValidAppNotification(incoming(), notificationId)
         && incoming().read == false
         && (
-          incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY']
+          incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED']
           || isAuthorizedUser()
         );
       allow update: if isValidId(notificationId)

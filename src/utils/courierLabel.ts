@@ -53,7 +53,7 @@ export function buildLabelDataFromOrder(params: {
       ? invoice.status === 'cancelled'
         ? 0
         : invoice.dueAmount
-      : order.status === 'ADMIN_CANCELLED'
+      : order.status === 'ADMIN_CANCELLED' || order.status === 'CUSTOMER_CANCELLED'
         ? 0
         : Number(order.dueAmount ?? order.finalTotal)
   );
@@ -116,7 +116,21 @@ export function buildLabelDataFromInvoice(params: {
       : 1;
   const itemsSummary =
     invoice.invoiceType === 'itemized' && invoice.items.length > 0
-      ? invoice.items.map((item) => `${item.description} × ${item.quantity}`).join(', ')
+      ? invoice.items
+          .map((item) => {
+            const extras = [
+              item.selectedSize && !item.description.includes(item.selectedSize)
+                ? `Size: ${item.selectedSize}`
+                : '',
+              item.selectedColor && !item.description.includes(item.selectedColor)
+                ? `Color: ${item.selectedColor}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return `${item.description}${extras ? ` (${extras})` : ''} × ${item.quantity}`;
+          })
+          .join(', ')
       : invoice.simpleDescription || 'Bapari Shop Order';
 
   return {

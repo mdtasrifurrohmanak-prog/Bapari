@@ -34,6 +34,12 @@ export interface UserRoleProfile {
   updatedAt: string;
 }
 
+export interface ProductVariant {
+  size: string;
+  color: string;
+  stock: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -42,6 +48,9 @@ export interface Product {
   category: string;
   size: string;
   color: string;
+  sizes?: string[];
+  colors?: string[];
+  variants?: ProductVariant[];
   sellingPrice?: number;
   stockQuantity: number;
   lowStockThreshold: number;
@@ -50,6 +59,7 @@ export interface Product {
   imageDataUrl: string;
   isFeatured?: boolean;
   active: boolean;
+  lastStockOrderId?: string;
   createdByUid: string;
   createdAt: string;
   updatedAt: string;
@@ -96,6 +106,8 @@ export interface InvoiceItem {
   productCode?: string;
   mainCategory?: MainCategory;
   description: string;
+  selectedSize?: string;
+  selectedColor?: string;
   quantity: number;
   unitPrice: number; // Final agreed unit selling price (negotiated per sale)
   lineTotal: number;
@@ -181,7 +193,7 @@ export interface Invoice {
   deliveryCharge?: number;
   deliveryOption?: string;
   deliveryAddress?: string;
-  orderStatus?: OrderStatus;
+  orderStatus?: OrderStatus | 'CUSTOMER_CANCELLED';
   courierMeta?: CourierMeta;
   createdAt: string;
   updatedAt: string;
@@ -277,12 +289,19 @@ export interface CustomerProduct {
   category: string;
   size: string;
   color: string;
+  sizes?: string[];
+  colors?: string[];
+  variants?: ProductVariant[];
   sellingPrice?: number;
   inStock: boolean;
   description: string;
   imageDataUrl: string;
   isFeatured?: boolean;
 }
+
+export type ReturnStatus = 'NONE' | 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED';
+
+export type RefundStatus = 'none' | 'pending' | 'refunded';
 
 export type OrderRequestStatus =
   | 'PENDING_ADMIN_REVIEW'
@@ -350,6 +369,13 @@ export interface OrderRequest {
   paymentHistory?: CustomerPaymentRecord[];
   stockDeducted: boolean;
   stockShortage: boolean;
+  stockRestored?: boolean;
+  deliveredAt?: string;
+  cancelledByRole?: 'customer' | 'owner' | 'staff';
+  cancelledByName?: string;
+  cancelledAt?: string;
+  returnStatus?: ReturnStatus;
+  refundStatus?: RefundStatus;
   updatedAt: string;
 }
 
@@ -381,7 +407,7 @@ export interface CustomerOrder {
   discount: number;
   finalTotal: number;
   offerVersion: number;
-  status: OrderStatus;
+  status: OrderStatus | 'CUSTOMER_CANCELLED';
   paymentStatus: InvoiceStatus;
   orderType?: 'direct' | 'request';
   paymentMethod?: 'cod' | 'negotiated';
@@ -393,8 +419,32 @@ export interface CustomerOrder {
   invoiceNumber: string;
   stockDeducted: boolean;
   stockShortage: boolean;
+  stockRestored?: boolean;
   confirmedAt: string;
+  deliveredAt?: string;
+  deliveredAtServer?: unknown; // Firestore Timestamp written via serverTimestamp()
   cancelReason: string;
+  cancelledByRole?: 'customer' | 'owner' | 'staff';
+  cancelledByName?: string;
+  cancelledAt?: string;
+  returnStatus?: ReturnStatus;
+  returnReason?: string;
+  returnNote?: string;
+  returnRequestedAt?: string;
+  returnRequestedAtServer?: unknown; // Firestore Timestamp written via serverTimestamp()
+  returnReviewedAt?: string;
+  returnReviewedByName?: string;
+  returnRejectReason?: string;
+  returnInstructions?: string;
+  returnCourierNote?: string;
+  returnOverride24h?: boolean;
+  returnStockRestored?: boolean;
+  refundStatus?: RefundStatus;
+  refundAmount?: number;
+  refundMethod?: PaymentMethod | '';
+  refundReference?: string;
+  refundedAt?: string;
+  refundNote?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -427,7 +477,12 @@ export type NotificationEventType =
   | 'ORDER_CANCELLED'
   | 'CUSTOMER_CANCELLED'
   | 'STOCK_SHORTAGE'
-  | 'NEW_INQUIRY';
+  | 'NEW_INQUIRY'
+  | 'RETURN_REQUESTED'
+  | 'RETURN_APPROVED'
+  | 'RETURN_REJECTED'
+  | 'RETURN_RECEIVED'
+  | 'REFUND_UPDATED';
 
 export interface AppNotification {
   id: string;

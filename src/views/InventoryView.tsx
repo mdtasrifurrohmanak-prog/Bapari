@@ -24,7 +24,18 @@ import {
   saveCloudProduct,
   toggleCloudProductFeatured,
 } from '../firebase/cloudStore';
-import type { MainCategory, Product, ProductCost, StockMovement, UserRoleProfile } from '../types/business';
+import type { MainCategory, Product, ProductCost, ProductVariant, StockMovement, UserRoleProfile } from '../types/business';
+import { VariantInventoryEditor } from '../components/VariantInventoryEditor';
+import {
+  computeTotalVariantStock,
+  formatProductColorsPreview,
+  formatProductSizesPreview,
+  getOrderedColors,
+  getOrderedSizes,
+  hasStructuredVariants,
+  summarizeColorsForLegacyField,
+  summarizeSizesForLegacyField,
+} from '../utils/variants';
 import {
   generateCategoryProductCode,
   getCategoryMeta,
@@ -99,6 +110,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formCategory, setFormCategory] = useState('Shoes');
   const [formSize, setFormSize] = useState('');
   const [formColor, setFormColor] = useState('');
+  const [formSizes, setFormSizes] = useState<string[]>([]);
+  const [formColors, setFormColors] = useState<string[]>([]);
+  const [formVariants, setFormVariants] = useState<ProductVariant[]>([]);
   const [formPurchaseCost, setFormPurchaseCost] = useState('');
   const [formSellingPrice, setFormSellingPrice] = useState('');
   const [formStock, setFormStock] = useState('0');
@@ -317,6 +331,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormCategory(catMeta.defaultSubCategory);
     setFormSize('');
     setFormColor('');
+    setFormSizes([]);
+    setFormColors([]);
+    setFormVariants([]);
     setFormPurchaseCost('');
     setFormSellingPrice('');
     setFormStock('0');
@@ -340,10 +357,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormCategory(p.category || getCategoryMeta(mainCat).defaultSubCategory);
     setFormSize(p.size);
     setFormColor(p.color);
+    const existingSizes = getOrderedSizes(p);
+    const existingColors = getOrderedColors(p);
+    const existingVariants = Array.isArray(p.variants) ? p.variants.map((v) => ({ ...v })) : [];
+    setFormSizes(existingSizes);
+    setFormColors(existingColors);
+    setFormVariants(existingVariants);
     setFormPurchaseCost(String(costsMap.get(p.id) ?? 0));
     const existingSell = parsePositivePrice(p.sellingPrice);
     setFormSellingPrice(existingSell !== undefined ? String(existingSell) : '');
-    setFormStock(String(p.stockQuantity));
+    setFormStock(
+      String(existingVariants.length > 0 ? computeTotalVariantStock(existingVariants) : p.stockQuantity)
+    );
     setFormLowThreshold(String(p.lowStockThreshold));
     setFormSupplier(p.supplierName);
     setFormDesc(p.description);
@@ -481,6 +506,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const parsedSellingPrice = formSellingPrice.trim()
         ? parsePositivePrice(formSellingPrice)
         : undefined;
+      const usesVariants = formVariants.length > 0;
+      const computedStock = usesVariants
+        ? computeTotalVariantStock(formVariants)
+        : Math.max(0, parseInt(formStock, 10) || 0);
       await saveCloudProduct(
         {
           id: editingProduct?.id,
@@ -488,11 +517,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           code: formCode,
           mainCategory: formMainCategory,
           category: formCategory,
-          size: formSize,
-          color: formColor,
+          size: usesVariants ? summarizeSizesForLegacyField(formSizes, formSize) : formSize,
+          color: usesVariants ? summarizeColorsForLegacyField(formColors, formColor) : formColor,
+          sizes: formSizes.length > 0 ? formSizes : undefined,
+          colors: formColors.length > 0 ? formColors : undefined,
+          variants: usesVariants ? formVariants : undefined,
           purchaseCost: parseFloat(formPurchaseCost) || 0,
           sellingPrice: parsedSellingPrice,
-          stockQuantity: parseInt(formStock, 10) || 0,
+          stockQuantity: computedStock,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
           description: formDesc,
@@ -893,9 +925,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         <span>{p.category}</span>
                       </div>
                       <div className="text-xs text-[#52665C] mt-0.5">
-                        {p.size ? `সাইজ: ${p.size}` : ''}
-                        {p.size && p.color ? ' · ' : ''}
-                        {p.color ? `রঙ: ${p.color}` : ''}
+                        {formatProductSizesPreview(p) ? `সাইজ: ${formatProductSizesPreview(p)}` : ''}
+                        {formatProductSizesPreview(p) && formatProductColorsPreview(p) ? ' · ' : ''}
+                        {formatProductColorsPreview(p) ? `রঙ: ${formatProductColorsPreview(p)}` : ''}
+                        {hasStructuredVariants(p) && (
+                          <span className="ml-1.5 inline-flex items-center rounded bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 text-[10px] font-bold text-[#0D3B26]">
+                            {p.variants!.length}টি ভ্যারিয়েন্ট
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
                         {parsePositivePrice(p.sellingPrice) !== undefined ? (
@@ -1368,26 +1405,47 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">সাইজ</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                    {formVariants.length > 0 ? 'একক সাইজ (স্বয়ংক্রিয়)' : 'একক সাইজ (ঐচ্ছিক)'}
+                  </label>
                   <input
                     type="text"
                     placeholder={getCategoryMeta(formMainCategory).sizePlaceholder}
-                    value={formSize}
+                    value={formVariants.length > 0 ? summarizeSizesForLegacyField(formSizes, formSize) : formSize}
                     onChange={(e) => setFormSize(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                    disabled={formVariants.length > 0}
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">রঙ (Color)</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                    {formVariants.length > 0 ? 'একক রঙ (স্বয়ংক্রিয়)' : 'একক রঙ (ঐচ্ছিক)'}
+                  </label>
                   <input
                     type="text"
                     placeholder="যেমন: Black"
-                    value={formColor}
+                    value={formVariants.length > 0 ? summarizeColorsForLegacyField(formColors, formColor) : formColor}
                     onChange={(e) => setFormColor(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                    disabled={formVariants.length > 0}
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
               </div>
+
+              <VariantInventoryEditor
+                sizes={formSizes}
+                colors={formColors}
+                variants={formVariants}
+                sizePlaceholder={getCategoryMeta(formMainCategory).sizePlaceholder}
+                onChange={({ sizes, colors, variants }) => {
+                  setFormSizes(sizes);
+                  setFormColors(colors);
+                  setFormVariants(variants);
+                  if (variants.length > 0) {
+                    setFormStock(String(computeTotalVariantStock(variants)));
+                  }
+                }}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
@@ -1430,14 +1488,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">বর্তমান স্টক *</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                    {formVariants.length > 0 ? 'মোট স্টক (স্বয়ংক্রিয়)' : 'বর্তমান স্টক *'}
+                  </label>
                   <input
                     type="number"
                     min="0"
                     required
-                    value={formStock}
+                    disabled={formVariants.length > 0}
+                    value={formVariants.length > 0 ? String(computeTotalVariantStock(formVariants)) : formStock}
                     onChange={(e) => setFormStock(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold tabular-nums"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold tabular-nums disabled:bg-[#ECFDF5] disabled:text-[#0D3B26]"
                   />
                 </div>
                 <div>

@@ -2,9 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   MapPin,
-  Minus,
   Package,
-  Plus,
   ShieldCheck,
   ShoppingBag,
   Truck,
@@ -17,6 +15,13 @@ import {
 import type { CustomerOrder, CustomerProduct } from '../types/business';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
+import {
+  getVariantStock,
+  hasStructuredColors,
+  hasStructuredSizes,
+  hasStructuredVariants,
+} from '../utils/variants';
+import { VariantSelector } from './VariantSelector';
 
 interface DirectCheckoutModalProps {
   product: CustomerProduct;
@@ -40,8 +45,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [upazila, setUpazila] = useState('');
   const [villageArea, setVillageArea] = useState('');
   const [fullAddress, setFullAddress] = useState('');
-  const [selectedSize, setSelectedSize] = useState(product.size || '');
-  const [selectedColor, setSelectedColor] = useState(product.color || '');
+  const structuredVariants = hasStructuredVariants(product);
+  const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
+  const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState(1);
   const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
   const [customerNote, setCustomerNote] = useState('');
@@ -60,10 +66,37 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     [productTotal, selectedDelivery.charge]
   );
 
+  const selectedVariantStock = structuredVariants
+    ? getVariantStock(product, selectedSize, selectedColor)
+    : null;
+  const variantInvalid =
+    structuredVariants &&
+    ((hasStructuredSizes(product) && !selectedSize) ||
+      (hasStructuredColors(product) && !selectedColor) ||
+      (selectedVariantStock !== null && selectedVariantStock < quantity));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setError('');
+    if (structuredVariants) {
+      if (hasStructuredSizes(product) && !selectedSize) {
+        setError('অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।');
+        return;
+      }
+      if (hasStructuredColors(product) && !selectedColor) {
+        setError('অনুগ্রহ করে একটি রঙ নির্বাচন করুন।');
+        return;
+      }
+      if (selectedVariantStock !== null && selectedVariantStock <= 0) {
+        setError('দুঃখিত, নির্বাচিত সাইজ ও রঙটি বর্তমানে স্টক শেষ।');
+        return;
+      }
+      if (selectedVariantStock !== null && quantity > selectedVariantStock) {
+        setError(`দুঃখিত, এই ভ্যারিয়েন্টে মাত্র ${selectedVariantStock}টি স্টকে রয়েছে।`);
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const { order } = await submitDirectCodOrder({
@@ -146,6 +179,19 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   {confirmedOrder.productName} × {confirmedOrder.quantity}
                 </span>
               </div>
+              {(confirmedOrder.selectedSize || confirmedOrder.selectedColor) && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#52665C]">সাইজ / রঙ</span>
+                  <span className="font-semibold text-[#0D3B26] text-right">
+                    {[
+                      confirmedOrder.selectedSize ? `সাইজ: ${confirmedOrder.selectedSize}` : '',
+                      confirmedOrder.selectedColor ? `রঙ: ${confirmedOrder.selectedColor}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between gap-2">
                 <span className="text-[#52665C]">পণ্যের দাম</span>
                 <span className="font-mono-num font-semibold text-[#0F1F17]">
@@ -205,50 +251,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             </div>
 
             {/* Size / Color / Quantity */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <label className="space-y-1 text-xs">
-                <span className="font-semibold text-[#52665C]">সাইজ</span>
-                <input
-                  type="text"
-                  value={selectedSize}
-                  onChange={(e) => setSelectedSize(e.target.value)}
-                  placeholder="যেমন: 42 / L"
-                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm"
-                />
-              </label>
-              <label className="space-y-1 text-xs">
-                <span className="font-semibold text-[#52665C]">রঙ</span>
-                <input
-                  type="text"
-                  value={selectedColor}
-                  onChange={(e) => setSelectedColor(e.target.value)}
-                  placeholder="যেমন: Black"
-                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm"
-                />
-              </label>
-              <div className="space-y-1 text-xs">
-                <span className="font-semibold text-[#52665C] block">পরিমাণ *</span>
-                <div className="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden h-[40px] bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3]"
-                    aria-label="কমান"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="flex-1 text-center font-bold tabular-nums text-sm">{quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.min(100, q + 1))}
-                    className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3]"
-                    aria-label="বাড়ান"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <VariantSelector
+              product={product}
+              selectedSize={selectedSize}
+              selectedColor={selectedColor}
+              quantity={quantity}
+              onSelectSize={setSelectedSize}
+              onSelectColor={setSelectedColor}
+              onQuantityChange={setQuantity}
+              enforceVariantStock={true}
+            />
 
             {/* Customer Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -413,7 +425,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
             <button
               type="submit"
-              disabled={submitting || !product.inStock}
+              disabled={submitting || !product.inStock || variantInvalid}
               className="w-full min-h-[48px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <ShoppingBag className="w-4 h-4 text-[#E5C158]" />

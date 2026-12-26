@@ -167,7 +167,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               <div>
                 <span style={{ color: '#52665C' }}>অর্ডার স্ট্যাটাস: </span>
                 <strong style={{ color: '#0D3B26', fontSize: '12px' }}>
-                  {ORDER_STATUS_META[invoice.orderStatus].shortBn}
+                  {ORDER_STATUS_META[invoice.orderStatus]?.shortBn ?? invoice.orderStatus}
                 </strong>
               </div>
             )}
@@ -254,7 +254,30 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                   <td style={{ padding: '9px 10px', color: '#52665C', fontVariantNumeric: 'tabular-nums' }}>
                     {idx + 1}
                   </td>
-                  <td style={{ padding: '9px 10px', fontWeight: 600, color: '#0F1F17' }}>{item.description}</td>
+                  <td style={{ padding: '9px 10px', fontWeight: 600, color: '#0F1F17' }}>
+                    <div>{item.description}</div>
+                    {((item.selectedSize && !item.description.includes(item.selectedSize)) ||
+                      (item.selectedColor && !item.description.includes(item.selectedColor))) && (
+                      <div
+                        style={{
+                          marginTop: '3px',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          color: '#0D3B26',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                        }}
+                      >
+                        {item.selectedSize && !item.description.includes(item.selectedSize) && (
+                          <span>সাইজ: {item.selectedSize}</span>
+                        )}
+                        {item.selectedColor && !item.description.includes(item.selectedColor) && (
+                          <span>রঙ: {item.selectedColor}</span>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td
                     style={{
                       padding: '9px 10px',

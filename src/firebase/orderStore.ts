@@ -6,6 +6,7 @@ import {
   onSnapshot,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -24,8 +25,10 @@ import type {
   OrderRequest,
   OrderStatus,
   OrderStatusHistoryEntry,
+  PaymentMethod,
   Product,
   ProductCost,
+  ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
@@ -37,11 +40,15 @@ import {
   ALLOWED_DIRECT_DELIVERY_CHARGES,
   buildCustomerIdFromPhone,
   calculateOrderTotal,
+  calculateRefundableProductAmount,
+  canCustomerCancelStatus,
   DELIVERY_OPTIONS,
   generateShortCode,
+  getReturnWindowRemainingMs,
   isOfferExpired,
 } from '../utils/orders';
 import { generateId, normalizePhone, parseCustomerMobileNumber } from '../utils/security';
+import { deductProductStock, restoreProductStock } from '../utils/variants';
 import { cancelCloudInvoice } from './cloudStore';
 import { db, handleFirestoreError, OperationType } from './config';
 
@@ -633,12 +640,17 @@ export async function submitDirectCodOrder(
       if (liveSellingPrice <= 0) {
         throw new Error('এই পণ্যের নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে। অনুগ্রহ করে "অর্ডার রিকোয়েস্ট করুন" ব্যবহার করুন।');
       }
-      const liveStock = Number(prod.stockQuantity ?? 0);
-      if (liveStock < quantity) {
+      const selectedSize = (input.selectedSize ?? '').trim().slice(0, 64);
+      const selectedColor = (input.selectedColor ?? '').trim().slice(0, 64);
+      const stockResult = deductProductStock(prod, selectedSize, selectedColor, quantity);
+      if (!stockResult.ok) {
+        if (stockResult.reason === 'not_found_variant') {
+          throw new Error('দুঃখিত, নির্বাচিত সাইজ ও রঙের কম্বিনেশনটি বর্তমানে পাওয়া যাচ্ছে না। অনুগ্রহ করে অন্য সাইজ বা রঙ বেছে নিন।');
+        }
         throw new Error(
-          liveStock <= 0
-            ? 'দুঃখিত, এই পণ্যটি বর্তমানে স্টক আউট রয়েছে।'
-            : `দুঃখিত, বর্তমানে মাত্র ${liveStock}টি স্টকে রয়েছে।`
+          stockResult.available <= 0
+            ? 'দুঃখিত, নির্বাচিত সাইজ ও রঙটি বর্তমানে স্টক আউট রয়েছে।'
+            : `দুঃখিত, এই ভ্যারিয়েন্টে বর্তমানে মাত্র ${stockResult.available}টি স্টকে রয়েছে।`
         );
       }
 
@@ -705,8 +717,9 @@ export async function submitDirectCodOrder(
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
-        stockDeducted: false,
+        stockDeducted: true,
         stockShortage: false,
+        stockRestored: false,
         updatedAt: nowIso,
       };
 
@@ -726,8 +739,8 @@ export async function submitDirectCodOrder(
         productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
         productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
         productImageDataUrl: safeImage,
-        selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
-        selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
+        selectedSize,
+        selectedColor,
         quantity,
         customerNote: contactNote,
         adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
@@ -747,13 +760,21 @@ export async function submitDirectCodOrder(
         paymentHistory: [],
         invoiceId: '',
         invoiceNumber: '',
-        stockDeducted: false,
+        stockDeducted: true,
         stockShortage: false,
+        stockRestored: false,
         confirmedAt: nowIso,
         cancelReason: '',
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+
+      const variantLabel = [
+        selectedSize ? `সাইজ: ${selectedSize}` : '',
+        selectedColor ? `রঙ: ${selectedColor}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
 
       const history = makeHistory({
         requestDocId,
@@ -764,7 +785,7 @@ export async function submitDirectCodOrder(
         toStatus: 'CONFIRMED',
         actorType: 'customer',
         actorName: customerName,
-        note: `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name} × ${quantity} · মোট ৳${finalTotal}`,
+        note: `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
         nowIso,
       });
 
@@ -772,7 +793,7 @@ export async function submitDirectCodOrder(
         recipientType: 'admin',
         eventType: 'ORDER_CONFIRMED',
         title: `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
-        message: `${customerName} (${ownerPhone}) · ${prod.name} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
+        message: `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
         requestDocId,
         requestId,
         orderId,
@@ -784,13 +805,23 @@ export async function submitDirectCodOrder(
         customerPhone: ownerPhone,
         eventType: 'ORDER_CONFIRMED',
         title: `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message: `আপনার "${prod.name}" (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
+        message: `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
         requestDocId,
         requestId,
         orderId,
         nowIso,
       });
 
+      const prodUpdate: Record<string, unknown> = {
+        stockQuantity: stockResult.newStock,
+        lastStockOrderId: orderId,
+        updatedAt: nowIso,
+      };
+      if (stockResult.nextVariants) {
+        prodUpdate.variants = stockResult.nextVariants;
+      }
+
+      tx.update(prodRef, prodUpdate);
       tx.set(reqRef, stripUndefined({ ...requestDoc }));
       tx.set(ordRef, stripUndefined({ ...orderDoc }));
 
@@ -1045,9 +1076,20 @@ export async function confirmCustomerFinalOrder(params: {
         return { orderId: '', orderNumber: '', alreadyConfirmed: false };
       }
       const prod = prodSnap.data() as Product;
-      const available = Number(prod.stockQuantity ?? 0);
-      if (prod.active === false || available < freshReq.quantity) {
-        shortageDetected = { available: prod.active === false ? 0 : available, needed: freshReq.quantity, req: freshReq };
+      if (prod.active === false) {
+        shortageDetected = { available: 0, needed: freshReq.quantity, req: freshReq };
+        tx.update(reqRef, { stockShortage: true, updatedAt: nowIso });
+        return { orderId: '', orderNumber: '', alreadyConfirmed: false };
+      }
+
+      const stockResult = deductProductStock(
+        prod,
+        freshReq.selectedSize,
+        freshReq.selectedColor,
+        freshReq.quantity
+      );
+      if (!stockResult.ok) {
+        shortageDetected = { available: stockResult.available, needed: freshReq.quantity, req: freshReq };
         tx.update(reqRef, { stockShortage: true, updatedAt: nowIso });
         return { orderId: '', orderNumber: '', alreadyConfirmed: false };
       }
@@ -1083,13 +1125,21 @@ export async function confirmCustomerFinalOrder(params: {
         paymentStatus: 'unpaid',
         invoiceId: '',
         invoiceNumber: '',
-        stockDeducted: false,
+        stockDeducted: true,
         stockShortage: false,
+        stockRestored: false,
         confirmedAt: nowIso,
         cancelReason: '',
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+
+      const variantSuffix = [
+        freshReq.selectedSize ? `সাইজ: ${freshReq.selectedSize}` : '',
+        freshReq.selectedColor ? `রঙ: ${freshReq.selectedColor}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
 
       const history = makeHistory({
         requestDocId: freshReq.id,
@@ -1100,7 +1150,7 @@ export async function confirmCustomerFinalOrder(params: {
         toStatus: 'CONFIRMED',
         actorType: 'customer',
         actorName: freshReq.customerName,
-        note: `কাস্টমার চূড়ান্ত অর্ডার কনফার্ম করেছেন (${orderNumber}) · মোট ৳${freshReq.finalTotal}`,
+        note: `কাস্টমার চূড়ান্ত অর্ডার কনফার্ম করেছেন (${orderNumber})${variantSuffix ? ` · ${variantSuffix}` : ''} · মোট ৳${freshReq.finalTotal}`,
         nowIso,
       });
 
@@ -1108,7 +1158,7 @@ export async function confirmCustomerFinalOrder(params: {
         recipientType: 'admin',
         eventType: 'ORDER_CONFIRMED',
         title: `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message: `${freshReq.customerName} (${freshReq.customerPhone}) · ${freshReq.productName} × ${freshReq.quantity} · সর্বমোট ৳${freshReq.finalTotal}`,
+        message: `${freshReq.customerName} (${freshReq.customerPhone}) · ${freshReq.productName}${variantSuffix ? ` (${variantSuffix})` : ''} × ${freshReq.quantity} · সর্বমোট ৳${freshReq.finalTotal}`,
         requestDocId: freshReq.id,
         requestId: freshReq.requestId,
         orderId,
@@ -1120,13 +1170,23 @@ export async function confirmCustomerFinalOrder(params: {
         customerPhone: freshReq.customerPhone,
         eventType: 'ORDER_CONFIRMED',
         title: `আপনার অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message: `${freshReq.productName} × ${freshReq.quantity} · সর্বমোট ৳${freshReq.finalTotal}। আপনার অর্ডারটি এখন প্রক্রিয়াধীন এবং শীঘ্রই অফিসিয়াল ইনভয়েস প্রস্তুত হবে।`,
+        message: `${freshReq.productName}${variantSuffix ? ` (${variantSuffix})` : ''} × ${freshReq.quantity} · সর্বমোট ৳${freshReq.finalTotal}। আপনার অর্ডারটি এখন প্রক্রিয়াধীন এবং শীঘ্রই অফিসিয়াল ইনভয়েস প্রস্তুত হবে।`,
         requestDocId: freshReq.id,
         requestId: freshReq.requestId,
         orderId,
         nowIso,
       });
 
+      const prodUpdate: Record<string, unknown> = {
+        stockQuantity: stockResult.newStock,
+        lastStockOrderId: orderId,
+        updatedAt: nowIso,
+      };
+      if (stockResult.nextVariants) {
+        prodUpdate.variants = stockResult.nextVariants;
+      }
+
+      tx.update(prodRef, prodUpdate);
       tx.set(orderRef, orderDoc);
       tx.update(reqRef, {
         status: 'CONFIRMED',
@@ -1134,6 +1194,8 @@ export async function confirmCustomerFinalOrder(params: {
         customerResponseAt: nowIso,
         finalOrderId: orderId,
         orderNumber,
+        stockDeducted: true,
+        stockRestored: false,
         updatedAt: nowIso,
       });
       tx.set(doc(db, 'orderStatusHistory', history.id), history);
@@ -1257,6 +1319,9 @@ export async function cancelOrderRequestByCustomer(params: {
         status: 'CUSTOMER_CANCELLED',
         customerResponseAt: nowIso,
         cancelReason: cleanReason,
+        cancelledByRole: 'customer',
+        cancelledByName: fresh.customerName.slice(0, 120),
+        cancelledAt: nowIso,
         updatedAt: nowIso,
       });
       tx.set(doc(db, 'orderStatusHistory', history.id), history);
@@ -1273,6 +1338,161 @@ export async function cancelOrderRequestByCustomer(params: {
       throw err;
     }
     handleFirestoreError(err, OperationType.UPDATE, `orderRequests/${request.id}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Customer Cancel CONFIRMED / PROCESSING / READY_FOR_DELIVERY Order
+// (Blocked automatically once status becomes SHIPPED or DELIVERED!)
+// ---------------------------------------------------------------------------
+
+export async function cancelConfirmedOrderByCustomer(params: {
+  order: CustomerOrder;
+  customerPhone: string;
+  reason: string;
+}): Promise<{ stockRestoredNow: boolean }> {
+  const { order, customerPhone } = params;
+  const sessionParsed = parseCustomerMobileNumber(customerPhone);
+  const callerPhone = sessionParsed.valid ? sessionParsed.normalized : customerPhone.trim();
+
+  if (order.customerPhone !== callerPhone) {
+    throw new Error('আপনি শুধুমাত্র নিজের অর্ডার বাতিল করতে পারবেন।');
+  }
+
+  const cleanReason = (params.reason?.trim() || 'কাস্টমার নিজে বাতিল করেছেন').slice(0, 300);
+  const orderRef = doc(db, 'orders', order.id);
+  const reqRef = doc(db, 'orderRequests', order.requestDocId);
+  const prodRef = doc(db, 'products', order.productId);
+
+  try {
+    const result = await runTransaction(db, async (tx) => {
+      const [orderSnap, reqSnap, prodSnap] = await Promise.all([
+        tx.get(orderRef),
+        tx.get(reqRef),
+        tx.get(prodRef),
+      ]);
+
+      if (!orderSnap.exists()) {
+        throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
+      }
+      const freshOrder = orderSnap.data() as CustomerOrder;
+      if (freshOrder.customerPhone !== callerPhone) {
+        throw new Error('এই অর্ডার বাতিল করার অনুমতি আপনার নেই।');
+      }
+      if (freshOrder.status === 'CUSTOMER_CANCELLED') {
+        return { stockRestoredNow: false, alreadyCancelled: true, freshOrder };
+      }
+      if (!canCustomerCancelStatus(freshOrder.status)) {
+        throw new Error('অর্ডারটি কুরিয়ারে পাঠানো হয়ে যাওয়ায় এখন সাধারণভাবে বাতিল করা যাবে না। অনুগ্রহ করে দোকানে যোগাযোগ করুন।');
+      }
+
+      const nowIso = new Date().toISOString();
+      let stockRestoredNow = false;
+
+      if (freshOrder.stockDeducted && !freshOrder.stockRestored && prodSnap.exists()) {
+        const prod = prodSnap.data() as Product;
+        const restored = restoreProductStock(
+          prod,
+          freshOrder.selectedSize,
+          freshOrder.selectedColor,
+          freshOrder.quantity
+        );
+        const prodUpdate: Record<string, unknown> = {
+          stockQuantity: restored.newStock,
+          lastStockOrderId: freshOrder.id,
+          updatedAt: nowIso,
+        };
+        if (restored.nextVariants) {
+          prodUpdate.variants = restored.nextVariants;
+        }
+        tx.update(prodRef, prodUpdate);
+        stockRestoredNow = true;
+      }
+
+      const orderPatch: Record<string, unknown> = {
+        status: 'CUSTOMER_CANCELLED',
+        cancelReason: cleanReason,
+        cancelledByRole: 'customer',
+        cancelledByName: freshOrder.customerName.slice(0, 120),
+        cancelledAt: nowIso,
+        updatedAt: nowIso,
+      };
+      if (stockRestoredNow) {
+        orderPatch.stockRestored = true;
+      }
+
+      tx.update(orderRef, orderPatch);
+      if (reqSnap.exists()) {
+        tx.update(reqRef, {
+          status: 'CUSTOMER_CANCELLED',
+          customerResponseAt: nowIso,
+          cancelReason: cleanReason,
+          cancelledByRole: 'customer',
+          cancelledByName: freshOrder.customerName.slice(0, 120),
+          cancelledAt: nowIso,
+          ...(stockRestoredNow ? { stockRestored: true } : {}),
+          updatedAt: nowIso,
+        });
+      }
+
+      return { stockRestoredNow, alreadyCancelled: false, freshOrder };
+    });
+
+    if (!result.alreadyCancelled) {
+      const nowIso = new Date().toISOString();
+      const fresh = result.freshOrder;
+      const history = makeHistory({
+        requestDocId: fresh.requestDocId,
+        requestId: fresh.requestId,
+        orderId: fresh.id,
+        customerPhone: fresh.customerPhone,
+        fromStatus: fresh.status,
+        toStatus: 'CUSTOMER_CANCELLED',
+        actorType: 'customer',
+        actorName: fresh.customerName,
+        note: `কাস্টমার অর্ডার বাতিল করেছেন: ${cleanReason}${result.stockRestoredNow ? ' (স্টক স্বয়ংক্রিয়ভাবে ফেরত)' : ''}`,
+        nowIso,
+      });
+      const adminNtf = makeNotification({
+        recipientType: 'admin',
+        eventType: 'CUSTOMER_CANCELLED',
+        title: `কাস্টমার অর্ডার বাতিল করেছেন (${fresh.orderNumber})`,
+        message: `${fresh.customerName} (${fresh.customerPhone}) · ${fresh.productName} · কারণ: ${cleanReason}${fresh.invoiceId ? ' (ইনভয়েস VOID পর্যালোচনা করুন)' : ''}`,
+        requestDocId: fresh.requestDocId,
+        requestId: fresh.requestId,
+        orderId: fresh.id,
+        invoiceNumber: fresh.invoiceNumber,
+        nowIso,
+      });
+      const custNtf = makeNotification({
+        recipientType: 'customer',
+        customerPhone: fresh.customerPhone,
+        eventType: 'ORDER_CANCELLED',
+        title: `অর্ডার বাতিল হয়েছে (${fresh.orderNumber})`,
+        message: `${fresh.productName} অর্ডারটি বাতিল করা হয়েছে। কারণ: ${cleanReason}`,
+        requestDocId: fresh.requestDocId,
+        requestId: fresh.requestId,
+        orderId: fresh.id,
+        nowIso,
+      });
+      const secBatch = writeBatch(db);
+      secBatch.set(doc(db, 'orderStatusHistory', history.id), history);
+      secBatch.set(doc(db, 'notifications', adminNtf.id), adminNtf);
+      secBatch.set(doc(db, 'notifications', custNtf.id), custNtf);
+      await secBatch.commit().catch((e) => console.error('Non-blocking cancel notification failed:', e));
+    }
+
+    return { stockRestoredNow: result.stockRestoredNow };
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('কুরিয়ারে পাঠানো') ||
+        err.message.includes('অনুমতি') ||
+        err.message.includes('খুঁজে পাওয়া যায়নি'))
+    ) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
   }
 }
 
@@ -1352,13 +1572,27 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
 
       const prod = prodSnap.data() as Product;
       const previousStock = Number(prod.stockQuantity ?? 0);
-      if (previousStock < freshOrder.quantity) {
-        shortageInfo = { needed: freshOrder.quantity, available: previousStock };
-        tx.update(orderRef, { stockShortage: true, updatedAt: nowIso });
-        if (freshReqSnap.exists()) {
-          tx.update(reqRef, { stockShortage: true, updatedAt: nowIso });
+      let newStock = previousStock;
+      let nextVariants: ProductVariant[] | undefined = prod.variants;
+      const shouldDeductNow = !freshOrder.stockDeducted;
+
+      if (shouldDeductNow) {
+        const deductRes = deductProductStock(
+          prod,
+          freshOrder.selectedSize,
+          freshOrder.selectedColor,
+          freshOrder.quantity
+        );
+        if (!deductRes.ok) {
+          shortageInfo = { needed: freshOrder.quantity, available: deductRes.available };
+          tx.update(orderRef, { stockShortage: true, updatedAt: nowIso });
+          if (freshReqSnap.exists()) {
+            tx.update(reqRef, { stockShortage: true, updatedAt: nowIso });
+          }
+          return { invoiceNumber: '', created: false, shortage: true };
         }
-        return { invoiceNumber: '', created: false, shortage: true };
+        newStock = deductRes.newStock;
+        nextVariants = deductRes.nextVariants;
       }
 
       let seq = counterSnap.exists()
@@ -1392,6 +1626,8 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
         productCode: prod.code,
         mainCategory: inferMainCategory(prod),
         description: `${freshOrder.productName}${variantSuffix ? ` (${variantSuffix})` : ''}`.slice(0, 160),
+        selectedSize: freshOrder.selectedSize || undefined,
+        selectedColor: freshOrder.selectedColor || undefined,
         quantity: freshOrder.quantity,
         unitPrice: freshOrder.adminFinalPrice,
         lineTotal: productTotal,
@@ -1463,30 +1699,37 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
         updatedAt: nowIso,
       });
 
-      const newStock = Math.max(0, previousStock - freshOrder.quantity);
-      const movId = `mov_${freshOrder.id}`;
-      const movement: StockMovement = {
-        id: movId,
-        productId: prod.id,
-        productCode: prod.code,
-        productName: prod.name,
-        mainCategory: inferMainCategory(prod),
-        type: 'sale_deduction',
-        quantityDelta: -freshOrder.quantity,
-        previousStock,
-        newStock,
-        invoiceNumber,
-        note: `অনলাইন অর্ডার ${freshOrder.orderNumber} (${freshOrder.customerName})`,
-        createdByUid: actor.uid,
-        createdByName: actor.displayName.slice(0, 120),
-        createdAt: nowIso,
-      };
-
       tx.set(counterRef, { nextSeq: seq + 1, updatedAt: nowIso });
       tx.set(doc(db, 'customers', customerDoc.id), stripUndefined({ ...customerDoc }));
       tx.set(invoiceRef, invoiceDoc);
-      tx.update(prodRef, { stockQuantity: newStock, updatedAt: nowIso });
-      tx.set(doc(db, 'stockMovements', movId), movement);
+      if (shouldDeductNow) {
+        const prodUpdate: Record<string, unknown> = {
+          stockQuantity: newStock,
+          updatedAt: nowIso,
+        };
+        if (nextVariants && nextVariants.length > 0) {
+          prodUpdate.variants = nextVariants;
+        }
+        tx.update(prodRef, prodUpdate);
+        const movId = `mov_${freshOrder.id}`;
+        const movement: StockMovement = {
+          id: movId,
+          productId: prod.id,
+          productCode: prod.code,
+          productName: prod.name,
+          mainCategory: inferMainCategory(prod),
+          type: 'sale_deduction',
+          quantityDelta: -freshOrder.quantity,
+          previousStock,
+          newStock,
+          invoiceNumber,
+          note: `অনলাইন অর্ডার ${freshOrder.orderNumber}${variantSuffix ? ` (${variantSuffix})` : ''} (${freshOrder.customerName})`,
+          createdByUid: actor.uid,
+          createdByName: actor.displayName.slice(0, 120),
+          createdAt: nowIso,
+        };
+        tx.set(doc(db, 'stockMovements', movId), movement);
+      }
 
       // Owner writes pure product profit ledger (EXCLUDING delivery charge!)
       if (actor.role === 'owner') {
@@ -1550,7 +1793,9 @@ export async function finalizeConfirmedOrderWithInvoice(params: {
         toStatus: freshOrder.status,
         actorType: actor.role === 'owner' ? 'admin' : 'staff',
         actorName: actor.displayName,
-        note: `অফিসিয়াল ইনভয়েস ${invoiceNumber} তৈরি ও স্টক হালনাগাদ (${previousStock} → ${newStock})`,
+        note: shouldDeductNow
+          ? `অফিসিয়াল ইনভয়েস ${invoiceNumber} তৈরি ও স্টক হালনাগাদ (${previousStock} → ${newStock})`
+          : `অফিসিয়াল ইনভয়েস ${invoiceNumber} তৈরি (স্টক পূর্বেই সমন্বয়কৃত: ${previousStock})`,
         nowIso,
       });
       tx.set(doc(db, 'orderStatusHistory', history.id), history);
@@ -1605,45 +1850,127 @@ export async function updateAdminOrderStatus(params: {
   const nowIso = new Date().toISOString();
 
   if (nextStatus === 'ADMIN_CANCELLED') {
-    if (actor.role !== 'owner') {
-      throw new Error('কনফার্ম হওয়া অর্ডার বাতিল করার অনুমতি শুধুমাত্র মালিকের রয়েছে।');
+    const cleanReason = (params.reason ?? '').trim().slice(0, 300);
+    if (!cleanReason) {
+      throw new Error('অর্ডার বাতিল করার সময় অবশ্যই কারণ উল্লেখ করতে হবে।');
     }
-    const cleanReason = (params.reason?.trim() || 'দোকান থেকে অর্ডার বাতিল করা হয়েছে').slice(0, 300);
 
-    // If an official invoice already exists, use the existing atomic invoice VOID + stock restore workflow!
-    if (order.invoiceId) {
-      const targetInvoice = invoices.find((i) => i.id === order.invoiceId);
-      if (targetInvoice && targetInvoice.status !== 'cancelled') {
-        await cancelCloudInvoice({
-          invoice: targetInvoice,
-          reason: `অর্ডার ${order.orderNumber} বাতিল — ${cleanReason}`,
-          products,
-          ledgerEntries: salesProfitLedger,
-          actor,
-        });
+    // Restore variant stock atomically with duplicate-restore guard
+    let stockRestoredNow = false;
+    const orderRef = doc(db, 'orders', order.id);
+    const reqRef = doc(db, 'orderRequests', order.requestDocId);
+    const prodRef = doc(db, 'products', order.productId);
+
+    const txOutcome = await runTransaction(db, async (tx) => {
+      const [orderSnap, reqSnap, prodSnap] = await Promise.all([
+        tx.get(orderRef),
+        tx.get(reqRef),
+        tx.get(prodRef),
+      ]);
+      if (!orderSnap.exists()) {
+        throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
       }
+      const freshOrder = orderSnap.data() as CustomerOrder;
+      let restoredNow = false;
+
+      if (freshOrder.stockDeducted && !freshOrder.stockRestored && prodSnap.exists()) {
+        const prod = prodSnap.data() as Product;
+        const restored = restoreProductStock(
+          prod,
+          freshOrder.selectedSize,
+          freshOrder.selectedColor,
+          freshOrder.quantity
+        );
+        const prodUpdate: Record<string, unknown> = {
+          stockQuantity: restored.newStock,
+          lastStockOrderId: freshOrder.id,
+          updatedAt: nowIso,
+        };
+        if (restored.nextVariants) {
+          prodUpdate.variants = restored.nextVariants;
+        }
+        tx.update(prodRef, prodUpdate);
+        const movId = generateId();
+        tx.set(doc(db, 'stockMovements', movId), {
+          id: movId,
+          productId: prod.id,
+          productCode: prod.code,
+          productName: prod.name,
+          mainCategory: inferMainCategory(prod),
+          type: 'cancel_restore',
+          quantityDelta: freshOrder.quantity,
+          previousStock: restored.previousStock,
+          newStock: restored.newStock,
+          invoiceNumber: freshOrder.invoiceNumber || undefined,
+          note: `অর্ডার ${freshOrder.orderNumber} বাতিল (${actor.displayName}) — স্টক ফেরত (${cleanReason.slice(0, 120)})`,
+          createdByUid: actor.uid,
+          createdByName: actor.displayName.slice(0, 120),
+          createdAt: nowIso,
+        });
+        restoredNow = true;
+      }
+
+      const orderPatch: Record<string, unknown> = {
+        status: 'ADMIN_CANCELLED',
+        cancelReason: cleanReason,
+        cancelledByRole: actor.role,
+        cancelledByName: actor.displayName.slice(0, 120),
+        cancelledAt: nowIso,
+        updatedAt: nowIso,
+      };
+      if (actor.role === 'owner') {
+        orderPatch.paymentStatus = 'cancelled';
+      }
+      if (restoredNow) {
+        orderPatch.stockRestored = true;
+      }
+      tx.update(orderRef, orderPatch);
+
+      if (reqSnap.exists()) {
+        const reqPatch: Record<string, unknown> = {
+          status: 'ADMIN_CANCELLED',
+          cancelReason: cleanReason,
+          cancelledByRole: actor.role,
+          cancelledByName: actor.displayName.slice(0, 120),
+          cancelledAt: nowIso,
+          updatedAt: nowIso,
+        };
+        if (actor.role === 'owner') {
+          reqPatch.paymentStatus = 'cancelled';
+        }
+        if (restoredNow) {
+          reqPatch.stockRestored = true;
+        }
+        tx.update(reqRef, reqPatch);
+      }
+
+      return { restoredNow, alreadyRestored: Boolean(freshOrder.stockRestored) };
+    });
+
+    stockRestoredNow = txOutcome.restoredNow;
+
+    // Owner voids linked invoice & sales profit ledger (skipping stock restore since we handled it atomically above)
+    if (order.invoiceId) {
+      if (actor.role === 'owner') {
+        const targetInvoice = invoices.find((i) => i.id === order.invoiceId);
+        if (targetInvoice && targetInvoice.status !== 'cancelled') {
+          await cancelCloudInvoice({
+            invoice: targetInvoice,
+            reason: `অর্ডার ${order.orderNumber} বাতিল — ${cleanReason}`,
+            products,
+            ledgerEntries: salesProfitLedger,
+            actor,
+            skipStockRestore: stockRestoredNow || txOutcome.alreadyRestored || !order.stockDeducted,
+          }).catch((e) => console.error('Linked invoice void warning:', e));
+        }
+      }
+      await updateDoc(doc(db, 'invoices', order.invoiceId), {
+        orderStatus: 'ADMIN_CANCELLED',
+        updatedAt: nowIso,
+      }).catch((e) => console.error('Invoice orderStatus update warning:', e));
     }
 
     const batch = writeBatch(db);
-    batch.update(doc(db, 'orders', order.id), {
-      status: 'ADMIN_CANCELLED',
-      paymentStatus: 'cancelled',
-      cancelReason: cleanReason,
-      updatedAt: nowIso,
-    });
-    batch.update(doc(db, 'orderRequests', order.requestDocId), {
-      status: 'ADMIN_CANCELLED',
-      paymentStatus: 'cancelled',
-      cancelReason: cleanReason,
-      updatedAt: nowIso,
-    });
-    if (order.invoiceId) {
-      batch.update(doc(db, 'invoices', order.invoiceId), {
-        orderStatus: 'ADMIN_CANCELLED',
-        updatedAt: nowIso,
-      });
-    }
-
     const history = makeHistory({
       requestDocId: order.requestDocId,
       requestId: order.requestId,
@@ -1651,9 +1978,9 @@ export async function updateAdminOrderStatus(params: {
       customerPhone: order.customerPhone,
       fromStatus: order.status,
       toStatus: 'ADMIN_CANCELLED',
-      actorType: 'admin',
+      actorType: actor.role === 'owner' ? 'admin' : 'staff',
       actorName: actor.displayName,
-      note: `দোকান থেকে বাতিল: ${cleanReason}`,
+      note: `${actor.role === 'owner' ? 'মালিক' : 'স্টাফ'} কর্তৃক বাতিল: ${cleanReason}${stockRestoredNow ? ' (স্টক ফেরত হয়েছে)' : ''}`,
       nowIso,
     });
 
@@ -1695,19 +2022,27 @@ export async function updateAdminOrderStatus(params: {
     DELIVERED: {
       event: 'ORDER_DELIVERED',
       title: `ডেলিভারি সম্পন্ন হয়েছে (${order.orderNumber})`,
-      msg: `ধন্যবাদ! আপনার "${order.productName}" অর্ডারটি সফলভাবে ডেলিভারি হয়েছে।`,
+      msg: `ধন্যবাদ! আপনার "${order.productName}" অর্ডারটি সফলভাবে ডেলিভারি হয়েছে। পণ্য হাতে পাওয়ার ২৪ ঘণ্টার মধ্যে কোনো সমস্যা থাকলে রিটার্ন রিকোয়েস্ট করতে পারবেন।`,
     },
   };
 
+  const orderUpdate: Record<string, unknown> = {
+    status: nextStatus,
+    updatedAt: nowIso,
+  };
+  const reqUpdate: Record<string, unknown> = {
+    status: nextStatus,
+    updatedAt: nowIso,
+  };
+  if (nextStatus === 'DELIVERED') {
+    orderUpdate.deliveredAt = nowIso;
+    orderUpdate.deliveredAtServer = serverTimestamp(); // tamper-proof 24h return clock!
+    reqUpdate.deliveredAt = nowIso;
+  }
+
   const batch = writeBatch(db);
-  batch.update(doc(db, 'orders', order.id), {
-    status: nextStatus,
-    updatedAt: nowIso,
-  });
-  batch.update(doc(db, 'orderRequests', order.requestDocId), {
-    status: nextStatus,
-    updatedAt: nowIso,
-  });
+  batch.update(doc(db, 'orders', order.id), orderUpdate);
+  batch.update(doc(db, 'orderRequests', order.requestDocId), reqUpdate);
   if (order.invoiceId) {
     batch.update(doc(db, 'invoices', order.invoiceId), {
       orderStatus: nextStatus,
@@ -1758,6 +2093,392 @@ export async function updateAdminOrderStatus(params: {
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 24-Hour Product Return Request (Customer, Server-Time Enforced!)
+// ---------------------------------------------------------------------------
+
+export async function submitCustomerReturnRequest(params: {
+  order: CustomerOrder;
+  customerPhone: string;
+  reason: string;
+  note?: string;
+}): Promise<void> {
+  const { order, customerPhone } = params;
+  const sessionParsed = parseCustomerMobileNumber(customerPhone);
+  const callerPhone = sessionParsed.valid ? sessionParsed.normalized : customerPhone.trim();
+
+  if (order.customerPhone !== callerPhone) {
+    throw new Error('আপনি শুধুমাত্র নিজের অর্ডারের জন্য রিটার্ন রিকোয়েস্ট করতে পারবেন।');
+  }
+
+  const cleanReason = params.reason.trim().slice(0, 160);
+  if (!cleanReason) {
+    throw new Error('রিটার্নের কারণ নির্বাচন করুন।');
+  }
+  const cleanNote = (params.note ?? '').trim().slice(0, 500);
+
+  const orderRef = doc(db, 'orders', order.id);
+
+  try {
+    const fresh = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists()) {
+        throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
+      }
+      const data = snap.data() as CustomerOrder;
+      if (data.customerPhone !== callerPhone) {
+        throw new Error('এই অর্ডারে রিটার্ন রিকোয়েস্ট করার অনুমতি নেই।');
+      }
+      if (data.status !== 'DELIVERED') {
+        throw new Error('শুধুমাত্র ডেলিভারি সম্পন্ন হওয়া অর্ডারে রিটার্ন রিকোয়েস্ট করা যাবে।');
+      }
+      if (data.returnStatus && data.returnStatus !== 'NONE') {
+        throw new Error('এই অর্ডারে ইতিমধ্যেই একটি রিটার্ন রিকোয়েস্ট জমা আছে।');
+      }
+      const remaining = getReturnWindowRemainingMs(data.deliveredAtServer, data.deliveredAt);
+      if (remaining <= 0) {
+        throw new Error('দুঃখিত, ডেলিভারির ২৪ ঘণ্টা সময়সীমা শেষ হয়ে গেছে। বিশেষ প্রয়োজনে দোকানে সরাসরি যোগাযোগ করুন।');
+      }
+      const nowIso = new Date().toISOString();
+      tx.update(orderRef, {
+        returnStatus: 'REQUESTED',
+        returnReason: cleanReason,
+        returnNote: cleanNote,
+        returnRequestedAt: nowIso,
+        returnRequestedAtServer: serverTimestamp(),
+        updatedAt: nowIso,
+      });
+      return { data, nowIso };
+    });
+
+    // Non-blocking secondary mirror + notifications + history
+    const { data, nowIso } = fresh;
+    const refundable = calculateRefundableProductAmount({
+      adminFinalPrice: data.adminFinalPrice,
+      quantity: data.quantity,
+      discount: data.discount,
+    });
+    const secBatch = writeBatch(db);
+    const retHistory = makeHistory({
+      requestDocId: data.requestDocId,
+      requestId: data.requestId,
+      orderId: data.id,
+      customerPhone: data.customerPhone,
+      fromStatus: 'DELIVERED',
+      toStatus: 'RETURN_REQUESTED',
+      actorType: 'customer',
+      actorName: data.customerName,
+      note: `রিটার্ন রিকোয়েস্ট জমা: ${cleanReason}${cleanNote ? ` (${cleanNote})` : ''} · ফেরতযোগ্য পণ্যের মূল্য ৳${refundable} (ডেলিভারি চার্জ অফেরতযোগ্য)`,
+      nowIso,
+    });
+    secBatch.set(doc(db, 'orderStatusHistory', retHistory.id), retHistory);
+    const adminNtf = makeNotification({
+      recipientType: 'admin',
+      eventType: 'RETURN_REQUESTED',
+      title: `নতুন রিটার্ন রিকোয়েস্ট (${data.orderNumber})`,
+      message: `${data.customerName} (${data.customerPhone}) · ${data.productName} · কারণ: ${cleanReason}`,
+      requestDocId: data.requestDocId,
+      requestId: data.requestId,
+      orderId: data.id,
+      invoiceNumber: data.invoiceNumber,
+      nowIso,
+    });
+    secBatch.set(doc(db, 'notifications', adminNtf.id), adminNtf);
+    await secBatch.commit().catch((e) => console.error('Non-blocking return notification failed:', e));
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('২৪ ঘণ্টা') ||
+        err.message.includes('ইতিমধ্যেই') ||
+        err.message.includes('ডেলিভারি সম্পন্ন') ||
+        err.message.includes('অনুমতি') ||
+        err.message.includes('খুঁজে পাওয়া যায়নি'))
+    ) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Owner Return Review (Approve / Reject / Special 24h Override / Receive & Stock Restore)
+// ---------------------------------------------------------------------------
+
+export async function reviewReturnRequestByOwner(params: {
+  order: CustomerOrder;
+  decision: 'approve' | 'reject' | 'receive';
+  specialOverride24h?: boolean;
+  instructions?: string;
+  courierNote?: string;
+  rejectReason?: string;
+  restoreStock?: boolean;
+  actor: UserRoleProfile;
+}): Promise<{ stockRestoredNow: boolean }> {
+  const { order, decision, actor } = params;
+  if (actor.role !== 'owner') {
+    throw new Error('রিটার্ন অনুমোদন, বাতিল বা স্পেশাল ওভাররাইড শুধুমাত্র মালিক করতে পারবেন।');
+  }
+
+  const orderRef = doc(db, 'orders', order.id);
+  const reqRef = doc(db, 'orderRequests', order.requestDocId);
+  const prodRef = doc(db, 'products', order.productId);
+  const nowIso = new Date().toISOString();
+
+  if (decision === 'reject' && !params.rejectReason?.trim()) {
+    throw new Error('রিটার্ন প্রত্যাখ্যানের কারণ লিখুন।');
+  }
+
+  const result = await runTransaction(db, async (tx) => {
+    const [orderSnap, reqSnap, prodSnap] = await Promise.all([
+      tx.get(orderRef),
+      tx.get(reqRef),
+      tx.get(prodRef),
+    ]);
+    if (!orderSnap.exists()) throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
+    const freshOrder = orderSnap.data() as CustomerOrder;
+    const refundable = calculateRefundableProductAmount({
+      adminFinalPrice: freshOrder.adminFinalPrice,
+      quantity: freshOrder.quantity,
+      discount: freshOrder.discount,
+    });
+
+    let stockRestoredNow = false;
+    const orderPatch: Record<string, unknown> = {
+      returnReviewedAt: nowIso,
+      returnReviewedByName: actor.displayName.slice(0, 120),
+      updatedAt: nowIso,
+    };
+
+    if (decision === 'approve') {
+      const instructions = (
+        params.instructions?.trim() ||
+        'আমাদের কুরিয়ার প্রতিনিধি আপনার ঠিকানা থেকে পণ্য সংগ্রহ করবেন। রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করবে (আপনার কোনো খরচ নেই)।'
+      ).slice(0, 400);
+      const courierNote = (
+        params.courierNote?.trim() || 'রিটার্ন কুরিয়ার চার্জ: Bapari Shop বহন করবে (৳০)'
+      ).slice(0, 240);
+
+      orderPatch.returnStatus = 'APPROVED';
+      orderPatch.returnInstructions = instructions;
+      orderPatch.returnCourierNote = courierNote;
+      orderPatch.returnOverride24h = Boolean(params.specialOverride24h || freshOrder.returnOverride24h);
+      if (!freshOrder.refundStatus || freshOrder.refundStatus === 'none') {
+        orderPatch.refundStatus = 'pending';
+        orderPatch.refundAmount = refundable;
+      }
+    } else if (decision === 'reject') {
+      const rejectReason = (params.rejectReason ?? '').trim().slice(0, 300);
+      orderPatch.returnStatus = 'REJECTED';
+      orderPatch.returnRejectReason = rejectReason;
+      if (freshOrder.refundStatus !== 'refunded') {
+        orderPatch.refundStatus = 'none';
+      }
+    } else {
+      // receive: product arrived back at shop
+      orderPatch.returnStatus = 'RECEIVED';
+      if (params.courierNote?.trim()) {
+        orderPatch.returnCourierNote = params.courierNote.trim().slice(0, 240);
+      }
+      if (!freshOrder.refundStatus || freshOrder.refundStatus === 'none') {
+        orderPatch.refundStatus = 'pending';
+        orderPatch.refundAmount = refundable;
+      }
+      if (params.restoreStock && !freshOrder.returnStockRestored && prodSnap.exists()) {
+        const prod = prodSnap.data() as Product;
+        const restored = restoreProductStock(
+          prod,
+          freshOrder.selectedSize,
+          freshOrder.selectedColor,
+          freshOrder.quantity
+        );
+        const prodUpdate: Record<string, unknown> = {
+          stockQuantity: restored.newStock,
+          updatedAt: nowIso,
+        };
+        if (restored.nextVariants) {
+          prodUpdate.variants = restored.nextVariants;
+        }
+        tx.update(prodRef, prodUpdate);
+        const movId = generateId();
+        tx.set(doc(db, 'stockMovements', movId), {
+          id: movId,
+          productId: prod.id,
+          productCode: prod.code,
+          productName: prod.name,
+          mainCategory: inferMainCategory(prod),
+          type: 'return_restore',
+          quantityDelta: freshOrder.quantity,
+          previousStock: restored.previousStock,
+          newStock: restored.newStock,
+          invoiceNumber: freshOrder.invoiceNumber || undefined,
+          note: `রিটার্ন পণ্য গ্রহণ (${freshOrder.orderNumber}) — স্টক পুনরায় যুক্ত`,
+          createdByUid: actor.uid,
+          createdByName: actor.displayName.slice(0, 120),
+          createdAt: nowIso,
+        });
+        orderPatch.returnStockRestored = true;
+        stockRestoredNow = true;
+      }
+    }
+
+    tx.update(orderRef, orderPatch);
+    if (reqSnap.exists()) {
+      tx.update(reqRef, {
+        returnStatus: orderPatch.returnStatus,
+        ...(orderPatch.refundStatus ? { refundStatus: orderPatch.refundStatus } : {}),
+        updatedAt: nowIso,
+      });
+    }
+
+    return { stockRestoredNow, freshOrder, refundable };
+  });
+
+  const { freshOrder, refundable } = result;
+  const eventType: NotificationEventType =
+    decision === 'approve'
+      ? 'RETURN_APPROVED'
+      : decision === 'reject'
+        ? 'RETURN_REJECTED'
+        : 'RETURN_RECEIVED';
+
+  const title =
+    decision === 'approve'
+      ? `রিটার্ন অনুমোদিত হয়েছে (${freshOrder.orderNumber})`
+      : decision === 'reject'
+        ? `রিটার্ন রিকোয়েস্ট প্রত্যাখ্যাত (${freshOrder.orderNumber})`
+        : `রিটার্ন পণ্য গ্রহণ করা হয়েছে (${freshOrder.orderNumber})`;
+
+  const message =
+    decision === 'approve'
+      ? `আপনার "${freshOrder.productName}" রিটার্ন রিকোয়েস্ট অনুমোদিত হয়েছে। রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করবে। ফেরতযোগ্য পণ্যের মূল্য: ৳${refundable} (মূল ডেলিভারি চার্জ অফেরতযোগ্য)।`
+      : decision === 'reject'
+        ? `আপনার রিটার্ন রিকোয়েস্টটি গ্রহণ করা সম্ভব হয়নি। কারণ: ${(params.rejectReason ?? '').trim()}`
+        : `আপনার ফেরত পাঠানো "${freshOrder.productName}" আমরা হাতে পেয়েছি। রিফান্ড প্রক্রিয়াধীন রয়েছে (ফেরতযোগ্য: ৳${refundable})।`;
+
+  const secBatch = writeBatch(db);
+  const history = makeHistory({
+    requestDocId: freshOrder.requestDocId,
+    requestId: freshOrder.requestId,
+    orderId: freshOrder.id,
+    customerPhone: freshOrder.customerPhone,
+    fromStatus: freshOrder.returnStatus || 'REQUESTED',
+    toStatus: decision === 'approve' ? 'RETURN_APPROVED' : decision === 'reject' ? 'RETURN_REJECTED' : 'RETURN_RECEIVED',
+    actorType: 'admin',
+    actorName: actor.displayName,
+    note: `${title}${params.specialOverride24h ? ' (২৪ ঘণ্টা পর স্পেশাল ওভাররাইড)' : ''}${result.stockRestoredNow ? ' · স্টক ফেরত যুক্ত' : ''}`,
+    nowIso,
+  });
+  const custNtf = makeNotification({
+    recipientType: 'customer',
+    customerPhone: freshOrder.customerPhone,
+    eventType,
+    title,
+    message,
+    requestDocId: freshOrder.requestDocId,
+    requestId: freshOrder.requestId,
+    orderId: freshOrder.id,
+    invoiceNumber: freshOrder.invoiceNumber,
+    nowIso,
+  });
+  secBatch.set(doc(db, 'orderStatusHistory', history.id), history);
+  secBatch.set(doc(db, 'notifications', custNtf.id), custNtf);
+  await secBatch.commit().catch((e) => console.error('Non-blocking return review notification failed:', e));
+
+  return { stockRestoredNow: result.stockRestoredNow };
+}
+
+// ---------------------------------------------------------------------------
+// Owner Refund Status Update (Product Price Only — Delivery Charge Non-Refundable, Duplicate-Safe!)
+// ---------------------------------------------------------------------------
+
+export async function updateOrderRefundByOwner(params: {
+  order: CustomerOrder;
+  refundStatus: 'pending' | 'refunded';
+  refundAmount: number;
+  refundMethod: PaymentMethod | '';
+  refundReference?: string;
+  refundNote?: string;
+  actor: UserRoleProfile;
+}): Promise<void> {
+  const { order, refundStatus, refundMethod, actor } = params;
+  if (actor.role !== 'owner') {
+    throw new Error('রিফান্ড আপডেট করার অনুমতি শুধুমাত্র মালিকের রয়েছে।');
+  }
+
+  const maxRefundable = calculateRefundableProductAmount({
+    adminFinalPrice: order.adminFinalPrice,
+    quantity: order.quantity,
+    discount: order.discount,
+  });
+  const safeAmount = roundMoney(Math.max(0, Number(params.refundAmount) || 0));
+  if (refundStatus === 'refunded' && safeAmount <= 0) {
+    throw new Error('সঠিক রিফান্ড টাকার পরিমাণ লিখুন।');
+  }
+  if (safeAmount > maxRefundable + 0.01) {
+    throw new Error(`রিফান্ডের পরিমাণ পণ্যের মূল্য (৳${maxRefundable})-এর বেশি হতে পারবে না (মূল ডেলিভারি চার্জ অফেরতযোগ্য)।`);
+  }
+
+  const orderRef = doc(db, 'orders', order.id);
+  const reqRef = doc(db, 'orderRequests', order.requestDocId);
+  const nowIso = new Date().toISOString();
+
+  await runTransaction(db, async (tx) => {
+    const [orderSnap, reqSnap] = await Promise.all([tx.get(orderRef), tx.get(reqRef)]);
+    if (!orderSnap.exists()) throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
+    const freshOrder = orderSnap.data() as CustomerOrder;
+    if (freshOrder.refundStatus === 'refunded') {
+      throw new Error('এই অর্ডারের রিফান্ড ইতিমধ্যেই সম্পন্ন হয়েছে। ডুপ্লিকেট রিফান্ড করা যাবে না।');
+    }
+
+    const patch: Record<string, unknown> = {
+      refundStatus,
+      refundAmount: safeAmount,
+      refundMethod: refundMethod || '',
+      refundReference: (params.refundReference ?? '').trim().slice(0, 100),
+      refundNote: (params.refundNote ?? '').trim().slice(0, 300),
+      ...(refundStatus === 'refunded' ? { refundedAt: nowIso } : {}),
+      updatedAt: nowIso,
+    };
+    tx.update(orderRef, patch);
+    if (reqSnap.exists()) {
+      tx.update(reqRef, { refundStatus, updatedAt: nowIso });
+    }
+  });
+
+  const secBatch = writeBatch(db);
+  const statusLabel = refundStatus === 'refunded' ? 'রিফান্ড সম্পন্ন' : 'রিফান্ড প্রক্রিয়াধীন';
+  const history = makeHistory({
+    requestDocId: order.requestDocId,
+    requestId: order.requestId,
+    orderId: order.id,
+    customerPhone: order.customerPhone,
+    fromStatus: order.refundStatus || 'none',
+    toStatus: `REFUND_${refundStatus.toUpperCase()}`,
+    actorType: 'admin',
+    actorName: actor.displayName,
+    note: `${statusLabel}: ৳${safeAmount}${refundMethod ? ` (${refundMethod})` : ''}${params.refundReference ? ` · Ref: ${params.refundReference}` : ''}`,
+    nowIso,
+  });
+  const custNtf = makeNotification({
+    recipientType: 'customer',
+    customerPhone: order.customerPhone,
+    eventType: 'REFUND_UPDATED',
+    title: `${statusLabel} (${order.orderNumber})`,
+    message:
+      refundStatus === 'refunded'
+        ? `আপনার রিফান্ড ৳${safeAmount} সম্পন্ন হয়েছে${refundMethod ? ` (${refundMethod})` : ''}${params.refundReference ? ` · রেফারেন্স: ${params.refundReference}` : ''}। মূল ডেলিভারি চার্জ অফেরতযোগ্য ও রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করেছে।`
+        : `আপনার রিটার্ন অর্ডারের রিফান্ড (৳${safeAmount}) এখন প্রক্রিয়াধীন রয়েছে।`,
+    requestDocId: order.requestDocId,
+    requestId: order.requestId,
+    orderId: order.id,
+    invoiceNumber: order.invoiceNumber,
+    nowIso,
+  });
+  secBatch.set(doc(db, 'orderStatusHistory', history.id), history);
+  secBatch.set(doc(db, 'notifications', custNtf.id), custNtf);
+  await secBatch.commit().catch((e) => console.error('Non-blocking refund notification failed:', e));
 }
 
 export function getShopFallbackName(settings: BusinessSettings): string {

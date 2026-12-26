@@ -13,12 +13,15 @@ import {
   MapPin,
   Package,
   Phone,
+  RotateCcw,
   ShoppingBag,
   X,
 } from 'lucide-react';
 import {
+  cancelConfirmedOrderByCustomer,
   cancelOrderRequestByCustomer,
   confirmCustomerFinalOrder,
+  submitCustomerReturnRequest,
   subscribeOrderHistory,
 } from '../firebase/orderStore';
 import type {
@@ -30,10 +33,17 @@ import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT, PAYMENT_METHOD_META } from '../utils/money';
 import {
   calculateOrderTotal,
+  calculateRefundableProductAmount,
+  canCustomerCancelStatus,
+  formatRemainingDurationBn,
+  getReturnWindowRemainingMs,
   getTrackingStepIndex,
   isOfferExpired,
   ORDER_STATUS_META,
   PAYMENT_STATUS_LABEL_BN,
+  REFUND_STATUS_META,
+  RETURN_REASONS,
+  RETURN_STATUS_META,
   TRACKING_TIMELINE_STEPS,
 } from '../utils/orders';
 import { parseCustomerMobileNumber } from '../utils/security';
@@ -135,11 +145,41 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
   const [actionError, setActionError] = useState<Record<string, string>>({});
   const [actionSuccess, setActionSuccess] = useState<Record<string, string>>({});
 
-  // Cancel confirmation modal state
-  const [cancelTarget, setCancelTarget] = useState<OrderRequest | null>(null);
+  // Cancel confirmation modal state (handles BOTH pre-confirm requests AND confirmed orders before SHIPPED!)
+  const [cancelTarget, setCancelTarget] = useState<{
+    req: OrderRequest;
+    order?: CustomerOrder;
+  } | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+
+  // 24-hour Return Request modal state
+  const [returnTarget, setReturnTarget] = useState<{
+    req: OrderRequest;
+    order: CustomerOrder;
+  } | null>(null);
+  const [returnReason, setReturnReason] = useState<string>(RETURN_REASONS[0]);
+  const [returnNote, setReturnNote] = useState('');
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [returnError, setReturnError] = useState('');
+
+  // Live clock for 24-hour return countdown (ticks every 1s only while at least one order is eligible)
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const hasActiveReturnWindow = useMemo(() => {
+    return orders.some(
+      (o) =>
+        o.status === 'DELIVERED' &&
+        (!o.returnStatus || o.returnStatus === 'NONE') &&
+        getReturnWindowRemainingMs(o.deliveredAtServer, o.deliveredAt, nowMs) > 0
+    );
+  }, [orders, nowMs]);
+
+  useEffect(() => {
+    if (!hasActiveReturnWindow) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveReturnWindow]);
 
   // Read-only customer invoice modal
   const [invoiceTarget, setInvoiceTarget] = useState<{
@@ -240,8 +280,8 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     }
   };
 
-  const handleOpenCancelModal = (req: OrderRequest) => {
-    setCancelTarget(req);
+  const handleOpenCancelModal = (req: OrderRequest, order?: CustomerOrder) => {
+    setCancelTarget({ req, order });
     setCancelReason('');
     setCancelError('');
   };
@@ -251,21 +291,64 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     setCancelling(true);
     setCancelError('');
     try {
-      await cancelOrderRequestByCustomer({
-        request: cancelTarget,
-        customerPhone,
-        reason: cancelReason,
-      });
-      const cancelledId = cancelTarget.id;
-      setActionSuccess((prev) => ({
-        ...prev,
-        [cancelledId]: 'আপনার অর্ডার রিকোয়েস্ট বাতিল করা হয়েছে। কোনো ইনভয়েস বা স্টক কাটা হয়নি।',
-      }));
+      const { req, order } = cancelTarget;
+      if (order) {
+        const res = await cancelConfirmedOrderByCustomer({
+          order,
+          customerPhone,
+          reason: cancelReason,
+        });
+        setActionSuccess((prev) => ({
+          ...prev,
+          [req.id]: res.stockRestoredNow
+            ? 'আপনার অর্ডারটি বাতিল করা হয়েছে এবং স্টক স্বয়ংক্রিয়ভাবে সমন্বয় করা হয়েছে।'
+            : 'আপনার অর্ডারটি সফলভাবে বাতিল করা হয়েছে।',
+        }));
+      } else {
+        await cancelOrderRequestByCustomer({
+          request: req,
+          customerPhone,
+          reason: cancelReason,
+        });
+        setActionSuccess((prev) => ({
+          ...prev,
+          [req.id]: 'আপনার অর্ডার রিকোয়েস্ট বাতিল করা হয়েছে। কোনো ইনভয়েস বা স্টক কাটা হয়নি।',
+        }));
+      }
       setCancelTarget(null);
     } catch (err) {
-      setCancelError(err instanceof Error ? err.message : 'রিকোয়েস্ট বাতিল করা যায়নি।');
+      setCancelError(err instanceof Error ? err.message : 'অর্ডার বাতিল করা যায়নি।');
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleSubmitReturn = async () => {
+    if (!returnTarget || submittingReturn) return;
+    if (!returnReason.trim()) {
+      setReturnError('রিটার্নের কারণ নির্বাচন করুন।');
+      return;
+    }
+    setSubmittingReturn(true);
+    setReturnError('');
+    try {
+      await submitCustomerReturnRequest({
+        order: returnTarget.order,
+        customerPhone,
+        reason: returnReason,
+        note: returnNote,
+      });
+      setActionSuccess((prev) => ({
+        ...prev,
+        [returnTarget.req.id]:
+          'আপনার রিটার্ন রিকোয়েস্ট সফলভাবে জমা হয়েছে। দোকান মালিক পর্যালোচনা করে শীঘ্রই আপনাকে জানাবেন।',
+      }));
+      setReturnTarget(null);
+      setReturnNote('');
+    } catch (err) {
+      setReturnError(err instanceof Error ? err.message : 'রিটার্ন রিকোয়েস্ট জমা দেওয়া যায়নি।');
+    } finally {
+      setSubmittingReturn(false);
     }
   };
 
@@ -528,13 +611,21 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                       <h3 className="text-sm sm:text-base font-bold text-[#0F1F17] leading-snug">
                         {req.productName}
                       </h3>
-                      <div className="text-xs text-[#52665C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <div className="text-xs text-[#52665C] flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span>
                           কোড: <strong className="font-mono-num text-[#0D3B26]">{req.productCode}</strong>
                         </span>
                         <span>· পরিমাণ: <strong className="text-[#0F1F17]">{req.quantity}টি</strong></span>
-                        {req.selectedSize && <span>· সাইজ: <strong className="text-[#0F1F17]">{req.selectedSize}</strong></span>}
-                        {req.selectedColor && <span>· রঙ: <strong className="text-[#0F1F17]">{req.selectedColor}</strong></span>}
+                        {(linkedOrder?.selectedSize || req.selectedSize) && (
+                          <span className="inline-flex items-center rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-[11px] font-bold text-[#0F1F17]">
+                            সাইজ: {linkedOrder?.selectedSize || req.selectedSize}
+                          </span>
+                        )}
+                        {(linkedOrder?.selectedColor || req.selectedColor) && (
+                          <span className="inline-flex items-center rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-[11px] font-bold text-[#0F1F17]">
+                            রঙ: {linkedOrder?.selectedColor || req.selectedColor}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-[#374151] flex items-start gap-1.5 pt-0.5">
                         <MapPin className="w-3.5 h-3.5 text-[#0D3B26] shrink-0 mt-0.5" />
@@ -686,7 +777,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             <button
                               type="button"
                               disabled={isConfirmBusy}
-                              onClick={() => handleOpenCancelModal(req)}
+                              onClick={() => handleOpenCancelModal(req, linkedOrder)}
                               className="min-h-[46px] px-4 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
                             >
                               <Ban className="w-4 h-4 shrink-0" />
@@ -706,7 +797,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                       </p>
                       <button
                         type="button"
-                        onClick={() => handleOpenCancelModal(req)}
+                        onClick={() => handleOpenCancelModal(req, linkedOrder)}
                         className="min-h-[38px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition"
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -741,20 +832,174 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     </div>
                   )}
 
-                  {/* Cancellation Banner */}
+                  {/* Customer Cancel Action for CONFIRMED / PROCESSING / READY_FOR_DELIVERY (until SHIPPED) */}
+                  {linkedOrder && !isCancelled && effectiveStatus !== 'DELIVERED' && (
+                    canCustomerCancelStatus(effectiveStatus) ? (
+                      <div className="rounded-xl bg-[#FAFBFB] border border-[#DCE5DF] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <p className="text-[11.5px] text-[#52665C]">
+                          কুরিয়ারে পাঠানোর আগ পর্যন্ত যেকোনো সময় আপনি এই অর্ডারটি বাতিল করতে পারবেন।
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCancelModal(req, linkedOrder)}
+                          className="min-h-[36px] px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>অর্ডার বাতিল করুন</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2 text-[11px] text-amber-900">
+                        অর্ডারটি কুরিয়ারে পাঠানো হয়ে যাওয়ায় এখন সাধারণভাবে বাতিল করা যাবে না। জরুরি প্রয়োজনে দোকানে যোগাযোগ করুন।
+                      </div>
+                    )
+                  )}
+
+                  {/* Cancellation Banner (shows role + mandatory reason + time) */}
                   {isCancelled && (
                     <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 space-y-1">
-                      <div className="font-bold flex items-center gap-1.5">
+                      <div className="font-bold flex flex-wrap items-center gap-1.5">
                         <Ban className="w-4 h-4 text-rose-600 shrink-0" />
                         <span>{statusMeta.labelBn}</span>
+                        {(linkedOrder?.cancelledByRole || req.cancelledByRole) && (
+                          <span className="rounded bg-white border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                            {(linkedOrder?.cancelledByRole || req.cancelledByRole) === 'owner'
+                              ? 'মালিক কর্তৃক বাতিল'
+                              : (linkedOrder?.cancelledByRole || req.cancelledByRole) === 'staff'
+                                ? 'স্টাফ কর্তৃক বাতিল'
+                                : 'কাস্টমার কর্তৃক বাতিল'}
+                          </span>
+                        )}
                       </div>
                       {(linkedOrder?.cancelReason || req.cancelReason) && (
-                        <p className="text-[11.5px]">
+                        <p className="text-[11.5px] font-medium">
                           কারণ: {linkedOrder?.cancelReason || req.cancelReason}
+                        </p>
+                      )}
+                      {(linkedOrder?.cancelledAt || req.cancelledAt) && (
+                        <p className="text-[10.5px] text-rose-700">
+                          সময়: {formatBanglaTimestamp(linkedOrder?.cancelledAt || req.cancelledAt || '')}
                         </p>
                       )}
                     </div>
                   )}
+
+                  {/* 24-Hour Product Return Policy & Refund Status (DELIVERED orders) */}
+                  {linkedOrder && effectiveStatus === 'DELIVERED' && (() => {
+                    const retStatus = linkedOrder.returnStatus ?? 'NONE';
+                    const retMeta = RETURN_STATUS_META[retStatus];
+                    const refStatus = linkedOrder.refundStatus ?? 'none';
+                    const refMeta = REFUND_STATUS_META[refStatus];
+                    const remainingMs = getReturnWindowRemainingMs(
+                      linkedOrder.deliveredAtServer,
+                      linkedOrder.deliveredAt,
+                      nowMs
+                    );
+                    const refundable = calculateRefundableProductAmount({
+                      adminFinalPrice: linkedOrder.adminFinalPrice,
+                      quantity: linkedOrder.quantity,
+                      discount: linkedOrder.discount,
+                    });
+
+                    if (retStatus === 'NONE') {
+                      return remainingMs > 0 ? (
+                        <div className="rounded-xl bg-[#F0F8F3] border border-[#CBE0D3] p-3.5 space-y-2.5 text-xs">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-[#0D3B26] flex items-center gap-1.5">
+                                <RotateCcw className="w-4 h-4 shrink-0" />
+                                <span>২৪ ঘণ্টা রিটার্ন পলিসি চালু আছে</span>
+                              </div>
+                              <p className="text-[11px] text-[#374151]">
+                                অবশিষ্ট সময়:{' '}
+                                <strong className="font-mono-num text-[#0D3B26]">
+                                  {formatRemainingDurationBn(remainingMs)}
+                                </strong>
+                                {' · '}ফেরতযোগ্য পণ্যের মূল্য: <strong>{formatBDT(refundable)}</strong> (মূল ডেলিভারি চার্জ অফেরতযোগ্য; রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করবে)।
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReturnTarget({ req, order: linkedOrder });
+                                setReturnReason(RETURN_REASONS[0]);
+                                setReturnNote('');
+                                setReturnError('');
+                              }}
+                              className="min-h-[38px] px-3.5 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>রিটার্ন রিকোয়েস্ট করুন</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] px-3.5 py-2.5 text-[11px] text-[#64748B]">
+                          ডেলিভারি সম্পন্ন হওয়ার ২৪ ঘণ্টা সময়সীমা শেষ হয়ে যাওয়ায় সাধারণ রিটার্ন রিকোয়েস্ট বন্ধ আছে। বিশেষ প্রয়োজনে দোকানের সাথে যোগাযোগ করুন।
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] p-3.5 space-y-2.5 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="font-bold text-[#0F1F17] flex items-center gap-1.5">
+                            <RotateCcw className="w-4 h-4 text-[#0D3B26]" />
+                            <span>রিটার্ন ও রিফান্ড তথ্য</span>
+                            {linkedOrder.returnOverride24h && (
+                              <span className="rounded bg-purple-50 border border-purple-200 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">
+                                স্পেশাল অনুমোদন
+                              </span>
+                            )}
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${retMeta.className}`}>
+                            {retMeta.labelBn}
+                          </span>
+                        </div>
+                        {linkedOrder.returnReason && (
+                          <div className="text-[#374151]">
+                            <strong>রিটার্নের কারণ:</strong> {linkedOrder.returnReason}
+                            {linkedOrder.returnNote ? ` — ${linkedOrder.returnNote}` : ''}
+                          </div>
+                        )}
+                        {retStatus === 'APPROVED' && linkedOrder.returnInstructions && (
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-[11.5px] text-emerald-950">
+                            <strong>নির্দেশনা:</strong> {linkedOrder.returnInstructions}
+                          </div>
+                        )}
+                        {linkedOrder.returnCourierNote && (
+                          <div className="text-[11px] font-semibold text-[#0D3B26]">
+                            {linkedOrder.returnCourierNote}
+                          </div>
+                        )}
+                        {retStatus === 'REJECTED' && linkedOrder.returnRejectReason && (
+                          <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-[11.5px] text-rose-900">
+                            <strong>প্রত্যাখ্যানের কারণ:</strong> {linkedOrder.returnRejectReason}
+                          </div>
+                        )}
+                        <div className="pt-2 border-t border-[#E2E8E4] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                          <div className="text-[11px] text-[#52665C]">
+                            ফেরতযোগ্য পণ্যের মূল্য:{' '}
+                            <strong className="text-[#0F1F17]">
+                              {formatBDT(linkedOrder.refundAmount ?? refundable)}
+                            </strong>
+                            {' · '}মূল ডেলিভারি চার্জ ({formatBDT(linkedOrder.deliveryCharge)}) অফেরতযোগ্য
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${refMeta.className}`}>
+                            {refMeta.labelBn}
+                          </span>
+                        </div>
+                        {linkedOrder.refundStatus === 'refunded' && (
+                          <div className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                            রিফান্ড সম্পন্ন হয়েছে: <strong>{formatBDT(linkedOrder.refundAmount ?? refundable)}</strong>
+                            {linkedOrder.refundMethod ? ` (${linkedOrder.refundMethod})` : ''}
+                            {linkedOrder.refundReference ? ` · Ref: ${linkedOrder.refundReference}` : ''}
+                            {linkedOrder.refundedAt ? ` · ${formatBanglaTimestamp(linkedOrder.refundedAt)}` : ''}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* 7-Step Order Tracking Timeline */}
                   {!isCancelled && (
@@ -844,7 +1089,9 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-bold truncate">অর্ডার বাতিল নিশ্চিত করুন</h3>
-                <p className="text-[11px] text-rose-100 font-mono-num">{cancelTarget.requestId}</p>
+                <p className="text-[11px] text-rose-100 font-mono-num">
+                  {cancelTarget.order?.orderNumber || cancelTarget.req.requestId}
+                </p>
               </div>
               <button
                 type="button"
@@ -858,7 +1105,10 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             </div>
             <div className="p-5 space-y-4">
               <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
-                আপনি কি নিশ্চিত যে <strong>{cancelTarget.productName}</strong>-এর অর্ডার রিকোয়েস্টটি বাতিল করতে চান? কনফার্ম করার আগে বাতিল করলে কোনো ইনভয়েস তৈরি হবে না বা স্টক কাটা হবে না।
+                আপনি কি নিশ্চিত যে <strong>{cancelTarget.req.productName}</strong> অর্ডারটি বাতিল করতে চান?
+                {cancelTarget.order
+                  ? ' কুরিয়ারে পাঠানোর আগেই বাতিল করা হচ্ছে — অর্ডারের স্টক স্বয়ংক্রিয়ভাবে দোকানে ফেরত যাবে।'
+                  : ' কনফার্ম করার আগে বাতিল করলে কোনো ইনভয়েস তৈরি হবে না বা স্টক কাটা হবে না।'}
               </p>
 
               <label className="block space-y-1 text-xs">
@@ -867,7 +1117,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   rows={2}
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="যেমন: দাম বেশি মনে হয়েছে / আপাতত নিচ্ছি না"
+                  placeholder="যেমন: ভুল সাইজ অর্ডার করেছি / আপাতত নিচ্ছি না"
                   className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus:outline-none focus:border-rose-600"
                 />
               </label>
@@ -900,6 +1150,104 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           </div>
         </div>
       )}
+
+      {/* 24-Hour Return Request Modal */}
+      {returnTarget && (() => {
+        const { order } = returnTarget;
+        const refundable = calculateRefundableProductAmount({
+          adminFinalPrice: order.adminFinalPrice,
+          quantity: order.quantity,
+          discount: order.discount,
+        });
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+            onClick={() => !submittingReturn && setReturnTarget(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold truncate">রিটার্ন রিকোয়েস্ট জমা দিন</h3>
+                  <p className="text-[11px] text-[#E5C158] font-mono-num">{order.orderNumber}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={submittingReturn}
+                  onClick={() => setReturnTarget(null)}
+                  className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                  aria-label="বন্ধ করুন"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-5 space-y-4 text-xs">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-1 text-amber-950 leading-relaxed">
+                  <div className="font-bold">রিটার্ন ও রিফান্ড নীতিমালা:</div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+                    <li>মূল ডেলিভারি চার্জ (<strong>{formatBDT(order.deliveryCharge)}</strong>) <strong>অফেরতযোগ্য</strong>।</li>
+                    <li>রিটার্ন কুরিয়ার চার্জ সম্পূর্ণ <strong>Bapari Shop বহন করবে</strong> (আপনার খরচ ৳০)।</li>
+                    <li>অনুমোদনের পর শুধুমাত্র পণ্যের মূল্য <strong>{formatBDT(refundable)}</strong> রিফান্ড করা হবে।</li>
+                  </ul>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="font-bold text-[#0F1F17]">রিটার্নের কারণ *</span>
+                  <select
+                    value={returnReason}
+                    onChange={(e) => setReturnReason(e.target.value)}
+                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+                  >
+                    {RETURN_REASONS.map((reason) => (
+                      <option key={reason} value={reason}>
+                        {reason}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-bold text-[#0F1F17]">বিস্তারিত নোট (ঐচ্ছিক)</span>
+                  <textarea
+                    rows={3}
+                    value={returnNote}
+                    onChange={(e) => setReturnNote(e.target.value)}
+                    placeholder="পণ্যের সমস্যা বা বিস্তারিত তথ্য লিখুন..."
+                    className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm"
+                  />
+                </label>
+
+                {returnError && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                    {returnError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={submittingReturn}
+                    onClick={() => setReturnTarget(null)}
+                    className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submittingReturn}
+                    onClick={handleSubmitReturn}
+                    className="min-h-[42px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold disabled:opacity-60"
+                  >
+                    {submittingReturn ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট পাঠান'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Read-Only Customer Invoice & Payment History Modal */}
       {invoiceTarget && (() => {
@@ -973,10 +1321,18 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     <div className="flex justify-between gap-2">
                       <div>
                         <div className="font-bold text-[#0F1F17]">{req.productName}</div>
-                        <div className="text-[11px] text-[#52665C]">
-                          কোড: {req.productCode} · পরিমাণ: {req.quantity}টি
-                          {req.selectedSize ? ` · সাইজ: ${req.selectedSize}` : ''}
-                          {req.selectedColor ? ` · রঙ: ${req.selectedColor}` : ''}
+                        <div className="text-[11px] text-[#52665C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span>কোড: {req.productCode} · পরিমাণ: {req.quantity}টি</span>
+                          {(order?.selectedSize || req.selectedSize) && (
+                            <span className="font-bold text-[#0D3B26]">
+                              · সাইজ: {order?.selectedSize || req.selectedSize}
+                            </span>
+                          )}
+                          {(order?.selectedColor || req.selectedColor) && (
+                            <span className="font-bold text-[#0D3B26]">
+                              · রঙ: {order?.selectedColor || req.selectedColor}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <span className="font-mono-num font-bold text-[#0F1F17] shrink-0">

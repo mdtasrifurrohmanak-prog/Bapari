@@ -219,3 +219,113 @@ export function triggerOptionalBrowserNotification(title: string, body: string):
     // Ignore when blocked by browser/webview
   }
 }
+
+// ---------------------------------------------------------------------------
+// Customer Cancellation & 24-Hour Return / Refund Policy Helpers
+// ---------------------------------------------------------------------------
+
+export const RETURN_WINDOW_HOURS = 24;
+export const RETURN_WINDOW_MS = RETURN_WINDOW_HOURS * 60 * 60 * 1000;
+
+export const RETURN_REASONS: string[] = [
+  'ভুল সাইজ পেয়েছি',
+  'ভুল রঙ বা ডিজাইন পেয়েছি',
+  'পণ্যে ত্রুটি / ড্যামেজ আছে',
+  'বিবরণের সাথে মিল নেই',
+  'অন্যান্য কারণ',
+];
+
+export const RETURN_STATUS_META: Record<
+  'NONE' | 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED',
+  { labelBn: string; className: string }
+> = {
+  NONE: { labelBn: 'কোনো রিটার্ন নেই', className: 'bg-[#F1F5F3] text-[#52665C] border-[#DCE5DF]' },
+  REQUESTED: { labelBn: 'রিটার্ন রিকোয়েস্ট পর্যালোচনাধীন', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  APPROVED: { labelBn: 'রিটার্ন অনুমোদিত', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  REJECTED: { labelBn: 'রিটার্ন প্রত্যাখ্যাত', className: 'bg-rose-50 text-rose-800 border-rose-200' },
+  RECEIVED: { labelBn: 'রিটার্ন পণ্য গ্রহণ করা হয়েছে', className: 'bg-blue-50 text-blue-800 border-blue-200' },
+};
+
+export const REFUND_STATUS_META: Record<
+  'none' | 'pending' | 'refunded',
+  { labelBn: string; className: string }
+> = {
+  none: { labelBn: 'প্রযোজ্য নয়', className: 'bg-[#F1F5F3] text-[#52665C] border-[#DCE5DF]' },
+  pending: { labelBn: 'রিফান্ড প্রক্রিয়াধীন', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  refunded: { labelBn: 'রিফান্ড সম্পন্ন', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+};
+
+/** Customers can cancel anytime before status becomes SHIPPED (Courier Shipped). */
+export function canCustomerCancelStatus(status: OrderRequestStatus): boolean {
+  return (
+    status === 'PENDING_ADMIN_REVIEW' ||
+    status === 'AWAITING_CUSTOMER_CONFIRMATION' ||
+    status === 'CONFIRMED' ||
+    status === 'PROCESSING' ||
+    status === 'READY_FOR_DELIVERY'
+  );
+}
+
+/** Extract millisecond epoch from a Firestore Timestamp or ISO date string. */
+export function resolveTimestampMs(value: unknown, fallbackIso?: string): number | null {
+  if (value && typeof value === 'object') {
+    const maybe = value as { toMillis?: () => number; seconds?: number };
+    if (typeof maybe.toMillis === 'function') {
+      const ms = maybe.toMillis();
+      if (Number.isFinite(ms) && ms > 0) return ms;
+    }
+    if (typeof maybe.seconds === 'number' && Number.isFinite(maybe.seconds)) {
+      return maybe.seconds * 1000;
+    }
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const ms = Date.parse(value);
+    if (Number.isFinite(ms) && ms > 0) return ms;
+  }
+  if (fallbackIso && fallbackIso.trim()) {
+    const ms = Date.parse(fallbackIso);
+    if (Number.isFinite(ms) && ms > 0) return ms;
+  }
+  return null;
+}
+
+/** Remaining milliseconds inside the 24-hour return window (0 if expired or missing). */
+export function getReturnWindowRemainingMs(
+  deliveredAtServer: unknown,
+  deliveredAtIso?: string,
+  nowMs: number = Date.now()
+): number {
+  const deliveredMs = resolveTimestampMs(deliveredAtServer, deliveredAtIso);
+  if (!deliveredMs) return 0;
+  return Math.max(0, deliveredMs + RETURN_WINDOW_MS - nowMs);
+}
+
+/** Format remaining milliseconds cleanly in Bangla HH:MM:SS. */
+export function formatRemainingDurationBn(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSec / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(hours)} ঘণ্টা ${pad(minutes)} মি. ${pad(seconds)} সে.`;
+}
+
+/**
+ * Policy-locked refundable product amount:
+ * - Original delivery charge is NON-REFUNDABLE
+ * - Return courier charge is paid by Bapari Shop (0 for customer)
+ * - Only product value (unitPrice * qty minus discount allocated to product) is refunded.
+ */
+export function calculateRefundableProductAmount(params: {
+  adminFinalPrice: number;
+  quantity: number;
+  discount: number;
+}): number {
+  const productTotal = mulMoney(
+    Math.max(1, Math.floor(Number(params.quantity) || 1)),
+    Math.max(0, Number(params.adminFinalPrice) || 0)
+  );
+  const discount = roundMoney(Math.max(0, Number(params.discount) || 0));
+  return roundMoney(Math.max(0, productTotal - Math.min(discount, productTotal)));
+}
+

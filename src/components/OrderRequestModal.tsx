@@ -14,6 +14,13 @@ import {
 import type { CustomerProduct, OrderRequest } from '../types/business';
 import { BD_DISTRICTS } from '../utils/orders';
 import { parseCustomerMobileNumber } from '../utils/security';
+import {
+  getVariantStock,
+  hasStructuredColors,
+  hasStructuredSizes,
+  hasStructuredVariants,
+} from '../utils/variants';
+import { VariantSelector } from './VariantSelector';
 
 interface OrderRequestModalProps {
   product: CustomerProduct;
@@ -37,8 +44,9 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   const [upazila, setUpazila] = useState('');
   const [villageArea, setVillageArea] = useState('');
   const [fullAddress, setFullAddress] = useState('');
-  const [selectedSize, setSelectedSize] = useState(product.size || '');
-  const [selectedColor, setSelectedColor] = useState(product.color || '');
+  const structuredVariants = hasStructuredVariants(product);
+  const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
+  const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState('1');
   const [customerNote, setCustomerNote] = useState('');
   const [error, setError] = useState('');
@@ -79,6 +87,25 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
     if (Number(quantity) < 1 || Number(quantity) > 100) {
       setError('পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
       return;
+    }
+    if (structuredVariants) {
+      if (hasStructuredSizes(product) && !selectedSize) {
+        setError('অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।');
+        return;
+      }
+      if (hasStructuredColors(product) && !selectedColor) {
+        setError('অনুগ্রহ করে একটি রঙ নির্বাচন করুন।');
+        return;
+      }
+      const stock = getVariantStock(product, selectedSize, selectedColor);
+      if (stock !== null && stock <= 0) {
+        setError('দুঃখিত, নির্বাচিত সাইজ ও রঙটি বর্তমানে স্টক শেষ।');
+        return;
+      }
+      if (stock !== null && parsedQty > stock) {
+        setError(`দুঃখিত, এই ভ্যারিয়েন্টে মাত্র ${stock}টি স্টকে রয়েছে।`);
+        return;
+      }
     }
     setStep('review');
   };
@@ -161,6 +188,17 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
               </div>
               <div className="p-3 rounded-xl bg-[#F4F8F5] border border-[#DCE5DF] text-xs text-[#374151] space-y-1 text-left">
                 <div><strong>পণ্য:</strong> {createdRequest.productName} ({createdRequest.productCode})</div>
+                {(createdRequest.selectedSize || createdRequest.selectedColor) && (
+                  <div>
+                    <strong>সাইজ / রঙ:</strong>{' '}
+                    {[
+                      createdRequest.selectedSize ? `সাইজ: ${createdRequest.selectedSize}` : '',
+                      createdRequest.selectedColor ? `রঙ: ${createdRequest.selectedColor}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                )}
                 <div><strong>পরিমাণ:</strong> {createdRequest.quantity}টি</div>
                 <div><strong>ঠিকানা:</strong> {createdRequest.deliveryAddress}</div>
                 <div><strong>স্ট্যাটাস:</strong> অ্যাডমিন যাচাইয়ের অপেক্ষায়</div>
@@ -368,42 +406,16 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                 />
               </label>
 
-              <div className="grid grid-cols-3 gap-2.5 text-xs">
-                <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">সাইজ</span>
-                  <input
-                    type="text"
-                    value={selectedSize}
-                    onChange={(e) => setSelectedSize(e.target.value)}
-                    placeholder="40 / L"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">রঙ</span>
-                  <input
-                    type="text"
-                    value={selectedColor}
-                    onChange={(e) => setSelectedColor(e.target.value)}
-                    placeholder="কালো / সাদা"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">পরিমাণ *</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    required
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </label>
-              </div>
+              <VariantSelector
+                product={product}
+                selectedSize={selectedSize}
+                selectedColor={selectedColor}
+                quantity={parsedQty}
+                onSelectSize={setSelectedSize}
+                onSelectColor={setSelectedColor}
+                onQuantityChange={(nextQty) => setQuantity(String(nextQty))}
+                enforceVariantStock={true}
+              />
 
               <label className="block space-y-1 text-xs">
                 <span className="font-bold text-[#0F1F17]">কাস্টমার নোট (ঐচ্ছিক)</span>
