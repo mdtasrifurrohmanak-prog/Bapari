@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   Footprints,
   LogOut,
@@ -21,44 +20,20 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CategoryStrip } from '../components/CategoryStrip';
-import { CustomerAccountSection } from '../components/CustomerAccountSection';
-import { CustomerAuthModal } from '../components/CustomerAuthModal';
-import {
-  MobileBottomNavBar,
-  ThreeDotNavMenu,
-  type CustomerMenuAction,
-} from '../components/CustomerMenuAndBottomNav';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { OrderRequestModal } from '../components/OrderRequestModal';
-import {
-  ProductRatingBadge,
-  ProductReviewsSection,
-} from '../components/ProductReviewsSection';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
 import type {
   AppNotification,
   BusinessSettings,
-  CustomerAccountProfile,
   CustomerOrder,
   CustomerProduct,
   CustomerSession,
   MainCategory,
-  NavigationSettings,
   OrderRequest,
-  PaymentSettings,
-  ProductReview,
-  PromoVoucher,
-  VoucherRedemption,
-  VoucherRule,
 } from '../types/business';
-import {
-  evaluateScheduledDiscount,
-  formatCountdownShortBn,
-  getDefaultNavigationSettings,
-  getDefaultPaymentSettings,
-} from '../utils/commerce';
 import {
   getCategoryMeta,
   getSubCategories,
@@ -77,17 +52,6 @@ interface CustomerPortalViewProps {
   orderRequests: OrderRequest[];
   orders: CustomerOrder[];
   notifications: AppNotification[];
-  paymentSettings?: PaymentSettings;
-  navigationSettings?: NavigationSettings;
-  vouchers?: PromoVoucher[];
-  voucherRules?: VoucherRule[];
-  voucherRedemptions?: VoucherRedemption[];
-  reviews?: ProductReview[];
-  customerAccount?: CustomerAccountProfile | null;
-  onCustomerAuthenticated?: (profile: CustomerAccountProfile) => void;
-  onCustomerAccountUpdated?: (profile: CustomerAccountProfile) => void;
-  onCustomerAccountLoggedOut?: () => void;
-  onReviewSaved?: (review: ProductReview) => void;
   onMarkNotificationRead: (id: string) => void;
   onMarkAllNotificationsRead: () => void;
   onAttachCustomerPhone?: (normalizedPhone: string) => void;
@@ -151,28 +115,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   orderRequests,
   orders,
   notifications,
-  paymentSettings: paymentSettingsProp,
-  navigationSettings: navigationSettingsProp,
-  vouchers = [],
-  voucherRules = [],
-  voucherRedemptions = [],
-  reviews = [],
-  customerAccount = null,
-  onCustomerAuthenticated,
-  onCustomerAccountUpdated,
-  onCustomerAccountLoggedOut,
-  onReviewSaved,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onAttachCustomerPhone,
   onLogout,
 }) => {
-  const paymentSettings = paymentSettingsProp ?? getDefaultPaymentSettings();
-  const navigationSettings = navigationSettingsProp ?? getDefaultNavigationSettings();
-
-  const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'about' | 'account'>('catalog');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'about'>('catalog');
   const [mainCategory, setMainCategory] = useState<MainCategory | 'all'>('all');
-  const [offersOnly, setOffersOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [inStockOnly, setInStockOnly] = useState(false);
@@ -181,90 +130,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const [orderModalProduct, setOrderModalProduct] = useState<CustomerProduct | null>(null);
   const [directOrderProduct, setDirectOrderProduct] = useState<CustomerProduct | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const [orderSubmittedNotice, setOrderSubmittedNotice] = useState<string>('');
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const hasActiveScheduledOffer = useMemo(
-    () =>
-      products.some((p) => {
-        const bp = parsePositivePrice(p.sellingPrice) ?? 0;
-        return bp > 0 && evaluateScheduledDiscount(p, nowMs).active;
-      }),
-    [products, nowMs]
-  );
-
-  useEffect(() => {
-    if (!hasActiveScheduledOffer) return;
-    const t = window.setInterval(() => setNowMs(Date.now()), 30000);
-    return () => window.clearInterval(t);
-  }, [hasActiveScheduledOffer]);
-
-  const completedOrdersCount = useMemo(
-    () => orders.filter((o) => o.status === 'DELIVERED').length,
-    [orders]
-  );
-
-  const handleThreeDotAction = (action: CustomerMenuAction) => {
-    if (action === 'home') {
-      setActiveTab('catalog');
-      setMainCategory('all');
-      setCategoryFilter('all');
-      setOffersOnly(false);
-      setSearch('');
-      return;
-    }
-    if (action === 'all-products') {
-      setActiveTab('catalog');
-      setMainCategory('all');
-      setCategoryFilter('all');
-      setOffersOnly(false);
-      return;
-    }
-    if (action === 'shoes') {
-      setActiveTab('catalog');
-      setMainCategory('shoes');
-      setCategoryFilter('all');
-      setOffersOnly(false);
-      return;
-    }
-    if (action === 'sandals') {
-      setActiveTab('catalog');
-      setMainCategory('shoes');
-      setCategoryFilter('Sandals');
-      setOffersOnly(false);
-      return;
-    }
-    if (action === 'panjabi') {
-      setActiveTab('catalog');
-      setMainCategory('panjabi');
-      setCategoryFilter('all');
-      setOffersOnly(false);
-      return;
-    }
-    if (action === 'three-piece') {
-      setActiveTab('catalog');
-      setMainCategory('three-piece');
-      setCategoryFilter('all');
-      setOffersOnly(false);
-      return;
-    }
-    if (action === 'offers') {
-      setActiveTab('catalog');
-      setMainCategory('all');
-      setCategoryFilter('all');
-      setOffersOnly(true);
-      return;
-    }
-    if (action === 'contact') {
-      setContactSheetOpen(true);
-      return;
-    }
-    if (action === 'about') {
-      setActiveTab('about');
-    }
-  };
 
   const getSellingPrice = (p: CustomerProduct): number | undefined =>
     parsePositivePrice(p.sellingPrice);
@@ -347,12 +213,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     return scopedProducts.filter((p) => {
       if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
       if (inStockOnly && !p.inStock) return false;
-      if (offersOnly) {
-        const bp = parsePositivePrice(p.sellingPrice) ?? 0;
-        if (!(bp > 0 && evaluateScheduledDiscount(p, nowMs).active)) {
-          return false;
-        }
-      }
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -365,7 +225,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         p.description.toLowerCase().includes(q)
       );
     });
-  }, [scopedProducts, search, categoryFilter, inStockOnly, offersOnly, nowMs]);
+  }, [scopedProducts, search, categoryFilter, inStockOnly]);
 
   const searchPlaceholder =
     mainCategory === 'shoes'
@@ -442,17 +302,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             >
               আমাদের শপ সম্পর্কে
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('account')}
-              className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
-                activeTab === 'account'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
-              }`}
-            >
-              {customerAccount ? 'আমার অ্যাকাউন্ট' : 'লগইন / অ্যাকাউন্ট'}
-            </button>
           </nav>
 
           {/* Zone 3: Customer Actions */}
@@ -471,10 +320,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               )}
             </button>
             <PWAInstallButton variant="compact" />
-            <ThreeDotNavMenu
-              navigationSettings={navigationSettings}
-              onSelectAction={handleThreeDotAction}
-            />
             <button
               type="button"
               onClick={onLogout}
@@ -488,7 +333,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       </header>
 
       {/* Main Customer Showcase Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-20 md:pb-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
         {/* Mobile/Tablet Section Switcher + Customer Context Strip */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="text-xs text-[#52665C] flex items-center gap-2 flex-wrap">
@@ -623,8 +468,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               />
             </section>
 
-            {/* Featured Products (2 Columns, Strictly ONLY Owner-Starred) */}
-            {mainCategory === 'all' && !offersOnly && (
+            {/* Featured Products (2 Columns, Strictly ONLY Owner-Starred, NO Prices) */}
+            {mainCategory === 'all' && (
               <section aria-label="Featured Products" className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
@@ -699,16 +544,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                               {catMeta.labelBn}
                             </span>
-                            {(() => {
-                              const bp = getSellingPrice(product) ?? 0;
-                              const offer = bp > 0 ? evaluateScheduledDiscount(product, nowMs) : null;
-                              if (!offer?.active) return null;
-                              return (
-                                <span className="absolute right-2 top-2 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">
-                                  -{offer.percentOff}%
-                                </span>
-                              );
-                            })()}
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5">
@@ -716,63 +551,38 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
                                 {product.name}
                               </h3>
-                              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                <span className="truncate">
-                                  <span className="font-mono-num font-semibold text-[#0D3B26]">
-                                    {product.code}
-                                  </span>
-                                  {formatProductSizesPreview(product) ? ` · সাইজ: ${formatProductSizesPreview(product)}` : ''}
+                              <div className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
+                                <span className="font-mono-num font-semibold text-[#0D3B26]">
+                                  {product.code}
                                 </span>
-                                <ProductRatingBadge reviews={reviews} productId={product.id} />
+                                {formatProductSizesPreview(product) ? ` · সাইজ: ${formatProductSizesPreview(product)}` : ''}
                               </div>
                             </div>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
-                              {(() => {
-                                const bp = getSellingPrice(product);
-                                const offer =
-                                  bp !== undefined ? evaluateScheduledDiscount(product, nowMs) : null;
-                                return (
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between gap-1">
-                                      {bp !== undefined ? (
-                                        <span className="inline-flex items-baseline gap-1.5 flex-wrap">
-                                          <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
-                                            {formatBDT(offer?.active ? offer.discountedPrice : bp)}
-                                          </span>
-                                          {offer?.active && (
-                                            <span className="font-mono-num text-[10px] text-[#94A3B8] line-through tabular-nums">
-                                              {formatBDT(bp)}
-                                            </span>
-                                          )}
-                                        </span>
-                                      ) : (
-                                        <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
-                                          দাম আলোচনা সাপেক্ষে
-                                        </span>
-                                      )}
-                                      <span
-                                        className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                          product.inStock ? 'text-[#15803D]' : 'text-rose-700'
-                                        }`}
-                                      >
-                                        {product.inStock ? (
-                                          <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                        ) : (
-                                          <XCircle className="w-3 h-3 shrink-0" />
-                                        )}
-                                        <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
-                                      </span>
-                                    </div>
-                                    {offer?.active && offer.remainingMs > 0 && (
-                                      <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700">
-                                        <Clock className="w-2.5 h-2.5" />
-                                        <span>বাকি: {formatCountdownShortBn(offer.remainingMs)}</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })()}
+                              <div className="flex items-center justify-between gap-1">
+                                {hasFixedPrice(product) ? (
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                    {formatBDT(getSellingPrice(product)!)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                    দাম আলোচনা সাপেক্ষে
+                                  </span>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                  }`}
+                                >
+                                  {product.inStock ? (
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  ) : (
+                                    <XCircle className="w-3 h-3 shrink-0" />
+                                  )}
+                                  <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                                </span>
+                              </div>
                               <div className="grid grid-cols-1 gap-1.5">
                                 <button
                                   type="button"
@@ -810,26 +620,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </section>
             )}
 
-            {/* Category / Offers Search & Product List */}
-            {(mainCategory !== 'all' || offersOnly) && (
+            {/* Category Search & Product List (Shown when a Category is Selected) */}
+            {mainCategory !== 'all' && (
               <div className="space-y-4">
                 <section className="bg-white rounded-2xl border border-[#E2E8E4] p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
-                      {offersOnly ? 'চলমান অফারসমূহ' : getCategoryMeta(mainCategory as MainCategory).fullLabel}{' '}
+                      {getCategoryMeta(mainCategory).fullLabel}{' '}
                       <span className="font-mono-num text-xs text-[#52665C]">
                         ({filteredProducts.length})
                       </span>
                     </h2>
-                    {offersOnly && (
-                      <button
-                        type="button"
-                        onClick={() => setOffersOnly(false)}
-                        className="text-xs font-semibold text-[#0D3B26] hover:underline"
-                      >
-                        সব পণ্য দেখুন
-                      </button>
-                    )}
                   </div>
 
                   <div className="relative">
@@ -853,7 +654,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
                       }`}
                     >
-                      সব {mainCategory === 'all' ? 'পণ্য' : getCategoryMeta(mainCategory).labelBn}
+                      সব {getCategoryMeta(mainCategory).labelBn}
                     </button>
                     {availableCategories.map((cat) => (
                       <button
@@ -929,7 +730,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           }}
                           className="group bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden flex flex-col hover:border-[#C9A227]/70 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
                         >
-                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          <div className="aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
                               <img
                                 src={product.imageDataUrl}
@@ -943,29 +744,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             ) : (
                               <Footprints className="w-8 h-8 text-[#94A3B8]" />
                             )}
-                            {(() => {
-                              const bp = getSellingPrice(product) ?? 0;
-                              const offer = bp > 0 ? evaluateScheduledDiscount(product, nowMs) : null;
-                              if (!offer?.active) return null;
-                              return (
-                                <span className="absolute right-2 top-2 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">
-                                  -{offer.percentOff}%
-                                </span>
-                              );
-                            })()}
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
                             <div className="space-y-0.5 min-w-0">
-                              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                <span className="truncate">
-                                  <span className="font-mono-num font-semibold text-[#0D3B26]">
-                                    {product.code}
-                                  </span>
-                                  {' · '}
-                                  <span>{product.category}</span>
+                              <div className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
+                                <span className="font-mono-num font-semibold text-[#0D3B26]">
+                                  {product.code}
                                 </span>
-                                <ProductRatingBadge reviews={reviews} productId={product.id} />
+                                {' · '}
+                                <span>{product.category}</span>
                               </div>
 
                               <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
@@ -982,51 +770,29 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             </div>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
-                              {(() => {
-                                const bp = getSellingPrice(product);
-                                const offer =
-                                  bp !== undefined ? evaluateScheduledDiscount(product, nowMs) : null;
-                                return (
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between gap-1">
-                                      {bp !== undefined ? (
-                                        <span className="inline-flex items-baseline gap-1.5 flex-wrap">
-                                          <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
-                                            {formatBDT(offer?.active ? offer.discountedPrice : bp)}
-                                          </span>
-                                          {offer?.active && (
-                                            <span className="font-mono-num text-[10px] text-[#94A3B8] line-through tabular-nums">
-                                              {formatBDT(bp)}
-                                            </span>
-                                          )}
-                                        </span>
-                                      ) : (
-                                        <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
-                                          দাম আলোচনা সাপেক্ষে
-                                        </span>
-                                      )}
-                                      <span
-                                        className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                          product.inStock ? 'text-[#15803D]' : 'text-rose-700'
-                                        }`}
-                                      >
-                                        {product.inStock ? (
-                                          <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                        ) : (
-                                          <XCircle className="w-3 h-3 shrink-0" />
-                                        )}
-                                        <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
-                                      </span>
-                                    </div>
-                                    {offer?.active && offer.remainingMs > 0 && (
-                                      <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700">
-                                        <Clock className="w-2.5 h-2.5" />
-                                        <span>বাকি: {formatCountdownShortBn(offer.remainingMs)}</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })()}
+                              <div className="flex items-center justify-between gap-1">
+                                {hasFixedPrice(product) ? (
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                    {formatBDT(getSellingPrice(product)!)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                    দাম আলোচনা সাপেক্ষে
+                                  </span>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                  }`}
+                                >
+                                  {product.inStock ? (
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  ) : (
+                                    <XCircle className="w-3 h-3 shrink-0" />
+                                  )}
+                                  <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                                </span>
+                              </div>
                               <div className="grid grid-cols-1 gap-1.5">
                                 <button
                                   type="button"
@@ -1132,30 +898,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           </div>
         ) : activeTab === 'orders' ? (
           <CustomerOrdersSection
-            customerPhone={customerSession.phone || customerAccount?.mobileNumber || ''}
-            customerUid={customerAccount?.uid}
+            customerPhone={customerSession.phone}
             orderRequests={orderRequests}
             orders={orders}
-            reviews={reviews}
             shopPhone={shopPhone}
             onBrowseProducts={() => setActiveTab('catalog')}
             onAttachPhone={onAttachCustomerPhone}
-            onReviewSaved={onReviewSaved}
-          />
-        ) : activeTab === 'account' ? (
-          <CustomerAccountSection
-            account={customerAccount}
-            customerPhone={customerSession.phone || customerAccount?.mobileNumber || ''}
-            orders={orders}
-            vouchers={vouchers}
-            voucherRules={voucherRules}
-            redemptions={voucherRedemptions}
-            onOpenAuthModal={() => setAuthModalOpen(true)}
-            onAccountUpdated={(profile) => onCustomerAccountUpdated?.(profile)}
-            onLoggedOut={() => {
-              onCustomerAccountLoggedOut?.();
-              setActiveTab('catalog');
-            }}
           />
         ) : (
           /* Tab 3: About Our Shop */
@@ -1436,10 +1184,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   </p>
                 )}
               </div>
-              <ProductReviewsSection
-                productId={activeSelectedProduct.id}
-                reviews={reviews}
-              />
             </div>
           </div>
         </div>
@@ -1625,88 +1369,23 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         />
       )}
 
-      {/* Direct Checkout Modal (Fixed Selling Price + Payment Methods + Vouchers) */}
+      {/* Direct COD Checkout Modal (Fixed Selling Price) */}
       {activeDirectOrderProduct && (
         <DirectCheckoutModal
           product={activeDirectOrderProduct}
-          sessionPhone={customerSession.phone || customerAccount?.mobileNumber || ''}
+          sessionPhone={customerSession.phone}
           shopName={settings.shopName}
-          paymentSettings={paymentSettings}
-          vouchers={vouchers}
-          voucherRedemptions={voucherRedemptions}
-          customerAccount={customerAccount}
-          completedOrdersCount={completedOrdersCount}
-          onOpenAuthModal={() => setAuthModalOpen(true)}
           onClose={() => setDirectOrderProduct(null)}
           onSubmitted={(order) => {
             if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
               onAttachCustomerPhone?.(order.customerPhone);
             }
             setOrderSubmittedNotice(
-              `আপনার অর্ডার (${order.orderNumber}) কনফার্ম হয়েছে! সর্বমোট বিল: ${formatBDT(order.finalTotal)}।`
+              `আপনার অর্ডার (${order.orderNumber}) কনফার্ম হয়েছে! মোট প্রদেয় (Cash on Delivery): ${formatBDT(order.finalTotal)}।`
             );
             setActiveTab('orders');
           }}
         />
-      )}
-
-      {authModalOpen && (
-        <CustomerAuthModal
-          onClose={() => setAuthModalOpen(false)}
-          onAuthenticated={(profile) => {
-            onCustomerAuthenticated?.(profile);
-            setAuthModalOpen(false);
-          }}
-          onContinueGuest={() => setAuthModalOpen(false)}
-        />
-      )}
-
-      {contactSheetOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setContactSheetOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-white p-5 space-y-4 shadow-2xl border border-[#DCE5DF]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#0D3B26]">Contact Us</h3>
-              <button
-                type="button"
-                onClick={() => setContactSheetOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#52665C] leading-relaxed">
-              {navigationSettings.contactMessage || 'যেকোনো অর্ডার বা তথ্যের জন্য আমাদের সাথে যোগাযোগ করুন।'}
-            </p>
-            {shopPhone && (
-              <div className="space-y-2">
-                {shopTelHref && (
-                  <a
-                    href={shopTelHref}
-                    className="w-full min-h-[42px] rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2"
-                  >
-                    <Phone className="w-4 h-4" /> কল করুন: {shopPhone}
-                  </a>
-                )}
-                {generalWhatsAppUrl && (
-                  <a
-                    href={generalWhatsAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full min-h-[42px] rounded-xl bg-[#16A34A] text-white text-xs font-bold inline-flex items-center justify-center gap-2"
-                  >
-                    <MessageCircle className="w-4 h-4" /> WhatsApp-এ মেসেজ দিন
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
       )}
 
       {/* Customer Notification Drawer */}
@@ -1726,29 +1405,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       />
 
       {/* Clean Footer */}
-      <footer className="bg-white border-t border-[#E2E8E4] py-4 px-4 text-center text-xs text-[#52665C] pb-20 md:pb-4">
+      <footer className="bg-white border-t border-[#E2E8E4] py-4 px-4 text-center text-xs text-[#52665C]">
         <p>
           &copy; {new Date().getFullYear()} <strong className="text-[#0D3B26]">{settings.shopName}</strong> · কাস্টমার পোর্টাল
         </p>
       </footer>
-
-      <MobileBottomNavBar
-        activeTab={activeTab === 'orders' ? 'orders' : activeTab === 'account' ? 'account' : 'catalog'}
-        isLoggedIn={Boolean(customerAccount?.uid)}
-        pendingOrdersCount={awaitingConfirmationCount}
-        onHome={() => {
-          setActiveTab('catalog');
-          setMainCategory('all');
-          setOffersOnly(false);
-        }}
-        onCategories={() => {
-          setActiveTab('catalog');
-          setOffersOnly(false);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onMyOrders={() => setActiveTab('orders')}
-        onAccount={() => setActiveTab('account')}
-      />
     </div>
   );
 };

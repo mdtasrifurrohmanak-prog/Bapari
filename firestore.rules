@@ -176,7 +176,6 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 500
         && data.imageDataUrl is string && data.imageDataUrl.size() <= 450000
         && (!('isFeatured' in data) || data.isFeatured is bool)
-        && (!('scheduledDiscount' in data) || data.scheduledDiscount is map)
         && data.active is bool
         && data.createdByUid is string && data.createdByUid.size() <= 128
         && data.createdAt is string && data.createdAt.size() <= 64
@@ -185,13 +184,13 @@ service cloud.firestore {
 
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'scheduledDiscount', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'scheduledDiscount', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
         && isValidProductFields(data, productId);
     }
@@ -258,7 +257,7 @@ service cloud.firestore {
 
     function isValidInvoice(data, invoiceId) {
       return data.keys().hasAll(['id', 'invoiceNumber', 'invoiceType', 'customerId', 'customerName', 'customerPhone', 'invoiceDate', 'invoiceTime', 'items', 'subtotal', 'discount', 'grandTotal', 'payments', 'totalPaid', 'dueAmount', 'advanceAmount', 'status', 'auditHistory', 'profitSynced', 'createdByUid', 'createdByName', 'createdByRole', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'invoiceNumber', 'invoiceType', 'customerId', 'customerName', 'customerPhone', 'invoiceDate', 'invoiceTime', 'items', 'simpleDescription', 'subtotal', 'discount', 'otherCharges', 'grandTotal', 'payments', 'totalPaid', 'dueAmount', 'advanceAmount', 'status', 'notes', 'auditHistory', 'profitSynced', 'createdByUid', 'createdByName', 'createdByRole', 'cancelledAt', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'reversedPaidAmount', 'orderId', 'orderRequestId', 'deliveryCharge', 'deliveryOption', 'deliveryAddress', 'orderStatus', 'courierMeta', 'isArchived', 'archivedAt', 'archivedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'invoiceNumber', 'invoiceType', 'customerId', 'customerName', 'customerPhone', 'invoiceDate', 'invoiceTime', 'items', 'simpleDescription', 'subtotal', 'discount', 'otherCharges', 'grandTotal', 'payments', 'totalPaid', 'dueAmount', 'advanceAmount', 'status', 'notes', 'auditHistory', 'profitSynced', 'createdByUid', 'createdByName', 'createdByRole', 'cancelledAt', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'reversedPaidAmount', 'orderId', 'orderRequestId', 'deliveryCharge', 'deliveryOption', 'deliveryAddress', 'orderStatus', 'courierMeta', 'createdAt', 'updatedAt'])
         && data.id is string && data.id == invoiceId && isValidId(data.id)
         && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 64
         && data.invoiceType in ['simple', 'itemized']
@@ -302,7 +301,7 @@ service cloud.firestore {
 
     function isValidSalesProfitEntry(data, entryId) {
       return data.keys().hasAll(['id', 'invoiceId', 'invoiceNumber', 'saleDate', 'saleTime', 'customerName', 'customerPhone', 'productId', 'productCode', 'productName', 'quantity', 'purchaseCostPerUnit', 'finalSellingPricePerUnit', 'totalPurchaseCost', 'totalSellingAmount', 'grossProfit', 'invoiceDiscount', 'status', 'soldByUid', 'soldByName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'invoiceId', 'invoiceNumber', 'saleDate', 'saleTime', 'customerName', 'customerPhone', 'productId', 'productCode', 'productName', 'mainCategory', 'quantity', 'purchaseCostPerUnit', 'finalSellingPricePerUnit', 'unitProfit', 'totalPurchaseCost', 'totalSellingAmount', 'grossProfit', 'invoiceDiscount', 'status', 'soldByUid', 'soldByName', 'isArchived', 'archivedAt', 'archivedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'invoiceId', 'invoiceNumber', 'saleDate', 'saleTime', 'customerName', 'customerPhone', 'productId', 'productCode', 'productName', 'mainCategory', 'quantity', 'purchaseCostPerUnit', 'finalSellingPricePerUnit', 'unitProfit', 'totalPurchaseCost', 'totalSellingAmount', 'grossProfit', 'invoiceDiscount', 'status', 'soldByUid', 'soldByName', 'createdAt', 'updatedAt'])
         && data.id is string && data.id == entryId && isValidId(data.id)
         && data.invoiceId is string && isValidId(data.invoiceId)
         && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 64
@@ -331,7 +330,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'paymentVerificationStatus', 'paymentTransactionId', 'paymentSenderNumber', 'paymentAdvanceMode', 'paymentAdvanceAmount', 'paymentDiscount', 'paymentAdditionalCharge', 'scheduledDiscountAmount', 'originalUnitPrice', 'promoCode', 'promoDiscount', 'voucherId', 'customerUid', 'accountPhone', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'isArchived', 'archivedAt', 'archivedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -375,7 +374,7 @@ service cloud.firestore {
         && data.invoiceNumber is string && data.invoiceNumber.size() <= 64
         && data.paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
         && data.get('orderType', 'request') in ['direct', 'request']
-        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated', 'bkash', 'nagad', 'manual']
+        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated']
         && (!('deliveryOption' in data) || (data.deliveryOption is string && data.deliveryOption.size() <= 120))
         && (!('otherCharges' in data) || (data.otherCharges is number && data.otherCharges >= 0))
         && (!('totalPaid' in data) || (data.totalPaid is number && data.totalPaid >= 0))
@@ -387,7 +386,7 @@ service cloud.firestore {
 
     function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'paymentVerificationStatus', 'paymentTransactionId', 'paymentSenderNumber', 'paymentAdvanceMode', 'paymentAdvanceAmount', 'paymentVerifiedAt', 'paymentVerifiedByName', 'paymentRejectReason', 'paymentDiscount', 'paymentAdditionalCharge', 'scheduledDiscountAmount', 'originalUnitPrice', 'promoCode', 'promoDiscount', 'voucherId', 'customerUid', 'accountPhone', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'isArchived', 'archivedAt', 'archivedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
         && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
@@ -440,7 +439,7 @@ service cloud.firestore {
         && data.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
         && data.paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
         && data.get('orderType', 'request') in ['direct', 'request']
-        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated', 'bkash', 'nagad', 'manual']
+        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated']
         && (!('totalPaid' in data) || (data.totalPaid is number && data.totalPaid >= 0))
         && (!('dueAmount' in data) || (data.dueAmount is number && data.dueAmount >= 0))
         && isValidPaymentHistoryList(data)
@@ -474,7 +473,7 @@ service cloud.firestore {
         && data.id is string && data.id == docId && isValidId(data.id)
         && data.recipientType in ['admin', 'customer']
         && data.customerPhone is string && data.customerPhone.size() <= 40
-        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURN_RECEIVED', 'REFUND_UPDATED', 'PAYMENT_SUBMITTED', 'PAYMENT_APPROVED', 'PAYMENT_REJECTED']
+        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURN_RECEIVED', 'REFUND_UPDATED']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
         && data.requestDocId is string && data.requestDocId.size() <= 128
@@ -729,13 +728,6 @@ service cloud.firestore {
           && isValidCourierMeta(incoming())
           && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
         )
-        // Owner-only Archive / Restore (never touches stock, customer, or financial fields)
-        || (
-          isOwner()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['isArchived', 'archivedAt', 'archivedByUid', 'updatedAt'])
-          && incoming().isArchived is bool
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
         // Full Owner financial / void / edit update
         || (
           isOwner()
@@ -759,7 +751,7 @@ service cloud.firestore {
           )
         )
       );
-      allow delete: if isValidId(invoiceId) && isOwner();
+      allow delete: if false;
     }
 
     // 10. Sales & Profit Ledger (STRICTLY OWNER-ONLY)
@@ -767,18 +759,10 @@ service cloud.firestore {
       allow get: if isValidId(entryId) && isOwner();
       allow list: if isOwner();
       allow create: if isValidId(entryId) && isOwner() && isValidSalesProfitEntry(incoming(), entryId);
-      allow update: if isValidId(entryId) && isOwner() && (
-        (
-          incoming().diff(existing()).affectedKeys().hasOnly(['isArchived', 'archivedAt', 'archivedByUid', 'updatedAt'])
-          && incoming().isArchived is bool
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-        || (
-          isValidSalesProfitEntry(incoming(), entryId)
-          && incoming().id == existing().id
-          && incoming().createdAt == existing().createdAt
-        )
-      );
+      allow update: if isValidId(entryId) && isOwner()
+        && isValidSalesProfitEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(entryId) && isOwner();
     }
 
@@ -797,24 +781,9 @@ service cloud.firestore {
         && prod.sellingPrice > 0
         && prod.stockQuantity is number
         && prod.stockQuantity >= data.quantity
-        && data.adminFinalPrice is number
-        && data.adminFinalPrice >= 1
-        && data.adminFinalPrice <= prod.sellingPrice + 0.01
-        && data.get('scheduledDiscountAmount', 0) is number
-        && data.get('scheduledDiscountAmount', 0) >= 0
-        && data.get('paymentAdditionalCharge', 0) is number
-        && data.get('paymentAdditionalCharge', 0) >= 0
-        && data.get('paymentAdditionalCharge', 0) <= 500
-        && data.discount is number
-        && data.discount >= 0
-        && data.discount <= prod.sellingPrice * data.quantity
-        && (
-          (data.discount > 0 || data.get('scheduledDiscountAmount', 0) > 0)
-          || data.adminFinalPrice == prod.sellingPrice
-        )
-        && data.finalTotal >= 0
-        && data.finalTotal >= data.adminFinalPrice * data.quantity + data.deliveryCharge + data.get('paymentAdditionalCharge', 0) - data.discount - 0.05
-        && data.finalTotal <= data.adminFinalPrice * data.quantity + data.deliveryCharge + data.get('paymentAdditionalCharge', 0) - data.discount + 0.05;
+        && data.adminFinalPrice == prod.sellingPrice
+        && data.finalTotal >= data.adminFinalPrice * data.quantity + data.deliveryCharge - 0.01
+        && data.finalTotal <= data.adminFinalPrice * data.quantity + data.deliveryCharge + 0.01;
     }
 
     function isMatchingConfirmedOffer(orderData, reqData) {
@@ -855,14 +824,10 @@ service cloud.firestore {
 
     function isDirectCodCore(d) {
       return d.get('orderType', '') == 'direct'
-        && d.get('paymentMethod', '') in ['cod', 'bkash', 'nagad', 'manual']
+        && d.get('paymentMethod', '') == 'cod'
         && d.status == 'CONFIRMED'
         && d.paymentStatus == 'unpaid'
-        && d.get('isArchived', false) == false
-        && (
-          (d.paymentMethod == 'cod' && d.get('paymentVerificationStatus', 'none') == 'none')
-          || (d.paymentMethod in ['bkash', 'nagad', 'manual'] && d.get('paymentVerificationStatus', '') == 'pending' && d.get('paymentTransactionId', '') is string && d.get('paymentTransactionId', '').size() >= 4)
-        )
+        && d.discount == 0
         && d.get('otherCharges', 0) == 0
         && d.deliveryCharge in [0, 70, 130]
         && d.offerVersion == 1
@@ -909,8 +874,7 @@ service cloud.firestore {
         // Action A: Authorized Owner/Staff pricing, revision, invoice linking, cancel & status management (lean diff-guarded)
         (
           isAuthorizedUser()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'paymentVerificationStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'isArchived', 'archivedAt', 'archivedByUid', 'updatedAt'])
-          && (isOwner() || !incoming().diff(existing()).affectedKeys().hasAny(['isArchived', 'archivedAt', 'archivedByUid', 'paymentVerificationStatus']))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
           && incoming().status in ['PENDING_ADMIN_REVIEW', 'AWAITING_CUSTOMER_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
           && incoming().paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
           && incoming().adminFinalPrice is number && incoming().adminFinalPrice >= 0
@@ -957,7 +921,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['stockShortage', 'updatedAt'])
         )
       );
-      allow delete: if isValidId(requestId) && isOwner();
+      allow delete: if false;
     }
 
     function isValidCustomerOrderCreate(d, orderId) {
@@ -1029,7 +993,7 @@ service cloud.firestore {
         // Authorized Owner (lean diff-guarded; locks identity/price/product fields & duplicate-refund)
         (
           isOwner()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'paymentVerificationStatus', 'paymentVerifiedAt', 'paymentVerifiedByName', 'paymentRejectReason', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'adminNote', 'isArchived', 'archivedAt', 'archivedByUid', 'updatedAt'])
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'adminNote', 'updatedAt'])
           && incoming().status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
           && incoming().paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
           && incoming().get('returnStatus', 'NONE') in ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED', 'RECEIVED']
@@ -1058,7 +1022,7 @@ service cloud.firestore {
         // Customer 24-Hour Return Request (strict server-time request.time enforcement!)
         || isCustomerReturnRequestUpdate(incoming(), existing())
       );
-      allow delete: if isValidId(orderId) && isOwner();
+      allow delete: if false;
     }
 
     // 13. Immutable Order Status History
@@ -1083,7 +1047,7 @@ service cloud.firestore {
         && isValidAppNotification(incoming(), notificationId)
         && incoming().read == false
         && (
-          incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'PAYMENT_SUBMITTED']
+          incoming().eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'ORDER_CONFIRMED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED']
           || isAuthorizedUser()
         );
       allow update: if isValidId(notificationId)
@@ -1110,275 +1074,6 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
-    }
-
-    // 16. Storefront Commerce Config (Payments & Navigation)
-    match /commerceConfig/{configId} {
-      allow get: if configId in ['payments', 'navigation'];
-      allow list: if false;
-      allow create, update: if configId in ['payments', 'navigation']
-        && isOwner()
-        && incoming().id == configId
-        && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        && incoming().updatedByUid is string && incoming().updatedByUid.size() <= 128;
-      allow delete: if false;
-    }
-
-    // 17. Promo Codes & Vouchers
-    match /vouchers/{voucherId} {
-      allow get: if isValidId(voucherId);
-      allow list: if true;
-      allow create, delete: if isValidId(voucherId) && isOwner();
-      allow update: if isValidId(voucherId) && (
-        isOwner()
-        || (
-          incoming().diff(existing()).affectedKeys().hasOnly(['totalUsedCount', 'updatedAt'])
-          && incoming().totalUsedCount is number
-          && incoming().totalUsedCount == existing().totalUsedCount + 1
-          && (existing().totalUsageLimit == 0 || incoming().totalUsedCount <= existing().totalUsageLimit)
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-      );
-    }
-
-    // 18. Automated Loyalty Voucher Rules
-    match /voucherRules/{ruleId} {
-      allow get: if isValidId(ruleId);
-      allow list: if true;
-      allow create, update, delete: if isValidId(ruleId) && isOwner();
-    }
-
-    // 19. Voucher Redemptions
-    match /voucherRedemptions/{redemptionId} {
-      allow get: if isValidId(redemptionId) && (isOwner() || resource == null || resource.data.customerPhone is string);
-      allow list: if isOwner() || resource.data.customerPhone is string;
-      allow create: if isValidId(redemptionId)
-        && incoming().keys().hasAll(['id', 'voucherId', 'promoCode', 'orderId', 'orderNumber', 'customerPhone', 'discountApplied', 'redeemedAt'])
-        && incoming().id == redemptionId
-        && incoming().discountApplied is number && incoming().discountApplied >= 0
-        && incoming().customerPhone is string && incoming().customerPhone.size() >= 7;
-      allow update: if false;
-      allow delete: if isValidId(redemptionId) && isOwner();
-    }
-
-    // 20. Verified Customer Product Reviews (1 per order+product)
-    match /productReviews/{reviewId} {
-      allow get: if isValidId(reviewId);
-      allow list: if isOwner() || resource.data.hidden == false;
-      allow create: if isValidId(reviewId)
-        && incoming().id == reviewId
-        && reviewId == 'rev_' + incoming().orderId + '_' + incoming().productId
-        && incoming().rating is number && incoming().rating >= 1 && incoming().rating <= 5
-        && incoming().comment is string && incoming().comment.size() >= 1 && incoming().comment.size() <= 800
-        && incoming().hidden == false
-        && incoming().verifiedPurchase == true
-        && (!('photoDataUrl' in incoming()) || (incoming().photoDataUrl is string && incoming().photoDataUrl.size() <= 380000))
-        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status == 'DELIVERED'
-        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.customerPhone == incoming().customerPhone
-        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.productId == incoming().productId;
-      allow update: if isValidId(reviewId) && (
-        (
-          isOwner()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['hidden', 'updatedAt'])
-          && incoming().hidden is bool
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-        || (
-          incoming().orderId == existing().orderId
-          && incoming().productId == existing().productId
-          && incoming().customerPhone == existing().customerPhone
-          && incoming().hidden == existing().hidden
-          && incoming().rating is number && incoming().rating >= 1 && incoming().rating <= 5
-          && incoming().comment is string && incoming().comment.size() >= 1 && incoming().comment.size() <= 800
-          && (!('photoDataUrl' in incoming()) || (incoming().photoDataUrl is string && incoming().photoDataUrl.size() <= 380000))
-          && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'photoDataUrl', 'updatedAt'])
-        )
-      );
-      allow delete: if isValidId(reviewId) && isOwner();
-    }
-
-    // 21. Customer Accounts & Saved Addresses (self or Owner only)
-    match /customerAccounts/{uid} {
-      allow get: if isValidId(uid) && (isOwner() || (request.auth != null && request.auth.uid == uid));
-      allow list: if isOwner();
-      allow create, update: if isValidId(uid)
-        && request.auth != null
-        && request.auth.uid == uid
-        && incoming().uid == uid
-        && incoming().fullName is string && incoming().fullName.size() >= 1 && incoming().fullName.size() <= 160
-        && incoming().mobileNumber is string && incoming().mobileNumber.size() <= 40
-        && incoming().addresses is list && incoming().addresses.size() <= 15;
-      allow delete: if isValidId(uid) && isOwner();
-    }
-
-    // 22. Immutable Owner Audit Logs
-    match /adminAuditLogs/{logId} {
-      allow get: if isValidId(logId) && isOwner();
-      allow list: if isOwner();
-      allow create: if isValidId(logId)
-        && isOwner()
-        && incoming().keys().hasAll(['id', 'action', 'summary', 'count', 'actorUid', 'actorName', 'createdAt'])
-        && incoming().id == logId
-        && incoming().actorUid == request.auth.uid;
-      allow update, delete: if false;
-    }
-
-    // ------------------------------------------------------------------
-    // Purchase & Procurement Management (STRICTLY OWNER-ONLY, NO PUBLIC ACCESS)
-    // ------------------------------------------------------------------
-    function isValidPurchaseCategory(data, categoryId) {
-      return data.keys().hasAll(['id', 'name', 'slug', 'defaultUnitLabel', 'sortOrder', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'slug', 'defaultUnitLabel', 'sortOrder', 'isDefault', 'createdAt', 'updatedAt'])
-        && data.id == categoryId
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
-        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
-        && data.defaultUnitLabel is string && data.defaultUnitLabel.size() >= 1 && data.defaultUnitLabel.size() <= 24
-        && data.sortOrder is number
-        && (!('isDefault' in data) || data.isDefault is bool)
-        && data.createdAt is string && data.createdAt.size() <= 64
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
-    function isValidPurchaseExpenseType(data, typeId) {
-      return data.keys().hasAll(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'sortOrder', 'isDefault', 'createdAt', 'updatedAt'])
-        && data.id == typeId
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
-        && data.sortOrder is number
-        && (!('isDefault' in data) || data.isDefault is bool)
-        && data.createdAt is string && data.createdAt.size() <= 64
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
-    function isValidPurchaseEntry(data, purchaseId) {
-      return data.keys().hasAll(['id', 'purchaseDate', 'categoryId', 'categoryName', 'productName', 'quantity', 'unitLabel', 'unitPurchasePrice', 'itemsSubtotal', 'items', 'expenses', 'overheadAllocationMode', 'totalExtraExpenses', 'grandTotalCost', 'effectiveUnitCost', 'supplierName', 'documentCount', 'stockSyncStatus', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'purchaseDate', 'categoryId', 'categoryName', 'productName', 'quantity', 'unitLabel', 'unitPurchasePrice', 'itemsSubtotal', 'items', 'expenses', 'overheadAllocationMode', 'totalExtraExpenses', 'grandTotalCost', 'effectiveUnitCost', 'supplierName', 'supplierPhone', 'memoNumber', 'note', 'documentCount', 'stockSyncStatus', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'])
-        && data.id == purchaseId
-        && data.purchaseDate is string && data.purchaseDate.size() <= 20
-        && data.categoryId is string && isValidId(data.categoryId)
-        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
-        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200
-        && data.quantity is number && data.quantity > 0
-        && data.unitLabel is string && data.unitLabel.size() <= 24
-        && data.unitPurchasePrice is number && data.unitPurchasePrice >= 0
-        && data.itemsSubtotal is number && data.itemsSubtotal >= 0
-        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100 && data.items[0] is map
-        && data.expenses is list && data.expenses.size() <= 100 && (data.expenses.size() == 0 || data.expenses[0] is map)
-        && data.overheadAllocationMode in ['by_quantity', 'by_value', 'manual']
-        && data.totalExtraExpenses is number && data.totalExtraExpenses >= 0
-        && data.grandTotalCost is number && data.grandTotalCost >= 0
-        && data.effectiveUnitCost is number && data.effectiveUnitCost >= 0
-        && data.supplierName is string && data.supplierName.size() <= 160
-        && (!('supplierPhone' in data) || (data.supplierPhone is string && data.supplierPhone.size() <= 40))
-        && (!('memoNumber' in data) || (data.memoNumber is string && data.memoNumber.size() <= 80))
-        && (!('note' in data) || (data.note is string && data.note.size() <= 600))
-        && data.documentCount is number && data.documentCount >= 0
-        && data.stockSyncStatus in ['not_synced', 'partial', 'synced']
-        && data.createdByUid is string && data.createdByUid.size() <= 128
-        && data.createdByName is string && data.createdByName.size() <= 120
-        && data.createdAt is string && data.createdAt.size() <= 64
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
-    function isValidPurchaseDocumentMeta(data, docId) {
-      return data.keys().hasAll(['id', 'purchaseId', 'name', 'docType', 'docNumber', 'mimeType', 'originalFileName', 'fileSizeBytes', 'chunkCount', 'uploadedAt', 'uploadedByUid', 'uploadedByName', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'purchaseId', 'isOrphaned', 'parentPurchaseSummary', 'name', 'docType', 'docNumber', 'mimeType', 'originalFileName', 'fileSizeBytes', 'chunkCount', 'uploadedAt', 'uploadedByUid', 'uploadedByName', 'updatedAt'])
-        && data.id == docId
-        && data.purchaseId is string && data.purchaseId.size() <= 128
-        && (!('isOrphaned' in data) || data.isOrphaned is bool)
-        && (!('parentPurchaseSummary' in data) || (data.parentPurchaseSummary is string && data.parentPurchaseSummary.size() <= 200))
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
-        && data.docType in ['cash_memo', 'supplier_invoice', 'courier_slip', 'courier_receipt', 'expense_receipt', 'other']
-        && data.docNumber is string && data.docNumber.size() <= 100
-        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-        && data.originalFileName is string && data.originalFileName.size() <= 160
-        && data.fileSizeBytes is number && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 2500000
-        && data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 10
-        && data.uploadedAt is string && data.uploadedAt.size() <= 64
-        && data.uploadedByUid is string && data.uploadedByUid.size() <= 128
-        && data.uploadedByName is string && data.uploadedByName.size() <= 120
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
-    // 23. Purchase Categories (Owner-Only)
-    match /purchaseCategories/{categoryId} {
-      allow get: if isValidId(categoryId) && isOwner();
-      allow list: if isOwner();
-      allow create, update: if isValidId(categoryId) && isOwner() && isValidPurchaseCategory(incoming(), categoryId);
-      allow delete: if isValidId(categoryId) && isOwner();
-    }
-
-    // 24. Purchase Extra Expense Types (Owner-Only)
-    match /purchaseExpenseTypes/{typeId} {
-      allow get: if isValidId(typeId) && isOwner();
-      allow list: if isOwner();
-      allow create, update: if isValidId(typeId) && isOwner() && isValidPurchaseExpenseType(incoming(), typeId);
-      allow delete: if isValidId(typeId) && isOwner();
-    }
-
-    // 25. Purchases & Procurement Ledger (Owner-Only)
-    match /purchases/{purchaseId} {
-      allow get: if isValidId(purchaseId) && isOwner();
-      allow list: if isOwner();
-      allow create: if isValidId(purchaseId)
-        && isOwner()
-        && isValidPurchaseEntry(incoming(), purchaseId)
-        && incoming().createdByUid == request.auth.uid;
-      allow update: if isValidId(purchaseId) && isOwner() && (
-        (
-          incoming().diff(existing()).affectedKeys().hasOnly(['documentCount', 'items', 'stockSyncStatus', 'updatedAt'])
-          && incoming().documentCount is number && incoming().documentCount >= 0
-          && incoming().stockSyncStatus in ['not_synced', 'partial', 'synced']
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-        || (
-          isValidPurchaseEntry(incoming(), purchaseId)
-          && incoming().id == existing().id
-          && incoming().createdAt == existing().createdAt
-        )
-      );
-      allow delete: if isValidId(purchaseId) && isOwner();
-    }
-
-    // 26. Private Purchase Document Metadata (Owner-Only, NO public URLs)
-    match /purchaseDocuments/{docId} {
-      allow get: if isValidId(docId) && isOwner();
-      allow list: if isOwner();
-      allow create: if isValidId(docId)
-        && isOwner()
-        && isValidPurchaseDocumentMeta(incoming(), docId)
-        && incoming().uploadedByUid == request.auth.uid;
-      allow update: if isValidId(docId) && isOwner() && (
-        (
-          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'docType', 'docNumber', 'updatedAt'])
-          && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 160
-          && incoming().docType in ['cash_memo', 'supplier_invoice', 'courier_slip', 'courier_receipt', 'expense_receipt', 'other']
-          && incoming().docNumber is string && incoming().docNumber.size() <= 100
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-        || (
-          incoming().diff(existing()).affectedKeys().hasOnly(['purchaseId', 'isOrphaned', 'parentPurchaseSummary', 'updatedAt'])
-          && incoming().isOrphaned is bool
-          && incoming().purchaseId is string && incoming().purchaseId.size() <= 128
-          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
-        )
-      );
-      allow delete: if isValidId(docId) && isOwner();
-
-      // 26a. Private File Chunks (Owner-Only)
-      match /chunks/{chunkId} {
-        allow get: if isValidId(docId) && isValidId(chunkId) && isOwner();
-        allow list: if isValidId(docId) && isOwner();
-        allow create: if isValidId(docId)
-          && isValidId(chunkId)
-          && isOwner()
-          && incoming().keys().hasAll(['index', 'data'])
-          && incoming().keys().hasOnly(['index', 'data'])
-          && incoming().index is number && incoming().index >= 0 && incoming().index < 10
-          && incoming().data is string && incoming().data.size() >= 1 && incoming().data.size() <= 400000;
-        allow update: if false;
-        allow delete: if isValidId(docId) && isValidId(chunkId) && isOwner();
-      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Filter, Search, Trash2, Truck, X } from 'lucide-react';
+import { Filter, Search, Truck, X } from 'lucide-react';
 import type { Invoice, InvoiceStatus } from '../types/business';
 import { BENGALI_MONTHS, formatBanglaDate } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
@@ -8,14 +8,12 @@ interface AllInvoicesViewProps {
   invoices: Invoice[];
   onSelectInvoice: (invoice: Invoice) => void;
   onPrintLabel?: (invoice: Invoice) => void;
-  onArchiveInvoice?: (invoice: Invoice) => void;
 }
 
 export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
   invoices,
   onSelectInvoice,
   onPrintLabel,
-  onArchiveInvoice,
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
@@ -311,17 +309,6 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                     >
                       <Truck className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Label</span>
-                    </button>
-                  )}
-                  {onArchiveInvoice && (
-                    <button
-                      type="button"
-                      onClick={() => onArchiveInvoice(inv)}
-                      title="Trash / Archive"
-                      aria-label="Trash / Archive"
-                      className="min-h-[36px] px-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold inline-flex items-center shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>

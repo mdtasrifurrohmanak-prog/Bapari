@@ -26,22 +26,13 @@ import type {
   OrderStatus,
   OrderStatusHistoryEntry,
   PaymentMethod,
-  PaymentSettings,
   Product,
   ProductCost,
   ProductVariant,
-  PromoVoucher,
   SalesProfitLedgerEntry,
   StockMovement,
-  StorefrontPaymentMethod,
   UserRoleProfile,
-  VoucherRedemption,
 } from '../types/business';
-import {
-  calculateCheckoutBreakdown,
-  getDefaultPaymentSettings,
-  validateVoucher,
-} from '../utils/commerce';
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
 import { computeInvoiceFinancials, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
@@ -398,8 +389,6 @@ export interface SubmitOrderRequestInput {
   selectedColor: string;
   quantity: number;
   customerNote?: string;
-  customerUid?: string;
-  accountPhone?: string;
 }
 
 export async function submitCustomerOrderRequest(
@@ -490,8 +479,6 @@ export async function submitCustomerOrderRequest(
     paymentStatus: 'unpaid',
     stockDeducted: false,
     stockShortage: false,
-    customerUid: input.customerUid?.trim().slice(0, 128) || undefined,
-    accountPhone: input.accountPhone?.trim().slice(0, 40) || undefined,
     updatedAt: nowIso,
   };
 
@@ -562,17 +549,6 @@ export interface SubmitDirectCodOrderInput {
   quantity: number;
   deliveryOptionId: string;
   customerNote?: string;
-  paymentMethod?: StorefrontPaymentMethod;
-  paymentAdvanceMode?: 'full' | 'delivery_only';
-  paymentTransactionId?: string;
-  paymentSenderNumber?: string;
-  paymentSettings?: PaymentSettings;
-  appliedVoucher?: PromoVoucher | null;
-  voucherRedemptions?: VoucherRedemption[];
-  isRegisteredCustomer?: boolean;
-  completedOrdersCount?: number;
-  customerUid?: string;
-  accountPhone?: string;
 }
 
 export async function submitDirectCodOrder(
@@ -609,19 +585,6 @@ export async function submitDirectCodOrder(
     !(ALLOWED_DIRECT_DELIVERY_CHARGES as readonly number[]).includes(chosenDelivery.charge)
   ) {
     throw new Error('সঠিক ডেলিভারি অপশন নির্বাচন করুন।');
-  }
-
-  const paymentMethod: StorefrontPaymentMethod = input.paymentMethod ?? 'cod';
-  const paymentAdvanceMode: 'full' | 'delivery_only' =
-    paymentMethod === 'cod' ? 'full' : input.paymentAdvanceMode ?? 'full';
-  const cleanTrxId = (input.paymentTransactionId ?? '').trim().slice(0, 80);
-  const cleanSenderNumber = (input.paymentSenderNumber ?? '').trim().slice(0, 40);
-  if (paymentMethod !== 'cod' && cleanTrxId.length < 4) {
-    throw new Error('অগ্রিম পেমেন্টের জন্য সঠিক Transaction ID (কমপক্ষে ৪ অক্ষর) লিখুন।');
-  }
-  const activePaySettings = input.paymentSettings ?? getDefaultPaymentSettings();
-  if (!activePaySettings[paymentMethod]?.enabled) {
-    throw new Error('নির্বাচিত পেমেন্ট পদ্ধতিটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে অন্য একটি পেমেন্ট পদ্ধতি বেছে নিন।');
   }
 
   const requestDocId = `req_${generateId()}`;
@@ -663,13 +626,6 @@ export async function submitDirectCodOrder(
     }
   }
 
-  const methodLabelMap: Record<StorefrontPaymentMethod, string> = {
-    cod: 'Cash on Delivery (COD)',
-    bkash: 'bKash Advance',
-    nagad: 'Nagad Advance',
-    manual: 'Manual Payment',
-  };
-
   try {
     return await runTransaction(db, async (tx) => {
       const prodSnap = await tx.get(prodRef);
@@ -698,55 +654,16 @@ export async function submitDirectCodOrder(
         );
       }
 
-      // Compute authoritative checkout breakdown against live product price & scheduled discount
+      const unitPrice = roundMoney(liveSellingPrice);
       const deliveryCharge = chosenDelivery.charge;
-      const preBreakdown = calculateCheckoutBreakdown({
-        product: { sellingPrice: liveSellingPrice, scheduledDiscount: prod.scheduledDiscount },
+      const pricing = calculateOrderTotal({
+        unitPrice,
         quantity,
         deliveryCharge,
-        paymentMethod,
-        paymentAdvanceMode,
-        paymentSettings: activePaySettings,
-        isRegistered: Boolean(input.isRegisteredCustomer),
-        completedOrdersCount: Number(input.completedOrdersCount ?? 0),
-        appliedVoucherDiscount: 0,
+        discount: 0,
       });
-
-      let appliedVoucherDiscount = 0;
-      let validatedVoucher: PromoVoucher | null = null;
-      if (input.appliedVoucher) {
-        const check = validateVoucher({
-          voucher: input.appliedVoucher,
-          orderSubtotal: preBreakdown.productSubtotalAfterScheduled,
-          customerPhone: ownerPhone,
-          customerUid: input.customerUid,
-          redemptions: input.voucherRedemptions ?? [],
-        });
-        if (!check.valid) {
-          throw new Error(check.error || 'প্রোমো কোডটি এই অর্ডারে প্রযোজ্য নয়।');
-        }
-        appliedVoucherDiscount = check.discountAmount;
-        validatedVoucher = input.appliedVoucher;
-      }
-
-      const breakdown = calculateCheckoutBreakdown({
-        product: { sellingPrice: liveSellingPrice, scheduledDiscount: prod.scheduledDiscount },
-        quantity,
-        deliveryCharge,
-        paymentMethod,
-        paymentAdvanceMode,
-        paymentSettings: activePaySettings,
-        isRegistered: Boolean(input.isRegisteredCustomer),
-        completedOrdersCount: Number(input.completedOrdersCount ?? 0),
-        appliedVoucherDiscount,
-      });
-
-      // Keep adminFinalPrice anchored to live sellingPrice if no scheduled/extra discount; otherwise effective unit price
-      const unitPrice = roundMoney(breakdown.effectiveUnitPrice);
-      const otherDiscount = roundMoney(breakdown.paymentDiscount + breakdown.voucherDiscount);
-      const finalTotal = breakdown.grandTotal;
+      const finalTotal = pricing.finalTotal;
       const nowIso = new Date().toISOString();
-      const paymentVerificationStatus = paymentMethod === 'cod' ? ('none' as const) : ('pending' as const);
 
       const safeImage =
         (prod.imageDataUrl && prod.imageDataUrl.length <= 440000
@@ -755,12 +672,7 @@ export async function submitDirectCodOrder(
             ? input.product.imageDataUrl
             : '');
 
-      const adminNoteText =
-        paymentMethod === 'cod'
-          ? 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।'
-          : `${methodLabelMap[paymentMethod]} (${paymentAdvanceMode === 'delivery_only' ? 'ডেলিভারি চার্জ অগ্রিম' : 'সম্পূর্ণ অগ্রিম'} ৳${breakdown.payableAdvanceAmount}) — TrxID: ${cleanTrxId} (মালিকের যাচাইয়ের অপেক্ষায়)`;
-
-      const requestDoc: OrderRequest = stripUndefined({
+      const requestDoc: OrderRequest = {
         id: requestDocId,
         requestId,
         customerId,
@@ -774,19 +686,19 @@ export async function submitDirectCodOrder(
         productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
         productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
         productImageDataUrl: safeImage,
-        selectedSize,
-        selectedColor,
+        selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
+        selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
         quantity,
         customerNote: contactNote,
         requestedAt: nowIso,
-        status: 'CONFIRMED' as const,
+        status: 'CONFIRMED',
         adminFinalPrice: unitPrice,
         deliveryCharge,
         deliveryOption: chosenDelivery.labelBn,
         otherCharges: 0,
-        discount: otherDiscount,
+        discount: 0,
         finalTotal,
-        adminNote: adminNoteText.slice(0, 500),
+        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
         offerVersion: 1,
         offerSentAt: nowIso,
         offerExpiry: '',
@@ -799,23 +711,9 @@ export async function submitDirectCodOrder(
         orderNumber,
         invoiceId: '',
         invoiceNumber: '',
-        paymentStatus: 'unpaid' as const,
-        orderType: 'direct' as const,
-        paymentMethod,
-        paymentVerificationStatus,
-        paymentTransactionId: paymentMethod !== 'cod' ? cleanTrxId : undefined,
-        paymentSenderNumber: paymentMethod !== 'cod' ? cleanSenderNumber : undefined,
-        paymentAdvanceMode: paymentMethod !== 'cod' ? paymentAdvanceMode : undefined,
-        paymentAdvanceAmount: paymentMethod !== 'cod' ? breakdown.payableAdvanceAmount : undefined,
-        paymentDiscount: breakdown.paymentDiscount || undefined,
-        paymentAdditionalCharge: breakdown.paymentAdditionalCharge || undefined,
-        scheduledDiscountAmount: breakdown.scheduledDiscountTotal || undefined,
-        originalUnitPrice: breakdown.originalUnitPrice,
-        promoCode: validatedVoucher?.code || undefined,
-        promoDiscount: breakdown.voucherDiscount || undefined,
-        voucherId: validatedVoucher?.id || undefined,
-        customerUid: input.customerUid?.trim().slice(0, 128) || undefined,
-        accountPhone: input.accountPhone?.trim().slice(0, 40) || undefined,
+        paymentStatus: 'unpaid',
+        orderType: 'direct',
+        paymentMethod: 'cod',
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -823,9 +721,9 @@ export async function submitDirectCodOrder(
         stockShortage: false,
         stockRestored: false,
         updatedAt: nowIso,
-      });
+      };
 
-      const orderDoc: CustomerOrder = stripUndefined({
+      const orderDoc: CustomerOrder = {
         id: orderId,
         orderNumber,
         requestDocId,
@@ -845,32 +743,18 @@ export async function submitDirectCodOrder(
         selectedColor,
         quantity,
         customerNote: contactNote,
-        adminNote: adminNoteText.slice(0, 500),
+        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
         adminFinalPrice: unitPrice,
         deliveryCharge,
         deliveryOption: chosenDelivery.labelBn,
         otherCharges: 0,
-        discount: otherDiscount,
+        discount: 0,
         finalTotal,
         offerVersion: 1,
-        status: 'CONFIRMED' as const,
-        paymentStatus: 'unpaid' as const,
-        orderType: 'direct' as const,
-        paymentMethod,
-        paymentVerificationStatus,
-        paymentTransactionId: paymentMethod !== 'cod' ? cleanTrxId : undefined,
-        paymentSenderNumber: paymentMethod !== 'cod' ? cleanSenderNumber : undefined,
-        paymentAdvanceMode: paymentMethod !== 'cod' ? paymentAdvanceMode : undefined,
-        paymentAdvanceAmount: paymentMethod !== 'cod' ? breakdown.payableAdvanceAmount : undefined,
-        paymentDiscount: breakdown.paymentDiscount || undefined,
-        paymentAdditionalCharge: breakdown.paymentAdditionalCharge || undefined,
-        scheduledDiscountAmount: breakdown.scheduledDiscountTotal || undefined,
-        originalUnitPrice: breakdown.originalUnitPrice,
-        promoCode: validatedVoucher?.code || undefined,
-        promoDiscount: breakdown.voucherDiscount || undefined,
-        voucherId: validatedVoucher?.id || undefined,
-        customerUid: input.customerUid?.trim().slice(0, 128) || undefined,
-        accountPhone: input.accountPhone?.trim().slice(0, 40) || undefined,
+        status: 'CONFIRMED',
+        paymentStatus: 'unpaid',
+        orderType: 'direct',
+        paymentMethod: 'cod',
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -883,7 +767,7 @@ export async function submitDirectCodOrder(
         cancelReason: '',
         createdAt: nowIso,
         updatedAt: nowIso,
-      });
+      };
 
       const variantLabel = [
         selectedSize ? `সাইজ: ${selectedSize}` : '',
@@ -901,18 +785,15 @@ export async function submitDirectCodOrder(
         toStatus: 'CONFIRMED',
         actorType: 'customer',
         actorName: customerName,
-        note: `ডাইরেক্ট ${methodLabelMap[paymentMethod]} অর্ডার (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}${cleanTrxId ? ` · TrxID: ${cleanTrxId}` : ''}`,
+        note: `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
         nowIso,
       });
 
       const adminNtf = makeNotification({
         recipientType: 'admin',
-        eventType: paymentMethod === 'cod' ? 'ORDER_CONFIRMED' : 'PAYMENT_SUBMITTED',
-        title:
-          paymentMethod === 'cod'
-            ? `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`
-            : `নতুন ${methodLabelMap[paymentMethod]} পেমেন্ট যাচাই (${orderNumber})`,
-        message: `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}${cleanTrxId ? ` · TrxID: ${cleanTrxId}` : ''} · ${deliveryAddress}`,
+        eventType: 'ORDER_CONFIRMED',
+        title: `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
+        message: `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
         requestDocId,
         requestId,
         orderId,
@@ -924,10 +805,7 @@ export async function submitDirectCodOrder(
         customerPhone: ownerPhone,
         eventType: 'ORDER_CONFIRMED',
         title: `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message:
-          paymentMethod === 'cod'
-            ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`
-            : `আপনার "${prod.name}" (×${quantity}) অর্ডারটি জমা হয়েছে। আপনার ${methodLabelMap[paymentMethod]} পেমেন্ট (TrxID: ${cleanTrxId}) মালিক যাচাই করার পর Paid হিসেবে নিশ্চিত হবে।`,
+        message: `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
         requestDocId,
         requestId,
         orderId,
@@ -947,70 +825,27 @@ export async function submitDirectCodOrder(
       tx.set(reqRef, stripUndefined({ ...requestDoc }));
       tx.set(ordRef, stripUndefined({ ...orderDoc }));
 
-      return {
-        order: orderDoc,
-        request: requestDoc,
-        history,
-        adminNtf,
-        custNtf,
-        validatedVoucher,
-        voucherDiscountApplied: breakdown.voucherDiscount,
-        nowIso,
-      };
-    }).then(
-      async ({
-        order,
-        request,
-        history,
-        adminNtf,
-        custNtf,
-        validatedVoucher,
-        voucherDiscountApplied,
-        nowIso,
-      }) => {
-        // Secondary audit/notification/voucher redemption writes are non-blocking after atomic order confirmation
-        try {
-          const secondaryBatch = writeBatch(db);
-          secondaryBatch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
-          secondaryBatch.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
-          secondaryBatch.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
-          if (validatedVoucher && voucherDiscountApplied > 0) {
-            const redId = `vrd_${order.id}`;
-            secondaryBatch.set(
-              doc(db, 'voucherRedemptions', redId),
-              stripUndefined({
-                id: redId,
-                voucherId: validatedVoucher.id,
-                promoCode: validatedVoucher.code,
-                orderId: order.id,
-                orderNumber: order.orderNumber,
-                customerPhone: ownerPhone,
-                customerUid: input.customerUid?.trim().slice(0, 128) || undefined,
-                discountApplied: voucherDiscountApplied,
-                redeemedAt: nowIso,
-              })
-            );
-            secondaryBatch.update(doc(db, 'vouchers', validatedVoucher.id), {
-              totalUsedCount: (validatedVoucher.totalUsedCount || 0) + 1,
-              updatedAt: nowIso,
-            });
-          }
-          await secondaryBatch.commit();
-        } catch (secErr) {
-          console.error('Non-blocking direct order history/notification write failed:', secErr);
-        }
-        return { order, request };
+      return { order: orderDoc, request: requestDoc, history, adminNtf, custNtf };
+    }).then(async ({ order, request, history, adminNtf, custNtf }) => {
+      // Secondary audit/notification writes are non-blocking after atomic order confirmation
+      try {
+        const secondaryBatch = writeBatch(db);
+        secondaryBatch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+        secondaryBatch.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
+        secondaryBatch.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
+        await secondaryBatch.commit();
+      } catch (secErr) {
+        console.error('Non-blocking direct order history/notification write failed:', secErr);
       }
-    );
+      return { order, request };
+    });
   } catch (err) {
     if (
       err instanceof Error &&
       (err.message.includes('পণ্যটি আর পাওয়া যাচ্ছে না') ||
         err.message.includes('বর্তমানে বন্ধ রয়েছে') ||
         err.message.includes('নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে') ||
-        err.message.includes('দুঃখিত,') ||
-        err.message.includes('প্রোমো কোড') ||
-        err.message.includes('ভাউচার'))
+        err.message.includes('দুঃখিত,'))
     ) {
       throw err;
     }
