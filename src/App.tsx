@@ -16,7 +16,6 @@ import {
   CalendarRange,
   CheckCircle2,
   CloudUpload,
-  CreditCard,
   FilePlus2,
   FileText,
   HardDrive,
@@ -24,16 +23,10 @@ import {
   Lock,
   LogOut,
   Menu,
-  Navigation,
   Package,
-  Percent,
   Settings as SettingsIcon,
   ShieldCheck,
   ShoppingBag,
-  Star,
-  Tag,
-  Trash2,
-  UserCheck,
   Users,
   Wallet,
   X,
@@ -85,22 +78,6 @@ import {
   subscribeOrders,
 } from './firebase/orderStore';
 import {
-  archiveInvoicesByOwner,
-  subscribeAdminAuditLogs,
-  subscribeAllCustomerAccounts,
-  subscribeAllReviews,
-  subscribeCustomerAccount,
-  subscribeCustomerVoucherRedemptions,
-  subscribeNavigationSettings,
-  subscribePaymentSettings,
-  subscribeVoucherRules,
-  subscribeVouchers,
-} from './firebase/commerceStore';
-import {
-  getDefaultNavigationSettings,
-  getDefaultPaymentSettings,
-} from './utils/commerce';
-import {
   acquireActiveSessionLock,
   refreshActiveSessionHeartbeat,
   releaseActiveSessionLock,
@@ -123,40 +100,23 @@ import {
   resolveShopSubtitle,
 } from './utils/categories';
 import type {
-  AdminAuditLog,
   AppNotification,
   AppSection,
   AuthorizedUserInvite,
   BusinessSettings,
   Customer,
-  CustomerAccountProfile,
   CustomerOrder,
   CustomerProduct,
   CustomerSession,
   Invoice,
   MainCategory,
-  NavigationSettings,
   OrderRequest,
-  PaymentSettings,
   Product,
   ProductCost,
-  ProductReview,
-  PromoVoucher,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
-  VoucherRedemption,
-  VoucherRule,
 } from './types/business';
-import {
-  CustomerAccountsView,
-  NavigationSettingsView,
-  OrderArchiveView,
-  PaymentSettingsView,
-  ReviewManagementView,
-  ScheduledDiscountsView,
-  VoucherManagementView,
-} from './views/AdminCommerceViews';
 import { AdminOrdersView } from './views/AdminOrdersView';
 import { AllInvoicesView } from './views/AllInvoicesView';
 import { BackupRestoreView } from './views/BackupRestoreView';
@@ -186,15 +146,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'new-invoice', label: 'নতুন ইনভয়েস', icon: FilePlus2 },
   { id: 'inventory', label: 'পণ্য ও স্টক', icon: Package },
   { id: 'invoices', label: 'সব ইনভয়েস', icon: FileText },
-  { id: 'order-archive', label: 'অর্ডার ডিলিট / Trash', icon: Trash2, ownerOnly: true },
   { id: 'due-collection', label: 'বকেয়া আদায়', icon: Wallet },
   { id: 'customers', label: 'কাস্টমার তালিকা', icon: Users },
-  { id: 'customer-accounts', label: 'কাস্টমার অ্যাকাউন্ট', icon: UserCheck, ownerOnly: true },
-  { id: 'scheduled-discounts', label: 'সময়ভিত্তিক ডিসকাউন্ট', icon: Percent, ownerOnly: true },
-  { id: 'vouchers', label: 'প্রোমো ও ভাউচার', icon: Tag, ownerOnly: true },
-  { id: 'reviews', label: 'কাস্টমার রিভিউ', icon: Star, ownerOnly: true },
-  { id: 'payment-settings', label: 'পেমেন্ট ও ছাড় সেটিংস', icon: CreditCard, ownerOnly: true },
-  { id: 'navigation-settings', label: 'মেনু ও নেভিগেশন', icon: Navigation, ownerOnly: true },
   { id: 'profit-ledger', label: 'লাভ-ক্ষতি খতিয়ান', icon: BarChart3, ownerOnly: true },
   { id: 'daily-report', label: 'দৈনিক রিপোর্ট', icon: CalendarDays, ownerOnly: true },
   { id: 'monthly-report', label: 'মাসিক রিপোর্ট', icon: CalendarRange, ownerOnly: true },
@@ -288,34 +241,6 @@ function AppShell() {
   const [salesProfitLedger, setSalesProfitLedger] = useState<SalesProfitLedgerEntry[] | null>(null);
   const [authorizedUsers, setAuthorizedUsers] = useState<AuthorizedUserInvite[]>([]);
   const [userRoles, setUserRoles] = useState<UserRoleProfile[]>([]);
-  const [allCustomerAccounts, setAllCustomerAccounts] = useState<CustomerAccountProfile[]>([]);
-  const [adminAuditLogs, setAdminAuditLogs] = useState<AdminAuditLog[]>([]);
-
-  // Commerce enhancement state (shared read-only on storefront, Owner-managed in Admin)
-  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(() =>
-    getDefaultPaymentSettings()
-  );
-  const [navigationSettings, setNavigationSettings] = useState<NavigationSettings>(() =>
-    getDefaultNavigationSettings()
-  );
-  const [vouchers, setVouchers] = useState<PromoVoucher[]>([]);
-  const [voucherRules, setVoucherRules] = useState<VoucherRule[]>([]);
-  const [customerVoucherRedemptions, setCustomerVoucherRedemptions] = useState<VoucherRedemption[]>([]);
-  const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-  const [customerAuthUid, setCustomerAuthUid] = useState<string | null>(null);
-  const [customerAccount, setCustomerAccount] = useState<CustomerAccountProfile | null>(null);
-  const [commerceToast, setCommerceToast] = useState<{ msg: string; tone: 'success' | 'error' | 'info' } | null>(null);
-  const customerSessionRef = useRef<CustomerSession | null>(null);
-  useEffect(() => {
-    customerSessionRef.current = customerSession;
-  }, [customerSession]);
-
-  const showCommerceNotice = (msg: string, tone: 'success' | 'error' | 'info' = 'info') => {
-    setCommerceToast({ msg, tone });
-    window.setTimeout(() => {
-      setCommerceToast((prev) => (prev?.msg === msg ? null : prev));
-    }, 4500);
-  };
 
   // UI & security state
   const [isLocked, setIsLocked] = useState(false);
@@ -432,15 +357,11 @@ function AppShell() {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
         setActor(null);
-        setCustomerAuthUid(null);
-        setCustomerAccount(null);
         setUnauthorizedEmail(null);
         setProductCosts(null);
         setSalesProfitLedger(null);
         setAuthorizedUsers([]);
         setUserRoles([]);
-        setAllCustomerAccounts([]);
-        setAdminAuditLogs([]);
         setPrivateSettings({ lastBackupAt: null, pinEnabled: false, pinHash: '' });
         pinCheckedOnBootRef.current = false;
         allowlistSyncedRef.current = false;
@@ -450,38 +371,8 @@ function AppShell() {
 
       setAuthError('');
       try {
-        const isPasswordCustomer = firebaseUser.providerData.some((p) => p.providerId === 'password');
-        if (isPasswordCustomer) {
-          setActor(null);
-          setUnauthorizedEmail(null);
-          setCustomerAuthUid(firebaseUser.uid);
-          setCustomerSession((prev) =>
-            prev
-              ? { ...prev, uid: firebaseUser.uid, email: firebaseUser.email || prev.email, isGuest: false }
-              : {
-                  phone: '',
-                  loggedInAt: new Date().toISOString(),
-                  isGuest: false,
-                  uid: firebaseUser.uid,
-                  email: firebaseUser.email || '',
-                  displayName: firebaseUser.displayName || '',
-                  authProvider: 'email',
-                }
-          );
-          setAuthReady(true);
-          return;
-        }
-
         const profile = await resolveOrClaimUserRole(firebaseUser);
         if (!profile) {
-          // If the user already entered the Customer Portal, treat non-staff Google sign-in as a Customer Account
-          if (customerSessionRef.current) {
-            setActor(null);
-            setUnauthorizedEmail(null);
-            setCustomerAuthUid(firebaseUser.uid);
-            setAuthReady(true);
-            return;
-          }
           setActor(null);
           setUnauthorizedEmail(firebaseUser.email || 'অজানা Gmail');
           setEmailLinkSentTo(null);
@@ -524,20 +415,10 @@ function AppShell() {
     });
 
     const unsubPublicSettings = subscribePublicSettings(setPublicSettings, () => {});
-    const unsubPaymentsCfg = subscribePaymentSettings(setPaymentSettings);
-    const unsubNavCfg = subscribeNavigationSettings(setNavigationSettings);
-    const unsubVouchers = subscribeVouchers(setVouchers);
-    const unsubVoucherRules = subscribeVoucherRules(setVoucherRules);
-    const unsubReviews = subscribeAllReviews(setProductReviews);
 
     return () => {
       unsub();
       unsubPublicSettings();
-      unsubPaymentsCfg();
-      unsubNavCfg();
-      unsubVouchers();
-      unsubVoucherRules();
-      unsubReviews();
     };
   }, []);
 
@@ -691,16 +572,12 @@ function AppShell() {
         }),
         subscribeSalesProfitLedger((ledger) => setSalesProfitLedger(ledger)),
         subscribeAuthorizedUsers(setAuthorizedUsers),
-        subscribeUserRoles(setUserRoles),
-        subscribeAllCustomerAccounts(setAllCustomerAccounts),
-        subscribeAdminAuditLogs(setAdminAuditLogs)
+        subscribeUserRoles(setUserRoles)
       );
     } else {
       setSalesProfitLedger(null);
       setAuthorizedUsers([]);
       setUserRoles([]);
-      setAllCustomerAccounts([]);
-      setAdminAuditLogs([]);
       setPrivateSettings({ lastBackupAt: null, pinEnabled: false, pinHash: '' });
     }
 
@@ -762,10 +639,6 @@ function AppShell() {
     }
     const unsubCustReq = subscribeCustomerOrderRequests(customerPhone, setCustomerOrderRequests);
     const unsubCustOrders = subscribeCustomerOrders(customerPhone, setCustomerPortalOrders);
-    const unsubCustRedemptions = subscribeCustomerVoucherRedemptions(
-      customerPhone,
-      setCustomerVoucherRedemptions
-    );
     const unsubCustNtf = subscribeCustomerNotifications(customerPhone, (list) => {
       if (seenCustomerNtfIdsRef.current === null) {
         seenCustomerNtfIdsRef.current = new Set(list.map((n) => n.id));
@@ -784,37 +657,9 @@ function AppShell() {
     return () => {
       unsubCustReq();
       unsubCustOrders();
-      unsubCustRedemptions();
       unsubCustNtf();
     };
   }, [actorUid, customerPhone]);
-
-  // 2d-bis. Live customer profile subscription when a Customer Account is signed in
-  useEffect(() => {
-    if (actorUid || !customerAuthUid) {
-      setCustomerAccount(null);
-      return;
-    }
-    const unsub = subscribeCustomerAccount(customerAuthUid, (profile) => {
-      setCustomerAccount(profile);
-      if (profile?.mobileNumber && !customerSessionRef.current?.phone) {
-        setCustomerSession((prev) =>
-          prev
-            ? {
-                ...prev,
-                phone: profile.mobileNumber,
-                isGuest: false,
-                uid: profile.uid,
-                email: profile.email,
-                displayName: profile.fullName,
-                authProvider: profile.authProvider,
-              }
-            : prev
-        );
-      }
-    });
-    return () => unsub();
-  }, [actorUid, customerAuthUid]);
 
   // 2e. Automatically & idempotently finalize confirmed orders into 1 official invoice + stock deduction
   // Runs strictly inside an authorized online Admin/Staff session.
@@ -885,24 +730,9 @@ function AppShell() {
     }
   }, [actor, navItems, activeSection]);
 
-  // Exclude archived/trashed orders, invoices & sales ledger entries from all active KPIs/reports
-  const activeInvoices = useMemo(() => invoices.filter((i) => !i.isArchived), [invoices]);
-  const activeOrders = useMemo(
-    () => customerOrdersList.filter((o) => !o.isArchived),
-    [customerOrdersList]
-  );
-  const activeOrderRequests = useMemo(
-    () => orderRequests.filter((r) => !r.isArchived),
-    [orderRequests]
-  );
-  const activeSalesProfitLedger = useMemo(
-    () => (salesProfitLedger ? salesProfitLedger.filter((l) => !l.isArchived) : null),
-    [salesProfitLedger]
-  );
-
   const customersWithStats = useMemo(
-    () => computeCustomersWithStats(customers, activeInvoices),
-    [customers, activeInvoices]
+    () => computeCustomersWithStats(customers, invoices),
+    [customers, invoices]
   );
 
   const selectedInvoice = useMemo(
@@ -911,8 +741,8 @@ function AppShell() {
   );
 
   const dueCount = useMemo(
-    () => activeInvoices.filter((inv) => inv.status !== 'cancelled' && inv.dueAmount > 0).length,
-    [activeInvoices]
+    () => invoices.filter((inv) => inv.status !== 'cancelled' && inv.dueAmount > 0).length,
+    [invoices]
   );
 
   const lowStockCount = useMemo(
@@ -921,24 +751,24 @@ function AppShell() {
   );
 
   const pendingOrderRequestCount = useMemo(
-    () => activeOrderRequests.filter((r) => r.status === 'PENDING_ADMIN_REVIEW').length,
-    [activeOrderRequests]
+    () => orderRequests.filter((r) => r.status === 'PENDING_ADMIN_REVIEW').length,
+    [orderRequests]
   );
 
   const stockShortageOrderCount = useMemo(() => {
     const reqShort = new Set<string>();
-    for (const r of activeOrderRequests) {
+    for (const r of orderRequests) {
       if (r.stockShortage && r.status !== 'CUSTOMER_CANCELLED' && r.status !== 'ADMIN_CANCELLED') {
         reqShort.add(r.id);
       }
     }
-    for (const o of activeOrders) {
+    for (const o of customerOrdersList) {
       if (o.stockShortage && o.status !== 'ADMIN_CANCELLED') {
         reqShort.add(o.requestDocId);
       }
     }
     return reqShort.size;
-  }, [activeOrderRequests, activeOrders]);
+  }, [orderRequests, customerOrdersList]);
 
   const unreadAdminNotificationCount = useMemo(
     () => adminNotifications.filter((n) => !n.read).length,
@@ -1213,47 +1043,6 @@ function AppShell() {
           orderRequests={customerOrderRequests}
           orders={customerPortalOrders}
           notifications={customerNotifications}
-          paymentSettings={paymentSettings}
-          navigationSettings={navigationSettings}
-          vouchers={vouchers}
-          voucherRules={voucherRules}
-          voucherRedemptions={customerVoucherRedemptions}
-          reviews={productReviews}
-          customerAccount={customerAccount}
-          onCustomerAuthenticated={(profile) => {
-            setCustomerAuthUid(profile.uid);
-            setCustomerAccount(profile);
-            setCustomerSession((prev) => ({
-              phone: profile.mobileNumber || prev?.phone || '',
-              loggedInAt: new Date().toISOString(),
-              isGuest: false,
-              uid: profile.uid,
-              email: profile.email,
-              displayName: profile.fullName,
-              authProvider: profile.authProvider,
-            }));
-          }}
-          onCustomerAccountUpdated={(profile) => {
-            setCustomerAccount(profile);
-            if (profile.mobileNumber) {
-              setCustomerSession((prev) =>
-                prev ? { ...prev, phone: profile.mobileNumber, isGuest: false } : prev
-              );
-            }
-          }}
-          onCustomerAccountLoggedOut={() => {
-            setCustomerAuthUid(null);
-            setCustomerAccount(null);
-            setCustomerSession((prev) =>
-              prev ? { phone: prev.phone, loggedInAt: prev.loggedInAt, isGuest: !prev.phone } : null
-            );
-          }}
-          onReviewSaved={(saved) => {
-            setProductReviews((prev) => {
-              const filtered = prev.filter((r) => r.id !== saved.id);
-              return [saved, ...filtered];
-            });
-          }}
           onMarkNotificationRead={(id) => {
             void markNotificationRead(id);
           }}
@@ -1488,32 +1277,11 @@ function AppShell() {
             </div>
           )}
 
-          {commerceToast && (
-            <div
-              className={`rounded-xl px-4 py-3 text-xs font-semibold flex items-center justify-between gap-2 border ${
-                commerceToast.tone === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : commerceToast.tone === 'success'
-                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                    : 'bg-blue-50 border-blue-200 text-blue-900'
-              }`}
-            >
-              <span>{commerceToast.msg}</span>
-              <button
-                type="button"
-                onClick={() => setCommerceToast(null)}
-                className="text-current opacity-70 hover:opacity-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
           {activeSection === 'dashboard' && (
             <DashboardView
-              invoices={activeInvoices}
+              invoices={invoices}
               products={products}
-              salesProfitLedger={activeSalesProfitLedger}
+              salesProfitLedger={salesProfitLedger}
               settings={settings}
               actor={actor}
               pendingOrderRequestCount={pendingOrderRequestCount}
@@ -1526,13 +1294,13 @@ function AppShell() {
 
           {activeSection === 'orders' && (
             <AdminOrdersView
-              orderRequests={activeOrderRequests}
-              orders={activeOrders}
+              orderRequests={orderRequests}
+              orders={customerOrdersList}
               products={products}
               productCosts={productCosts}
               customers={customers}
-              invoices={activeInvoices}
-              salesProfitLedger={activeSalesProfitLedger}
+              invoices={invoices}
+              salesProfitLedger={salesProfitLedger}
               settings={settings}
               actor={actor}
               onOpenInvoice={(invId) => setSelectedInvoiceId(invId)}
@@ -1545,7 +1313,7 @@ function AppShell() {
               products={products}
               productCosts={productCosts}
               customers={customers}
-              existingInvoices={activeInvoices}
+              existingInvoices={invoices}
               settings={settings}
               nextSeqPreview={nextSeqPreview}
               actor={actor}
@@ -1566,88 +1334,16 @@ function AppShell() {
 
           {activeSection === 'invoices' && (
             <AllInvoicesView
-              invoices={activeInvoices}
+              invoices={invoices}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
               onPrintLabel={(inv) => setLabelInvoice(inv)}
-              onArchiveInvoice={
-                actor.role === 'owner'
-                  ? (inv) => {
-                      archiveInvoicesByOwner([inv], actor)
-                        .then(() => showCommerceNotice(`ইনভয়েস ${inv.invoiceNumber} Trash-এ পাঠানো হয়েছে।`, 'success'))
-                        .catch((err) =>
-                          showCommerceNotice(err instanceof Error ? err.message : 'Trash-এ পাঠানো যায়নি।', 'error')
-                        );
-                    }
-                  : undefined
-              }
-            />
-          )}
-
-          {activeSection === 'order-archive' && actor.role === 'owner' && (
-            <OrderArchiveView
-              orders={customerOrdersList}
-              orderRequests={orderRequests}
-              invoices={invoices}
-              salesProfitLedger={salesProfitLedger ?? []}
-              auditLogs={adminAuditLogs}
-              actor={actor}
-              onNotify={showCommerceNotice}
-            />
-          )}
-
-          {activeSection === 'scheduled-discounts' && actor.role === 'owner' && (
-            <ScheduledDiscountsView
-              products={products}
-              actor={actor}
-              onNotify={showCommerceNotice}
-            />
-          )}
-
-          {activeSection === 'reviews' && actor.role === 'owner' && (
-            <ReviewManagementView
-              reviews={productReviews}
-              actor={actor}
-              onNotify={showCommerceNotice}
-            />
-          )}
-
-          {activeSection === 'payment-settings' && actor.role === 'owner' && (
-            <PaymentSettingsView
-              paymentSettings={paymentSettings}
-              actor={actor}
-              onNotify={showCommerceNotice}
-            />
-          )}
-
-          {activeSection === 'vouchers' && actor.role === 'owner' && (
-            <VoucherManagementView
-              vouchers={vouchers}
-              voucherRules={voucherRules}
-              actor={actor}
-              onNotify={showCommerceNotice}
-            />
-          )}
-
-          {activeSection === 'customer-accounts' && actor.role === 'owner' && (
-            <CustomerAccountsView
-              accounts={allCustomerAccounts}
-              orders={activeOrders}
-              actor={actor}
-            />
-          )}
-
-          {activeSection === 'navigation-settings' && actor.role === 'owner' && (
-            <NavigationSettingsView
-              navigationSettings={navigationSettings}
-              actor={actor}
-              onNotify={showCommerceNotice}
             />
           )}
 
           {activeSection === 'profit-ledger' && actor.role === 'owner' && (
             <ProfitLedgerView
-              entries={activeSalesProfitLedger ?? []}
-              invoices={activeInvoices}
+              entries={salesProfitLedger ?? []}
+              invoices={invoices}
               products={products}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
             />
@@ -1655,14 +1351,14 @@ function AppShell() {
 
           {activeSection === 'daily-report' && actor.role === 'owner' && (
             <DailyReportView
-              invoices={activeInvoices}
+              invoices={invoices}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
             />
           )}
 
           {activeSection === 'monthly-report' && actor.role === 'owner' && (
             <MonthlyReportView
-              invoices={activeInvoices}
+              invoices={invoices}
               settings={settings}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
             />
@@ -1671,7 +1367,7 @@ function AppShell() {
           {activeSection === 'customers' && (
             <CustomersView
               customers={customersWithStats}
-              invoices={activeInvoices}
+              invoices={invoices}
               actor={actor}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
             />
@@ -1679,7 +1375,7 @@ function AppShell() {
 
           {activeSection === 'due-collection' && (
             <DueCollectionView
-              invoices={activeInvoices}
+              invoices={invoices}
               isOwner={actor.role === 'owner'}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
               onAddPayments={handleAddPayments}
