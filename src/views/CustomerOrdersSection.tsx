@@ -15,8 +15,10 @@ import {
   Phone,
   RotateCcw,
   ShoppingBag,
+  Star,
   X,
 } from 'lucide-react';
+import { ReviewOrderModal } from '../components/ProductReviewsSection';
 import {
   cancelConfirmedOrderByCustomer,
   cancelOrderRequestByCustomer,
@@ -28,6 +30,7 @@ import type {
   CustomerOrder,
   OrderRequest,
   OrderStatusHistoryEntry,
+  ProductReview,
 } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT, PAYMENT_METHOD_META } from '../utils/money';
@@ -50,11 +53,14 @@ import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
   customerPhone: string;
+  customerUid?: string;
   orderRequests: OrderRequest[];
   orders: CustomerOrder[];
+  reviews?: ProductReview[];
   shopPhone?: string;
   onBrowseProducts: () => void;
   onAttachPhone?: (normalizedPhone: string) => void;
+  onReviewSaved?: (review: ProductReview) => void;
 }
 
 type CustomerFilterKey = 'all' | 'awaiting' | 'pending' | 'active' | 'delivered' | 'cancelled';
@@ -131,12 +137,16 @@ const OrderHistoryBlock: React.FC<{ requestDocId: string }> = ({ requestDocId })
 
 export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
   customerPhone,
+  customerUid,
   orderRequests,
   orders,
+  reviews = [],
   shopPhone,
   onBrowseProducts,
   onAttachPhone,
+  onReviewSaved,
 }) => {
+  const [reviewTarget, setReviewTarget] = useState<CustomerOrder | null>(null);
   const [guestPhoneInput, setGuestPhoneInput] = useState('');
   const [guestPhoneError, setGuestPhoneError] = useState('');
   const [filter, setFilter] = useState<CustomerFilterKey>('all');
@@ -656,7 +666,33 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           </span>
                           {req.orderType === 'direct' && (
                             <span className="px-1.5 py-0.5 rounded bg-white border border-[#A7F3D0] text-[10px] font-bold">
-                              Cash on Delivery
+                              {(linkedOrder?.paymentMethod || req.paymentMethod) === 'bkash'
+                                ? 'bKash'
+                                : (linkedOrder?.paymentMethod || req.paymentMethod) === 'nagad'
+                                  ? 'Nagad'
+                                  : (linkedOrder?.paymentMethod || req.paymentMethod) === 'manual'
+                                    ? 'Manual Pay'
+                                    : 'Cash on Delivery'}
+                            </span>
+                          )}
+                          {(linkedOrder?.paymentVerificationStatus === 'pending' ||
+                            linkedOrder?.paymentVerificationStatus === 'approved' ||
+                            linkedOrder?.paymentVerificationStatus === 'rejected') && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                linkedOrder.paymentVerificationStatus === 'approved'
+                                  ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                                  : linkedOrder.paymentVerificationStatus === 'rejected'
+                                    ? 'bg-rose-100 border-rose-300 text-rose-800'
+                                    : 'bg-amber-100 border-amber-300 text-amber-800'
+                              }`}
+                            >
+                              {linkedOrder.paymentVerificationStatus === 'approved'
+                                ? 'পেমেন্ট অনুমোদিত'
+                                : linkedOrder.paymentVerificationStatus === 'rejected'
+                                  ? 'পেমেন্ট প্রত্যাখ্যাত'
+                                  : 'পেমেন্ট যাচাই পেন্ডিং'}
+                              {linkedOrder.paymentTransactionId ? ` (${linkedOrder.paymentTransactionId})` : ''}
                             </span>
                           )}
                         </div>
@@ -997,6 +1033,32 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             {linkedOrder.refundedAt ? ` · ${formatBanglaTimestamp(linkedOrder.refundedAt)}` : ''}
                           </div>
                         )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Product Review & Rating Button (DELIVERED orders only) */}
+                  {linkedOrder && effectiveStatus === 'DELIVERED' && (() => {
+                    const existingReview = reviews.find(
+                      (rv) => rv.orderId === linkedOrder.id && rv.productId === linkedOrder.productId
+                    );
+                    return (
+                      <div className="rounded-xl bg-[#FFFDF5] border border-[#E5C158]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 text-[#0F1F17]">
+                          <Star className="w-4 h-4 text-[#C9A227] fill-[#C9A227] shrink-0" />
+                          <span className="font-semibold">
+                            {existingReview
+                              ? `আপনার রিভিউ: ${'★'.repeat(existingReview.rating)} (${existingReview.rating}/5)`
+                              : 'পণ্যটি কেমন লেগেছে? রিভিউ ও রেটিং দিন'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReviewTarget(linkedOrder)}
+                          className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] text-white text-[11px] font-bold hover:bg-[#145335] shrink-0"
+                        >
+                          {existingReview ? 'রিভিউ সম্পাদনা করুন' : 'রিভিউ দিন'}
+                        </button>
                       </div>
                     );
                   })()}
@@ -1424,6 +1486,25 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           </div>
         );
       })()}
+
+      {reviewTarget && (
+        <ReviewOrderModal
+          order={reviewTarget}
+          existingReview={reviews.find(
+            (rv) => rv.orderId === reviewTarget.id && rv.productId === reviewTarget.productId
+          )}
+          customerPhone={customerPhone}
+          customerUid={customerUid}
+          onClose={() => setReviewTarget(null)}
+          onSaved={(saved) => {
+            onReviewSaved?.(saved);
+            setActionSuccess((prev) => ({
+              ...prev,
+              [reviewTarget.requestDocId]: 'আপনার রিভিউ সফলভাবে সংরক্ষিত হয়েছে!',
+            }));
+          }}
+        />
+      )}
     </div>
   );
 };

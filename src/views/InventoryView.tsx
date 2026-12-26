@@ -24,7 +24,15 @@ import {
   saveCloudProduct,
   toggleCloudProductFeatured,
 } from '../firebase/cloudStore';
-import type { MainCategory, Product, ProductCost, ProductVariant, StockMovement, UserRoleProfile } from '../types/business';
+import type {
+  MainCategory,
+  Product,
+  ProductCost,
+  ProductScheduledDiscount,
+  ProductVariant,
+  StockMovement,
+  UserRoleProfile,
+} from '../types/business';
 import { VariantInventoryEditor } from '../components/VariantInventoryEditor';
 import {
   computeTotalVariantStock,
@@ -121,6 +129,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formDesc, setFormDesc] = useState('');
   const [formImage, setFormImage] = useState('');
   const [formStockNote, setFormStockNote] = useState('');
+  const [formSchedEnabled, setFormSchedEnabled] = useState(false);
+  const [formSchedType, setFormSchedType] = useState<'fixed' | 'percent'>('percent');
+  const [formSchedValue, setFormSchedValue] = useState('0');
+  const [formSchedStartDate, setFormSchedStartDate] = useState('');
+  const [formSchedStartTime, setFormSchedStartTime] = useState('00:00');
+  const [formSchedEndDate, setFormSchedEndDate] = useState('');
+  const [formSchedEndTime, setFormSchedEndTime] = useState('23:59');
+  const [formSchedPriority, setFormSchedPriority] = useState('5');
   const [rawUploadedImage, setRawUploadedImage] = useState('');
   const [editSettings, setEditSettings] = useState<PhotoEditSettings>(DEFAULT_PHOTO_EDIT);
   const [activePresetId, setActivePresetId] = useState('original');
@@ -343,6 +359,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormImage('');
     setRawUploadedImage('');
     setFormStockNote('');
+    setFormSchedEnabled(false);
+    setFormSchedType('percent');
+    setFormSchedValue('0');
+    setFormSchedStartDate('');
+    setFormSchedStartTime('00:00');
+    setFormSchedEndDate('');
+    setFormSchedEndTime('23:59');
+    setFormSchedPriority('5');
     setError('');
     setModalOpen(true);
   };
@@ -375,6 +399,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormImage(p.imageDataUrl);
     setRawUploadedImage(p.imageDataUrl);
     setFormStockNote('');
+    setFormSchedEnabled(Boolean(p.scheduledDiscount?.enabled));
+    setFormSchedType(p.scheduledDiscount?.discountType ?? 'percent');
+    setFormSchedValue(String(p.scheduledDiscount?.discountValue ?? 0));
+    setFormSchedStartDate(p.scheduledDiscount?.startDate ?? '');
+    setFormSchedStartTime(p.scheduledDiscount?.startTime ?? '00:00');
+    setFormSchedEndDate(p.scheduledDiscount?.endDate ?? '');
+    setFormSchedEndTime(p.scheduledDiscount?.endTime ?? '23:59');
+    setFormSchedPriority(String(p.scheduledDiscount?.priority ?? 5));
     setError('');
     setModalOpen(true);
   };
@@ -510,6 +542,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const computedStock = usesVariants
         ? computeTotalVariantStock(formVariants)
         : Math.max(0, parseInt(formStock, 10) || 0);
+      const scheduledDiscount: ProductScheduledDiscount | undefined =
+        formSchedEnabled || editingProduct?.scheduledDiscount
+          ? {
+              enabled: formSchedEnabled,
+              discountType: formSchedType,
+              discountValue: Math.max(0, Number(formSchedValue) || 0),
+              startDate: formSchedStartDate.trim(),
+              startTime: formSchedStartTime.trim() || '00:00',
+              endDate: formSchedEndDate.trim(),
+              endTime: formSchedEndTime.trim() || '23:59',
+              priority: Math.max(1, Number(formSchedPriority) || 5),
+            }
+          : undefined;
       await saveCloudProduct(
         {
           id: editingProduct?.id,
@@ -524,6 +569,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           variants: usesVariants ? formVariants : undefined,
           purchaseCost: parseFloat(formPurchaseCost) || 0,
           sellingPrice: parsedSellingPrice,
+          scheduledDiscount,
           stockQuantity: computedStock,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
@@ -1484,6 +1530,90 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     মূল্য দিলে কাস্টমার ওয়েবসাইটে দেখাবে ও "অর্ডার করুন" (COD) চালু হবে। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।
                   </span>
                 </div>
+              </div>
+
+              {/* Scheduled Product Discount (Asia/Dhaka) */}
+              <div className="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200/80 space-y-2.5 text-xs">
+                <label className="flex items-center justify-between gap-2 cursor-pointer">
+                  <span className="font-bold text-rose-900">সময়ভিত্তিক ডিসকাউন্ট (Scheduled Offer)</span>
+                  <input
+                    type="checkbox"
+                    checked={formSchedEnabled}
+                    onChange={(e) => setFormSchedEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-[#0D3B26]"
+                  />
+                </label>
+                {formSchedEnabled && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="grid grid-cols-3 gap-2">
+                      <select
+                        value={formSchedType}
+                        onChange={(e) => setFormSchedType(e.target.value as 'fixed' | 'percent')}
+                        className="min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                      >
+                        <option value="percent">শতকরা (%)</option>
+                        <option value="fixed">নির্দিষ্ট (৳)</option>
+                      </select>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={formSchedValue}
+                        onChange={(e) => setFormSchedValue(e.target.value)}
+                        placeholder="মান"
+                        className="min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-bold"
+                      />
+                      <input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={formSchedPriority}
+                        onChange={(e) => setFormSchedPriority(e.target.value)}
+                        placeholder="Priority"
+                        title="Priority"
+                        className="min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-[10.5px] font-semibold text-[#52665C]">শুরুর তারিখ (Dhaka)</span>
+                        <input
+                          type="date"
+                          value={formSchedStartDate}
+                          onChange={(e) => setFormSchedStartDate(e.target.value)}
+                          className="w-full min-h-[36px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10.5px] font-semibold text-[#52665C]">শুরুর সময়</span>
+                        <input
+                          type="time"
+                          value={formSchedStartTime}
+                          onChange={(e) => setFormSchedStartTime(e.target.value)}
+                          className="w-full min-h-[36px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10.5px] font-semibold text-[#52665C]">শেষের তারিখ (Dhaka)</span>
+                        <input
+                          type="date"
+                          value={formSchedEndDate}
+                          onChange={(e) => setFormSchedEndDate(e.target.value)}
+                          className="w-full min-h-[36px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10.5px] font-semibold text-[#52665C]">শেষের সময়</span>
+                        <input
+                          type="time"
+                          value={formSchedEndTime}
+                          onChange={(e) => setFormSchedEndTime(e.target.value)}
+                          className="w-full min-h-[36px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

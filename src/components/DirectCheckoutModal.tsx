@@ -1,20 +1,40 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  CreditCard,
   MapPin,
   Package,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Truck,
+  User,
   X,
 } from 'lucide-react';
 import {
   formatOrderSubmissionError,
   submitDirectCodOrder,
 } from '../firebase/orderStore';
-import type { CustomerOrder, CustomerProduct } from '../types/business';
+import { upsertSavedAddress } from '../firebase/commerceStore';
+import type {
+  CustomerAccountProfile,
+  CustomerOrder,
+  CustomerProduct,
+  CustomerSavedAddress,
+  PaymentSettings,
+  PromoVoucher,
+  StorefrontPaymentMethod,
+  VoucherRedemption,
+} from '../types/business';
+import {
+  calculateCheckoutBreakdown,
+  evaluateScheduledDiscount,
+  getDefaultPaymentSettings,
+  validateVoucher,
+} from '../utils/commerce';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
+import { generateId } from '../utils/security';
 import {
   getVariantStock,
   hasStructuredColors,
@@ -27,43 +47,152 @@ interface DirectCheckoutModalProps {
   product: CustomerProduct;
   sessionPhone: string;
   shopName: string;
+  paymentSettings?: PaymentSettings;
+  vouchers?: PromoVoucher[];
+  voucherRedemptions?: VoucherRedemption[];
+  customerAccount?: CustomerAccountProfile | null;
+  completedOrdersCount?: number;
+  onOpenAuthModal?: () => void;
   onClose: () => void;
   onSubmitted: (order: CustomerOrder) => void;
 }
+
+const METHOD_LABELS_BN: Record<StorefrontPaymentMethod, string> = {
+  cod: 'Cash on Delivery (COD)',
+  bkash: 'bKash Advance',
+  nagad: 'Nagad Advance',
+  manual: 'Manual Payment',
+};
 
 export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   product,
   sessionPhone,
   shopName,
+  paymentSettings: paymentSettingsProp,
+  vouchers = [],
+  voucherRedemptions = [],
+  customerAccount = null,
+  completedOrdersCount = 0,
+  onOpenAuthModal,
   onClose,
   onSubmitted,
 }) => {
-  const unitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState(sessionPhone);
-  const [district, setDistrict] = useState('ঢাকা');
-  const [upazila, setUpazila] = useState('');
-  const [villageArea, setVillageArea] = useState('');
-  const [fullAddress, setFullAddress] = useState('');
+  const paymentSettings = paymentSettingsProp ?? getDefaultPaymentSettings();
+  const baseUnitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
+
+  const defaultAddr = useMemo<CustomerSavedAddress | null>(() => {
+    if (!customerAccount) return null;
+    const found = customerAccount.addresses?.find((a) => a.id === customerAccount.defaultAddressId);
+    return found ?? customerAccount.addresses?.[0] ?? null;
+  }, [customerAccount]);
+
+  const [customerName, setCustomerName] = useState(
+    () => defaultAddr?.recipientName || customerAccount?.fullName || ''
+  );
+  const [customerPhone, setCustomerPhone] = useState(
+    () => defaultAddr?.contactPhone || customerAccount?.mobileNumber || sessionPhone
+  );
+  const [district, setDistrict] = useState(
+    () => defaultAddr?.district || customerAccount?.district || 'ঢাকা'
+  );
+  const [upazila, setUpazila] = useState(
+    () => defaultAddr?.upazila || customerAccount?.upazila || ''
+  );
+  const [villageArea, setVillageArea] = useState(
+    () => defaultAddr?.villageArea || customerAccount?.villageArea || ''
+  );
+  const [fullAddress, setFullAddress] = useState(
+    () => defaultAddr?.addressDetails || customerAccount?.addressDetails || ''
+  );
+  const [saveAsNewAddress, setSaveAsNewAddress] = useState(false);
+
   const structuredVariants = hasStructuredVariants(product);
   const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState(1);
   const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
   const [customerNote, setCustomerNote] = useState('');
+
+  const enabledMethods = useMemo(() => {
+    const order: StorefrontPaymentMethod[] = ['cod', 'bkash', 'nagad', 'manual'];
+    const active = order.filter((m) => paymentSettings[m]?.enabled);
+    return active.length > 0 ? active : (['cod'] as StorefrontPaymentMethod[]);
+  }, [paymentSettings]);
+
+  const [paymentMethod, setPaymentMethod] = useState<StorefrontPaymentMethod>(
+    () => enabledMethods[0] ?? 'cod'
+  );
+  const [paymentAdvanceMode, setPaymentAdvanceMode] = useState<'full' | 'delivery_only'>('delivery_only');
+  const [paymentTransactionId, setPaymentTransactionId] = useState('');
+  const [paymentSenderNumber, setPaymentSenderNumber] = useState('');
+
+  // Voucher state
+  const [voucherInput, setVoucherInput] = useState('');
+  const [appliedVoucher, setAppliedVoucher] = useState<PromoVoucher | null>(null);
+  const [voucherError, setVoucherError] = useState('');
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<CustomerOrder | null>(null);
+
+  useEffect(() => {
+    if (!enabledMethods.includes(paymentMethod)) {
+      setPaymentMethod(enabledMethods[0] ?? 'cod');
+    }
+  }, [enabledMethods, paymentMethod]);
+
+  const isRegistered = Boolean(customerAccount?.uid);
+  const activeMethodCfg = paymentSettings[paymentMethod];
 
   const selectedDelivery = useMemo(
     () => DELIVERY_OPTIONS.find((opt) => opt.id === deliveryOptionId) ?? DELIVERY_OPTIONS[0],
     [deliveryOptionId]
   );
 
-  const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
-  const grandTotal = useMemo(
-    () => roundMoney(productTotal + selectedDelivery.charge),
-    [productTotal, selectedDelivery.charge]
+  const scheduledEval = useMemo(
+    () => evaluateScheduledDiscount(product),
+    [product]
+  );
+
+  const appliedVoucherCheck = useMemo(() => {
+    if (!appliedVoucher) return { valid: false, discountAmount: 0 };
+    const subAfterSched = mulMoney(
+      quantity,
+      scheduledEval.active ? scheduledEval.discountedPrice : baseUnitPrice
+    );
+    return validateVoucher({
+      voucher: appliedVoucher,
+      orderSubtotal: subAfterSched,
+      customerPhone: customerPhone || sessionPhone,
+      customerUid: customerAccount?.uid,
+      redemptions: voucherRedemptions,
+    });
+  }, [appliedVoucher, quantity, scheduledEval, baseUnitPrice, customerPhone, sessionPhone, customerAccount?.uid, voucherRedemptions]);
+
+  const breakdown = useMemo(
+    () =>
+      calculateCheckoutBreakdown({
+        product,
+        quantity,
+        deliveryCharge: selectedDelivery.charge,
+        paymentMethod,
+        paymentAdvanceMode: paymentMethod === 'cod' ? 'full' : paymentAdvanceMode,
+        paymentSettings,
+        isRegistered,
+        completedOrdersCount,
+        appliedVoucherDiscount: appliedVoucherCheck.valid ? appliedVoucherCheck.discountAmount : 0,
+      }),
+    [
+      product,
+      quantity,
+      selectedDelivery.charge,
+      paymentMethod,
+      paymentAdvanceMode,
+      paymentSettings,
+      isRegistered,
+      completedOrdersCount,
+      appliedVoucherCheck,
+    ]
   );
 
   const selectedVariantStock = structuredVariants
@@ -74,6 +203,44 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     ((hasStructuredSizes(product) && !selectedSize) ||
       (hasStructuredColors(product) && !selectedColor) ||
       (selectedVariantStock !== null && selectedVariantStock < quantity));
+
+  const applySavedAddress = (addr: CustomerSavedAddress) => {
+    setCustomerName(addr.recipientName || customerAccount?.fullName || customerName);
+    setCustomerPhone(addr.contactPhone || customerAccount?.mobileNumber || customerPhone);
+    if (addr.district) setDistrict(addr.district);
+    setUpazila(addr.upazila || '');
+    setVillageArea(addr.villageArea || '');
+    setFullAddress(addr.addressDetails || '');
+  };
+
+  const handleApplyVoucher = () => {
+    setVoucherError('');
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) {
+      setAppliedVoucher(null);
+      return;
+    }
+    const found = vouchers.find((v) => v.code.trim().toUpperCase() === code);
+    if (!found) {
+      setAppliedVoucher(null);
+      setVoucherError('ভাউচার কোডটি সঠিক নয়।');
+      return;
+    }
+    const baseSub = mulMoney(quantity, scheduledEval.active ? scheduledEval.discountedPrice : baseUnitPrice);
+    const check = validateVoucher({
+      voucher: found,
+      orderSubtotal: baseSub,
+      customerPhone: customerPhone || sessionPhone,
+      customerUid: customerAccount?.uid,
+      redemptions: voucherRedemptions,
+    });
+    if (!check.valid) {
+      setAppliedVoucher(null);
+      setVoucherError(check.error || 'ভাউচারটি এই অর্ডারে প্রযোজ্য নয়।');
+      return;
+    }
+    setAppliedVoucher(found);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +264,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         return;
       }
     }
+    if (paymentMethod !== 'cod') {
+      if (!paymentSenderNumber.trim()) {
+        setError('যে নম্বর থেকে পেমেন্ট পাঠিয়েছেন সেই নম্বরটি লিখুন।');
+        return;
+      }
+      if (!paymentTransactionId.trim()) {
+        setError('পেমেন্টের Transaction ID (TrxID) লিখুন।');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const { order } = await submitDirectCodOrder({
@@ -113,7 +290,39 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         quantity,
         deliveryOptionId,
         customerNote,
+        paymentMethod,
+        paymentAdvanceMode: paymentMethod === 'cod' ? 'full' : paymentAdvanceMode,
+        paymentTransactionId: paymentMethod === 'cod' ? undefined : paymentTransactionId.trim(),
+        paymentSenderNumber: paymentMethod === 'cod' ? undefined : paymentSenderNumber.trim(),
+        paymentSettings,
+        appliedVoucher,
+        voucherRedemptions,
+        isRegisteredCustomer: isRegistered,
+        completedOrdersCount,
+        customerUid: customerAccount?.uid,
+        accountPhone: customerAccount?.mobileNumber,
       });
+
+      // Only save a new delivery address to the customer's profile if explicitly checked
+      if (saveAsNewAddress && customerAccount?.uid) {
+        const snapshotFull = [fullAddress.trim(), villageArea.trim(), upazila.trim(), district.trim()]
+          .filter(Boolean)
+          .join(', ');
+        upsertSavedAddress(customerAccount, {
+          id: generateId(),
+          label: 'Other',
+          recipientName: customerName.trim(),
+          contactPhone: customerPhone.trim(),
+          division: customerAccount.division || 'ঢাকা',
+          district: district.trim(),
+          upazila: upazila.trim(),
+          villageArea: villageArea.trim(),
+          addressDetails: fullAddress.trim(),
+          fullAddress: snapshotFull,
+          isDefault: false,
+        }).catch(() => {});
+      }
+
       setConfirmedOrder(order);
       onSubmitted(order);
     } catch (err) {
@@ -140,7 +349,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
           <div className="min-w-0">
             <h3 className="text-base font-bold truncate flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#E5C158] shrink-0" />
-              <span>{confirmedOrder ? 'অর্ডার কনফার্ম হয়েছে' : 'ডাইরেক্ট অর্ডার (COD)'}</span>
+              <span>{confirmedOrder ? 'অর্ডার কনফার্ম হয়েছে' : 'ডাইরেক্ট অর্ডার চেকআউট'}</span>
             </h3>
             <p className="text-[11px] text-[#C8DDD2] truncate">{shopName}</p>
           </div>
@@ -164,7 +373,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             <div>
               <h4 className="text-lg font-bold text-[#0F1F17]">ধন্যবাদ! আপনার অর্ডার কনফার্ম হয়েছে</h4>
               <p className="text-xs text-[#52665C] mt-1">
-                পণ্য হাতে পেয়ে টাকা পরিশোধ করবেন (Cash on Delivery)।
+                {confirmedOrder.paymentMethod && confirmedOrder.paymentMethod !== 'cod'
+                  ? 'আপনার পেমেন্ট তথ্য (TrxID) মালিক যাচাই করার পর পেমেন্ট স্ট্যাটাস Paid হিসেবে আপডেট হবে।'
+                  : 'পণ্য হাতে পেয়ে টাকা পরিশোধ করবেন (Cash on Delivery)।'}
               </p>
             </div>
 
@@ -204,16 +415,30 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   {formatBDT(confirmedOrder.deliveryCharge)}
                 </span>
               </div>
+              {confirmedOrder.discount > 0 && (
+                <div className="flex justify-between gap-2 text-[#15803D]">
+                  <span>মোট ছাড় (ডিসকাউন্ট)</span>
+                  <span className="font-mono-num font-semibold">− {formatBDT(confirmedOrder.discount)}</span>
+                </div>
+              )}
               <div className="flex justify-between gap-2 pt-2 border-t border-[#E2E8E4] text-sm">
-                <span className="font-bold text-[#0F1F17]">মোট প্রদেয় (COD)</span>
+                <span className="font-bold text-[#0F1F17]">সর্বমোট বিল</span>
                 <span className="font-mono-num font-bold text-[#0D3B26]">
                   {formatBDT(confirmedOrder.finalTotal)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#52665C]">পেমেন্ট স্ট্যাটাস</span>
+                <span className="text-[#52665C]">পেমেন্ট পদ্ধতি</span>
                 <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-                  অপরিশোধিত (Cash on Delivery)
+                  {confirmedOrder.paymentMethod && confirmedOrder.paymentMethod !== 'cod'
+                    ? `${
+                        confirmedOrder.paymentMethod === 'bkash' ||
+                        confirmedOrder.paymentMethod === 'nagad' ||
+                        confirmedOrder.paymentMethod === 'manual'
+                          ? METHOD_LABELS_BN[confirmedOrder.paymentMethod]
+                          : 'Negotiated'
+                      } (যাচাই পেন্ডিং)`
+                    : 'অপরিশোধিত (Cash on Delivery)'}
                 </span>
               </div>
             </div>
@@ -244,11 +469,67 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-bold text-[#0F1F17] truncate">{product.name}</div>
                 <div className="text-[11px] text-[#52665C] font-mono-num">কোড: {product.code}</div>
-                <div className="text-sm font-bold text-[#0D3B26] mt-0.5 tabular-nums">
-                  {formatBDT(unitPrice)} <span className="text-[10px] font-medium text-[#52665C]">/ প্রতিটি</span>
+                <div className="flex items-center gap-2 mt-0.5 tabular-nums">
+                  <span className="text-sm font-bold text-[#0D3B26]">
+                    {formatBDT(scheduledEval.active ? scheduledEval.discountedPrice : baseUnitPrice)}
+                  </span>
+                  {scheduledEval.active && (
+                    <>
+                      <span className="text-xs text-[#94A3B8] line-through">
+                        {formatBDT(baseUnitPrice)}
+                      </span>
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                        -{scheduledEval.percentOff}%
+                      </span>
+                    </>
+                  )}
+                  <span className="text-[10px] font-medium text-[#52665C]">/ প্রতিটি</span>
                 </div>
               </div>
             </div>
+
+            {/* Smart Account Bar / Saved Addresses */}
+            {customerAccount ? (
+              <div className="rounded-2xl bg-[#F0F8F3] border border-[#CBE0D3] p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#0D3B26] inline-flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    <span>লগইন: {customerAccount.fullName}</span>
+                  </span>
+                  <span className="text-[10px] text-[#52665C]">
+                    ডেলিভারি নম্বর ও ঠিকানা আলাদা দিতে পারবেন
+                  </span>
+                </div>
+                {customerAccount.addresses && customerAccount.addresses.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {customerAccount.addresses.map((addr) => (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => applySavedAddress(addr)}
+                        className="rounded-lg border border-[#0D3B26]/25 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0D3B26] hover:bg-[#E7F4EC]"
+                      >
+                        {addr.label}
+                        {addr.id === customerAccount.defaultAddressId ? ' (Default)' : ''}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              onOpenAuthModal && (
+                <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#52665C]">অ্যাকাউন্ট থাকলে ঠিকানা অটো-ফিল ও ভাউচার পাবেন।</span>
+                  <button
+                    type="button"
+                    onClick={onOpenAuthModal}
+                    className="font-bold text-[#0D3B26] hover:underline shrink-0"
+                  >
+                    লগইন / রেজিস্টার
+                  </button>
+                </div>
+              )
+            )}
 
             {/* Size / Color / Quantity */}
             <VariantSelector
@@ -276,7 +557,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-semibold text-[#52665C]">মোবাইল নম্বর *</span>
+                <span className="font-semibold text-[#52665C]">ডেলিভারি মোবাইল নম্বর *</span>
                 <input
                   type="tel"
                   required
@@ -343,6 +624,17 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   className="w-full rounded-xl border border-[#CBD5E1] bg-white p-2.5 text-sm"
                 />
               </label>
+              {customerAccount && (
+                <label className="flex items-center gap-2 text-[11px] text-[#374151] pt-0.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={saveAsNewAddress}
+                    onChange={(e) => setSaveAsNewAddress(e.target.checked)}
+                    className="accent-[#0D3B26]"
+                  />
+                  <span>এই ঠিকানাটি আমার প্রোফাইলে নতুন সেভড ঠিকানা হিসেবে রাখুন (Default ঠিকানা পরিবর্তন হবে না)</span>
+                </label>
+              )}
             </div>
 
             {/* Delivery Options */}
@@ -378,6 +670,151 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               </div>
             </div>
 
+            {/* Payment Method Selection */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-[#0D3B26]" />
+                <span>পেমেন্ট পদ্ধতি নির্বাচন করুন</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {enabledMethods.map((m) => {
+                  const cfg = paymentSettings[m];
+                  const active = paymentMethod === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPaymentMethod(m)}
+                      className={`p-2.5 rounded-xl border text-left text-xs transition ${
+                        active
+                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                          : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                      }`}
+                    >
+                      <div className="font-bold truncate">{cfg.labelBn || METHOD_LABELS_BN[m]}</div>
+                      {cfg.discountValue > 0 && (
+                        <div className={`text-[10px] mt-0.5 ${active ? 'text-[#F2D779]' : 'text-[#15803D]'}`}>
+                          ছাড়: {cfg.discountType === 'percent' ? `${cfg.discountValue}%` : formatBDT(cfg.discountValue)}
+                        </div>
+                      )}
+                      {cfg.additionalCharge > 0 && (
+                        <div className={`text-[10px] mt-0.5 ${active ? 'text-amber-200' : 'text-amber-700'}`}>
+                          অতিরিক্ত চার্জ +{formatBDT(cfg.additionalCharge)}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {paymentMethod !== 'cod' && activeMethodCfg && (
+                <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-2.5 text-xs">
+                  {activeMethodCfg.accountNumber && (
+                    <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-amber-200 px-3 py-2">
+                      <span className="text-[#52665C]">পেমেন্ট নম্বর:</span>
+                      <span className="font-mono-num font-bold text-[#0D3B26] text-sm">
+                        {activeMethodCfg.accountNumber}
+                      </span>
+                    </div>
+                  )}
+                  {activeMethodCfg.instructions && (
+                    <p className="text-[11px] text-amber-950 leading-relaxed">
+                      {activeMethodCfg.instructions}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentAdvanceMode('delivery_only')}
+                      className={`min-h-[36px] rounded-xl border px-2 text-[11px] font-bold ${
+                        paymentAdvanceMode === 'delivery_only'
+                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                          : 'bg-white text-[#0F1F17] border-amber-300'
+                      }`}
+                    >
+                      শুধু ডেলিভারি চার্জ ({formatBDT(selectedDelivery.charge)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentAdvanceMode('full')}
+                      className={`min-h-[36px] rounded-xl border px-2 text-[11px] font-bold ${
+                        paymentAdvanceMode === 'full'
+                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                          : 'bg-white text-[#0F1F17] border-amber-300'
+                      }`}
+                    >
+                      সম্পূর্ণ অগ্রিম
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={paymentSenderNumber}
+                      onChange={(e) => setPaymentSenderNumber(e.target.value)}
+                      placeholder="যেই নম্বর থেকে পাঠিয়েছেন *"
+                      className="min-h-[40px] rounded-xl border border-amber-300 bg-white px-3 text-xs font-mono-num"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={paymentTransactionId}
+                      onChange={(e) => setPaymentTransactionId(e.target.value)}
+                      placeholder="Transaction ID (TrxID) *"
+                      className="min-h-[40px] rounded-xl border border-amber-300 bg-white px-3 text-xs font-mono-num uppercase"
+                    />
+                  </div>
+                  <p className="text-[10.5px] text-amber-900">
+                    মালিক TrxID যাচাই করার আগ পর্যন্ত পেমেন্ট স্ট্যাটাস পেন্ডিং থাকবে (স্বয়ংক্রিয়ভাবে Paid হবে না)।
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Promo Code / Voucher */}
+            <div className="rounded-2xl bg-[#FAFBFB] border border-[#E2E8E4] p-3 space-y-2 text-xs">
+              <div className="font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#0D3B26]" />
+                <span>প্রোমো কোড / ভাউচার (ঐচ্ছিক)</span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={voucherInput}
+                  onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                  placeholder="ভাউচার কোড লিখুন..."
+                  className="flex-1 min-h-[38px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-mono-num uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyVoucher}
+                  className="min-h-[38px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335]"
+                >
+                  প্রয়োগ
+                </button>
+              </div>
+              {voucherError && (
+                <p className="text-[11px] font-semibold text-rose-700">{voucherError}</p>
+              )}
+              {appliedVoucher && !voucherError && (
+                <div className="flex items-center justify-between text-[11px] text-[#15803D] font-semibold">
+                  <span>ভাউচার "{appliedVoucher.code}" প্রয়োগ করা হয়েছে!</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedVoucher(null);
+                      setVoucherInput('');
+                    }}
+                    className="text-rose-700 hover:underline"
+                  >
+                    সরান
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* Note */}
             <label className="block space-y-1 text-xs">
               <span className="font-semibold text-[#52665C]">ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)</span>
@@ -390,31 +827,79 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               />
             </label>
 
-            {/* Locked Payment Method + Total Summary */}
-            <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-2 text-xs">
+            {/* Live Price Breakdown */}
+            <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5C158]/30">
                 <span className="inline-flex items-center gap-1.5 font-bold text-[#0D3B26]">
                   <ShieldCheck className="w-4 h-4 text-[#C9A227]" />
-                  <span>পেমেন্ট পদ্ধতি</span>
+                  <span>মূল্য বিবরণী</span>
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#0D3B26] text-white text-[11px] font-bold">
-                  Cash on Delivery (COD)
+                <span className="px-2.5 py-0.5 rounded-full bg-[#0D3B26] text-white text-[10.5px] font-bold">
+                  {METHOD_LABELS_BN[paymentMethod]}
                 </span>
               </div>
               <div className="flex justify-between text-[#52665C]">
-                <span>পণ্যের মূল্য ({formatBDT(unitPrice)} × {quantity})</span>
-                <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(productTotal)}</span>
+                <span>আসল পণ্যের মূল্য ({formatBDT(baseUnitPrice)} × {quantity})</span>
+                <span className="font-mono-num font-semibold text-[#0F1F17]">
+                  {formatBDT(breakdown.originalSubtotal)}
+                </span>
               </div>
+              {breakdown.scheduledDiscountTotal > 0 && (
+                <div className="flex justify-between text-[#15803D]">
+                  <span>সিডিউলড প্রোডাক্ট ডিসকাউন্ট</span>
+                  <span className="font-mono-num font-semibold">
+                    − {formatBDT(breakdown.scheduledDiscountTotal)}
+                  </span>
+                </div>
+              )}
+              {breakdown.paymentDiscount > 0 && (
+                <div className="flex justify-between text-[#15803D]">
+                  <span>পেমেন্ট মেথড ডিসকাউন্ট</span>
+                  <span className="font-mono-num font-semibold">
+                    − {formatBDT(breakdown.paymentDiscount)}
+                  </span>
+                </div>
+              )}
+              {breakdown.voucherDiscount > 0 && (
+                <div className="flex justify-between text-[#15803D]">
+                  <span>ভাউচার ছাড় ({appliedVoucher?.code})</span>
+                  <span className="font-mono-num font-semibold">
+                    − {formatBDT(breakdown.voucherDiscount)}
+                  </span>
+                </div>
+              )}
+              {breakdown.paymentAdditionalCharge > 0 && (
+                <div className="flex justify-between text-amber-800">
+                  <span>অতিরিক্ত পেমেন্ট চার্জ</span>
+                  <span className="font-mono-num font-semibold">
+                    + {formatBDT(breakdown.paymentAdditionalCharge)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-[#52665C]">
                 <span>ডেলিভারি চার্জ ({selectedDelivery.labelBn})</span>
                 <span className="font-mono-num font-semibold text-[#0F1F17]">
-                  {formatBDT(selectedDelivery.charge)}
+                  {formatBDT(breakdown.deliveryCharge)}
                 </span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-[#E5C158]/40 text-sm">
                 <span className="font-bold text-[#0F1F17]">সর্বমোট প্রদেয়</span>
-                <span className="font-mono-num font-bold text-[#0D3B26] text-base">{formatBDT(grandTotal)}</span>
+                <span className="font-mono-num font-bold text-[#0D3B26] text-base">
+                  {formatBDT(breakdown.grandTotal)}
+                </span>
               </div>
+              {paymentMethod !== 'cod' && (
+                <div className="pt-1.5 border-t border-dashed border-[#E5C158]/40 space-y-1 text-[11px]">
+                  <div className="flex justify-between text-[#0D3B26] font-bold">
+                    <span>এখন অগ্রিম পাঠাবেন</span>
+                    <span className="font-mono-num">{formatBDT(breakdown.payableAdvanceAmount)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#52665C]">
+                    <span>ডেলিভারির সময় বাকি</span>
+                    <span className="font-mono-num">{formatBDT(breakdown.dueOnDeliveryAmount)}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {error && (
@@ -434,7 +919,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   ? 'অর্ডার কনফার্ম হচ্ছে...'
                   : !product.inStock
                     ? 'স্টক শেষ'
-                    : `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`}
+                    : `অর্ডার কনফার্ম করুন · ${formatBDT(breakdown.grandTotal)}`}
               </span>
             </button>
           </form>
@@ -443,3 +928,4 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     </div>
   );
 };
+
