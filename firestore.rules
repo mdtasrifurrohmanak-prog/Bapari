@@ -324,10 +324,10 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
-    function isValidOrderRequest(data, docId) {
+    function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
         && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
         && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 40
@@ -344,13 +344,18 @@ service cloud.firestore {
         && data.selectedColor is string && data.selectedColor.size() <= 64
         && data.quantity is number && data.quantity >= 1 && data.quantity <= 100
         && data.customerNote is string && data.customerNote.size() <= 500
+        && data.adminNote is string && data.adminNote.size() <= 500
         && data.requestedAt is string && data.requestedAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidOrderRequest(data, docId) {
+      return isValidOrderRequestBase(data, docId)
         && data.status in ['PENDING_ADMIN_REVIEW', 'AWAITING_CUSTOMER_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']
         && data.adminFinalPrice is number && data.adminFinalPrice >= 0
         && data.deliveryCharge is number && data.deliveryCharge >= 0
         && data.discount is number && data.discount >= 0
         && data.finalTotal is number && data.finalTotal >= 0
-        && data.adminNote is string && data.adminNote.size() <= 500
         && data.offerVersion is number && data.offerVersion >= 0
         && data.offerSentAt is string && data.offerSentAt.size() <= 64
         && data.offerExpiry is string && data.offerExpiry.size() <= 64
@@ -364,22 +369,21 @@ service cloud.firestore {
         && data.invoiceId is string && data.invoiceId.size() <= 128
         && data.invoiceNumber is string && data.invoiceNumber.size() <= 64
         && data.paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
-        && (!('orderType' in data) || data.orderType in ['direct', 'request'])
-        && (!('paymentMethod' in data) || data.paymentMethod in ['cod', 'negotiated'])
+        && data.get('orderType', 'request') in ['direct', 'request']
+        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated']
         && (!('deliveryOption' in data) || (data.deliveryOption is string && data.deliveryOption.size() <= 120))
         && (!('otherCharges' in data) || (data.otherCharges is number && data.otherCharges >= 0))
         && (!('totalPaid' in data) || (data.totalPaid is number && data.totalPaid >= 0))
         && (!('dueAmount' in data) || (data.dueAmount is number && data.dueAmount >= 0))
         && isValidPaymentHistoryList(data)
         && data.stockDeducted is bool
-        && data.stockShortage is bool
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
+        && data.stockShortage is bool;
     }
 
-    function isValidCustomerOrder(data, docId) {
+    function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
@@ -399,6 +403,14 @@ service cloud.firestore {
         && data.quantity is number && data.quantity >= 1 && data.quantity <= 100
         && data.customerNote is string && data.customerNote.size() <= 500
         && data.adminNote is string && data.adminNote.size() <= 500
+        && data.confirmedAt is string && data.confirmedAt.size() <= 64
+        && data.cancelReason is string && data.cancelReason.size() <= 300
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidCustomerOrder(data, docId) {
+      return isValidCustomerOrderBase(data, docId)
         && data.adminFinalPrice is number && data.adminFinalPrice > 0
         && data.deliveryCharge is number && data.deliveryCharge >= 0
         && (!('deliveryOption' in data) || (data.deliveryOption is string && data.deliveryOption.size() <= 120))
@@ -408,8 +420,8 @@ service cloud.firestore {
         && data.offerVersion is number && data.offerVersion >= 1
         && data.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'ADMIN_CANCELLED']
         && data.paymentStatus in ['unpaid', 'partial', 'paid', 'cancelled']
-        && (!('orderType' in data) || data.orderType in ['direct', 'request'])
-        && (!('paymentMethod' in data) || data.paymentMethod in ['cod', 'negotiated'])
+        && data.get('orderType', 'request') in ['direct', 'request']
+        && data.get('paymentMethod', 'negotiated') in ['cod', 'negotiated']
         && (!('totalPaid' in data) || (data.totalPaid is number && data.totalPaid >= 0))
         && (!('dueAmount' in data) || (data.dueAmount is number && data.dueAmount >= 0))
         && isValidPaymentHistoryList(data)
@@ -417,11 +429,7 @@ service cloud.firestore {
         && data.invoiceId is string && data.invoiceId.size() <= 128
         && data.invoiceNumber is string && data.invoiceNumber.size() <= 64
         && data.stockDeducted is bool
-        && data.stockShortage is bool
-        && data.confirmedAt is string && data.confirmedAt.size() <= 64
-        && data.cancelReason is string && data.cancelReason.size() <= 300
-        && data.createdAt is string && data.createdAt.size() <= 64
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
+        && data.stockShortage is bool;
     }
 
     function isValidOrderStatusHistory(data, docId) {
@@ -720,64 +728,77 @@ service cloud.firestore {
         && orderData.offerVersion == reqData.offerVersion;
     }
 
+    function isZeroedPathARequest(d) {
+      return d.get('orderType', 'request') == 'request'
+        && d.status == 'PENDING_ADMIN_REVIEW'
+        && d.adminFinalPrice == 0
+        && d.deliveryCharge == 0
+        && d.discount == 0
+        && d.finalTotal == 0
+        && d.offerVersion == 0
+        && d.offerSentAt == ''
+        && d.offerExpiry == ''
+        && d.offerSentByUid == ''
+        && d.offerSentByName == ''
+        && d.confirmedOfferVersion == 0
+        && d.customerResponseAt == ''
+        && d.cancelReason == ''
+        && d.finalOrderId == ''
+        && d.orderNumber == ''
+        && d.invoiceId == ''
+        && d.invoiceNumber == ''
+        && d.paymentStatus == 'unpaid'
+        && d.stockDeducted == false
+        && d.stockShortage == false;
+    }
+
+    function isDirectCodCore(d) {
+      return d.get('orderType', '') == 'direct'
+        && d.get('paymentMethod', '') == 'cod'
+        && d.status == 'CONFIRMED'
+        && d.paymentStatus == 'unpaid'
+        && d.discount == 0
+        && d.get('otherCharges', 0) == 0
+        && d.deliveryCharge in [0, 70, 130]
+        && d.offerVersion == 1
+        && d.get('totalPaid', -1) == 0
+        && d.get('dueAmount', -1) == d.finalTotal
+        && d.get('paymentHistory', []).size() == 0
+        && d.invoiceId == ''
+        && d.invoiceNumber == ''
+        && d.stockDeducted == false
+        && d.stockShortage == false;
+    }
+
+    function isValidOrderRequestCreate(d, requestId, ordersCol) {
+      return isValidOrderRequestBase(d, requestId) && (
+        (
+          isZeroedPathARequest(d)
+          && productDoc(d.productId).active == true
+        ) || (
+          isDirectCodCore(d)
+          && d.confirmedOfferVersion == 1
+          && d.offerSentAt is string && d.offerSentAt.size() <= 64
+          && d.offerExpiry == ''
+          && d.offerSentByUid is string && d.offerSentByUid.size() <= 128
+          && d.offerSentByName is string && d.offerSentByName.size() <= 120
+          && d.customerResponseAt is string && d.customerResponseAt.size() <= 64
+          && d.cancelReason == ''
+          && d.finalOrderId == 'ord_' + requestId
+          && d.orderNumber is string && d.orderNumber.size() >= 4 && d.orderNumber.size() <= 64
+          && (!('deliveryOption' in d) || (d.deliveryOption is string && d.deliveryOption.size() <= 120))
+          && isValidDirectCodAgainstProduct(d, productDoc(d.productId))
+          && existsAfter(/databases/$(database)/documents/$(ordersCol)/$(d.finalOrderId))
+        )
+      );
+    }
+
     // 11. Order Requests (Negotiated-Price Workflow & Direct COD Mirror)
     match /orderRequests/{requestId} {
       allow get: if isValidId(requestId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(requestId)
-        && isValidOrderRequest(incoming(), requestId)
-        && exists(/databases/$(database)/documents/products/$(incoming().productId))
-        && (
-          // Path A: Negotiated price request (price unset/discussed later)
-          (
-            (!('orderType' in incoming()) || incoming().orderType == 'request')
-            && productDoc(incoming().productId).active == true
-            && incoming().status == 'PENDING_ADMIN_REVIEW'
-            && incoming().adminFinalPrice == 0
-            && incoming().deliveryCharge == 0
-            && incoming().discount == 0
-            && incoming().finalTotal == 0
-            && incoming().offerVersion == 0
-            && incoming().offerSentAt == ''
-            && incoming().offerExpiry == ''
-            && incoming().offerSentByUid == ''
-            && incoming().offerSentByName == ''
-            && incoming().confirmedOfferVersion == 0
-            && incoming().customerResponseAt == ''
-            && incoming().cancelReason == ''
-            && incoming().finalOrderId == ''
-            && incoming().orderNumber == ''
-            && incoming().invoiceId == ''
-            && incoming().invoiceNumber == ''
-            && incoming().paymentStatus == 'unpaid'
-            && incoming().stockDeducted == false
-            && incoming().stockShortage == false
-          )
-          // Path B: Direct COD order (strictly server-verified against live products/{productId}.sellingPrice)
-          || (
-            ('orderType' in incoming())
-            && incoming().orderType == 'direct'
-            && incoming().paymentMethod == 'cod'
-            && incoming().status == 'CONFIRMED'
-            && incoming().discount == 0
-            && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
-            && incoming().deliveryCharge in [0, 70, 130]
-            && incoming().offerVersion == 1
-            && incoming().confirmedOfferVersion == 1
-            && incoming().totalPaid == 0
-            && incoming().dueAmount == incoming().finalTotal
-            && (!('paymentHistory' in incoming()) || incoming().paymentHistory.size() == 0)
-            && incoming().paymentStatus == 'unpaid'
-            && incoming().invoiceId == ''
-            && incoming().invoiceNumber == ''
-            && incoming().stockDeducted == false
-            && incoming().stockShortage == false
-            && incoming().finalOrderId == 'ord_' + requestId
-            && incoming().orderNumber.size() >= 4
-            && isValidDirectCodAgainstProduct(incoming(), productDoc(incoming().productId))
-            && existsAfter(/databases/$(database)/documents/orders/$(incoming().finalOrderId))
-          )
-        );
+        && isValidOrderRequestCreate(request.resource.data, requestId, 'orders');
       allow update: if isValidId(requestId) && isValidOrderRequest(incoming(), requestId)
         && incoming().id == existing().id
         && incoming().requestId == existing().requestId
@@ -815,47 +836,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function isValidCustomerOrderCreate(d, orderId) {
+      return (isAuthorizedUser() && isValidCustomerOrder(d, orderId))
+        || (
+          isValidCustomerOrderBase(d, orderId)
+          && orderId == 'ord_' + d.requestDocId
+          && (
+            // Path A: Customer confirming an admin-sent negotiated offer
+            (
+              d.get('orderType', 'request') == 'request'
+              && d.status == 'CONFIRMED'
+              && d.paymentStatus == 'unpaid'
+              && d.invoiceId == ''
+              && d.invoiceNumber == ''
+              && d.stockDeducted == false
+              && isMatchingConfirmedOffer(d, orderRequestDoc(d.requestDocId))
+            )
+            // Path B: Direct COD order (strictly verified against live products/{productId}; no mutual existsAfter cycle)
+            || (
+              isDirectCodCore(d)
+              && (!('deliveryOption' in d) || (d.deliveryOption is string && d.deliveryOption.size() <= 120))
+              && isValidDirectCodAgainstProduct(d, productDoc(d.productId))
+            )
+          )
+        );
+    }
+
     // 12. Confirmed Customer Orders (1:1 deterministic ID with orderRequests)
     match /orders/{orderId} {
       allow get: if isValidId(orderId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
-      allow create: if isValidId(orderId) && isValidCustomerOrder(incoming(), orderId) && (
-        isAuthorizedUser()
-        // Path A: Customer confirming an admin-sent negotiated offer
-        || (
-          (!('orderType' in incoming()) || incoming().orderType == 'request')
-          && orderId == 'ord_' + incoming().requestDocId
-          && incoming().status == 'CONFIRMED'
-          && incoming().paymentStatus == 'unpaid'
-          && incoming().invoiceId == ''
-          && incoming().invoiceNumber == ''
-          && incoming().stockDeducted == false
-          && exists(/databases/$(database)/documents/orderRequests/$(incoming().requestDocId))
-          && isMatchingConfirmedOffer(incoming(), orderRequestDoc(incoming().requestDocId))
-        )
-        // Path B: Direct COD order (no mutual existsAfter cycle; strictly verified against live products/{productId})
-        || (
-          orderId == 'ord_' + incoming().requestDocId
-          && ('orderType' in incoming())
-          && incoming().orderType == 'direct'
-          && incoming().paymentMethod == 'cod'
-          && incoming().status == 'CONFIRMED'
-          && incoming().paymentStatus == 'unpaid'
-          && incoming().offerVersion == 1
-          && incoming().totalPaid == 0
-          && incoming().dueAmount == incoming().finalTotal
-          && (!('paymentHistory' in incoming()) || incoming().paymentHistory.size() == 0)
-          && incoming().invoiceId == ''
-          && incoming().invoiceNumber == ''
-          && incoming().stockDeducted == false
-          && incoming().stockShortage == false
-          && incoming().discount == 0
-          && (!('otherCharges' in incoming()) || incoming().otherCharges == 0)
-          && incoming().deliveryCharge in [0, 70, 130]
-          && exists(/databases/$(database)/documents/products/$(incoming().productId))
-          && isValidDirectCodAgainstProduct(incoming(), productDoc(incoming().productId))
-        )
-      );
+      allow create: if isValidId(orderId)
+        && isValidCustomerOrderCreate(request.resource.data, orderId);
       allow update: if isValidId(orderId)
         && isValidCustomerOrder(incoming(), orderId)
         && incoming().id == existing().id
