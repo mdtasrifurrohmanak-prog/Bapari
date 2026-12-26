@@ -1222,5 +1222,163 @@ service cloud.firestore {
         && incoming().actorUid == request.auth.uid;
       allow update, delete: if false;
     }
+
+    // ------------------------------------------------------------------
+    // Purchase & Procurement Management (STRICTLY OWNER-ONLY, NO PUBLIC ACCESS)
+    // ------------------------------------------------------------------
+    function isValidPurchaseCategory(data, categoryId) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'defaultUnitLabel', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'slug', 'defaultUnitLabel', 'sortOrder', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.id == categoryId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.defaultUnitLabel is string && data.defaultUnitLabel.size() >= 1 && data.defaultUnitLabel.size() <= 24
+        && data.sortOrder is number
+        && (!('isDefault' in data) || data.isDefault is bool)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPurchaseExpenseType(data, typeId) {
+      return data.keys().hasAll(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'sortOrder', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.id == typeId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.sortOrder is number
+        && (!('isDefault' in data) || data.isDefault is bool)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPurchaseEntry(data, purchaseId) {
+      return data.keys().hasAll(['id', 'purchaseDate', 'categoryId', 'categoryName', 'productName', 'quantity', 'unitLabel', 'unitPurchasePrice', 'itemsSubtotal', 'items', 'expenses', 'overheadAllocationMode', 'totalExtraExpenses', 'grandTotalCost', 'effectiveUnitCost', 'supplierName', 'documentCount', 'stockSyncStatus', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'purchaseDate', 'categoryId', 'categoryName', 'productName', 'quantity', 'unitLabel', 'unitPurchasePrice', 'itemsSubtotal', 'items', 'expenses', 'overheadAllocationMode', 'totalExtraExpenses', 'grandTotalCost', 'effectiveUnitCost', 'supplierName', 'supplierPhone', 'memoNumber', 'note', 'documentCount', 'stockSyncStatus', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.id == purchaseId
+        && data.purchaseDate is string && data.purchaseDate.size() <= 20
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200
+        && data.quantity is number && data.quantity > 0
+        && data.unitLabel is string && data.unitLabel.size() <= 24
+        && data.unitPurchasePrice is number && data.unitPurchasePrice >= 0
+        && data.itemsSubtotal is number && data.itemsSubtotal >= 0
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100 && data.items[0] is map
+        && data.expenses is list && data.expenses.size() <= 100 && (data.expenses.size() == 0 || data.expenses[0] is map)
+        && data.overheadAllocationMode in ['by_quantity', 'by_value', 'manual']
+        && data.totalExtraExpenses is number && data.totalExtraExpenses >= 0
+        && data.grandTotalCost is number && data.grandTotalCost >= 0
+        && data.effectiveUnitCost is number && data.effectiveUnitCost >= 0
+        && data.supplierName is string && data.supplierName.size() <= 160
+        && (!('supplierPhone' in data) || (data.supplierPhone is string && data.supplierPhone.size() <= 40))
+        && (!('memoNumber' in data) || (data.memoNumber is string && data.memoNumber.size() <= 80))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 600))
+        && data.documentCount is number && data.documentCount >= 0
+        && data.stockSyncStatus in ['not_synced', 'partial', 'synced']
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && data.createdByName is string && data.createdByName.size() <= 120
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPurchaseDocumentMeta(data, docId) {
+      return data.keys().hasAll(['id', 'purchaseId', 'name', 'docType', 'docNumber', 'mimeType', 'originalFileName', 'fileSizeBytes', 'chunkCount', 'uploadedAt', 'uploadedByUid', 'uploadedByName', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'purchaseId', 'isOrphaned', 'parentPurchaseSummary', 'name', 'docType', 'docNumber', 'mimeType', 'originalFileName', 'fileSizeBytes', 'chunkCount', 'uploadedAt', 'uploadedByUid', 'uploadedByName', 'updatedAt'])
+        && data.id == docId
+        && data.purchaseId is string && data.purchaseId.size() <= 128
+        && (!('isOrphaned' in data) || data.isOrphaned is bool)
+        && (!('parentPurchaseSummary' in data) || (data.parentPurchaseSummary is string && data.parentPurchaseSummary.size() <= 200))
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.docType in ['cash_memo', 'supplier_invoice', 'courier_slip', 'courier_receipt', 'expense_receipt', 'other']
+        && data.docNumber is string && data.docNumber.size() <= 100
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.originalFileName is string && data.originalFileName.size() <= 160
+        && data.fileSizeBytes is number && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 2500000
+        && data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 10
+        && data.uploadedAt is string && data.uploadedAt.size() <= 64
+        && data.uploadedByUid is string && data.uploadedByUid.size() <= 128
+        && data.uploadedByName is string && data.uploadedByName.size() <= 120
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    // 23. Purchase Categories (Owner-Only)
+    match /purchaseCategories/{categoryId} {
+      allow get: if isValidId(categoryId) && isOwner();
+      allow list: if isOwner();
+      allow create, update: if isValidId(categoryId) && isOwner() && isValidPurchaseCategory(incoming(), categoryId);
+      allow delete: if isValidId(categoryId) && isOwner();
+    }
+
+    // 24. Purchase Extra Expense Types (Owner-Only)
+    match /purchaseExpenseTypes/{typeId} {
+      allow get: if isValidId(typeId) && isOwner();
+      allow list: if isOwner();
+      allow create, update: if isValidId(typeId) && isOwner() && isValidPurchaseExpenseType(incoming(), typeId);
+      allow delete: if isValidId(typeId) && isOwner();
+    }
+
+    // 25. Purchases & Procurement Ledger (Owner-Only)
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(purchaseId)
+        && isOwner()
+        && isValidPurchaseEntry(incoming(), purchaseId)
+        && incoming().createdByUid == request.auth.uid;
+      allow update: if isValidId(purchaseId) && isOwner() && (
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['documentCount', 'items', 'stockSyncStatus', 'updatedAt'])
+          && incoming().documentCount is number && incoming().documentCount >= 0
+          && incoming().stockSyncStatus in ['not_synced', 'partial', 'synced']
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+        || (
+          isValidPurchaseEntry(incoming(), purchaseId)
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+        )
+      );
+      allow delete: if isValidId(purchaseId) && isOwner();
+    }
+
+    // 26. Private Purchase Document Metadata (Owner-Only, NO public URLs)
+    match /purchaseDocuments/{docId} {
+      allow get: if isValidId(docId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(docId)
+        && isOwner()
+        && isValidPurchaseDocumentMeta(incoming(), docId)
+        && incoming().uploadedByUid == request.auth.uid;
+      allow update: if isValidId(docId) && isOwner() && (
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'docType', 'docNumber', 'updatedAt'])
+          && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 160
+          && incoming().docType in ['cash_memo', 'supplier_invoice', 'courier_slip', 'courier_receipt', 'expense_receipt', 'other']
+          && incoming().docNumber is string && incoming().docNumber.size() <= 100
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+        || (
+          incoming().diff(existing()).affectedKeys().hasOnly(['purchaseId', 'isOrphaned', 'parentPurchaseSummary', 'updatedAt'])
+          && incoming().isOrphaned is bool
+          && incoming().purchaseId is string && incoming().purchaseId.size() <= 128
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+      );
+      allow delete: if isValidId(docId) && isOwner();
+
+      // 26a. Private File Chunks (Owner-Only)
+      match /chunks/{chunkId} {
+        allow get: if isValidId(docId) && isValidId(chunkId) && isOwner();
+        allow list: if isValidId(docId) && isOwner();
+        allow create: if isValidId(docId)
+          && isValidId(chunkId)
+          && isOwner()
+          && incoming().keys().hasAll(['index', 'data'])
+          && incoming().keys().hasOnly(['index', 'data'])
+          && incoming().index is number && incoming().index >= 0 && incoming().index < 10
+          && incoming().data is string && incoming().data.size() >= 1 && incoming().data.size() <= 400000;
+        allow update: if false;
+        allow delete: if isValidId(docId) && isValidId(chunkId) && isOwner();
+      }
+    }
   }
 }

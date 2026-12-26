@@ -558,6 +558,7 @@ export type AppSection =
   | 'new-invoice'
   | 'invoices'
   | 'inventory'
+  | 'purchases'
   | 'scheduled-discounts'
   | 'reviews'
   | 'payment-settings'
@@ -757,7 +758,10 @@ export interface AdminAuditLog {
     | 'payment_approved'
     | 'payment_rejected'
     | 'review_hidden'
-    | 'review_deleted';
+    | 'review_deleted'
+    | 'purchase_deleted'
+    | 'purchase_doc_deleted'
+    | 'purchase_stock_synced';
   summary: string;
   count: number;
   actorUid: string;
@@ -765,3 +769,115 @@ export interface AdminAuditLog {
   createdAt: string;
 }
 
+// ---------------------------------------------------------------------------
+// Purchase & Procurement Management Types (Owner-Only, Spark Free Plan Safe)
+// ---------------------------------------------------------------------------
+
+export type PurchaseOverheadAllocationMode = 'by_quantity' | 'by_value' | 'manual';
+
+export type PurchaseDocumentType =
+  | 'cash_memo'
+  | 'supplier_invoice'
+  | 'courier_slip'
+  | 'courier_receipt'
+  | 'expense_receipt'
+  | 'other';
+
+export interface PurchaseCategory {
+  id: string;
+  name: string;
+  slug: string;
+  defaultUnitLabel: string; // e.g., 'জোড়া' | 'পিস'
+  sortOrder: number;
+  isDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseExpenseType {
+  id: string;
+  name: string;
+  sortOrder: number;
+  isDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseLineItem {
+  id: string;
+  productName: string;
+  categoryId?: string;
+  categoryName?: string;
+  quantity: number;
+  unitLabel: string;
+  unitPrice: number;
+  lineTotal: number;
+  manualOverhead?: number; // Used when overheadAllocationMode === 'manual'
+  allocatedOverhead: number;
+  effectiveUnitCost: number;
+  linkedProductId?: string;
+  linkedProductCode?: string;
+  linkedStockSynced?: boolean;
+  syncedAt?: string;
+  syncedQty?: number;
+  syncedCostMethod?: 'latest_effective' | 'weighted_average' | 'keep_existing';
+}
+
+export interface PurchaseExpenseItem {
+  id: string;
+  typeId: string;
+  typeName: string;
+  amount: number;
+  note?: string;
+}
+
+export interface PurchaseEntry {
+  id: string;
+  purchaseDate: string; // YYYY-MM-DD (Asia/Dhaka)
+  categoryId: string;
+  categoryName: string;
+  productName: string; // Main product or multi-item lot summary
+  quantity: number; // Total quantity across line items
+  unitLabel: string;
+  unitPurchasePrice: number; // Weighted/single base purchase price per unit
+  itemsSubtotal: number;
+  items: PurchaseLineItem[];
+  expenses: PurchaseExpenseItem[];
+  overheadAllocationMode: PurchaseOverheadAllocationMode;
+  totalExtraExpenses: number;
+  grandTotalCost: number;
+  effectiveUnitCost: number;
+  supplierName: string;
+  supplierPhone?: string;
+  memoNumber?: string;
+  note?: string;
+  documentCount: number;
+  stockSyncStatus: 'not_synced' | 'partial' | 'synced';
+  createdByUid: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseDocumentMeta {
+  id: string;
+  purchaseId: string; // Empty string if parent purchase was deleted and document kept safely
+  isOrphaned?: boolean;
+  parentPurchaseSummary?: string;
+  name: string;
+  docType: PurchaseDocumentType;
+  docNumber: string;
+  mimeType: string; // 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'
+  originalFileName: string;
+  fileSizeBytes: number;
+  chunkCount: number;
+  uploadedAt: string;
+  uploadedByUid: string;
+  uploadedByName: string;
+  updatedAt: string;
+}
+
+export interface PurchaseDocumentChunk {
+  index: number;
+  data: string; // Base64 slice <= 380000 chars
+}

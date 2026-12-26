@@ -576,6 +576,102 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "action", "summary", "count", "actorUid", "actorName", "createdAt"]
+    },
+    "PurchaseCategory": {
+      "title": "PurchaseCategory",
+      "description": "Owner-only dynamic procurement categories (shoes, panjabi, three-piece, other, custom).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "defaultUnitLabel": { "type": "string", "maxLength": 24 },
+        "sortOrder": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "slug", "defaultUnitLabel", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "PurchaseExpenseType": {
+      "title": "PurchaseExpenseType",
+      "description": "Owner-only dynamic procurement extra expense types (courier, packaging, rickshaw, food, labor, other).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "sortOrder": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "PurchaseEntry": {
+      "title": "PurchaseEntry",
+      "description": "Owner-only purchase and procurement record without binary file payloads.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "purchaseDate": { "type": "string", "maxLength": 20 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 200 },
+        "quantity": { "type": "number" },
+        "unitLabel": { "type": "string", "maxLength": 24 },
+        "unitPurchasePrice": { "type": "number" },
+        "itemsSubtotal": { "type": "number" },
+        "items": { "type": "array" },
+        "expenses": { "type": "array" },
+        "overheadAllocationMode": { "type": "string", "maxLength": 24 },
+        "totalExtraExpenses": { "type": "number" },
+        "grandTotalCost": { "type": "number" },
+        "effectiveUnitCost": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 160 },
+        "supplierPhone": { "type": "string", "maxLength": 40 },
+        "memoNumber": { "type": "string", "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 600 },
+        "documentCount": { "type": "number" },
+        "stockSyncStatus": { "type": "string", "maxLength": 24 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purchaseDate", "categoryId", "categoryName", "productName", "quantity", "unitLabel", "unitPurchasePrice", "itemsSubtotal", "items", "expenses", "overheadAllocationMode", "totalExtraExpenses", "grandTotalCost", "effectiveUnitCost", "supplierName", "documentCount", "stockSyncStatus", "createdByUid", "createdByName", "createdAt", "updatedAt"]
+    },
+    "PurchaseDocumentMeta": {
+      "title": "PurchaseDocumentMeta",
+      "description": "Owner-only private metadata for purchase memos, supplier invoices, courier slips, and receipts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "isOrphaned": { "type": "boolean" },
+        "parentPurchaseSummary": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 160 },
+        "docType": { "type": "string", "maxLength": 40 },
+        "docNumber": { "type": "string", "maxLength": 100 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "originalFileName": { "type": "string", "maxLength": 160 },
+        "fileSizeBytes": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "uploadedAt": { "type": "string", "maxLength": 64 },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purchaseId", "name", "docType", "docNumber", "mimeType", "originalFileName", "fileSizeBytes", "chunkCount", "uploadedAt", "uploadedByUid", "uploadedByName", "updatedAt"]
+    },
+    "PurchaseDocumentChunk": {
+      "title": "PurchaseDocumentChunk",
+      "description": "Owner-only private base64 chunk of an uploaded purchase document (Spark Free Plan safe, no public URL).",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 400000 }
+      },
+      "required": ["index", "data"]
     }
   },
   "firestore": {
@@ -674,6 +770,26 @@
     "/adminAuditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AdminAuditLog" },
       "description": "Immutable Owner-only audit trail."
+    },
+    "/purchaseCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/PurchaseCategory" },
+      "description": "Owner-only procurement categories."
+    },
+    "/purchaseExpenseTypes/{typeId}": {
+      "schema": { "$ref": "#/entities/PurchaseExpenseType" },
+      "description": "Owner-only procurement extra expense types."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseEntry" },
+      "description": "Owner-only purchase and procurement financial entries."
+    },
+    "/purchaseDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/PurchaseDocumentMeta" },
+      "description": "Owner-only private purchase document metadata."
+    },
+    "/purchaseDocuments/{docId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/PurchaseDocumentChunk" },
+      "description": "Owner-only private base64 document chunks."
     }
   }
 }

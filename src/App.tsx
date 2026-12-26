@@ -33,6 +33,7 @@ import {
   Star,
   Tag,
   Trash2,
+  Truck,
   UserCheck,
   Users,
   Wallet,
@@ -97,6 +98,12 @@ import {
   subscribeVouchers,
 } from './firebase/commerceStore';
 import {
+  subscribeOrphanedPurchaseDocuments,
+  subscribePurchaseCategories,
+  subscribePurchaseExpenseTypes,
+  subscribePurchases,
+} from './firebase/purchaseStore';
+import {
   getDefaultNavigationSettings,
   getDefaultPaymentSettings,
 } from './utils/commerce';
@@ -142,6 +149,10 @@ import type {
   ProductCost,
   ProductReview,
   PromoVoucher,
+  PurchaseCategory,
+  PurchaseDocumentMeta,
+  PurchaseEntry,
+  PurchaseExpenseType,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
@@ -170,6 +181,7 @@ import { LoginView } from './views/LoginView';
 import { MonthlyReportView } from './views/MonthlyReportView';
 import { NewInvoiceView } from './views/NewInvoiceView';
 import { ProfitLedgerView } from './views/ProfitLedgerView';
+import { PurchasesView } from './views/PurchasesView';
 import { SettingsView } from './views/SettingsView';
 import { StaffManagementView } from './views/StaffManagementView';
 
@@ -185,6 +197,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'orders', label: 'অর্ডার রিকোয়েস্ট', icon: ShoppingBag },
   { id: 'new-invoice', label: 'নতুন ইনভয়েস', icon: FilePlus2 },
   { id: 'inventory', label: 'পণ্য ও স্টক', icon: Package },
+  { id: 'purchases', label: 'মাল ক্রয় ও খরচ', icon: Truck, ownerOnly: true },
   { id: 'invoices', label: 'সব ইনভয়েস', icon: FileText },
   { id: 'order-archive', label: 'অর্ডার ডিলিট / Trash', icon: Trash2, ownerOnly: true },
   { id: 'due-collection', label: 'বকেয়া আদায়', icon: Wallet },
@@ -290,6 +303,10 @@ function AppShell() {
   const [userRoles, setUserRoles] = useState<UserRoleProfile[]>([]);
   const [allCustomerAccounts, setAllCustomerAccounts] = useState<CustomerAccountProfile[]>([]);
   const [adminAuditLogs, setAdminAuditLogs] = useState<AdminAuditLog[]>([]);
+  const [purchases, setPurchases] = useState<PurchaseEntry[]>([]);
+  const [purchaseCategories, setPurchaseCategories] = useState<PurchaseCategory[]>([]);
+  const [purchaseExpenseTypes, setPurchaseExpenseTypes] = useState<PurchaseExpenseType[]>([]);
+  const [orphanedPurchaseDocs, setOrphanedPurchaseDocs] = useState<PurchaseDocumentMeta[]>([]);
 
   // Commerce enhancement state (shared read-only on storefront, Owner-managed in Admin)
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(() =>
@@ -441,6 +458,10 @@ function AppShell() {
         setUserRoles([]);
         setAllCustomerAccounts([]);
         setAdminAuditLogs([]);
+        setPurchases([]);
+        setPurchaseCategories([]);
+        setPurchaseExpenseTypes([]);
+        setOrphanedPurchaseDocs([]);
         setPrivateSettings({ lastBackupAt: null, pinEnabled: false, pinHash: '' });
         pinCheckedOnBootRef.current = false;
         allowlistSyncedRef.current = false;
@@ -693,7 +714,11 @@ function AppShell() {
         subscribeAuthorizedUsers(setAuthorizedUsers),
         subscribeUserRoles(setUserRoles),
         subscribeAllCustomerAccounts(setAllCustomerAccounts),
-        subscribeAdminAuditLogs(setAdminAuditLogs)
+        subscribeAdminAuditLogs(setAdminAuditLogs),
+        subscribePurchases(setPurchases),
+        subscribePurchaseCategories(setPurchaseCategories),
+        subscribePurchaseExpenseTypes(setPurchaseExpenseTypes),
+        subscribeOrphanedPurchaseDocuments(setOrphanedPurchaseDocs)
       );
     } else {
       setSalesProfitLedger(null);
@@ -701,6 +726,10 @@ function AppShell() {
       setUserRoles([]);
       setAllCustomerAccounts([]);
       setAdminAuditLogs([]);
+      setPurchases([]);
+      setPurchaseCategories([]);
+      setPurchaseExpenseTypes([]);
+      setOrphanedPurchaseDocs([]);
       setPrivateSettings({ lastBackupAt: null, pinEnabled: false, pinHash: '' });
     }
 
@@ -1564,6 +1593,19 @@ function AppShell() {
             />
           )}
 
+          {activeSection === 'purchases' && actor.role === 'owner' && (
+            <PurchasesView
+              purchases={purchases}
+              categories={purchaseCategories}
+              expenseTypes={purchaseExpenseTypes}
+              orphanedDocs={orphanedPurchaseDocs}
+              products={products}
+              productCosts={productCosts}
+              actor={actor}
+              onNotify={showCommerceNotice}
+            />
+          )}
+
           {activeSection === 'invoices' && (
             <AllInvoicesView
               invoices={activeInvoices}
@@ -1757,7 +1799,7 @@ function AppShell() {
               onClick={() => setMobileMenuOpen(true)}
               className={`h-full flex flex-col items-center justify-center gap-0.5 transition ${
                 mobileMenuOpen ||
-                ['invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup'].includes(activeSection)
+                ['purchases', 'invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup'].includes(activeSection)
                   ? 'text-[#0D3B26]'
                   : 'text-[#52665C]'
               }`}
