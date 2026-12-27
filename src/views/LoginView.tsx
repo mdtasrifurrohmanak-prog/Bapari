@@ -15,12 +15,14 @@ interface LoginViewProps {
   settings: BusinessSettings;
   unauthorizedEmail?: string | null;
   authError?: string;
+  sessionConflictEmail?: string | null;
   emailLinkSentTo?: string | null;
   needsEmailConfirmationForLink?: boolean;
   verifyingEmailLink?: boolean;
   onCustomerPhoneLogin: (normalizedPhone: string) => void;
   onCustomerGuestLogin: () => void;
   onGoogleSignIn: () => Promise<void>;
+  onTakeOverSession?: () => Promise<void>;
   onConfirmEmailLink: (normalizedGmail: string) => Promise<void>;
   onResetEmailLoginState: () => void;
   onSignOut: () => Promise<void>;
@@ -39,18 +41,20 @@ export const LoginView: React.FC<LoginViewProps> = ({
   settings,
   unauthorizedEmail,
   authError,
+  sessionConflictEmail,
   emailLinkSentTo,
   needsEmailConfirmationForLink,
   verifyingEmailLink,
   onCustomerPhoneLogin,
   onCustomerGuestLogin,
   onGoogleSignIn,
+  onTakeOverSession,
   onConfirmEmailLink,
   onResetEmailLoginState,
   onSignOut,
 }) => {
   const [loginMode, setLoginMode] = useState<'customer' | 'staff'>(() =>
-    unauthorizedEmail || emailLinkSentTo || needsEmailConfirmationForLink || verifyingEmailLink
+    unauthorizedEmail || sessionConflictEmail || emailLinkSentTo || needsEmailConfirmationForLink || verifyingEmailLink
       ? 'staff'
       : 'customer'
   );
@@ -72,6 +76,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   useEffect(() => {
     if (
       unauthorizedEmail ||
+      sessionConflictEmail ||
       authError ||
       emailLinkSentTo ||
       needsEmailConfirmationForLink ||
@@ -79,7 +84,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
     ) {
       setLoginMode('staff');
     }
-  }, [unauthorizedEmail, authError, emailLinkSentTo, needsEmailConfirmationForLink, verifyingEmailLink]);
+  }, [unauthorizedEmail, sessionConflictEmail, authError, emailLinkSentTo, needsEmailConfirmationForLink, verifyingEmailLink]);
 
   const spawnRipple = (clientX: number, clientY: number, target: EventTarget | null) => {
     const id = ++rippleIdRef.current;
@@ -139,6 +144,19 @@ export const LoginView: React.FC<LoginViewProps> = ({
     setSubmitting(true);
     try {
       await onGoogleSignIn();
+    } catch {
+      // Auth error banner is managed by parent App state
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleTakeOverClick = async () => {
+    if (submitting || !onTakeOverSession) return;
+    setGmailError('');
+    setSubmitting(true);
+    try {
+      await onTakeOverSession();
     } catch {
       // Auth error banner is managed by parent App state
     } finally {
@@ -312,6 +330,35 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <RefreshCw className="w-6 h-6 text-[#0D3B26] mx-auto animate-spin" />
             <p className="text-xs font-bold text-[#0D3B26]">আপনার Gmail যাচাই করা হচ্ছে...</p>
             <p className="text-[11px] text-[#52665C]">অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন</p>
+          </div>
+        ) : sessionConflictEmail && onTakeOverSession ? (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5 text-center">
+            <ShieldAlert className="w-6 h-6 text-amber-700 mx-auto" />
+            <p className="text-xs font-semibold text-amber-950 leading-relaxed">
+              {authError ||
+                'এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে বা ট্যাবে চালু আছে।'}
+            </p>
+            <p className="text-[11px] font-mono-num text-amber-800 break-all">
+              {sessionConflictEmail}
+            </p>
+            <button
+              type="button"
+              onClick={handleTakeOverClick}
+              disabled={submitting}
+              className="w-full min-h-[44px] rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#145335] active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
+            >
+              {submitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-[#E5C158]" />}
+              <span>{submitting ? 'লগইন চালু হচ্ছে...' : 'এই ডিভাইসে লগইন চালু করুন'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              disabled={submitting}
+              className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white text-[#52665C] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#F7F9F8] active:scale-[0.97] transition-all duration-150"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>অন্য Gmail ব্যবহার করুন</span>
+            </button>
           </div>
         ) : unauthorizedEmail ? (
           <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5 text-center">

@@ -437,6 +437,84 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid", "email", "sessionId", "lastSeenAtMs", "createdAt", "updatedAt"]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Private Main-Owner-only purchase & procurement expense ledger entry isolated from inventory stock and sales.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "purchaseDate": { "type": "string", "maxLength": 16 },
+        "supplierName": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "productCost": { "type": "number" },
+        "parcelCost": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "foodCost": { "type": "number" },
+        "otherCost": { "type": "number" },
+        "otherExpensesTotal": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "costPerPiece": { "type": "number" },
+        "extraCostNote": { "type": "string", "maxLength": 600 },
+        "documentCount": { "type": "number" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "purchaseDate",
+        "supplierName",
+        "category",
+        "quantity",
+        "productCost",
+        "parcelCost",
+        "transportCost",
+        "foodCost",
+        "otherCost",
+        "otherExpensesTotal",
+        "totalCost",
+        "costPerPiece",
+        "extraCostNote",
+        "documentCount",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PurchaseDocumentMeta": {
+      "title": "PurchaseDocumentMeta",
+      "description": "Metadata record for a private purchase memo/receipt file (image or PDF) stored as chunks in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+        "docType": { "type": "string", "enum": ["cash_memo", "parcel_receipt", "courier_receipt", "other"] },
+        "fileSize": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purchaseId", "fileName", "mimeType", "docType", "fileSize", "chunkCount", "uploadedByUid", "createdAt"]
+    },
+    "PurchaseDocumentChunk": {
+      "title": "PurchaseDocumentChunk",
+      "description": "Base64 file data chunk belonging to a private PurchaseDocumentMeta record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "number" },
+        "data": { "type": "string", "maxLength": 550000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purchaseId", "docId", "chunkIndex", "data", "createdAt"]
     }
   },
   "firestore": {
@@ -507,6 +585,18 @@
     "/activeSessions/{uid}": {
       "schema": { "$ref": "#/entities/ActiveSession" },
       "description": "Single active session lock per authorized Owner/Staff UID."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "Strictly Main-Owner-only private purchase ledger isolated from stock and sales."
+    },
+    "/purchases/{purchaseId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/PurchaseDocumentMeta" },
+      "description": "Strictly Main-Owner-only purchase document metadata list (no binary blobs)."
+    },
+    "/purchases/{purchaseId}/documents/{docId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/PurchaseDocumentChunk" },
+      "description": "Strictly Main-Owner-only base64 chunks for purchase documents fetched on demand."
     }
   }
 }

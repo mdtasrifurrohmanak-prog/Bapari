@@ -88,20 +88,27 @@ export async function resolveOrClaimUserRole(user: User): Promise<UserRoleProfil
     return null;
   }
 
+  const isRootOwner = emailLower === BOOTSTRAPPED_OWNER_EMAIL.toLowerCase();
   const roleRef = doc(db, 'userRoles', user.uid);
   try {
     const existingSnap = await getDoc(roleRef);
     if (existingSnap.exists()) {
       const data = existingSnap.data() as UserRoleProfile;
-      if (!data.active) return null;
-      return data;
+      if (!data.active && !isRootOwner) return null;
+      return isRootOwner && (!data.active || data.role !== 'owner')
+        ? {
+            ...data,
+            role: 'owner',
+            active: true,
+            permissions: { viewPurchasePrice: true },
+          }
+        : data;
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, `userRoles/${user.uid}`);
   }
 
   const nowIso = new Date().toISOString();
-  const isRootOwner = emailLower === BOOTSTRAPPED_OWNER_EMAIL.toLowerCase();
 
   let targetRole: UserRoleType | null = isRootOwner ? 'owner' : null;
   let invitedDisplayName = user.displayName || emailLower.split('@')[0];
@@ -142,8 +149,13 @@ export async function resolveOrClaimUserRole(user: User): Promise<UserRoleProfil
 
   try {
     await setDoc(roleRef, profile);
-    // Ensure owner is also listed in authorizedUsers & loginAllowlist for clean visibility and pre-check
-    if (isRootOwner) {
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `userRoles/${user.uid}`);
+  }
+
+  // Non-blocking visibility/allowlist sync so transient secondary write failures never block Root Owner sign-in
+  if (isRootOwner) {
+    try {
       const inviteRef = doc(db, 'authorizedUsers', emailLower);
       const inviteSnap = await getDoc(inviteRef);
       if (!inviteSnap.exists()) {
@@ -164,11 +176,12 @@ export async function resolveOrClaimUserRole(user: User): Promise<UserRoleProfil
         active: true,
         updatedAt: nowIso,
       });
+    } catch (seedErr) {
+      console.error('Non-blocking owner allowlist bootstrap failed:', seedErr);
     }
-    return profile;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `userRoles/${user.uid}`);
   }
+
+  return profile;
 }
 
 export type EmailAllowlistStatus = 'active' | 'disabled' | 'unauthorized';

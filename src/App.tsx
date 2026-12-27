@@ -24,6 +24,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ReceiptText,
   Settings as SettingsIcon,
   ShieldCheck,
   ShoppingBag,
@@ -77,6 +78,7 @@ import {
   subscribeOrderRequests,
   subscribeOrders,
 } from './firebase/orderStore';
+import { subscribePurchases } from './firebase/purchaseStore';
 import {
   acquireActiveSessionLock,
   refreshActiveSessionHeartbeat,
@@ -92,7 +94,7 @@ import {
 } from './firebase/config';
 import { buildLabelDataFromInvoice } from './utils/courierLabel';
 import { triggerOptionalBrowserNotification } from './utils/orders';
-import { canViewPurchasePrice } from './utils/permissions';
+import { canViewPurchasePrice, isMainOwner } from './utils/permissions';
 import {
   DEFAULT_SHOP_NAME,
   DEFAULT_SHOP_SUBTITLE,
@@ -113,6 +115,7 @@ import type {
   OrderRequest,
   Product,
   ProductCost,
+  PurchaseRecord,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
@@ -130,6 +133,7 @@ import { LoginView } from './views/LoginView';
 import { MonthlyReportView } from './views/MonthlyReportView';
 import { NewInvoiceView } from './views/NewInvoiceView';
 import { ProfitLedgerView } from './views/ProfitLedgerView';
+import { PurchasesView } from './views/PurchasesView';
 import { SettingsView } from './views/SettingsView';
 import { StaffManagementView } from './views/StaffManagementView';
 
@@ -138,6 +142,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   ownerOnly?: boolean;
+  mainOwnerOnly?: boolean;
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
@@ -154,11 +159,14 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'staff-management', label: 'Staff & Access (স্টাফ ও অ্যাক্সেস)', icon: ShieldCheck, ownerOnly: true },
   { id: 'settings', label: 'সেটিংস', icon: SettingsIcon, ownerOnly: true },
   { id: 'backup', label: 'ব্যাকআপ ও রিস্টোর', icon: HardDrive, ownerOnly: true },
+  { id: 'purchases', label: 'ক্রয় হিসাব', icon: ReceiptText, mainOwnerOnly: true },
 ];
 
 function mapGoogleAuthError(code: string): string {
   if (code === 'auth/popup-blocked') {
-    return 'ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।';
+    return isRunningInIframe()
+      ? 'ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিন অথবা অ্যাপটি সরাসরি নতুন ট্যাবে (Chrome/Safari) খুলে Google লগইন করুন।'
+      : 'ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।';
   }
   if (code === 'auth/unauthorized-domain') {
     return `এই ডোমেইনটি (${window.location.hostname}) Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`;
@@ -187,6 +195,35 @@ function mapGoogleAuthError(code: string): string {
   return 'লগইন সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
 }
 
+function formatAuthVerificationError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const trimmed = raw.trim();
+  let detail = trimmed;
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) {
+        detail = parsed.error.trim();
+      }
+    } catch {
+      // Keep original text
+    }
+  }
+  const lower = detail.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'অ্যাডমিন অ্যাকাউন্ট যাচাইয়ে অনুমতি পাওয়া যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('network') || lower.includes('offline') || lower.includes('unavailable')) {
+    return 'ইন্টারনেট সংযোগের কারণে অ্যাকাউন্ট যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return 'দৈনিক ডাটাবেস সীমা শেষ হয়ে গেছে। অনুগ্রহ করে কিছুক্ষণ পর বা আগামীকাল আবার চেষ্টা করুন।';
+  }
+  return trimmed && !trimmed.startsWith('{')
+    ? trimmed
+    : 'অ্যাকাউন্ট যাচাই করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+}
+
 function isRunningInIframe(): boolean {
   try {
     return window.self !== window.top;
@@ -204,6 +241,11 @@ function AppShell() {
   const [customerProductsError, setCustomerProductsError] = useState('');
   const [unauthorizedEmail, setUnauthorizedEmail] = useState<string | null>(null);
   const [authError, setAuthError] = useState('');
+  const [pendingSessionConflict, setPendingSessionConflict] = useState<{
+    uid: string;
+    email: string;
+    profile: UserRoleProfile;
+  } | null>(null);
   const [emailLinkSentTo, setEmailLinkSentTo] = useState<string | null>(null);
   const [needsEmailConfirmationForLink, setNeedsEmailConfirmationForLink] = useState(false);
   const [verifyingEmailLink, setVerifyingEmailLink] = useState(false);
@@ -241,6 +283,11 @@ function AppShell() {
   const [salesProfitLedger, setSalesProfitLedger] = useState<SalesProfitLedgerEntry[] | null>(null);
   const [authorizedUsers, setAuthorizedUsers] = useState<AuthorizedUserInvite[]>([]);
   const [userRoles, setUserRoles] = useState<UserRoleProfile[]>([]);
+
+  // Strictly Main-Owner-only private Purchase Management state
+  const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [purchasesLoading, setPurchasesLoading] = useState(false);
+  const [purchasesError, setPurchasesError] = useState('');
 
   // UI & security state
   const [isLocked, setIsLocked] = useState(false);
@@ -358,6 +405,7 @@ function AppShell() {
       if (!firebaseUser) {
         setActor(null);
         setUnauthorizedEmail(null);
+        setPendingSessionConflict(null);
         setProductCosts(null);
         setSalesProfitLedger(null);
         setAuthorizedUsers([]);
@@ -370,16 +418,19 @@ function AppShell() {
       }
 
       setAuthError('');
+      let resolvedProfile: UserRoleProfile | null = null;
       try {
         const profile = await resolveOrClaimUserRole(firebaseUser);
         if (!profile) {
           setActor(null);
+          setPendingSessionConflict(null);
           setUnauthorizedEmail(firebaseUser.email || 'অজানা Gmail');
           setEmailLinkSentTo(null);
           setNeedsEmailConfirmationForLink(false);
           setAuthReady(true);
           return;
         }
+        resolvedProfile = profile;
         const sessionStatus = await acquireActiveSessionLock(
           firebaseUser.uid,
           firebaseUser.email || profile.email
@@ -389,28 +440,36 @@ function AppShell() {
           setUnauthorizedEmail(null);
           setEmailLinkSentTo(null);
           setNeedsEmailConfirmationForLink(false);
+          setPendingSessionConflict({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email || profile.email,
+            profile,
+          });
           setAuthError(
-            'এই Gmail অ্যাকাউন্টটি বর্তমানে অন্য একটি ডিভাইসে লগইন করা আছে। সেখান থেকে লগআউট করুন অথবা কিছুক্ষণ পর চেষ্টা করুন।'
+            'এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে বা ট্যাবে চালু আছে। এই ডিভাইসে লগইন চালু করতে নিচের বাটনে ট্যাপ করুন।'
           );
-          await signOut(auth);
           setAuthReady(true);
           return;
         }
+        setPendingSessionConflict(null);
         setUnauthorizedEmail(null);
         setEmailLinkSentTo(null);
         setNeedsEmailConfirmationForLink(false);
         setCustomerSession(null);
         setActor(profile);
-        await ensureInitialBusinessSettings(profile);
       } catch (err) {
         setActor(null);
-        setAuthError(
-          err instanceof Error
-            ? err.message
-            : 'অ্যাকাউন্ট যাচাই করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।'
-        );
+        setPendingSessionConflict(null);
+        setAuthError(formatAuthVerificationError(err));
       } finally {
         setAuthReady(true);
+      }
+
+      // Non-fatal bootstrap so a settings write error never logs out an authenticated Owner
+      if (resolvedProfile) {
+        ensureInitialBusinessSettings(resolvedProfile).catch((err) => {
+          console.error('Non-blocking initial settings bootstrap failed:', err);
+        });
       }
     });
 
@@ -487,6 +546,7 @@ function AppShell() {
   const actorUid = actor?.uid ?? null;
   const actorRole = actor?.role ?? null;
   const canReadPurchasePrice = canViewPurchasePrice(actor);
+  const isMainOwnerActor = isMainOwner(actor);
 
   // 2a. Live sync current user's role & granular permissions (e.g., viewPurchasePrice toggle by Owner)
   useEffect(() => {
@@ -596,6 +656,30 @@ function AppShell() {
     const unsub = subscribeProductCosts((costs) => setProductCosts(costs));
     return () => unsub();
   }, [actorUid, canReadPurchasePrice]);
+
+  // 2c-bis. Private Purchase Management subscription — STRICTLY Main Owner ONLY
+  useEffect(() => {
+    if (!actorUid || !isMainOwnerActor) {
+      setPurchases([]);
+      setPurchasesLoading(false);
+      setPurchasesError('');
+      return;
+    }
+    setPurchasesLoading(true);
+    setPurchasesError('');
+    const unsub = subscribePurchases(
+      (list) => {
+        setPurchases(list);
+        setPurchasesLoading(false);
+        setPurchasesError('');
+      },
+      (msg) => {
+        setPurchasesError(msg);
+        setPurchasesLoading(false);
+      }
+    );
+    return () => unsub();
+  }, [actorUid, isMainOwnerActor]);
 
   // 2d. Customer-only active products (works for BOTH Guest and Phone customers) & phone-scoped orders/notifications
   const hasCustomerSession = Boolean(customerSession);
@@ -716,10 +800,15 @@ function AppShell() {
     });
   }, [actor, authorizedUsers]);
 
-  // 5. Route guard for staff users
+  // 5. Route guard for staff & secondary owner users
   const navItems = useMemo(
-    () => ALL_NAV_ITEMS.filter((item) => !item.ownerOnly || actor?.role === 'owner'),
-    [actor?.role]
+    () =>
+      ALL_NAV_ITEMS.filter(
+        (item) =>
+          (!item.ownerOnly || actor?.role === 'owner') &&
+          (!item.mainOwnerOnly || isMainOwnerActor)
+      ),
+    [actor?.role, isMainOwnerActor]
   );
 
   useEffect(() => {
@@ -778,6 +867,7 @@ function AppShell() {
   const handleGoogleSignIn = async () => {
     setAuthError('');
     setUnauthorizedEmail(null);
+    setPendingSessionConflict(null);
     const provider = createGoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider, browserPopupRedirectResolver);
@@ -808,6 +898,31 @@ function AppShell() {
         }
       }
       setAuthError(mapGoogleAuthError(code));
+      throw err;
+    }
+  };
+
+  const handleTakeOverSession = async () => {
+    if (!pendingSessionConflict) return;
+    setAuthError('');
+    try {
+      await acquireActiveSessionLock(
+        pendingSessionConflict.uid,
+        pendingSessionConflict.email,
+        { forceTakeover: true }
+      );
+      const { profile } = pendingSessionConflict;
+      setPendingSessionConflict(null);
+      setUnauthorizedEmail(null);
+      setEmailLinkSentTo(null);
+      setNeedsEmailConfirmationForLink(false);
+      setCustomerSession(null);
+      setActor(profile);
+      ensureInitialBusinessSettings(profile).catch((err) => {
+        console.error('Non-blocking initial settings bootstrap failed:', err);
+      });
+    } catch (err) {
+      setAuthError(formatAuthVerificationError(err));
       throw err;
     }
   };
@@ -890,6 +1005,7 @@ function AppShell() {
     setEmailLinkSentTo(null);
     setNeedsEmailConfirmationForLink(false);
     setUnauthorizedEmail(null);
+    setPendingSessionConflict(null);
     setAuthError('');
     window.localStorage.removeItem('bapari_email_link_pending');
     if (uidToRelease) {
@@ -1060,12 +1176,14 @@ function AppShell() {
         settings={settings}
         unauthorizedEmail={unauthorizedEmail}
         authError={authError}
+        sessionConflictEmail={pendingSessionConflict?.email ?? null}
         emailLinkSentTo={emailLinkSentTo}
         needsEmailConfirmationForLink={needsEmailConfirmationForLink}
         verifyingEmailLink={verifyingEmailLink}
         onCustomerPhoneLogin={handleCustomerPhoneLogin}
         onCustomerGuestLogin={handleCustomerGuestLogin}
         onGoogleSignIn={handleGoogleSignIn}
+        onTakeOverSession={handleTakeOverSession}
         onConfirmEmailLink={handleConfirmEmailLink}
         onResetEmailLoginState={handleResetEmailLoginState}
         onSignOut={handleSignOut}
@@ -1413,6 +1531,15 @@ function AppShell() {
               actor={actor}
             />
           )}
+
+          {activeSection === 'purchases' && isMainOwnerActor && (
+            <PurchasesView
+              purchases={purchases}
+              actor={actor}
+              loading={purchasesLoading}
+              loadError={purchasesError}
+            />
+          )}
         </main>
 
         {/* Mobile Fixed Bottom Navigation (5 Thumb-Friendly Tabs) */}
@@ -1453,7 +1580,7 @@ function AppShell() {
               onClick={() => setMobileMenuOpen(true)}
               className={`h-full flex flex-col items-center justify-center gap-0.5 transition ${
                 mobileMenuOpen ||
-                ['invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup'].includes(activeSection)
+                ['invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup', 'purchases'].includes(activeSection)
                   ? 'text-[#0D3B26]'
                   : 'text-[#52665C]'
               }`}

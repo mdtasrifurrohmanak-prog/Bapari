@@ -495,6 +495,75 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    function isValidPurchase(data, purchaseId) {
+      return data.keys().hasAll([
+          'id', 'purchaseDate', 'supplierName', 'category', 'quantity',
+          'productCost', 'parcelCost', 'transportCost', 'foodCost', 'otherCost',
+          'otherExpensesTotal', 'totalCost', 'costPerPiece', 'extraCostNote',
+          'documentCount', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'purchaseDate', 'supplierName', 'category', 'quantity',
+          'productCost', 'parcelCost', 'transportCost', 'foodCost', 'otherCost',
+          'otherExpensesTotal', 'totalCost', 'costPerPiece', 'extraCostNote',
+          'documentCount', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == purchaseId && data.id.size() <= 128
+        && data.purchaseDate is string && data.purchaseDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 240
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 120
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 1000000
+        && data.productCost is number && data.productCost >= 0 && data.productCost <= 100000000
+        && data.parcelCost is number && data.parcelCost >= 0 && data.parcelCost <= 10000000
+        && data.transportCost is number && data.transportCost >= 0 && data.transportCost <= 10000000
+        && data.foodCost is number && data.foodCost >= 0 && data.foodCost <= 10000000
+        && data.otherCost is number && data.otherCost >= 0 && data.otherCost <= 10000000
+        && data.otherExpensesTotal is number && data.otherExpensesTotal >= 0
+        && data.otherExpensesTotal >= (data.parcelCost + data.transportCost + data.foodCost + data.otherCost) - 0.02
+        && data.otherExpensesTotal <= (data.parcelCost + data.transportCost + data.foodCost + data.otherCost) + 0.02
+        && data.totalCost is number && data.totalCost >= 0
+        && data.totalCost >= (data.productCost + data.otherExpensesTotal) - 0.02
+        && data.totalCost <= (data.productCost + data.otherExpensesTotal) + 0.02
+        && data.costPerPiece is number && data.costPerPiece >= 0
+        && data.extraCostNote is string && data.extraCostNote.size() <= 600
+        && data.documentCount is int && data.documentCount >= 0 && data.documentCount <= 100
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdByName is string && data.createdByName.size() <= 120
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPurchaseDocumentMeta(data, purchaseId, docId) {
+      return data.keys().hasAll([
+          'id', 'purchaseId', 'fileName', 'mimeType', 'docType',
+          'fileSize', 'chunkCount', 'uploadedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'purchaseId', 'fileName', 'mimeType', 'docType',
+          'fileSize', 'chunkCount', 'uploadedByUid', 'createdAt'
+        ])
+        && data.id is string && data.id == docId && data.id.size() <= 128
+        && data.purchaseId is string && data.purchaseId == purchaseId && data.purchaseId.size() <= 128
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.docType in ['cash_memo', 'parcel_receipt', 'courier_receipt', 'other']
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 5000000
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10
+        && data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPurchaseDocumentChunk(data, purchaseId, docId, chunkId) {
+      return data.keys().hasAll(['id', 'purchaseId', 'docId', 'chunkIndex', 'data', 'createdAt'])
+        && data.keys().hasOnly(['id', 'purchaseId', 'docId', 'chunkIndex', 'data', 'createdAt'])
+        && data.id is string && data.id == chunkId && data.id.size() <= 128
+        && data.purchaseId is string && data.purchaseId == purchaseId && data.purchaseId.size() <= 128
+        && data.docId is string && data.docId == docId && data.docId.size() <= 128
+        && data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex < 10
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 550000
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
     // ------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------
@@ -609,23 +678,25 @@ service cloud.firestore {
     }
 
     function matchesOrderStockDeduct(d, old, productId) {
-      let o = getAfter(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
-      return o.productId == productId
-        && o.status == 'CONFIRMED'
-        && o.stockDeducted == true
-        && d.stockQuantity == old.stockQuantity - o.quantity;
+      let orderPath = /databases/$(database)/documents/orders/$(d.lastStockOrderId);
+      return existsAfter(orderPath)
+        && getAfter(orderPath).data.productId == productId
+        && getAfter(orderPath).data.status == 'CONFIRMED'
+        && getAfter(orderPath).data.stockDeducted == true
+        && d.stockQuantity == old.stockQuantity - getAfter(orderPath).data.quantity;
     }
 
     function matchesOrderStockRestore(d, old, productId, targetStatus, allowShipped) {
-      let ob = get(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
-      let oa = getAfter(/databases/$(database)/documents/orders/$(d.lastStockOrderId)).data;
-      return ob.productId == productId
-        && ob.stockDeducted == true
-        && ob.get('stockRestored', false) == false
-        && (allowShipped ? !(ob.status in ['CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']) : ob.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY'])
-        && oa.status == targetStatus
-        && oa.stockRestored == true
-        && d.stockQuantity == old.stockQuantity + ob.quantity;
+      let orderPath = /databases/$(database)/documents/orders/$(d.lastStockOrderId);
+      return exists(orderPath)
+        && existsAfter(orderPath)
+        && get(orderPath).data.productId == productId
+        && get(orderPath).data.stockDeducted == true
+        && get(orderPath).data.get('stockRestored', false) == false
+        && (allowShipped ? !(get(orderPath).data.status in ['CUSTOMER_CANCELLED', 'ADMIN_CANCELLED']) : get(orderPath).data.status in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY'])
+        && getAfter(orderPath).data.status == targetStatus
+        && getAfter(orderPath).data.stockRestored == true
+        && d.stockQuantity == old.stockQuantity + get(orderPath).data.quantity;
     }
 
     function isValidStockOnlyUpdate(d, old) {
@@ -781,7 +852,8 @@ service cloud.firestore {
         && prod.sellingPrice > 0
         && prod.stockQuantity is number
         && prod.stockQuantity >= data.quantity
-        && data.adminFinalPrice == prod.sellingPrice
+        && data.adminFinalPrice >= prod.sellingPrice - 0.01
+        && data.adminFinalPrice <= prod.sellingPrice + 0.01
         && data.finalTotal >= data.adminFinalPrice * data.quantity + data.deliveryCharge - 0.01
         && data.finalTotal <= data.adminFinalPrice * data.quantity + data.deliveryCharge + 0.01;
     }
@@ -832,7 +904,8 @@ service cloud.firestore {
         && d.deliveryCharge in [0, 70, 130]
         && d.offerVersion == 1
         && d.get('totalPaid', -1) == 0
-        && d.get('dueAmount', -1) == d.finalTotal
+        && d.get('dueAmount', -1) >= d.finalTotal - 0.01
+        && d.get('dueAmount', -1) <= d.finalTotal + 0.01
         && d.get('paymentHistory', []).size() == 0
         && d.invoiceId == ''
         && d.invoiceNumber == ''
@@ -841,10 +914,11 @@ service cloud.firestore {
         && d.stockShortage == false;
     }
 
-    function isValidOrderRequestCreate(d, requestId, ordersCol) {
+    function isValidOrderRequestCreate(d, requestId) {
       return isValidOrderRequestBase(d, requestId) && (
         (
           isZeroedPathARequest(d)
+          && exists(/databases/$(database)/documents/products/$(d.productId))
           && productDoc(d.productId).active == true
         ) || (
           isDirectCodCore(d)
@@ -858,8 +932,9 @@ service cloud.firestore {
           && d.finalOrderId == 'ord_' + requestId
           && d.orderNumber is string && d.orderNumber.size() >= 4 && d.orderNumber.size() <= 64
           && (!('deliveryOption' in d) || (d.deliveryOption is string && d.deliveryOption.size() <= 120))
+          && exists(/databases/$(database)/documents/products/$(d.productId))
           && isValidDirectCodAgainstProduct(d, productDoc(d.productId))
-          && existsAfter(/databases/$(database)/documents/$(ordersCol)/$(d.finalOrderId))
+          && existsAfter(/databases/$(database)/documents/orders/$(d.finalOrderId))
         )
       );
     }
@@ -869,7 +944,7 @@ service cloud.firestore {
       allow get: if isValidId(requestId) && (isAuthorizedUser() || resource == null || resource.data.customerPhone is string);
       allow list: if isAuthorizedUser() || resource.data.customerPhone is string;
       allow create: if isValidId(requestId)
-        && isValidOrderRequestCreate(request.resource.data, requestId, 'orders');
+        && isValidOrderRequestCreate(request.resource.data, requestId);
       allow update: if isValidId(requestId) && (
         // Action A: Authorized Owner/Staff pricing, revision, invoice linking, cancel & status management (lean diff-guarded)
         (
@@ -939,12 +1014,14 @@ service cloud.firestore {
               && d.invoiceNumber == ''
               && d.stockDeducted == true
               && d.get('stockRestored', false) == false
+              && exists(/databases/$(database)/documents/orderRequests/$(d.requestDocId))
               && isMatchingConfirmedOffer(d, orderRequestDoc(d.requestDocId))
             )
             // Path B: Direct COD order (strictly verified against live products/{productId}; no mutual existsAfter cycle)
             || (
               isDirectCodCore(d)
               && (!('deliveryOption' in d) || (d.deliveryOption is string && d.deliveryOption.size() <= 120))
+              && exists(/databases/$(database)/documents/products/$(d.productId))
               && isValidDirectCodAgainstProduct(d, productDoc(d.productId))
             )
           )
@@ -1071,9 +1148,59 @@ service cloud.firestore {
         && request.auth.uid == uid
         && isValidActiveSession(incoming(), uid)
         && incoming().email.lower() == userEmailLower()
-        && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt;
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
       allow delete: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
+    }
+
+    // 16. Private Purchase Management Ledger & Documents (STRICTLY Main Owner ONLY)
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isBootstrappedOwner();
+      allow list: if isBootstrappedOwner();
+      allow create: if isValidId(purchaseId)
+        && isBootstrappedOwner()
+        && isValidPurchase(incoming(), purchaseId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().documentCount == 0;
+      allow update: if isValidId(purchaseId)
+        && isBootstrappedOwner()
+        && isValidPurchase(incoming(), purchaseId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'purchaseDate', 'supplierName', 'category', 'quantity',
+          'productCost', 'parcelCost', 'transportCost', 'foodCost', 'otherCost',
+          'otherExpensesTotal', 'totalCost', 'costPerPiece', 'extraCostNote',
+          'documentCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(purchaseId) && isBootstrappedOwner();
+
+      match /documents/{docId} {
+        allow get: if isValidId(purchaseId) && isValidId(docId) && isBootstrappedOwner();
+        allow list: if isValidId(purchaseId) && isBootstrappedOwner();
+        allow create: if isValidId(purchaseId)
+          && isValidId(docId)
+          && isBootstrappedOwner()
+          && exists(/databases/$(database)/documents/purchases/$(purchaseId))
+          && isValidPurchaseDocumentMeta(incoming(), purchaseId, docId)
+          && incoming().uploadedByUid == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(purchaseId) && isValidId(docId) && isBootstrappedOwner();
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(purchaseId) && isValidId(docId) && isValidId(chunkId) && isBootstrappedOwner();
+          allow list: if isValidId(purchaseId) && isValidId(docId) && isBootstrappedOwner();
+          allow create: if isValidId(purchaseId)
+            && isValidId(docId)
+            && isValidId(chunkId)
+            && isBootstrappedOwner()
+            && exists(/databases/$(database)/documents/purchases/$(purchaseId)/documents/$(docId))
+            && isValidPurchaseDocumentChunk(incoming(), purchaseId, docId, chunkId);
+          allow update: if false;
+          allow delete: if isValidId(purchaseId) && isValidId(docId) && isValidId(chunkId) && isBootstrappedOwner();
+        }
+      }
     }
   }
 }

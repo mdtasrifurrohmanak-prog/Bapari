@@ -499,6 +499,64 @@ export interface AppNotification {
   createdAt: string;
 }
 
+export type PurchaseDocType = 'cash_memo' | 'parcel_receipt' | 'courier_receipt' | 'other';
+
+export interface PurchaseRecord {
+  id: string;
+  purchaseDate: string; // YYYY-MM-DD in Asia/Dhaka
+  supplierName: string;
+  category: string;
+  quantity: number;
+  productCost: number;
+  parcelCost: number;
+  transportCost: number;
+  foodCost: number;
+  otherCost: number;
+  otherExpensesTotal: number;
+  totalCost: number;
+  costPerPiece: number;
+  extraCostNote: string;
+  documentCount: number;
+  createdByUid: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseDocumentMeta {
+  id: string;
+  purchaseId: string;
+  fileName: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  docType: PurchaseDocType;
+  fileSize: number;
+  chunkCount: number;
+  uploadedByUid: string;
+  createdAt: string;
+}
+
+export interface PurchaseDocumentChunk {
+  id: string;
+  purchaseId: string;
+  docId: string;
+  chunkIndex: number;
+  data: string; // Base64 substring chunk (no data URL prefix)
+  createdAt: string;
+}
+
+export interface PurchaseFormInput {
+  purchaseDate: string;
+  supplierName: string;
+  category: string;
+  quantity: number;
+  productCost: number;
+  parcelCost: number;
+  transportCost: number;
+  foodCost: number;
+  otherCost: number;
+  extraCostNote: string;
+}
+
 export type AppSection =
   | 'dashboard'
   | 'orders'
@@ -512,4 +570,5 @@ export type AppSection =
   | 'due-collection'
   | 'staff-management'
   | 'settings'
-  | 'backup';
+  | 'backup'
+  | 'purchases';

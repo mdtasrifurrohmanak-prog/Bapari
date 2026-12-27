@@ -51,12 +51,14 @@ export type AcquireSessionResult = 'acquired' | 'in_use';
  */
 export async function acquireActiveSessionLock(
   uid: string,
-  email: string
+  email: string,
+  options?: { forceTakeover?: boolean }
 ): Promise<AcquireSessionResult> {
   const localSessionId = getOrCreateLocalSessionId();
   const ref = doc(db, 'activeSessions', uid);
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
+  const forceTakeover = Boolean(options?.forceTakeover);
 
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -78,7 +80,7 @@ export async function acquireActiveSessionLock(
     const lastSeen = typeof existing.lastSeenAtMs === 'number' ? existing.lastSeenAtMs : 0;
     const isFresh = nowMs - lastSeen < SESSION_TIMEOUT_MS;
 
-    if (existingSessionId && existingSessionId !== localSessionId && isFresh) {
+    if (!forceTakeover && existingSessionId && existingSessionId !== localSessionId && isFresh) {
       return 'in_use';
     }
 

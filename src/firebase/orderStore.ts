@@ -65,6 +65,22 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
   return out as T;
 }
 
+function sliceUtf8Bytes(value: string, maxBytes: number): string {
+  const input = value ?? '';
+  if (maxBytes <= 0 || !input) return '';
+  const encoder = new TextEncoder();
+  if (encoder.encode(input).length <= maxBytes) return input;
+  let out = '';
+  let bytes = 0;
+  for (const ch of input) {
+    const chBytes = encoder.encode(ch).length;
+    if (bytes + chBytes > maxBytes) break;
+    out += ch;
+    bytes += chBytes;
+  }
+  return out.trim();
+}
+
 function buildSafeDeliveryAddress(
   fullAddress: string,
   villageArea: string,
@@ -79,8 +95,8 @@ function buildSafeDeliveryAddress(
       : trimmedFull
         ? `${trimmedFull}, ${areaLine}`
         : areaLine;
-  const safe = combined.trim().slice(0, 400);
-  return safe.length >= 3 ? safe : `${safe} - ঠিকানা`.slice(0, 400);
+  const safe = sliceUtf8Bytes(combined.trim(), 400);
+  return safe.length >= 3 ? safe : sliceUtf8Bytes(`${safe} - ঠিকানা`, 400);
 }
 
 export function formatOrderSubmissionError(err: unknown, fallback: string): string {
@@ -394,7 +410,7 @@ export interface SubmitOrderRequestInput {
 export async function submitCustomerOrderRequest(
   input: SubmitOrderRequestInput
 ): Promise<OrderRequest> {
-  const customerName = input.customerName.trim().slice(0, 160);
+  const customerName = sliceUtf8Bytes(input.customerName.trim(), 160);
   if (!customerName) {
     throw new Error('আপনার পূর্ণ নাম লিখুন।');
   }
@@ -406,9 +422,9 @@ export async function submitCustomerOrderRequest(
   const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
   const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
 
-  const district = input.district.trim().slice(0, 80);
-  const upazila = input.upazila.trim().slice(0, 80);
-  const villageArea = input.villageArea.trim().slice(0, 160);
+  const district = sliceUtf8Bytes(input.district.trim(), 80);
+  const upazila = sliceUtf8Bytes(input.upazila.trim(), 80);
+  const villageArea = sliceUtf8Bytes(input.villageArea.trim(), 160);
   const fullAddress = input.fullAddress.trim();
 
   if (!district) throw new Error('জেলা নির্বাচন করুন বা লিখুন।');
@@ -422,15 +438,43 @@ export async function submitCustomerOrderRequest(
     throw new Error('পণ্যের পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
   }
 
+  // Pre-check that the product still exists & is active so stale tabs show a clear Bengali message
+  const prodRef = doc(db, 'products', input.product.id);
+  try {
+    const preSnap = await getDoc(prodRef);
+    if (!preSnap.exists()) {
+      throw new Error('পণ্যটি আর পাওয়া যাচ্ছে না। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।');
+    }
+    const preProd = preSnap.data() as Product;
+    if (!preProd.active) {
+      throw new Error('দুঃখিত, এই পণ্যটি বর্তমানে বন্ধ রয়েছে।');
+    }
+  } catch (preErr) {
+    if (
+      preErr instanceof Error &&
+      (preErr.message.includes('পণ্যটি আর পাওয়া যাচ্ছে না') ||
+        preErr.message.includes('বর্তমানে বন্ধ রয়েছে'))
+    ) {
+      throw preErr;
+    }
+    const lower = preErr instanceof Error ? preErr.message.toLowerCase() : String(preErr).toLowerCase();
+    if (lower.includes('permission') || lower.includes('insufficient')) {
+      throw new Error('দুঃখিত, এই পণ্যটি বর্তমানে বন্ধ বা অনুপলব্ধ রয়েছে। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।');
+    }
+  }
+
   const nowIso = new Date().toISOString();
   const requestDocId = `req_${generateId()}`;
   const requestId = generateShortCode('REQ');
   const customerId = buildCustomerIdFromPhone(ownerPhone);
-  const customerNote = (input.customerNote ?? '').trim().slice(0, 500);
+  const customerNote = sliceUtf8Bytes((input.customerNote ?? '').trim(), 500);
 
   const contactNote =
     parsedPhone.normalized !== ownerPhone
-      ? `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`.slice(0, 500)
+      ? sliceUtf8Bytes(
+          `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`,
+          500
+        )
       : customerNote;
 
   // Store lightweight image reference safely under 450KB limit
@@ -450,11 +494,11 @@ export async function submitCustomerOrderRequest(
     villageArea,
     deliveryAddress,
     productId: input.product.id,
-    productCode: (input.product.code || 'ITEM').trim().slice(0, 64),
-    productName: (input.product.name || 'Product').trim().slice(0, 160),
+    productCode: sliceUtf8Bytes((input.product.code || 'ITEM').trim(), 64) || 'ITEM',
+    productName: sliceUtf8Bytes((input.product.name || 'Product').trim(), 160) || 'Product',
     productImageDataUrl: safeImage,
-    selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
-    selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
+    selectedSize: sliceUtf8Bytes((input.selectedSize ?? '').trim(), 64),
+    selectedColor: sliceUtf8Bytes((input.selectedColor ?? '').trim(), 64),
     quantity,
     customerNote: contactNote,
     requestedAt: nowIso,
@@ -554,7 +598,7 @@ export interface SubmitDirectCodOrderInput {
 export async function submitDirectCodOrder(
   input: SubmitDirectCodOrderInput
 ): Promise<{ order: CustomerOrder; request: OrderRequest }> {
-  const customerName = input.customerName.trim().slice(0, 160);
+  const customerName = sliceUtf8Bytes(input.customerName.trim(), 160);
   if (!customerName) throw new Error('আপনার পূর্ণ নাম লিখুন।');
 
   const parsedPhone = parseCustomerMobileNumber(input.customerPhone || input.sessionPhone);
@@ -564,9 +608,9 @@ export async function submitDirectCodOrder(
   const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
   const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
 
-  const district = input.district.trim().slice(0, 80);
-  const upazila = input.upazila.trim().slice(0, 80);
-  const villageArea = input.villageArea.trim().slice(0, 160);
+  const district = sliceUtf8Bytes(input.district.trim(), 80);
+  const upazila = sliceUtf8Bytes(input.upazila.trim(), 80);
+  const villageArea = sliceUtf8Bytes(input.villageArea.trim(), 160);
   const fullAddress = input.fullAddress.trim();
   if (!district) throw new Error('জেলা নির্বাচন করুন বা লিখুন।');
   if (!upazila) throw new Error('উপজেলা / থানা লিখুন।');
@@ -592,10 +636,13 @@ export async function submitDirectCodOrder(
   const requestId = generateShortCode('REQ');
   const orderNumber = generateShortCode('ORD');
   const customerId = buildCustomerIdFromPhone(ownerPhone);
-  const customerNote = (input.customerNote ?? '').trim().slice(0, 500);
+  const customerNote = sliceUtf8Bytes((input.customerNote ?? '').trim(), 500);
   const contactNote =
     parsedPhone.normalized !== ownerPhone
-      ? `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`.slice(0, 500)
+      ? sliceUtf8Bytes(
+          `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`,
+          500
+        )
       : customerNote;
 
   const prodRef = doc(db, 'products', input.product.id);
@@ -636,12 +683,33 @@ export async function submitDirectCodOrder(
       if (!prod.active) {
         throw new Error('এই পণ্যটি বর্তমানে বন্ধ রয়েছে।');
       }
+      if (
+        typeof prod.sellingPrice !== 'number' ||
+        !Number.isFinite(prod.sellingPrice) ||
+        prod.sellingPrice <= 0
+      ) {
+        throw new Error('এই পণ্যের নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে। অনুগ্রহ করে "অর্ডার রিকোয়েস্ট করুন" ব্যবহার করুন।');
+      }
       const liveSellingPrice = parsePositivePrice(prod.sellingPrice) ?? 0;
       if (liveSellingPrice <= 0) {
         throw new Error('এই পণ্যের নির্ধারিত মূল্য এখন পরিবর্তন হয়েছে। অনুগ্রহ করে "অর্ডার রিকোয়েস্ট করুন" ব্যবহার করুন।');
       }
-      const selectedSize = (input.selectedSize ?? '').trim().slice(0, 64);
-      const selectedColor = (input.selectedColor ?? '').trim().slice(0, 64);
+      if (
+        typeof prod.stockQuantity !== 'number' ||
+        !Number.isFinite(prod.stockQuantity) ||
+        prod.stockQuantity < quantity
+      ) {
+        const avail = typeof prod.stockQuantity === 'number' && Number.isFinite(prod.stockQuantity)
+          ? Math.max(0, Math.floor(prod.stockQuantity))
+          : 0;
+        throw new Error(
+          avail <= 0
+            ? 'দুঃখিত, এই পণ্যটি বর্তমানে স্টক আউট রয়েছে।'
+            : `দুঃখিত, এই পণ্যে বর্তমানে মাত্র ${avail}টি স্টকে রয়েছে।`
+        );
+      }
+      const selectedSize = sliceUtf8Bytes((input.selectedSize ?? '').trim(), 64);
+      const selectedColor = sliceUtf8Bytes((input.selectedColor ?? '').trim(), 64);
       const stockResult = deductProductStock(prod, selectedSize, selectedColor, quantity);
       if (!stockResult.ok) {
         if (stockResult.reason === 'not_found_variant') {
@@ -653,6 +721,7 @@ export async function submitDirectCodOrder(
             : `দুঃখিত, এই ভ্যারিয়েন্টে বর্তমানে মাত্র ${stockResult.available}টি স্টকে রয়েছে।`
         );
       }
+      const targetNewStock = prod.stockQuantity - quantity;
 
       const unitPrice = roundMoney(liveSellingPrice);
       const deliveryCharge = chosenDelivery.charge;
@@ -683,11 +752,11 @@ export async function submitDirectCodOrder(
         villageArea,
         deliveryAddress,
         productId: prod.id,
-        productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
-        productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
+        productCode: sliceUtf8Bytes((prod.code || input.product.code || 'ITEM').trim(), 64) || 'ITEM',
+        productName: sliceUtf8Bytes((prod.name || input.product.name || 'Product').trim(), 160) || 'Product',
         productImageDataUrl: safeImage,
-        selectedSize: (input.selectedSize ?? '').trim().slice(0, 64),
-        selectedColor: (input.selectedColor ?? '').trim().slice(0, 64),
+        selectedSize,
+        selectedColor,
         quantity,
         customerNote: contactNote,
         requestedAt: nowIso,
@@ -736,8 +805,8 @@ export async function submitDirectCodOrder(
         villageArea,
         deliveryAddress,
         productId: prod.id,
-        productCode: (prod.code || input.product.code || 'ITEM').trim().slice(0, 64),
-        productName: (prod.name || input.product.name || 'Product').trim().slice(0, 160),
+        productCode: sliceUtf8Bytes((prod.code || input.product.code || 'ITEM').trim(), 64) || 'ITEM',
+        productName: sliceUtf8Bytes((prod.name || input.product.name || 'Product').trim(), 160) || 'Product',
         productImageDataUrl: safeImage,
         selectedSize,
         selectedColor,
@@ -813,7 +882,7 @@ export async function submitDirectCodOrder(
       });
 
       const prodUpdate: Record<string, unknown> = {
-        stockQuantity: stockResult.newStock,
+        stockQuantity: targetNewStock,
         lastStockOrderId: orderId,
         updatedAt: nowIso,
       };
