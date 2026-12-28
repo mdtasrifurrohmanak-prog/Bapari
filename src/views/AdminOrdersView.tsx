@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
   CreditCard,
   Edit3,
   FilePlus2,
@@ -223,6 +225,19 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   const [rejectPayReason, setRejectPayReason] = useState('');
   const [rejectPayBusy, setRejectPayBusy] = useState(false);
   const [rejectPayError, setRejectPayError] = useState('');
+  const [copiedTrxOrderId, setCopiedTrxOrderId] = useState<string | null>(null);
+
+  const handleCopyTrxId = async (orderKey: string, trx: string) => {
+    try {
+      await navigator.clipboard.writeText(trx);
+      setCopiedTrxOrderId(orderKey);
+      setTimeout(() => {
+        setCopiedTrxOrderId((cur) => (cur === orderKey ? null : cur));
+      }, 2000);
+    } catch {
+      // Clipboard blocked in restricted browser contexts
+    }
+  };
 
   const productsById = useMemo(() => {
     const map = new Map<string, Product>();
@@ -334,7 +349,8 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         r.customerPhone.toLowerCase().includes(q) ||
         r.productName.toLowerCase().includes(q) ||
         r.productCode.toLowerCase().includes(q) ||
-        r.district.toLowerCase().includes(q)
+        r.district.toLowerCase().includes(q) ||
+        (o?.manualPaymentTrxId || r.manualPaymentTrxId || '').toLowerCase().includes(q)
       );
     });
   }, [orderRequests, ordersByReqDocId, tab, search]);
@@ -838,6 +854,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             const effManualStatus = linkedOrder?.manualPaymentStatus ?? req.manualPaymentStatus ?? 'none';
             const effManualMethodName = linkedOrder?.manualPaymentMethodName ?? req.manualPaymentMethodName ?? '';
             const effManualAccount = linkedOrder?.manualPaymentAccountNumber ?? req.manualPaymentAccountNumber ?? '';
+            const effManualTrxId = linkedOrder?.manualPaymentTrxId ?? req.manualPaymentTrxId ?? '';
             const effManualAmount = linkedOrder?.manualPaymentAmount ?? req.manualPaymentAmount ?? (linkedOrder?.finalTotal ?? req.finalTotal);
             const effManualRejectReason = linkedOrder?.manualPaymentRejectReason ?? req.manualPaymentRejectReason ?? '';
             const effManualVerifiedBy = linkedOrder?.manualPaymentVerifiedByName ?? req.manualPaymentVerifiedByName ?? '';
@@ -948,7 +965,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                               ].labelBn}
                             </span>
                           </div>
-                          <div className="text-[#334155] flex flex-wrap gap-x-3 gap-y-0.5">
+                          <div className="text-[#334155] flex flex-wrap items-center gap-x-3 gap-y-1">
                             {effManualAccount && (
                               <span>
                                 নম্বর: <strong className="font-mono-num">{effManualAccount}</strong>
@@ -958,6 +975,26 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                               পরিমাণ: <strong className="font-mono-num">{formatBDT(effManualAmount)}</strong>
                             </span>
                           </div>
+                          {effManualTrxId && (
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-black/15 px-2.5 py-1 text-xs font-mono-num font-bold text-[#0F1F17]">
+                                <span className="text-[10px] font-sans font-semibold text-[#52665C]">TrxID:</span>
+                                <span>{effManualTrxId}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyTrxId(req.id, effManualTrxId)}
+                                className="min-h-[28px] px-2.5 rounded-lg bg-white border border-black/15 hover:bg-black/5 text-[11px] font-bold text-[#0F1F17] inline-flex items-center gap-1 transition"
+                              >
+                                {copiedTrxOrderId === req.id ? (
+                                  <Check className="w-3 h-3 text-[#059669]" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                                <span>{copiedTrxOrderId === req.id ? 'কপি হয়েছে' : 'কপি'}</span>
+                              </button>
+                            </div>
+                          )}
                           {effManualStatus === 'paid' && effManualVerifiedBy && (
                             <div className="text-[11px] text-[#065F46] font-medium">
                               যাচাইকারী: {effManualVerifiedBy}

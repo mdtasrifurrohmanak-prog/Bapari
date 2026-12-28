@@ -1116,6 +1116,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     const cPayMethod = linkedOrder?.paymentMethod ?? req.paymentMethod ?? 'cod';
                     const cManualStatus = linkedOrder?.manualPaymentStatus ?? req.manualPaymentStatus ?? 'none';
                     const cManualName = linkedOrder?.manualPaymentMethodName ?? req.manualPaymentMethodName ?? '';
+                    const cManualTrxId = linkedOrder?.manualPaymentTrxId ?? req.manualPaymentTrxId ?? '';
                     const cRejectReason = linkedOrder?.manualPaymentRejectReason ?? req.manualPaymentRejectReason ?? '';
                     const cIsManual = isManualMfsOrder({
                       manualPaymentStatus: cManualStatus,
@@ -1185,6 +1186,9 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             </strong>
                           </span>
                           <span>স্ট্যাটাস: <strong>{paymentMeta.labelBn}</strong></span>
+                          {cIsManual && cManualTrxId && (
+                            <span>TrxID: <strong className="font-mono-num">{cManualTrxId}</strong></span>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1967,11 +1971,11 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   {history.length === 0 ? (
                     <div className="p-3.5 text-[#52665C] text-center">
                       {(order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'pending_verification'
-                        ? 'আপনার পাঠানো পেমেন্ট তথ্য যাচাইয়ের অপেক্ষায় রয়েছে (Pending Verification)।'
+                        ? `আপনার পাঠানো পেমেন্ট তথ্য${(order?.manualPaymentTrxId ?? req.manualPaymentTrxId) ? ` (TrxID: ${order?.manualPaymentTrxId ?? req.manualPaymentTrxId})` : ''} যাচাইয়ের অপেক্ষায় রয়েছে (Pending Verification)।`
                         : (order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'paid'
-                          ? 'আপনার ম্যানুয়াল পেমেন্ট অ্যাডমিন কর্তৃক যাচাই ও নিশ্চিত (Paid) করা হয়েছে।'
+                          ? `আপনার ম্যানুয়াল পেমেন্ট${(order?.manualPaymentTrxId ?? req.manualPaymentTrxId) ? ` (TrxID: ${order?.manualPaymentTrxId ?? req.manualPaymentTrxId})` : ''} অ্যাডমিন কর্তৃক যাচাই ও নিশ্চিত (Paid) করা হয়েছে।`
                           : (order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'rejected'
-                            ? `আপনার পেমেন্ট যাচাইয়ে পাওয়া যায়নি।${(order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason) ? ` কারণ: ${order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason}` : ''}`
+                            ? `আপনার পেমেন্ট${(order?.manualPaymentTrxId ?? req.manualPaymentTrxId) ? ` (TrxID: ${order?.manualPaymentTrxId ?? req.manualPaymentTrxId})` : ''} যাচাইয়ে পাওয়া যায়নি।${(order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason) ? ` কারণ: ${order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason}` : ''}`
                             : 'এখনও কোনো পেমেন্ট রেকর্ড যুক্ত হয়নি। (Cash on Delivery হলে পণ্য হাতে পেয়ে পরিশোধ করবেন।)'}
                     </div>
                   ) : (

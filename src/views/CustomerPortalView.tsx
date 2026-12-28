@@ -1535,6 +1535,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               paymentMethod: order.paymentMethod,
               manualPaymentMethodName: order.manualPaymentMethodName,
               manualPaymentAccountNumber: order.manualPaymentAccountNumber,
+              manualPaymentTrxId: order.manualPaymentTrxId,
               manualPaymentStatus: order.manualPaymentStatus,
             });
           }}

@@ -33,6 +33,7 @@ export interface ConfirmedOrderSuccessData {
   paymentMethod?: OrderPaymentMethodKey;
   manualPaymentMethodName?: string;
   manualPaymentAccountNumber?: string;
+  manualPaymentTrxId?: string;
   manualPaymentStatus?: ManualPaymentStatus;
 }
 
@@ -86,6 +87,8 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
     liveOrder?.manualPaymentMethodName ?? order.manualPaymentMethodName ?? '';
   const resolvedManualAccount =
     liveOrder?.manualPaymentAccountNumber ?? order.manualPaymentAccountNumber ?? '';
+  const resolvedManualTrxId =
+    liveOrder?.manualPaymentTrxId ?? order.manualPaymentTrxId ?? '';
   const resolvedManualStatus: ManualPaymentStatus =
     liveOrder?.manualPaymentStatus ?? order.manualPaymentStatus ?? 'none';
   const isManualMfs = resolvedManualStatus !== 'none' || ['bkash', 'nagad', 'rocket', 'manual'].includes(resolvedPaymentMethod);
@@ -296,6 +299,11 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
                       {isManualMfs && resolvedManualAccount && (
                         <div className="text-[11px] font-mono-num text-[#52665C] truncate">
                           {resolvedManualAccount}
+                        </div>
+                      )}
+                      {isManualMfs && resolvedManualTrxId && (
+                        <div className="text-[11px] font-mono-num font-bold text-[#0F1F17] truncate">
+                          TrxID: {resolvedManualTrxId}
                         </div>
                       )}
                     </div>

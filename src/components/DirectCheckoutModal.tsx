@@ -80,6 +80,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
+  const [trxId, setTrxId] = useState('');
   const [copiedNumber, setCopiedNumber] = useState(false);
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -107,6 +108,8 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
   const missingMfsNumber =
     Boolean(effectiveMfsMethod) && !effectiveMfsMethod?.accountNumber.trim();
+  const normalizedTrxId = trxId.trim().replace(/\s+/g, '').toUpperCase();
+  const missingTrxId = Boolean(effectiveMfsMethod) && normalizedTrxId.length < 4;
   const noPaymentMethodsAvailable = !codEnabled && enabledMfsMethods.length === 0;
 
   const handleCopyNumber = async (num: string) => {
@@ -169,6 +172,10 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       setError('অ্যাডমিন এখনো এই পেমেন্ট নম্বর সেট করেননি। অনুগ্রহ করে Cash on Delivery বেছে নিন।');
       return;
     }
+    if (effectiveMfsMethod && normalizedTrxId.length < 4) {
+      setError('টাকা পাঠানোর পর সঠিক Transaction ID (TrxID) লিখুন (কমপক্ষে ৪ অক্ষর)।');
+      return;
+    }
     setSubmitting(true);
     try {
       const { order } = await submitDirectCodOrder({
@@ -191,6 +198,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               methodName: effectiveMfsMethod.label,
               brandKey: effectiveMfsMethod.brandKey,
               accountNumber: effectiveMfsMethod.accountNumber.trim(),
+              trxId: normalizedTrxId,
               paymentType: effectiveMfsMethod.paymentType || 'Send Money',
             }
           : undefined,
@@ -303,6 +311,14 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                     : 'অপরিশোধিত (Cash on Delivery)'}
                 </span>
               </div>
+              {confirmedOrder.manualPaymentTrxId && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#52665C]">Transaction ID</span>
+                  <span className="font-mono-num font-bold text-[#0F1F17]">
+                    {confirmedOrder.manualPaymentTrxId}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-[11px] text-[#065F46] leading-relaxed">
@@ -642,9 +658,32 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
                         <p className="text-[11px] text-[#334155] leading-relaxed">
                           উপরের নম্বরে <strong className="font-mono-num">{formatBDT(grandTotal)}</strong>{' '}
-                          <strong>{effectiveMfsMethod.paymentType || 'Send Money'}</strong> করে নিচের{' '}
-                          <strong>“টাকা পাঠানো হয়েছে”</strong> বাটনে চাপ দিন। অ্যাডমিন আপনার পেমেন্ট যাচাই করে নিশ্চিত করবেন।
+                          <strong>{effectiveMfsMethod.paymentType || 'Send Money'}</strong> করার পর SMS বা অ্যাপ থেকে পাওয়া{' '}
+                          <strong>Transaction ID (TrxID)</strong> নিচে লিখুন এবং{' '}
+                          <strong>“টাকা পাঠানো হয়েছে”</strong> বাটনে চাপ দিন।
                         </p>
+
+                        <label className="block space-y-1.5 text-xs pt-1">
+                          <span className="font-bold text-[#0F1F17]">
+                            Transaction ID (TrxID) *
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            maxLength={64}
+                            autoCapitalize="characters"
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={trxId}
+                            onChange={(e) => {
+                              setTrxId(e.target.value.toUpperCase());
+                              if (error) setError('');
+                            }}
+                            placeholder="যেমন: BKA1234XYZ"
+                            className="w-full min-h-[44px] rounded-xl border-2 bg-white px-3.5 text-sm font-mono-num font-bold tracking-wider text-[#0F1F17] placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-black/10"
+                            style={{ borderColor: palette.softBorder }}
+                          />
+                        </label>
                       </>
                     ) : (
                       <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs font-semibold text-amber-900">
@@ -688,6 +727,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 !product.inStock ||
                 variantInvalid ||
                 missingMfsNumber ||
+                missingTrxId ||
                 noPaymentMethodsAvailable
               }
               className="w-full min-h-[50px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 shadow-sm transition"

@@ -586,6 +586,7 @@ export interface SubmitDirectManualPaymentInput {
   methodName: string;
   brandKey: ManualPaymentBrandKey;
   accountNumber: string;
+  trxId: string;
   paymentType?: string;
 }
 
@@ -646,11 +647,15 @@ export async function submitDirectCodOrder(
   if (manualPayment) {
     const cleanNum = manualPayment.accountNumber.trim();
     const cleanName = manualPayment.methodName.trim();
+    const cleanTrx = (manualPayment.trxId || '').trim().replace(/\s+/g, '');
     if (!cleanNum || cleanNum.length < 6 || cleanNum.length > 30) {
       throw new Error('অ্যাডমিন এখনো এই পেমেন্ট নম্বর সেট করেননি। অনুগ্রহ করে Cash on Delivery বেছে নিন।');
     }
     if (!cleanName) {
       throw new Error('সঠিক পেমেন্ট মেথড নির্বাচন করুন।');
+    }
+    if (!cleanTrx || cleanTrx.length < 4 || cleanTrx.length > 64) {
+      throw new Error('সঠিক Transaction ID (TrxID) লিখুন (কমপক্ষে ৪ অক্ষর)।');
     }
   }
 
@@ -777,16 +782,20 @@ export async function submitDirectCodOrder(
       const safeAccountNumber = isManualMfs && manualPayment
         ? manualPayment.accountNumber.trim().slice(0, 30)
         : undefined;
+      const safeTrxId = isManualMfs && manualPayment
+        ? manualPayment.trxId.trim().replace(/\s+/g, '').toUpperCase().slice(0, 64)
+        : undefined;
       const manualTypeLabel = manualPayment?.paymentType?.trim() || 'Send Money';
-      const orderAdminNote = isManualMfs && safeMethodName && safeAccountNumber
-        ? `ম্যানুয়াল পেমেন্ট (${safeMethodName} · ${manualTypeLabel}: ${safeAccountNumber}) — অ্যাডমিন যাচাইয়ের অপেক্ষায়।`
+      const orderAdminNote = isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
+        ? `ম্যানুয়াল পেমেন্ট (${safeMethodName} · ${manualTypeLabel}: ${safeAccountNumber} · TrxID: ${safeTrxId}) — অ্যাডমিন যাচাইয়ের অপেক্ষায়।`
         : 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।';
 
-      const manualFields = isManualMfs && safeMethodId && safeMethodName && safeAccountNumber
+      const manualFields = isManualMfs && safeMethodId && safeMethodName && safeAccountNumber && safeTrxId
         ? {
             manualPaymentMethodId: safeMethodId,
             manualPaymentMethodName: safeMethodName,
             manualPaymentAccountNumber: safeAccountNumber,
+            manualPaymentTrxId: safeTrxId,
             manualPaymentAmount: finalTotal,
             manualPaymentStatus: 'pending_verification' as const,
             manualPaymentSubmittedAt: nowIso,
@@ -910,8 +919,8 @@ export async function submitDirectCodOrder(
         toStatus: 'CONFIRMED',
         actorType: 'customer',
         actorName: customerName,
-        note: isManualMfs && safeMethodName && safeAccountNumber
-          ? `ম্যানুয়াল পেমেন্ট অর্ডার (${orderNumber}) — ${safeMethodName} (${safeAccountNumber}) · ৳${finalTotal} [Pending Verification]`
+        note: isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
+          ? `ম্যানুয়াল পেমেন্ট অর্ডার (${orderNumber}) — ${safeMethodName} (${safeAccountNumber}) · TrxID: ${safeTrxId} · ৳${finalTotal} [Pending Verification]`
           : `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
         nowIso,
       });
@@ -922,8 +931,8 @@ export async function submitDirectCodOrder(
         title: isManualMfs && safeMethodName
           ? `পেমেন্ট যাচাই প্রয়োজন: ${safeMethodName} (${orderNumber})`
           : `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
-        message: isManualMfs && safeMethodName && safeAccountNumber
-          ? `${customerName} (${ownerPhone}) · ${safeMethodName} (${safeAccountNumber})-এ ৳${finalTotal} পাঠিয়েছেন বলে জানিয়েছেন। আপনার অ্যাকাউন্ট চেক করে Paid বা Rejected করুন।`
+        message: isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
+          ? `${customerName} (${ownerPhone}) · ${safeMethodName} (${safeAccountNumber})-এ ৳${finalTotal} · TrxID: ${safeTrxId}। আপনার অ্যাকাউন্ট চেক করে Paid বা Rejected করুন।`
           : `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
         requestDocId,
         requestId,
@@ -938,8 +947,8 @@ export async function submitDirectCodOrder(
         title: isManualMfs && safeMethodName
           ? `অর্ডার গৃহীত · পেমেন্ট যাচাই চলছে (${orderNumber})`
           : `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message: isManualMfs && safeMethodName
-          ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি গৃহীত হয়েছে। ${safeMethodName} পেমেন্ট (৳${finalTotal}) বর্তমানে Pending Verification অবস্থায় আছে।`
+        message: isManualMfs && safeMethodName && safeTrxId
+          ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি গৃহীত হয়েছে। ${safeMethodName} (৳${finalTotal}, TrxID: ${safeTrxId}) বর্তমানে Pending Verification অবস্থায় আছে।`
           : `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
         requestDocId,
         requestId,
@@ -2714,8 +2723,8 @@ export async function verifyManualOrderPayment(params: {
         actorName: verifierName,
         note:
           action === 'paid'
-            ? `${methodName} পেমেন্ট যাচাই সম্পন্ন — Paid (৳${freshOrder.finalTotal})`
-            : `${methodName} পেমেন্ট প্রত্যাখ্যাত${cleanReason ? `: ${cleanReason}` : ''}`,
+            ? `${methodName} পেমেন্ট যাচাই সম্পন্ন — Paid (৳${freshOrder.finalTotal})${freshOrder.manualPaymentTrxId ? ` · TrxID: ${freshOrder.manualPaymentTrxId}` : ''}`
+            : `${methodName} পেমেন্ট প্রত্যাখ্যাত${freshOrder.manualPaymentTrxId ? ` (TrxID: ${freshOrder.manualPaymentTrxId})` : ''}${cleanReason ? `: ${cleanReason}` : ''}`,
         nowIso,
       });
       const custNtf = makeNotification({
@@ -2728,8 +2737,8 @@ export async function verifyManualOrderPayment(params: {
             : `পেমেন্ট যাচাইয়ে পাওয়া যায়নি (${freshOrder.orderNumber})`,
         message:
           action === 'paid'
-            ? `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}) সফলভাবে যাচাই হয়েছে। স্ট্যাটাস: Paid।`
-            : `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}) যাচাই করে পাওয়া যায়নি।${cleanReason ? ` কারণ: ${cleanReason}` : ' অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'}`.slice(
+            ? `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) সফলভাবে যাচাই হয়েছে। স্ট্যাটাস: Paid।`
+            : `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) যাচাই করে পাওয়া যায়নি।${cleanReason ? ` কারণ: ${cleanReason}` : ' অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'}`.slice(
                 0,
                 500
               ),

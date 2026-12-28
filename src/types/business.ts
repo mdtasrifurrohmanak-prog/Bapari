@@ -390,6 +390,7 @@ export interface OrderRequest {
   manualPaymentMethodId?: string;
   manualPaymentMethodName?: string;
   manualPaymentAccountNumber?: string;
+  manualPaymentTrxId?: string;
   manualPaymentAmount?: number;
   manualPaymentStatus?: ManualPaymentStatus;
   manualPaymentSubmittedAt?: string;
@@ -450,6 +451,7 @@ export interface CustomerOrder {
   manualPaymentMethodId?: string;
   manualPaymentMethodName?: string;
   manualPaymentAccountNumber?: string;
+  manualPaymentTrxId?: string;
   manualPaymentAmount?: number;
   manualPaymentStatus?: ManualPaymentStatus;
   manualPaymentSubmittedAt?: string;
