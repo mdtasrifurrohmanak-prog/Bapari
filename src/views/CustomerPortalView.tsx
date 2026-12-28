@@ -23,6 +23,7 @@ import { CategoryStrip } from '../components/CategoryStrip';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { OrderRequestModal } from '../components/OrderRequestModal';
+import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
 import type {
@@ -1184,6 +1185,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   </p>
                 )}
               </div>
+
+              <ProductReviewsModalSection productId={activeSelectedProduct.id} />
             </div>
           </div>
         </div>

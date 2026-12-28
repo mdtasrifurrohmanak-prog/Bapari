@@ -33,6 +33,8 @@ import type {
 import { inferMainCategory, isValidMainCategory } from '../utils/categories';
 import { roundMoney } from '../utils/money';
 import {
+  aggregateStockDeltasByProductId,
+  computeMultiProductBatchTotals,
   computePurchaseTotals,
   preparePurchaseDocumentFile,
   reassembleChunksToBlob,
@@ -41,7 +43,7 @@ import {
 import { restoreProductStock } from '../utils/variants';
 import { db, handleFirestoreError, OperationType } from './config';
 
-function makePurchaseId(): string {
+export function makePurchaseId(): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `pur_${Date.now()}_${rand}`;
 }
@@ -191,6 +193,196 @@ export async function createPurchase(
   try {
     await setDoc(doc(db, 'purchases', id), record);
     return record;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `purchases/${id}`);
+  }
+}
+
+export interface MultiProductPurchaseSaveResult {
+  purchase: PurchaseRecord;
+  alreadySaved: boolean;
+  updatedProductsCount: number;
+}
+
+/**
+ * Atomically saves a multi-product purchase batch under ONE `purchases/{purchaseId}` record,
+ * increments each selected product's `stockQuantity` inside the same Firestore transaction,
+ * and writes immutable `stockMovements` audit entries (`type: 'restock'`).
+ *
+ * Guarantees:
+ * - Idempotent: passing the same `purchaseId` on double-click/retry returns `alreadySaved: true`
+ *   with ZERO duplicate stock additions.
+ * - Atomic: if any read/write fails, ZERO partial stock updates occur.
+ * - Snapshot-safe: item `unitCost`, `quantity`, `lineTotal`, `sellingPrice`, and `snapshotStock`
+ *   are permanently stored on the purchase record; future `productCosts` edits never affect history.
+ * - Preserves `productCosts` and `sellingPrice` completely untouched.
+ */
+export async function createMultiProductPurchaseWithStockUpdate(
+  params: {
+    purchaseId?: string;
+    input: PurchaseFormInput;
+    actor: UserRoleProfile;
+  }
+): Promise<MultiProductPurchaseSaveResult> {
+  const { input, actor } = params;
+  const rawId = (params.purchaseId || '').trim();
+  const id = rawId && /^[a-zA-Z0-9_-]{4,128}$/.test(rawId) ? rawId : makePurchaseId();
+  const nowIso = new Date().toISOString();
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
+    throw new Error('সঠিক ক্রয়ের তারিখ নির্বাচন করুন।');
+  }
+  const category = sliceUtf8Bytes(input.category.trim(), 120);
+  if (!category) {
+    throw new Error('পণ্যের ক্যাটাগরি নির্বাচন করুন।');
+  }
+
+  const rawItems = Array.isArray(input.items) ? input.items : [];
+  if (rawItems.length === 0) {
+    throw new Error('অন্তত একটি প্রোডাক্ট নির্বাচন করুন।');
+  }
+  if (rawItems.length > 50) {
+    throw new Error('একটি ক্রয় ব্যাচে সর্বোচ্চ ৫০টি প্রোডাক্ট যুক্ত করা যায়।');
+  }
+
+  const sanitizedItems = sanitizeBatchItems(rawItems) || [];
+  if (sanitizedItems.length === 0) {
+    throw new Error('অন্তত একটি প্রোডাক্ট নির্বাচন করুন।');
+  }
+
+  const totals = computeMultiProductBatchTotals(sanitizedItems, {
+    parcelCost: input.parcelCost,
+    transportCost: input.transportCost,
+    foodCost: input.foodCost,
+    otherCost: input.otherCost,
+  });
+
+  if (totals.quantity <= 0) {
+    throw new Error('মোট ক্রয়কৃত পিসের সংখ্যা কমপক্ষে ১ হতে হবে।');
+  }
+
+  const supplierName = sliceUtf8Bytes(input.supplierName.trim() || 'পাইকারি ক্রয়', 240);
+  const mainCategory = resolveMainCategoryField(input);
+  const extraCostNote = sliceUtf8Bytes(input.extraCostNote.trim(), 600);
+  const createdByName = sliceUtf8Bytes(actor.displayName || actor.email || 'মালিক', 120);
+
+  const stockDeltas = aggregateStockDeltasByProductId(sanitizedItems);
+  const purchaseRef = doc(db, 'purchases', id);
+
+  try {
+    return await runTransaction(db, async (tx) => {
+      // 1. Idempotency gate: prevent duplicate stock additions on double-submit or retry
+      const existingPurchaseSnap = await tx.get(purchaseRef);
+      if (existingPurchaseSnap.exists()) {
+        return {
+          purchase: existingPurchaseSnap.data() as PurchaseRecord,
+          alreadySaved: true,
+          updatedProductsCount: 0,
+        };
+      }
+
+      // 2. Read ALL selected product documents BEFORE performing any writes
+      const productSnaps = await Promise.all(
+        stockDeltas.map((delta) => tx.get(doc(db, 'products', delta.productId)))
+      );
+
+      // Build live stock snapshot map directly from transaction reads
+      const liveStockByProductId = new Map<string, number>();
+      productSnaps.forEach((snap, idx) => {
+        if (snap.exists()) {
+          const data = snap.data() as Product;
+          const prevStock = Math.max(0, Number(data.stockQuantity) || 0);
+          liveStockByProductId.set(stockDeltas[idx].productId, prevStock);
+        }
+      });
+
+      // Attach exact pre-purchase stock snapshot to every batch item (immutable history)
+      const itemsWithExactSnapshot: PurchaseBatchItem[] = sanitizedItems.map((item) => {
+        if (item.productId && liveStockByProductId.has(item.productId)) {
+          return {
+            ...item,
+            snapshotStock: Math.floor(liveStockByProductId.get(item.productId) || 0),
+          };
+        }
+        return item;
+      });
+
+      const record: PurchaseRecord = {
+        id,
+        purchaseDate: input.purchaseDate,
+        supplierName,
+        category,
+        mainCategory,
+        quantity: totals.quantity,
+        productCost: totals.productCost,
+        parcelCost: totals.parcelCost,
+        transportCost: totals.transportCost,
+        foodCost: totals.foodCost,
+        otherCost: totals.otherCost,
+        otherExpensesTotal: totals.otherExpensesTotal,
+        totalCost: totals.totalCost,
+        costPerPiece: totals.costPerPiece,
+        extraCostNote,
+        items: itemsWithExactSnapshot,
+        documentCount: 0,
+        createdByUid: actor.uid,
+        createdByName,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      // 3. Atomically write the single Purchase Batch record
+      tx.set(purchaseRef, record);
+
+      // 4. Atomically increment ONLY selected products' stockQuantity + log restock movement
+      let updatedProductsCount = 0;
+      productSnaps.forEach((snap, idx) => {
+        if (!snap.exists()) return;
+        const delta = stockDeltas[idx];
+        const prod = snap.data() as Product;
+        const previousStock = Math.max(0, Number(prod.stockQuantity) || 0);
+        const newStock = previousStock + delta.quantityDelta;
+
+        // Strictly conforms to firestore.rules isValidStockOnlyUpdate
+        tx.update(snap.ref, {
+          stockQuantity: newStock,
+          updatedAt: nowIso,
+        });
+
+        const movId = sliceUtf8Bytes(`mov_${id}_${idx}`, 120);
+        const noteText = sliceUtf8Bytes(
+          `ক্রয় ব্যাচ স্টক যুক্ত (${supplierName} • ${input.purchaseDate})`,
+          300
+        );
+        const resolvedCat: MainCategory = isValidMainCategory(delta.mainCategory)
+          ? delta.mainCategory
+          : inferMainCategory(prod);
+
+        tx.set(doc(db, 'stockMovements', movId), {
+          id: movId,
+          productId: delta.productId,
+          productCode: sliceUtf8Bytes(prod.code || delta.productCode || '', 64),
+          productName: sliceUtf8Bytes(prod.name || delta.productName || 'পণ্য', 160),
+          mainCategory: resolvedCat,
+          type: 'restock',
+          quantityDelta: delta.quantityDelta,
+          previousStock,
+          newStock,
+          note: noteText,
+          createdByUid: actor.uid,
+          createdByName,
+          createdAt: nowIso,
+        });
+
+        updatedProductsCount += 1;
+      });
+
+      return {
+        purchase: record,
+        alreadySaved: false,
+        updatedProductsCount,
+      };
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `purchases/${id}`);
   }

@@ -371,6 +371,8 @@ export interface OrderRequest {
   stockShortage: boolean;
   stockRestored?: boolean;
   deliveredAt?: string;
+  customerConfirmedReceived?: boolean;
+  customerConfirmedReceivedAt?: string;
   cancelledByRole?: 'customer' | 'owner' | 'staff';
   cancelledByName?: string;
   cancelledAt?: string;
@@ -423,6 +425,10 @@ export interface CustomerOrder {
   confirmedAt: string;
   deliveredAt?: string;
   deliveredAtServer?: unknown; // Firestore Timestamp written via serverTimestamp()
+  customerConfirmedReceived?: boolean;
+  customerConfirmedReceivedAt?: string;
+  customerConfirmedReceivedAtServer?: unknown; // Firestore Timestamp written via serverTimestamp()
+  customerConfirmedReceivedByPhone?: string;
   cancelReason: string;
   cancelledByRole?: 'customer' | 'owner' | 'staff';
   cancelledByName?: string;
@@ -482,7 +488,24 @@ export type NotificationEventType =
   | 'RETURN_APPROVED'
   | 'RETURN_REJECTED'
   | 'RETURN_RECEIVED'
-  | 'REFUND_UPDATED';
+  | 'REFUND_UPDATED'
+  | 'DELIVERY_CONFIRMED'
+  | 'PRODUCT_REVIEW_SUBMITTED';
+
+export interface ProductReview {
+  id: string; // Deterministic `${orderId}__${productId}`
+  orderId: string;
+  orderNumber: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  customerName: string;
+  rating: number; // 1..5 integer
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string;
+  createdAtServer?: unknown;
+}
 
 export interface AppNotification {
   id: string;

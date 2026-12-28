@@ -125,6 +125,108 @@ export function computePurchaseTotals(input: {
   };
 }
 
+export interface MultiProductLineInput {
+  productId?: string;
+  quantity: number;
+  unitCost: number;
+}
+
+export function computeMultiProductLineTotal(quantity: number, unitCost: number): number {
+  const qty = Math.max(0, Math.floor(Number(quantity) || 0));
+  const unit = normalizeNonNegativeNumber(unitCost);
+  return fromPaisa(Math.round(qty * toPaisa(unit)));
+}
+
+export function computeMultiProductBatchTotals(
+  items: MultiProductLineInput[],
+  expenses: {
+    parcelCost?: number;
+    transportCost?: number;
+    foodCost?: number;
+    otherCost?: number;
+  }
+): {
+  productTypeCount: number;
+  quantity: number;
+  productCost: number;
+  parcelCost: number;
+  transportCost: number;
+  foodCost: number;
+  otherCost: number;
+  otherExpensesTotal: number;
+  totalCost: number;
+  costPerPiece: number;
+} {
+  let totalQty = 0;
+  let productCostPaisa = 0;
+  let productTypeCount = 0;
+
+  for (const item of items) {
+    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (qty <= 0) continue;
+    productTypeCount += 1;
+    totalQty += qty;
+    const unitPaisa = Math.max(0, toPaisa(normalizeNonNegativeNumber(item.unitCost)));
+    productCostPaisa += qty * unitPaisa;
+  }
+
+  const base = computePurchaseTotals({
+    quantity: totalQty,
+    productCost: fromPaisa(productCostPaisa),
+    parcelCost: expenses.parcelCost || 0,
+    transportCost: expenses.transportCost || 0,
+    foodCost: expenses.foodCost || 0,
+    otherCost: expenses.otherCost || 0,
+  });
+
+  return {
+    productTypeCount,
+    ...base,
+  };
+}
+
+export function aggregateStockDeltasByProductId(
+  items: Array<{ productId?: string; quantity: number; productName?: string; productCode?: string; mainCategory?: string }>
+): Array<{
+  productId: string;
+  quantityDelta: number;
+  productName: string;
+  productCode: string;
+  mainCategory: string;
+}> {
+  const map = new Map<
+    string,
+    {
+      productId: string;
+      quantityDelta: number;
+      productName: string;
+      productCode: string;
+      mainCategory: string;
+    }
+  >();
+
+  for (const it of items) {
+    const pid = (it.productId || '').trim();
+    if (!pid) continue;
+    const qty = Math.max(0, Math.floor(Number(it.quantity) || 0));
+    if (qty <= 0) continue;
+    const existing = map.get(pid);
+    if (existing) {
+      existing.quantityDelta += qty;
+    } else {
+      map.set(pid, {
+        productId: pid,
+        quantityDelta: qty,
+        productName: (it.productName || '').trim(),
+        productCode: (it.productCode || '').trim(),
+        mainCategory: (it.mainCategory || '').trim(),
+      });
+    }
+  }
+
+  return Array.from(map.values());
+}
+
 export function computePurchaseSummary(
   purchases: PurchaseRecord[],
   todayDateStr: string

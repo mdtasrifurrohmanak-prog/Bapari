@@ -1,16 +1,21 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Check,
-  ChevronDown,
-  ChevronUp,
   Loader2,
+  Lock,
+  Minus,
   Package,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import { createPurchase, updatePurchase } from '../firebase/purchaseStore';
+import {
+  createMultiProductPurchaseWithStockUpdate,
+  makePurchaseId,
+  updatePurchase,
+} from '../firebase/purchaseStore';
 import type {
   MainCategory,
   Product,
@@ -21,14 +26,17 @@ import type {
   UserRoleProfile,
 } from '../types/business';
 import { getCategoryMeta, inferMainCategory, MAIN_CATEGORIES } from '../utils/categories';
-import { getDhakaDateString } from '../utils/dhakaTime';
+import { getDhakaDateString, toBengaliDigits } from '../utils/dhakaTime';
 import { formatBDT, roundMoney } from '../utils/money';
 import {
   lookupAutoProductInfo,
   normalizePurchaseItems,
   resolvePurchaseMainCategory,
 } from '../utils/purchaseLedger';
-import { computePurchaseTotals } from '../utils/purchases';
+import {
+  computeMultiProductBatchTotals,
+  computeMultiProductLineTotal,
+} from '../utils/purchases';
 
 export interface PreselectedPurchaseItem {
   productId?: string;
@@ -53,6 +61,8 @@ interface PurchaseFormModalProps {
   onSaved: (message: string, savedDate: string, savedCategory: MainCategory) => void;
 }
 
+const MAX_BATCH_ITEMS = 50;
+
 function makeBatchItemId(): string {
   return `bi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -76,7 +86,7 @@ function buildItemFromProduct(
       isCustom: false,
       quantity: safeQty,
       unitCost: auto.unitCost,
-      lineTotal: roundMoney(safeQty * auto.unitCost),
+      lineTotal: computeMultiProductLineTotal(safeQty, auto.unitCost),
       sellingPrice: auto.sellingPrice,
       snapshotStock: auto.snapshotStock,
       supplierName: auto.supplierName || undefined,
@@ -88,10 +98,10 @@ function buildItemFromProduct(
   };
 }
 
-function costSourceLabel(src?: PurchaseBatchItem['costSource']): string {
-  if (src === 'product_cost') return 'প্রোডাক্ট কস্ট থেকে স্বয়ংক্রিয়';
-  if (src === 'last_purchase') return 'সর্বশেষ ব্যাচ থেকে স্বয়ংক্রিয়';
-  return 'ম্যানুয়াল';
+function costSourceShortLabel(src?: PurchaseBatchItem['costSource']): string {
+  if (src === 'product_cost') return 'সেভ করা দর';
+  if (src === 'last_purchase') return 'সর্বশেষ ক্রয় দর';
+  return 'ম্যানুয়াল দর';
 }
 
 export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
@@ -107,7 +117,11 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
   onClose,
   onSaved,
 }) => {
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isEditing = Boolean(editingPurchase);
+
+  // Deterministic purchaseId generated once per modal session so retries/double-clicks are idempotent
+  const draftPurchaseIdRef = useRef<string>(editingPurchase?.id || makePurchaseId());
+  const submitLockRef = useRef(false);
 
   const initialMainCat = editingPurchase
     ? resolvePurchaseMainCategory(editingPurchase)
@@ -158,33 +172,50 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
     return [];
   });
 
-  const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({});
   const [parcelCost, setParcelCost] = useState(editingPurchase?.parcelCost || 0);
   const [transportCost, setTransportCost] = useState(editingPurchase?.transportCost || 0);
   const [foodCost, setFoodCost] = useState(editingPurchase?.foodCost || 0);
   const [otherCost, setOtherCost] = useState(editingPurchase?.otherCost || 0);
   const [extraCostNote, setExtraCostNote] = useState(editingPurchase?.extraCostNote || '');
 
-  // Product picker state
+  // Product picker controls
   const [productQuery, setProductQuery] = useState('');
   const [searchAllCategories, setSearchAllCategories] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Quick lookup for already-added product IDs in this batch
-  const addedCountsByProductId = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const it of items) {
-      if (it.productId) {
-        map.set(it.productId, (map.get(it.productId) || 0) + 1);
-      }
-    }
+  // Quick image & live stock lookup by productId (used for display only; saved snapshots never depend on live edits)
+  const productById = useMemo(() => {
+    const map = new Map<string, Product>();
+    for (const p of products) map.set(p.id, p);
     return map;
+  }, [products]);
+
+  // Suggestions of previously used supplier names
+  const supplierSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const p of purchases) {
+      const name = (p.supplierName || '').trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      list.push(name);
+      if (list.length >= 25) break;
+    }
+    return list;
+  }, [purchases]);
+
+  // Fast map to check whether a product is selected via checkbox
+  const selectedProductIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const it of items) {
+      if (it.productId) set.add(it.productId);
+    }
+    return set;
   }, [items]);
 
-  // Filtered uploaded products for search dropdown
-  const matchingProducts = useMemo(() => {
+  // Existing products shown in checkbox selector list
+  const catalogProducts = useMemo(() => {
     const q = productQuery.trim().toLowerCase();
     return products
       .filter((p) => {
@@ -196,45 +227,78 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
           (p.category || '').toLowerCase().includes(q)
         );
       })
-      .slice(0, 30);
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [products, productQuery, mainCategory, searchAllCategories]);
 
-  const totals = useMemo(() => {
-    const qty = items.reduce((sum, it) => sum + Math.max(0, Math.floor(it.quantity || 0)), 0);
-    const prodCost = roundMoney(items.reduce((sum, it) => sum + Math.max(0, it.lineTotal || 0), 0));
-    return computePurchaseTotals({
-      quantity: qty,
-      productCost: prodCost,
-      parcelCost,
-      transportCost,
-      foodCost,
-      otherCost,
-    });
-  }, [items, parcelCost, transportCost, foodCost, otherCost]);
+  // Live automatic totals using exact paisa arithmetic
+  const totals = useMemo(
+    () =>
+      computeMultiProductBatchTotals(items, {
+        parcelCost,
+        transportCost,
+        foodCost,
+        otherCost,
+      }),
+    [items, parcelCost, transportCost, foodCost, otherCost]
+  );
+
+  // Count how many selected products have NO saved purchase price anywhere yet
+  const missingCostCount = useMemo(
+    () => items.filter((it) => (Number(it.unitCost) || 0) <= 0).length,
+    [items]
+  );
 
   if (!open) return null;
 
-  const focusAddMoreProduct = () => {
-    setShowDropdown(true);
-    setTimeout(() => {
-      searchInputRef.current?.focus();
-      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 30);
-  };
-
-  const addExistingProduct = (prod: Product) => {
+  const toggleCatalogProduct = (prod: Product) => {
+    setErrorMsg('');
+    if (selectedProductIds.has(prod.id)) {
+      setItems((prev) => prev.filter((it) => it.productId !== prod.id));
+      return;
+    }
+    if (items.length >= MAX_BATCH_ITEMS) {
+      setErrorMsg(`একটি ক্রয় ব্যাচে সর্বোচ্চ ${toBengaliDigits(MAX_BATCH_ITEMS)}টি প্রোডাক্ট যুক্ত করা যায়।`);
+      return;
+    }
     const { item, suggestedSupplier } = buildItemFromProduct(prod, productCosts, purchases, 1);
     setItems((prev) => [...prev, item]);
     if (!supplierName.trim() && suggestedSupplier) {
       setSupplierName(suggestedSupplier);
     }
-    setProductQuery('');
-    setShowDropdown(false);
   };
 
-  const addCustomProduct = () => {
+  const selectAllVisible = () => {
+    setErrorMsg('');
+    setItems((prev) => {
+      const existingIds = new Set(prev.map((it) => it.productId).filter(Boolean));
+      const additions: PurchaseBatchItem[] = [];
+      let remaining = MAX_BATCH_ITEMS - prev.length;
+      for (const prod of catalogProducts) {
+        if (remaining <= 0) break;
+        if (existingIds.has(prod.id)) continue;
+        const { item } = buildItemFromProduct(prod, productCosts, purchases, 1);
+        additions.push(item);
+        remaining -= 1;
+      }
+      if (additions.length === 0 && prev.length >= MAX_BATCH_ITEMS) {
+        setErrorMsg(`একটি ক্রয় ব্যাচে সর্বোচ্চ ${toBengaliDigits(MAX_BATCH_ITEMS)}টি প্রোডাক্ট যুক্ত করা যায়।`);
+      }
+      return additions.length > 0 ? [...prev, ...additions] : prev;
+    });
+  };
+
+  const clearSelectedProducts = () => {
+    setErrorMsg('');
+    setItems([]);
+  };
+
+  const addCustomFallbackProduct = () => {
     const name = productQuery.trim();
     if (!name) return;
+    if (items.length >= MAX_BATCH_ITEMS) {
+      setErrorMsg(`একটি ক্রয় ব্যাচে সর্বোচ্চ ${toBengaliDigits(MAX_BATCH_ITEMS)}টি প্রোডাক্ট যুক্ত করা যায়।`);
+      return;
+    }
     setItems((prev) => [
       ...prev,
       {
@@ -250,38 +314,52 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
       },
     ]);
     setProductQuery('');
-    setShowDropdown(false);
   };
 
-  const updateItemField = (
-    itemId: string,
-    field: 'productName' | 'quantity' | 'unitCost' | 'lineTotal' | 'sellingPrice' | 'category',
-    raw: string
-  ) => {
+  const updateItemQuantity = (itemId: string, rawQty: string | number) => {
+    const parsed = rawQty === '' ? 0 : Math.floor(Number(rawQty));
+    if (!Number.isFinite(parsed) || parsed < 0) return;
     setItems((prev) =>
       prev.map((it) => {
         if (it.itemId !== itemId) return it;
-        if (field === 'productName') return { ...it, productName: raw };
-        if (field === 'category') return { ...it, category: raw };
-        const num = raw === '' ? 0 : Number(raw);
-        if (!Number.isFinite(num) || num < 0) return it;
-        if (field === 'sellingPrice') {
-          return { ...it, sellingPrice: raw === '' ? undefined : roundMoney(num) };
-        }
-        if (field === 'quantity') {
-          const qty = Math.max(0, Math.floor(num));
-          return { ...it, quantity: qty, lineTotal: roundMoney(qty * it.unitCost) };
-        }
-        if (field === 'unitCost') {
-          return {
-            ...it,
-            unitCost: num,
-            lineTotal: roundMoney(it.quantity * num),
-            costSource: 'manual',
-          };
-        }
-        const unitCost = it.quantity > 0 ? roundMoney(num / it.quantity) : 0;
-        return { ...it, lineTotal: num, unitCost, costSource: 'manual' };
+        const qty = Math.min(100000, Math.max(0, parsed));
+        return {
+          ...it,
+          quantity: qty,
+          lineTotal: computeMultiProductLineTotal(qty, it.unitCost),
+        };
+      })
+    );
+  };
+
+  const stepItemQuantity = (itemId: string, delta: number) => {
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.itemId !== itemId) return it;
+        const nextQty = Math.min(100000, Math.max(1, Math.floor((it.quantity || 1) + delta)));
+        return {
+          ...it,
+          quantity: nextQty,
+          lineTotal: computeMultiProductLineTotal(nextQty, it.unitCost),
+        };
+      })
+    );
+  };
+
+  // Used ONLY when editing a legacy record or when a product has no saved purchase price yet
+  const updateFallbackUnitCost = (itemId: string, raw: string) => {
+    const num = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(num) || num < 0) return;
+    const safeUnit = roundMoney(num);
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.itemId !== itemId) return it;
+        return {
+          ...it,
+          unitCost: safeUnit,
+          lineTotal: computeMultiProductLineTotal(it.quantity, safeUnit),
+          costSource: 'manual',
+        };
       })
     );
   };
@@ -290,20 +368,17 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
     setItems((prev) => prev.filter((it) => it.itemId !== itemId));
   };
 
-  const toggleItemDetails = (itemId: string) => {
-    setExpandedItemIds((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || saving) return;
     setErrorMsg('');
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate)) {
-      setErrorMsg('সঠিক তারিখ নির্বাচন করুন।');
+      setErrorMsg('সঠিক ক্রয়ের তারিখ নির্বাচন করুন।');
       return;
     }
     if (items.length === 0) {
-      setErrorMsg('অন্তত একটি প্রোডাক্ট নির্বাচন করুন বা নতুন প্রোডাক্টের নাম লিখুন।');
+      setErrorMsg('চেকবক্স দিয়ে অন্তত একটি প্রোডাক্ট নির্বাচন করুন।');
       return;
     }
     for (const it of items) {
@@ -311,8 +386,8 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
         setErrorMsg('সব প্রোডাক্টের নাম পূরণ করুন।');
         return;
       }
-      if (it.quantity < 1) {
-        setErrorMsg(`"${it.productName}"-এর পিস সংখ্যা কমপক্ষে ১ হতে হবে।`);
+      if ((it.quantity || 0) < 1) {
+        setErrorMsg(`“${it.productName}”-এর ক্রয়ের পরিমাণ কমপক্ষে ১ পিস হতে হবে।`);
         return;
       }
     }
@@ -331,26 +406,51 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
       foodCost,
       otherCost,
       extraCostNote: extraCostNote.trim(),
-      items: items.map((it) => ({
-        ...it,
-        productName: it.productName.trim(),
-        mainCategory: it.mainCategory || mainCategory,
-        category: it.category?.trim() || catMeta.labelBn,
-        supplierName: it.supplierName?.trim() || resolvedSupplier,
-        quantity: Math.max(1, Math.floor(it.quantity)),
-        unitCost: roundMoney(it.unitCost),
-        lineTotal: roundMoney(Math.max(1, Math.floor(it.quantity)) * roundMoney(it.unitCost)),
-      })),
+      items: items.map((it) => {
+        const qty = Math.max(1, Math.floor(it.quantity));
+        const unitCost = roundMoney(Math.max(0, Number(it.unitCost) || 0));
+        return {
+          ...it,
+          productName: it.productName.trim(),
+          mainCategory: it.mainCategory || mainCategory,
+          category: it.category?.trim() || catMeta.labelBn,
+          supplierName: it.supplierName?.trim() || resolvedSupplier,
+          quantity: qty,
+          unitCost,
+          lineTotal: computeMultiProductLineTotal(qty, unitCost),
+        };
+      }),
     };
 
+    submitLockRef.current = true;
     setSaving(true);
     try {
       if (editingPurchase) {
         await updatePurchase(editingPurchase.id, payload);
         onSaved('ক্রয় ব্যাচটি সফলভাবে আপডেট করা হয়েছে।', purchaseDate, mainCategory);
       } else {
-        await createPurchase(payload, actor);
-        onSaved('নতুন ক্রয় ব্যাচ সফলভাবে সংরক্ষণ করা হয়েছে।', purchaseDate, mainCategory);
+        const result = await createMultiProductPurchaseWithStockUpdate({
+          purchaseId: draftPurchaseIdRef.current,
+          input: payload,
+          actor,
+        });
+        if (result.alreadySaved) {
+          onSaved(
+            'এই ক্রয় ব্যাচটি ইতিমধ্যে সংরক্ষিত রয়েছে (ডুপ্লিকেট স্টক যোগ হয়নি)।',
+            purchaseDate,
+            mainCategory
+          );
+        } else {
+          const stockMsg =
+            result.updatedProductsCount > 0
+              ? ` ও ${toBengaliDigits(result.updatedProductsCount)}টি প্রোডাক্টের স্টক আপডেট হয়েছে`
+              : '';
+          onSaved(
+            `${toBengaliDigits(items.length)}টি প্রোডাক্ট (${toBengaliDigits(totals.quantity)} পিস, ${formatBDT(totals.totalCost)}) সফলভাবে সংরক্ষিত${stockMsg}।`,
+            purchaseDate,
+            mainCategory
+          );
+        }
       }
       onClose();
     } catch (err) {
@@ -361,33 +461,36 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
       );
     } finally {
       setSaving(false);
+      submitLockRef.current = false;
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0A1529]/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#04100B]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-2xl max-h-[94vh] bg-white rounded-3xl border border-[#E5E9F0] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[94vh] bg-white rounded-3xl border border-[#176B50]/30 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="bg-[#0F1F3A] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0 border-b border-[#C9A24B]/30">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold tracking-tight">
-              {editingPurchase ? 'ক্রয় ব্যাচ সম্পাদনা' : 'নতুন ক্রয় যোগ করুন'}
+        {/* Deep Emerald Header */}
+        <div className="bg-[#071A12] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 shrink-0 border-b border-[#42C995]/25">
+          <div className="min-w-0">
+            <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight truncate">
+              {isEditing ? 'ক্রয় ব্যাচ সম্পাদনা' : 'নতুন মাল্টি-প্রোডাক্ট ক্রয় এন্ট্রি'}
             </h3>
-            <p className="text-[11px] text-[#C6D1E2] mt-0.5">
-              একই ব্যাচে একাধিক প্রোডাক্ট যোগ করুন—ক্রয়মূল্য ও বিক্রয়মূল্য স্বয়ংক্রিয়ভাবে সংগ্রহ হবে।
+            <p className="text-[11px] sm:text-xs text-[#B7E4D1] mt-0.5 truncate">
+              {isEditing
+                ? 'খরচ, তারিখ বা নোট আপডেট করুন। (স্টক পুনরায় যোগ হবে না)'
+                : 'চেকবক্স দিয়ে একাধিক প্রোডাক্ট সিলেক্ট করে শুধু নতুন পরিমাণ দিন — দর ও স্টক স্বয়ংক্রিয়ভাবে যুক্ত হবে।'}
             </p>
           </div>
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+            className="min-h-[38px] min-w-[38px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 transition"
             aria-label="বন্ধ করুন"
           >
             <X className="w-5 h-5" />
@@ -396,513 +499,572 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
 
         <form
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7F8FB]"
+          className="flex-1 overflow-y-auto flex flex-col bg-[#F4F7F5]"
         >
-          {errorMsg && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
-              {errorMsg}
-            </div>
-          )}
-
-          {/* Core Info */}
-          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                ক্রয়ের তারিখ *
-              </label>
-              <input
-                type="date"
-                required
-                value={purchaseDate}
-                onChange={(e) => setPurchaseDate(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-sm text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                ক্যাটাগরি *
-              </label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {MAIN_CATEGORIES.map((cat) => {
-                  const active = mainCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setMainCategory(cat.id)}
-                      className={`min-h-[42px] rounded-xl border px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                        active
-                          ? 'bg-[#0F1F3A] text-[#E8C973] border-[#0F1F3A]'
-                          : 'bg-[#F7F8FB] text-[#334155] border-[#E5E9F0] hover:border-[#0F1F3A]/40'
-                      }`}
-                    >
-                      <img
-                        src={cat.image}
-                        alt={cat.labelBn}
-                        className={`w-5 h-5 rounded-md object-cover ${cat.imagePosition} shrink-0`}
-                      />
-                      <span className="truncate">{cat.labelBn}</span>
-                    </button>
-                  );
-                })}
+          <div className="p-3.5 sm:p-5 space-y-4 flex-1">
+            {errorMsg && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
               </div>
-            </div>
+            )}
 
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                দোকান / সাপ্লায়ারের নাম (ঐচ্ছিক)
-              </label>
-              <input
-                type="text"
-                placeholder="যেমন: ইসলামপুর গার্মেন্টস, মিরপুর ফুটওয়্যার..."
-                value={supplierName}
-                onChange={(e) => setSupplierName(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-sm text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-          </div>
-
-          {/* Product Search & Multi-Product Batch Items */}
-          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 className="text-sm font-bold text-[#0F1F3A]">
-                  একাধিক প্রোডাক্ট নির্বাচন ও ব্যাচ এন্ট্রি
-                </h4>
-                <p className="text-[11px] text-[#5B6B82]">
-                  ক্যাটালগ থেকে সার্চ করে একের পর এক যোগ করুন বা নতুন নাম লিখুন।
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5B6B82] cursor-pointer">
+            {/* Top Core Info Row */}
+            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 shadow-2xs">
+              <div className="sm:col-span-3">
+                <label className="block text-[11px] font-bold text-[#0F1F17] mb-1">
+                  ক্রয়ের তারিখ *
+                </label>
                 <input
-                  type="checkbox"
-                  checked={searchAllCategories}
-                  onChange={(e) => setSearchAllCategories(e.target.checked)}
-                  className="rounded border-[#CBD5E1] accent-[#0F1F3A]"
+                  type="date"
+                  required
+                  value={purchaseDate}
+                  onChange={(e) => setPurchaseDate(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#176B50] focus:ring-2 focus:ring-[#42C995]/20"
                 />
-                <span>সব ক্যাটাগরি</span>
-              </label>
-            </div>
+              </div>
 
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#5B6B82] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="প্রোডাক্টের নাম বা কোড লিখুন..."
-                value={productQuery}
-                onFocus={() => setShowDropdown(true)}
-                onChange={(e) => {
-                  setProductQuery(e.target.value);
-                  setShowDropdown(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (productQuery.trim()) addCustomProduct();
-                  }
-                }}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] pl-10 pr-24 text-sm text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-              {productQuery.trim() && (
-                <button
-                  type="button"
-                  onClick={addCustomProduct}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[32px] px-2.5 rounded-lg bg-[#0F1F3A] text-[#E8C973] text-[11px] font-bold inline-flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>নতুন যোগ</span>
-                </button>
-              )}
-
-              {showDropdown && (
-                <div className="absolute z-20 left-0 right-0 mt-1.5 bg-white border border-[#CBD5E1] rounded-2xl shadow-xl max-h-60 overflow-y-auto divide-y divide-[#E5E9F0]">
-                  {productQuery.trim() && (
-                    <button
-                      type="button"
-                      onClick={addCustomProduct}
-                      className="w-full px-3.5 py-2.5 text-left hover:bg-[#FAF5E6] flex items-center justify-between gap-2 text-xs font-bold text-[#0F1F3A]"
-                    >
-                      <span className="truncate">
-                        + “{productQuery.trim()}” নতুন পণ্য হিসেবে যোগ করুন
-                      </span>
-                      <span className="text-[10px] text-[#8C6D14] shrink-0">কাস্টম</span>
-                    </button>
-                  )}
-
-                  {matchingProducts.map((prod) => {
-                    const auto = lookupAutoProductInfo(prod, productCosts, purchases);
-                    const alreadyCount = addedCountsByProductId.get(prod.id) || 0;
+              <div className="sm:col-span-4">
+                <label className="block text-[11px] font-bold text-[#0F1F17] mb-1">
+                  ক্যাটাগরি *
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {MAIN_CATEGORIES.map((cat) => {
+                    const active = mainCategory === cat.id;
                     return (
                       <button
-                        key={prod.id}
+                        key={cat.id}
                         type="button"
-                        onClick={() => addExistingProduct(prod)}
-                        className="w-full px-3.5 py-2.5 text-left hover:bg-[#F7F8FB] flex items-center gap-3 transition"
+                        onClick={() => setMainCategory(cat.id)}
+                        className={`min-h-[40px] rounded-xl border px-1.5 text-xs font-bold flex items-center justify-center gap-1 transition ${
+                          active
+                            ? 'bg-[#0D3B26] text-white border-[#42C995]/70 shadow-xs'
+                            : 'bg-[#F8FAF9] text-[#0F1F17] border-[#DCE5DF] hover:border-[#176B50]/50'
+                        }`}
                       >
-                        <div className="w-9 h-9 rounded-lg border border-[#E5E9F0] bg-[#F7F8FB] overflow-hidden shrink-0 flex items-center justify-center">
-                          {prod.imageDataUrl ? (
-                            <img
-                              src={prod.imageDataUrl}
-                              alt={prod.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Package className="w-4 h-4 text-[#94A3B8]" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-[#0F1F3A] truncate">
-                              {prod.name}
-                            </span>
-                            {alreadyCount > 0 && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-bold shrink-0">
-                                <Check className="w-2.5 h-2.5" />
-                                যুক্ত
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-[#5B6B82] font-mono-num truncate">
-                            {prod.code} • স্টক: {prod.stockQuantity}
-                            {auto.unitCost > 0 ? ` • ক্রয়: ${formatBDT(auto.unitCost)}` : ''}
-                            {auto.sellingPrice ? ` • বিক্রয়: ${formatBDT(auto.sellingPrice)}` : ''}
-                          </div>
-                        </div>
-                        <Plus className="w-4 h-4 text-[#C9A24B] shrink-0" />
+                        <img
+                          src={cat.image}
+                          alt={cat.labelBn}
+                          className={`w-4 h-4 rounded object-cover ${cat.imagePosition} shrink-0`}
+                        />
+                        <span className="truncate">{cat.labelBn}</span>
                       </button>
                     );
                   })}
-
-                  {matchingProducts.length === 0 && !productQuery.trim() && (
-                    <div className="px-4 py-4 text-center text-xs text-[#5B6B82]">
-                      এই ক্যাটাগরিতে কোনো আপলোড করা প্রোডাক্ট নেই। নাম লিখে নতুন যোগ করুন।
-                    </div>
-                  )}
-
-                  <div className="px-3 py-1.5 bg-[#F7F8FB] flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setShowDropdown(false)}
-                      className="text-[11px] font-bold text-[#5B6B82] hover:text-[#0F1F3A]"
-                    >
-                      তালিকা বন্ধ করুন
-                    </button>
-                  </div>
                 </div>
-              )}
+              </div>
+
+              <div className="sm:col-span-5">
+                <label className="block text-[11px] font-bold text-[#0F1F17] mb-1">
+                  দোকান / সাপ্লায়ারের নাম
+                </label>
+                <input
+                  type="text"
+                  list="bapari-supplier-suggestions"
+                  placeholder="যেমন: আদি কুটুম, ইসলামপুর গার্মেন্টস..."
+                  value={supplierName}
+                  onChange={(e) => setSupplierName(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#176B50] focus:ring-2 focus:ring-[#42C995]/20"
+                />
+                {supplierSuggestions.length > 0 && (
+                  <datalist id="bapari-supplier-suggestions">
+                    {supplierSuggestions.map((sup) => (
+                      <option key={sup} value={sup} />
+                    ))}
+                  </datalist>
+                )}
+              </div>
             </div>
 
-            {/* Selected Batch Items */}
-            {items.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F8FB] py-5 text-center text-xs text-[#5B6B82]">
-                উপরের সার্চ বক্স থেকে এক বা একাধিক প্রোডাক্ট যোগ করুন।
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {items.map((it) => {
-                  const isExpanded = Boolean(expandedItemIds[it.itemId]);
-                  return (
-                    <div
-                      key={it.itemId}
-                      className="rounded-xl border border-[#E5E9F0] bg-[#F7F8FB] p-3 space-y-2"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <input
-                            type="text"
-                            value={it.productName}
-                            onChange={(e) =>
-                              updateItemField(it.itemId, 'productName', e.target.value)
-                            }
-                            className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#0F1F3A] focus:outline-none border-b border-transparent focus:border-[#0F1F3A] pb-0.5"
-                          />
-                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-[#5B6B82]">
-                            {it.productCode && (
-                              <span className="font-mono-num font-semibold text-[#0F1F3A]">
-                                {it.productCode}
-                              </span>
-                            )}
-                            <span className="px-1.5 py-0.5 rounded bg-[#FAF5E6] text-[#8C6D14] font-semibold">
-                              {it.productId ? 'ক্যাটালগ' : 'কাস্টম'}
-                            </span>
-                            {it.costSource && it.costSource !== 'manual' && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
-                                অটো দর
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => toggleItemDetails(it.itemId)}
-                              className="inline-flex items-center gap-0.5 text-[#0F1F3A] font-bold hover:underline ml-1"
-                            >
-                              <span>{isExpanded ? 'কম দেখুন' : 'বিস্তারিত'}</span>
-                              {isExpanded ? (
-                                <ChevronUp className="w-3 h-3" />
-                              ) : (
-                                <ChevronDown className="w-3 h-3" />
-                              )}
-                            </button>
-                          </div>
-                        </div>
+            {/* Dual-Pane Workspace: Left = Multi-Product Checkbox Selector, Right = Selected Items (Quantity-Only Input) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              {/* LEFT: Product Catalog Checkbox Selector */}
+              <div className="lg:col-span-6 bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3 bg-[#0D3B26] text-white flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-sans text-sm font-bold truncate">
+                      প্রোডাক্ট নির্বাচন (চেকবক্স)
+                    </h4>
+                    <p className="text-[10px] text-[#B7E4D1] mt-0.5">
+                      একসাথে সর্বোচ্চ {toBengaliDigits(MAX_BATCH_ITEMS)}টি প্রোডাক্ট সিলেক্ট করুন
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-[#176B50] border border-[#42C995]/40 text-xs font-bold font-mono-num text-white shrink-0">
+                    {toBengaliDigits(items.length)}/{toBengaliDigits(MAX_BATCH_ITEMS)}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-[#F8FAF9] border-b border-[#DCE5DF] space-y-2">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#4B6356] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="প্রোডাক্টের নাম বা কোড লিখে খুঁজুন..."
+                      value={productQuery}
+                      onChange={(e) => setProductQuery(e.target.value)}
+                      className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-white pl-9 pr-3 text-xs sm:text-sm text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <label className="inline-flex items-center gap-1.5 font-semibold text-[#0F1F17] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={searchAllCategories}
+                        onChange={(e) => setSearchAllCategories(e.target.checked)}
+                        className="w-3.5 h-3.5 rounded accent-[#176B50]"
+                      />
+                      <span>সব ক্যাটাগরি দেখান</span>
+                    </label>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-[#4B6356] font-medium">
+                        {toBengaliDigits(catalogProducts.length)}টি প্রোডাক্ট
+                      </span>
+                      {catalogProducts.length > 0 && (
                         <button
                           type="button"
-                          onClick={() => removeItem(it.itemId)}
-                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0"
-                          aria-label="বাদ দিন"
+                          onClick={selectAllVisible}
+                          className="font-bold text-[#0D3B26] hover:text-[#176B50] hover:underline"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          সব সিলেক্ট
                         </button>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="block text-[10px] font-semibold text-[#5B6B82] mb-0.5">
-                            পিস
-                          </label>
-                          <input
-                            type="number"
-                            min={1}
-                            step={1}
-                            value={it.quantity || ''}
-                            onChange={(e) =>
-                              updateItemField(it.itemId, 'quantity', e.target.value)
-                            }
-                            className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-mono-num font-bold text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-semibold text-[#5B6B82] mb-0.5">
-                            ক্রয়মূল্য/পিস (৳)
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={it.unitCost || ''}
-                            onChange={(e) =>
-                              updateItemField(it.itemId, 'unitCost', e.target.value)
-                            }
-                            placeholder="0"
-                            className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-mono-num text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-semibold text-[#5B6B82] mb-0.5">
-                            মোট দাম (৳)
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={it.lineTotal || ''}
-                            onChange={(e) =>
-                              updateItemField(it.itemId, 'lineTotal', e.target.value)
-                            }
-                            placeholder="0"
-                            className="w-full min-h-[38px] rounded-lg border border-[#C9A24B]/60 bg-[#FAF5E6]/50 px-2.5 text-xs font-mono-num font-bold text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Collapsible Auto-Captured Details (saved automatically even while collapsed!) */}
-                      {isExpanded && (
-                        <div className="pt-2 border-t border-[#E5E9F0] grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                          <div>
-                            <label className="block text-[10px] font-semibold text-[#5B6B82] mb-0.5">
-                              নির্ধারিত বিক্রয়মূল্য (৳)
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={it.sellingPrice ?? ''}
-                              onChange={(e) =>
-                                updateItemField(it.itemId, 'sellingPrice', e.target.value)
-                              }
-                              placeholder="নির্ধারিত নয়"
-                              className="w-full min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs font-mono-num text-[#0F1F3A]"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] font-semibold text-[#5B6B82] mb-0.5">
-                              ক্যাটাগরি
-                            </label>
-                            <input
-                              type="text"
-                              value={it.category || getCategoryMeta(mainCategory).labelBn}
-                              onChange={(e) =>
-                                updateItemField(it.itemId, 'category', e.target.value)
-                              }
-                              className="w-full min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs text-[#0F1F3A]"
-                            />
-                          </div>
-                          <div className="col-span-2 sm:col-span-1 rounded-lg bg-white border border-[#E5E9F0] px-2.5 py-1.5 flex flex-col justify-center">
-                            <div className="text-[10px] text-[#5B6B82]">
-                              বর্তমান স্টক:{' '}
-                              <strong className="text-[#0F1F3A] font-mono-num">
-                                {it.snapshotStock !== undefined ? `${it.snapshotStock} পিস` : 'নতুন'}
-                              </strong>
-                            </div>
-                            <div className="text-[10px] text-[#8C6D14] font-semibold truncate">
-                              {costSourceLabel(it.costSource)}
-                            </div>
-                          </div>
-                        </div>
+                      )}
+                      {items.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearSelectedProducts}
+                          className="font-bold text-rose-700 hover:underline"
+                        >
+                          মুছুন
+                        </button>
                       )}
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={focusAddMoreProduct}
-                  className="w-full min-h-[38px] rounded-xl border border-dashed border-[#0F1F3A]/40 bg-white hover:bg-[#FAF5E6]/60 text-xs font-bold text-[#0F1F3A] inline-flex items-center justify-center gap-1.5 transition"
-                >
-                  <Plus className="w-3.5 h-3.5 text-[#C9A24B]" />
-                  <span>আরেকটি প্রোডাক্ট যোগ করুন</span>
-                </button>
+                {/* Scrollable Checkbox Product List */}
+                <div className="max-h-[320px] lg:max-h-[410px] overflow-y-auto divide-y divide-[#E7EDE9]">
+                  {catalogProducts.length === 0 ? (
+                    <div className="p-6 text-center space-y-2.5">
+                      <p className="text-xs text-[#4B6356]">
+                        {productQuery.trim()
+                          ? `“${productQuery.trim()}” নামে কোনো প্রোডাক্ট পাওয়া যায়নি।`
+                          : 'এই ক্যাটাগরিতে এখনো কোনো প্রোডাক্ট নেই।'}
+                      </p>
+                      {productQuery.trim() && (
+                        <button
+                          type="button"
+                          onClick={addCustomFallbackProduct}
+                          className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5 text-[#42C995]" />
+                          <span>কাস্টম হিসেবে যোগ করুন</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    catalogProducts.map((prod) => {
+                      const isChecked = selectedProductIds.has(prod.id);
+                      const auto = lookupAutoProductInfo(prod, productCosts, purchases);
+                      const currentStock = Math.max(0, Math.floor(Number(prod.stockQuantity) || 0));
+
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => toggleCatalogProduct(prod)}
+                          aria-pressed={isChecked}
+                          className={`w-full px-3 py-2.5 text-left flex items-center gap-2.5 transition ${
+                            isChecked
+                              ? 'bg-[#E9F7F0] hover:bg-[#DEF3E8]'
+                              : 'bg-white hover:bg-[#F4F7F5]'
+                          }`}
+                        >
+                          {/* Checkbox */}
+                          <span
+                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${
+                              isChecked
+                                ? 'bg-[#176B50] border-[#176B50] text-white shadow-2xs'
+                                : 'bg-white border-[#9EB0A6] text-transparent'
+                            }`}
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </span>
+
+                          {/* Product Image */}
+                          <div className="w-10 h-10 rounded-lg border border-[#DCE5DF] bg-[#F4F7F5] overflow-hidden shrink-0 flex items-center justify-center">
+                            {prod.imageDataUrl ? (
+                              <img
+                                src={prod.imageDataUrl}
+                                alt={prod.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Package className="w-4 h-4 text-[#7C9386]" />
+                            )}
+                          </div>
+
+                          {/* Product Info */}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs sm:text-sm font-bold text-[#0F1F17] truncate">
+                              {prod.name}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] font-mono-num mt-0.5">
+                              {auto.unitCost > 0 ? (
+                                <span className="font-bold text-[#0D3B26]">
+                                  ক্রয়: {formatBDT(auto.unitCost)}
+                                </span>
+                              ) : (
+                                <span className="text-amber-700 font-semibold font-sans">
+                                  ক্রয়মূল্য সেট নেই
+                                </span>
+                              )}
+                              <span className="text-[#4B6356]">
+                                স্টক: <strong className="text-[#0F1F17]">{toBengaliDigits(currentStock)}</strong>
+                              </span>
+                              {auto.sellingPrice !== undefined && auto.sellingPrice > 0 && (
+                                <span className="text-[#4B6356]">
+                                  বিক্রয়: {formatBDT(auto.sellingPrice)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            )}
-          </div>
 
-          {/* Expenses */}
-          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                পার্সেল খরচ (৳)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={parcelCost || ''}
-                onChange={(e) =>
-                  setParcelCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
-                }
-                placeholder="0"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-2.5 text-sm font-mono-num text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                যাতায়াত (৳)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={transportCost || ''}
-                onChange={(e) =>
-                  setTransportCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
-                }
-                placeholder="0"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-2.5 text-sm font-mono-num text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                খাবার খরচ (৳)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={foodCost || ''}
-                onChange={(e) =>
-                  setFoodCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
-                }
-                placeholder="0"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-2.5 text-sm font-mono-num text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                অন্যান্য (৳)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={otherCost || ''}
-                onChange={(e) =>
-                  setOtherCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
-                }
-                placeholder="0"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-2.5 text-sm font-mono-num text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
+              {/* RIGHT: Selected Products List (Auto Price Locked + Quantity-Only Input) */}
+              <div className="lg:col-span-6 bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3 bg-[#071A12] text-white flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-sans text-sm font-bold truncate">
+                      নির্বাচিত প্রোডাক্টসমূহ
+                    </h4>
+                    <p className="text-[10px] text-[#B7E4D1] mt-0.5">
+                      শুধু এবার ক্রয়ের পরিমাণ লিখুন — মোট হিসাব স্বয়ংক্রিয়
+                    </p>
+                  </div>
+                  <div className="text-right font-mono-num shrink-0">
+                    <div className="text-xs font-bold text-[#42C995]">
+                      {toBengaliDigits(totals.quantity)} পিস
+                    </div>
+                    <div className="text-[10px] text-white/80">
+                      {toBengaliDigits(items.length)} ধরন
+                    </div>
+                  </div>
+                </div>
+
+                {missingCostCount > 0 && items.length > 0 && (
+                  <div className="px-3.5 py-2 bg-amber-50 border-b border-amber-200 text-[11px] font-semibold text-amber-900 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+                    <span>
+                      {toBengaliDigits(missingCostCount)}টি প্রোডাক্টের সেভ করা ক্রয়মূল্য নেই — নিচে একবার দর লিখতে পারবেন।
+                    </span>
+                  </div>
+                )}
+
+                <div className="max-h-[340px] lg:max-h-[430px] overflow-y-auto p-3 space-y-2.5 bg-[#F8FAF9]">
+                  {items.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#B7C7BE] bg-white py-10 px-4 text-center space-y-1.5">
+                      <Package className="w-7 h-7 text-[#7C9386] mx-auto" />
+                      <div className="text-xs font-bold text-[#0F1F17]">
+                        এখনো কোনো প্রোডাক্ট সিলেক্ট করা হয়নি
+                      </div>
+                      <p className="text-[11px] text-[#4B6356]">
+                        বাম পাশের তালিকা থেকে চেকবক্সে টিক দিয়ে একসাথে ৫টি, ১০টি বা তার বেশি প্রোডাক্ট নির্বাচন করুন।
+                      </p>
+                    </div>
+                  ) : (
+                    items.map((it) => {
+                      const prod = it.productId ? productById.get(it.productId) : undefined;
+                      const currentStock = prod
+                        ? Math.max(0, Math.floor(Number(prod.stockQuantity) || 0))
+                        : it.snapshotStock;
+                      const qty = Math.max(0, Math.floor(Number(it.quantity) || 0));
+                      const unitCost = Math.max(0, Number(it.unitCost) || 0);
+                      const lineTotal = computeMultiProductLineTotal(qty, unitCost);
+                      const hasSavedCost =
+                        !isEditing &&
+                        (it.costSource === 'product_cost' || it.costSource === 'last_purchase') &&
+                        unitCost > 0;
+                      const nextStockPreview =
+                        !isEditing && currentStock !== undefined ? currentStock + qty : undefined;
+
+                      return (
+                        <div
+                          key={it.itemId}
+                          className="rounded-xl bg-white border border-[#DCE5DF] p-3 space-y-2.5 shadow-2xs"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <div className="w-10 h-10 rounded-lg border border-[#DCE5DF] bg-[#F4F7F5] overflow-hidden shrink-0 flex items-center justify-center">
+                              {prod?.imageDataUrl ? (
+                                <img
+                                  src={prod.imageDataUrl}
+                                  alt={it.productName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <Package className="w-4 h-4 text-[#7C9386]" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs sm:text-sm font-bold text-[#0F1F17] truncate leading-tight">
+                                    {it.productName}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                                    {hasSavedCost ? (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E9F7F0] border border-[#176B50]/25 text-[#0D3B26] font-bold font-mono-num">
+                                        <Lock className="w-2.5 h-2.5" />
+                                        <span>ক্রয়মূল্য: {formatBDT(unitCost)}</span>
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                                        {costSourceShortLabel(it.costSource)}
+                                      </span>
+                                    )}
+                                    {currentStock !== undefined && (
+                                      <span className="px-1.5 py-0.5 rounded bg-[#F1F5F3] text-[#334A3E] font-semibold font-mono-num">
+                                        বর্তমান স্টক: {toBengaliDigits(currentStock)} পিস
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(it.itemId)}
+                                  className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0 transition"
+                                  aria-label="বাদ দিন"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Quantity-Only Control + Line Total (and fallback cost input ONLY if missing/editing) */}
+                          <div className="flex flex-wrap items-end justify-between gap-2.5 pt-2 border-t border-[#EDF2EE]">
+                            <div className="flex items-end gap-2">
+                              <div>
+                                <label className="block text-[10px] font-bold text-[#0F1F17] mb-1">
+                                  এবার ক্রয়ের পরিমাণ
+                                </label>
+                                <div className="inline-flex items-center rounded-lg border border-[#176B50]/45 bg-[#F8FAF9] overflow-hidden">
+                                  <button
+                                    type="button"
+                                    onClick={() => stepItemQuantity(it.itemId, -1)}
+                                    className="w-8 h-9 flex items-center justify-center text-[#0D3B26] hover:bg-[#E9F7F0] transition"
+                                    aria-label="পরিমাণ কমান"
+                                  >
+                                    <Minus className="w-3.5 h-3.5" />
+                                  </button>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={it.quantity || ''}
+                                    onChange={(e) => updateItemQuantity(it.itemId, e.target.value)}
+                                    className="w-14 h-9 bg-white text-center text-xs font-mono-num font-bold text-[#0F1F17] border-x border-[#DCE5DF] focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => stepItemQuantity(it.itemId, 1)}
+                                    className="w-8 h-9 flex items-center justify-center text-[#0D3B26] hover:bg-[#E9F7F0] transition"
+                                    aria-label="পরিমাণ বাড়ান"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Show editable unitCost input ONLY if cost is missing OR editing existing batch */}
+                              {!hasSavedCost && (
+                                <div>
+                                  <label className="block text-[10px] font-bold text-amber-800 mb-1">
+                                    ক্রয়মূল্য/পিস (৳)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={it.unitCost || ''}
+                                    onChange={(e) =>
+                                      updateFallbackUnitCost(it.itemId, e.target.value)
+                                    }
+                                    placeholder="0"
+                                    className="w-24 h-9 rounded-lg border border-amber-300 bg-amber-50/50 px-2 text-xs font-mono-num font-bold text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                                  />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="text-right font-mono-num ml-auto">
+                              <div className="text-[10px] text-[#4B6356]">
+                                {formatBDT(unitCost)} × {toBengaliDigits(qty)}
+                              </div>
+                              <div className="text-sm font-bold text-[#071A12]">
+                                {formatBDT(lineTotal)}
+                              </div>
+                              {nextStockPreview !== undefined && (
+                                <div className="text-[10px] text-[#176B50] font-semibold">
+                                  নতুন স্টক: {toBengaliDigits(nextStockPreview)} পিস
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="col-span-2 sm:col-span-4">
-              <label className="block text-[11px] font-bold text-[#0F1F3A] mb-1">
-                খরচের বিবরণ / নোট (ঐচ্ছিক)
-              </label>
-              <input
-                type="text"
-                placeholder="সংক্ষিপ্ত নোট..."
-                value={extraCostNote}
-                onChange={(e) => setExtraCostNote(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-sm text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
-              />
-            </div>
-          </div>
-
-          {/* Navy & Gold Auto Totals */}
-          <div className="bg-[#0F1F3A] text-white rounded-2xl p-4 border border-[#C9A24B]/40">
-            <div className="grid grid-cols-3 gap-2 text-center border-b border-white/10 pb-3 mb-3">
+            {/* Extra Expenses (Existing fields fully preserved) */}
+            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="text-xs font-bold text-[#0F1F17]">
+                অতিরিক্ত খরচসমূহ (ঐচ্ছিক)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#334A3E] mb-1">
+                    পার্সেল / কুরিয়ার (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={parcelCost || ''}
+                    onChange={(e) =>
+                      setParcelCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                    }
+                    placeholder="0"
+                    className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-2.5 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#334A3E] mb-1">
+                    যাতায়াত / পরিবহন (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={transportCost || ''}
+                    onChange={(e) =>
+                      setTransportCost(
+                        e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
+                      )
+                    }
+                    placeholder="0"
+                    className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-2.5 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#334A3E] mb-1">
+                    খাবার / নাস্তা (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={foodCost || ''}
+                    onChange={(e) =>
+                      setFoodCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                    }
+                    placeholder="0"
+                    className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-2.5 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#334A3E] mb-1">
+                    প্যাকেজিং / অন্যান্য (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={otherCost || ''}
+                    onChange={(e) =>
+                      setOtherCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                    }
+                    placeholder="0"
+                    className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-2.5 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                  />
+                </div>
+              </div>
               <div>
-                <div className="text-[10px] text-[#C6D1E2]">মালের দাম</div>
-                <div className="text-sm font-bold font-mono-num">
+                <input
+                  type="text"
+                  placeholder="খরচের বিবরণ বা সংক্ষিপ্ত নোট (ঐচ্ছিক)..."
+                  value={extraCostNote}
+                  onChange={(e) => setExtraCostNote(e.target.value)}
+                  className="w-full min-h-[38px] rounded-xl border border-[#C6D4CC] bg-[#F8FAF9] px-3 text-xs sm:text-sm text-[#0F1F17] focus:outline-none focus:border-[#176B50]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Live Grand Total Summary & One Save Purchase Button */}
+          <div className="sticky bottom-0 bg-[#071A12] text-white px-4 sm:px-6 py-3.5 border-t border-[#42C995]/30 space-y-3 shrink-0 shadow-[0_-6px_20px_rgba(7,26,18,0.18)]">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+              <div className="rounded-xl bg-[#0D3B26]/80 border border-[#42C995]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[#B7E4D1]">প্রোডাক্টের ধরন</div>
+                <div className="text-sm font-bold font-mono-num text-white">
+                  {toBengaliDigits(items.length)}টি
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#0D3B26]/80 border border-[#42C995]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[#B7E4D1]">মোট কেনা পিস</div>
+                <div className="text-sm font-bold font-mono-num text-white">
+                  {toBengaliDigits(totals.quantity)} পিস
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#0D3B26]/80 border border-[#42C995]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[#B7E4D1]">মোট ক্রয়মূল্য</div>
+                <div className="text-sm font-bold font-mono-num text-white">
                   {formatBDT(totals.productCost)}
                 </div>
               </div>
-              <div>
-                <div className="text-[10px] text-[#C6D1E2]">পার্সেল</div>
-                <div className="text-sm font-bold font-mono-num">
-                  {formatBDT(totals.parcelCost)}
+              <div className="rounded-xl bg-[#0D3B26]/80 border border-[#42C995]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[#B7E4D1]">অন্যান্য খরচ</div>
+                <div className="text-sm font-bold font-mono-num text-white">
+                  {formatBDT(totals.otherExpensesTotal)}
                 </div>
               </div>
-              <div>
-                <div className="text-[10px] text-[#C6D1E2]">অন্যান্য</div>
-                <div className="text-sm font-bold font-mono-num">
-                  {formatBDT(totals.transportCost + totals.foodCost + totals.otherCost)}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs text-[#C6D1E2]">
-                প্রোডাক্ট: <strong className="text-white font-mono-num">{items.length}</strong> • মোট পিস:{' '}
-                <strong className="text-white font-mono-num">{totals.quantity}</strong>
-              </div>
-              <div className="text-right">
-                <div className="text-[10px] text-[#E8C973] uppercase tracking-wider font-semibold">
-                  সর্বমোট খরচ
-                </div>
-                <div className="text-lg font-bold font-mono-num text-[#E8C973]">
+              <div className="col-span-2 sm:col-span-1 rounded-xl bg-[#176B50] border border-[#42C995]/60 px-2.5 py-1.5">
+                <div className="text-[10px] text-[#D7F7E8] font-semibold">সর্বমোট (Grand Total)</div>
+                <div className="text-base font-bold font-mono-num text-white">
                   {formatBDT(totals.totalCost)}
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={onClose}
-              className="min-h-[44px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-sm font-bold text-[#5B6B82]"
-            >
-              বাতিল
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-[44px] px-6 rounded-xl bg-[#0F1F3A] hover:bg-[#162B4E] disabled:opacity-60 text-[#E8C973] text-sm font-bold inline-flex items-center gap-2 transition"
-            >
-              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{editingPurchase ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}</span>
-            </button>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onClose}
+                className="min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition"
+              >
+                বাতিল
+              </button>
+              <button
+                type="submit"
+                disabled={saving || items.length === 0}
+                className="min-h-[42px] px-6 rounded-xl bg-[#42C995] hover:bg-[#52D4A2] disabled:opacity-50 text-[#071A12] text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition shadow-md"
+              >
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{isEditing ? 'আপডেট করুন' : 'Save Purchase'}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>

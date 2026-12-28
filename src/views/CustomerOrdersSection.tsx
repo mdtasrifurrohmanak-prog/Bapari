@@ -45,6 +45,9 @@ import {
   RETURN_STATUS_META,
 } from '../utils/orders';
 import { OrderJourneyTracker } from '../components/OrderJourneyTracker';
+import { DeliveryConfirmationAndReview } from '../components/DeliveryConfirmationAndReview';
+import { fetchReviewsByOrderIds } from '../firebase/reviewStore';
+import type { ProductReview } from '../types/business';
 import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
@@ -193,6 +196,35 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     }
     return map;
   }, [orders]);
+
+  // Verified product reviews for customer's delivered orders (loaded once per delivered order set)
+  const [orderReviews, setOrderReviews] = useState<ProductReview[]>([]);
+  const [localConfirmedMap, setLocalConfirmedMap] = useState<Record<string, string>>({});
+  const deliveredOrderIdsKey = useMemo(
+    () =>
+      orders
+        .filter((o) => o.status === 'DELIVERED')
+        .map((o) => o.id)
+        .sort()
+        .join(','),
+    [orders]
+  );
+
+  useEffect(() => {
+    if (!deliveredOrderIdsKey) return;
+    let active = true;
+    const ids = deliveredOrderIdsKey.split(',').filter(Boolean);
+    fetchReviewsByOrderIds(ids)
+      .then((list) => {
+        if (active) setOrderReviews(list);
+      })
+      .catch(() => {
+        // Non-blocking review fetch
+      });
+    return () => {
+      active = false;
+    };
+  }, [deliveredOrderIdsKey]);
 
   const counts = useMemo(() => {
     const c = { all: 0, awaiting: 0, pending: 0, active: 0, delivered: 0, cancelled: 0 };
@@ -1022,6 +1054,32 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                         }
                       />
                     </div>
+                  )}
+
+                  {/* Delivery Confirmation & Optional Product Review (directly below Order Journey) */}
+                  {linkedOrder && effectiveStatus === 'DELIVERED' && (
+                    <DeliveryConfirmationAndReview
+                      order={
+                        localConfirmedMap[linkedOrder.id] && !linkedOrder.customerConfirmedReceived
+                          ? {
+                              ...linkedOrder,
+                              customerConfirmedReceived: true,
+                              customerConfirmedReceivedAt: localConfirmedMap[linkedOrder.id],
+                            }
+                          : linkedOrder
+                      }
+                      customerPhone={customerPhone}
+                      existingReviews={orderReviews}
+                      onOrderConfirmed={(oid, confirmedAt) =>
+                        setLocalConfirmedMap((prev) => ({ ...prev, [oid]: confirmedAt }))
+                      }
+                      onReviewSubmitted={(rev) =>
+                        setOrderReviews((prev) => {
+                          if (prev.some((x) => x.id === rev.id)) return prev;
+                          return [rev, ...prev];
+                        })
+                      }
+                    />
                   )}
 
                   {/* Collapsible Immutable History */}

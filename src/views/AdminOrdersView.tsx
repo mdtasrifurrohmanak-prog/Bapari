@@ -18,6 +18,7 @@ import {
   Search,
   Send,
   ShoppingBag,
+  Star,
   Truck,
   Wallet,
   X,
@@ -44,9 +45,11 @@ import type {
   PaymentMethod,
   Product,
   ProductCost,
+  ProductReview,
   SalesProfitLedgerEntry,
   UserRoleProfile,
 } from '../types/business';
+import { fetchReviewsByOrderIds } from '../firebase/reviewStore';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
 import { buildLabelDataFromOrder } from '../utils/courierLabel';
@@ -218,6 +221,43 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
     for (const o of orders) map.set(o.requestDocId, o);
     return map;
   }, [orders]);
+
+  // Customer delivery confirmation & verified product reviews (one-time bounded fetch for delivered orders)
+  const [reviewsByOrderId, setReviewsByOrderId] = useState<Map<string, ProductReview[]>>(
+    () => new Map()
+  );
+  const deliveredOrderIdsKey = useMemo(
+    () =>
+      orders
+        .filter((o) => o.status === 'DELIVERED')
+        .map((o) => o.id)
+        .sort()
+        .join(','),
+    [orders]
+  );
+
+  useEffect(() => {
+    if (!deliveredOrderIdsKey) return;
+    let active = true;
+    const ids = deliveredOrderIdsKey.split(',').filter(Boolean);
+    fetchReviewsByOrderIds(ids)
+      .then((list) => {
+        if (!active) return;
+        const map = new Map<string, ProductReview[]>();
+        for (const r of list) {
+          const arr = map.get(r.orderId) || [];
+          arr.push(r);
+          map.set(r.orderId, arr);
+        }
+        setReviewsByOrderId(map);
+      })
+      .catch(() => {
+        // Non-blocking review fetch
+      });
+    return () => {
+      active = false;
+    };
+  }, [deliveredOrderIdsKey]);
 
   const counts = useMemo(() => {
     const c = { pending: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0 };
@@ -1339,6 +1379,84 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                                 {linkedOrder.refundedAt ? ` · ${formatBanglaTimestamp(linkedOrder.refundedAt)}` : ''}
                               </div>
                             )}
+
+                            {/* Customer Delivery Confirmation Status & Product Review */}
+                            <div className="pt-2.5 border-t border-[#DCE5DF] space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-[#0F1F17] text-[11.5px]">
+                                  কাস্টমার ডেলিভারি কনফার্মেশন ও রিভিউ
+                                </span>
+                                {linkedOrder.customerConfirmedReceived ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#071A12] text-[#42C995] text-[10.5px] font-bold">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Received by Customer</span>
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-semibold">
+                                    অপেক্ষমাণ (এখনো কনফার্ম করেননি)
+                                  </span>
+                                )}
+                              </div>
+
+                              {linkedOrder.customerConfirmedReceivedAt && (
+                                <div className="text-[11px] text-[#374151] tabular-nums">
+                                  কনফার্মেশনের তারিখ:{' '}
+                                  <strong>
+                                    {formatBanglaTimestamp(linkedOrder.customerConfirmedReceivedAt)}
+                                  </strong>
+                                </div>
+                              )}
+
+                              {(() => {
+                                const orderRevs = reviewsByOrderId.get(linkedOrder.id) || [];
+                                if (orderRevs.length === 0) {
+                                  return (
+                                    <div className="text-[11px] text-[#64748B]">
+                                      কাস্টমার এখনো কোনো রিভিউ জমা দেননি।
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <div className="space-y-1.5">
+                                    {orderRevs.map((rev) => (
+                                      <div
+                                        key={rev.id}
+                                        className="rounded-lg bg-[#F3F8F5] border border-[#CFE2D7] p-2.5 space-y-1"
+                                      >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <div className="flex items-center gap-1">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                              <Star
+                                                key={star}
+                                                className={`w-3.5 h-3.5 ${
+                                                  star <= rev.rating
+                                                    ? 'fill-[#C9A227] text-[#C9A227]'
+                                                    : 'text-[#CBD5E1]'
+                                                }`}
+                                              />
+                                            ))}
+                                            <span className="ml-1 text-[11px] font-bold text-[#0D3B26] font-mono-num">
+                                              {rev.rating}/5
+                                            </span>
+                                            <span className="text-[11px] text-[#374151] ml-1">
+                                              · {rev.productName}
+                                            </span>
+                                          </div>
+                                          {rev.createdAt && (
+                                            <span className="text-[10px] text-[#52665C] tabular-nums">
+                                              {formatBanglaTimestamp(rev.createdAt)}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[11.5px] text-[#0F1F17] leading-snug whitespace-pre-wrap break-words">
+                                          {rev.comment}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            </div>
                           </div>
                         );
                       })()}

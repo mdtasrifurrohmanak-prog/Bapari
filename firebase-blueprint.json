@@ -304,6 +304,8 @@
         "cancelledByName": { "type": "string", "maxLength": 120 },
         "cancelledAt": { "type": "string", "maxLength": 64 },
         "deliveredAt": { "type": "string", "maxLength": 64 },
+        "customerConfirmedReceived": { "type": "boolean" },
+        "customerConfirmedReceivedAt": { "type": "string", "maxLength": 64 },
         "returnStatus": { "type": "string", "enum": ["NONE", "REQUESTED", "APPROVED", "REJECTED", "RECEIVED"] },
         "refundStatus": { "type": "string", "enum": ["none", "pending", "refunded"] },
         "updatedAt": { "type": "string", "maxLength": 64 }
@@ -362,6 +364,10 @@
         "cancelledAt": { "type": "string", "maxLength": 64 },
         "deliveredAt": { "type": "string", "maxLength": 64 },
         "deliveredAtServer": { "type": "object" },
+        "customerConfirmedReceived": { "type": "boolean" },
+        "customerConfirmedReceivedAt": { "type": "string", "maxLength": 64 },
+        "customerConfirmedReceivedAtServer": { "type": "object" },
+        "customerConfirmedReceivedByPhone": { "type": "string", "maxLength": 40 },
         "returnStatus": { "type": "string", "enum": ["NONE", "REQUESTED", "APPROVED", "REJECTED", "RECEIVED"] },
         "returnReason": { "type": "string", "maxLength": 160 },
         "returnNote": { "type": "string", "maxLength": 500 },
@@ -412,7 +418,7 @@
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "recipientType": { "type": "string", "enum": ["admin", "customer"] },
         "customerPhone": { "type": "string", "maxLength": 40 },
-        "eventType": { "type": "string", "enum": ["NEW_ORDER_REQUEST", "ORDER_REQUEST_SUBMITTED", "FINAL_PRICE_SET", "DELIVERY_CHARGE_SET", "READY_FOR_CONFIRMATION", "ORDER_CONFIRMED", "ORDER_PROCESSING", "ORDER_READY_FOR_DELIVERY", "ORDER_SHIPPED", "ORDER_DELIVERED", "ORDER_CANCELLED", "CUSTOMER_CANCELLED", "STOCK_SHORTAGE", "NEW_INQUIRY", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_REJECTED", "RETURN_RECEIVED", "REFUND_UPDATED"] },
+        "eventType": { "type": "string", "enum": ["NEW_ORDER_REQUEST", "ORDER_REQUEST_SUBMITTED", "FINAL_PRICE_SET", "DELIVERY_CHARGE_SET", "READY_FOR_CONFIRMATION", "ORDER_CONFIRMED", "ORDER_PROCESSING", "ORDER_READY_FOR_DELIVERY", "ORDER_SHIPPED", "ORDER_DELIVERED", "ORDER_CANCELLED", "CUSTOMER_CANCELLED", "STOCK_SHORTAGE", "NEW_INQUIRY", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_REJECTED", "RETURN_RECEIVED", "REFUND_UPDATED", "DELIVERY_CONFIRMED", "PRODUCT_REVIEW_SUBMITTED"] },
         "title": { "type": "string", "maxLength": 160 },
         "message": { "type": "string", "maxLength": 500 },
         "requestDocId": { "type": "string", "maxLength": 128 },
@@ -592,6 +598,39 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Public verified-purchase product review (no customer phone/PII exposed) keyed deterministically by orderId__productId to block duplicate reviews.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "verifiedPurchase": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "createdAtServer": { "type": "object" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "orderNumber",
+        "productId",
+        "productCode",
+        "productName",
+        "customerName",
+        "rating",
+        "comment",
+        "verifiedPurchase",
+        "createdAt",
+        "createdAtServer"
+      ]
     }
   },
   "firestore": {
@@ -678,6 +717,10 @@
     "/purchaseReturnRecords/{recordId}": {
       "schema": { "$ref": "#/entities/PurchaseReturnRecord" },
       "description": "Strictly Main-Owner-only return, refund, courier loss, and damaged/resellable stock adjustment transaction records."
+    },
+    "/productReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Verified-purchase customer product reviews (publicly readable without PII, immutable, 1 per product per order via deterministic ID)."
     }
   }
 }
