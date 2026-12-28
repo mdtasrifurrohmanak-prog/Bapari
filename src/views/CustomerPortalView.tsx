@@ -23,6 +23,10 @@ import { CategoryStrip } from '../components/CategoryStrip';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
+import {
+  OrderConfirmationSuccessPage,
+  type ConfirmedOrderSuccessData,
+} from '../components/OrderConfirmationSuccessPage';
 import { OrderRequestModal } from '../components/OrderRequestModal';
 import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
@@ -143,6 +147,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const [directOrderProduct, setDirectOrderProduct] = useState<CustomerProduct | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [orderSubmittedNotice, setOrderSubmittedNotice] = useState<string>('');
+  const [confirmedSuccessOrder, setConfirmedSuccessOrder] =
+    useState<ConfirmedOrderSuccessData | null>(null);
 
   const getSellingPrice = (p: CustomerProduct): number | undefined =>
     parsePositivePrice(p.sellingPrice);
@@ -261,6 +267,58 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           : 'জুতা, পাঞ্জাবি বা থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...';
 
   const brandLogoSrc = '/assets/aistudio/AK.BD_b07fe4ff.png';
+
+  if (confirmedSuccessOrder) {
+    const liveSuccessOrder =
+      orders.find(
+        (o) =>
+          o.id === confirmedSuccessOrder.orderId ||
+          (confirmedSuccessOrder.orderNumber &&
+            o.orderNumber === confirmedSuccessOrder.orderNumber)
+      ) ?? null;
+    const fallbackProductImage =
+      products.find((p) => p.id === confirmedSuccessOrder.productId)?.imageDataUrl || '';
+
+    return (
+      <>
+        <OrderConfirmationSuccessPage
+          order={confirmedSuccessOrder}
+          liveOrder={liveSuccessOrder}
+          fallbackImageUrl={fallbackProductImage}
+          shopName={settings.shopName}
+          brandLogoSrc={brandLogoSrc}
+          customerProfile={customerProfile}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onGoToMyOrders={() => {
+            setConfirmedSuccessOrder(null);
+            setActiveTab('orders');
+          }}
+          onGoHome={() => {
+            setConfirmedSuccessOrder(null);
+            setActiveTab('catalog');
+          }}
+        />
+        {profileModalOpen && (
+          <CustomerProfileModal
+            profile={customerProfile}
+            sessionPhone={customerSession.phone}
+            onClose={() => setProfileModalOpen(false)}
+            onProfileAuthenticated={(prof) => {
+              onCustomerProfileAuthenticated?.(prof);
+              setProfileModalOpen(false);
+            }}
+            onProfileUpdated={(prof) => {
+              onCustomerProfileUpdated?.(prof);
+            }}
+            onProfileLogout={() => {
+              onCustomerProfileLogout?.();
+              setProfileModalOpen(false);
+            }}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-[#F7F9F8] text-[#0F1F17] flex flex-col">
@@ -968,6 +1026,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             shopPhone={shopPhone}
             onBrowseProducts={() => setActiveTab('catalog')}
             onAttachPhone={onAttachCustomerPhone}
+            onOrderConfirmedSuccess={(confirmedData) => {
+              setOrderSubmittedNotice('');
+              setConfirmedSuccessOrder(confirmedData);
+            }}
           />
         ) : (
           /* Tab 3: About Our Shop */
@@ -1448,10 +1510,26 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
               onAttachCustomerPhone?.(order.customerPhone);
             }
-            setOrderSubmittedNotice(
-              `আপনার অর্ডার (${order.orderNumber}) কনফার্ম হয়েছে! মোট প্রদেয় (Cash on Delivery): ${formatBDT(order.finalTotal)}।`
-            );
-            setActiveTab('orders');
+            const fallbackImg = activeDirectOrderProduct.imageDataUrl || '';
+            setDirectOrderProduct(null);
+            setOrderSubmittedNotice('');
+            setConfirmedSuccessOrder({
+              orderId: order.id,
+              orderNumber: order.orderNumber,
+              productId: order.productId,
+              productName: order.productName,
+              productImageDataUrl: order.productImageDataUrl || fallbackImg,
+              selectedSize: order.selectedSize,
+              selectedColor: order.selectedColor,
+              quantity: order.quantity,
+              unitPrice: order.adminFinalPrice,
+              deliveryCharge: order.deliveryCharge,
+              otherCharges: order.otherCharges ?? 0,
+              discount: order.discount,
+              finalTotal: order.finalTotal,
+              status: order.status || 'CONFIRMED',
+              updatedAt: order.updatedAt || order.confirmedAt,
+            });
           }}
         />
       )}

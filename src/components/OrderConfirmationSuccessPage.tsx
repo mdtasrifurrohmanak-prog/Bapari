@@ -1,0 +1,283 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Check, Package, User } from 'lucide-react';
+import { OrderJourneyTracker } from './OrderJourneyTracker';
+import type { CustomerOrder, CustomerProfile, OrderRequestStatus } from '../types/business';
+import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { formatBDT, mulMoney } from '../utils/money';
+
+export interface ConfirmedOrderSuccessData {
+  orderId: string;
+  orderNumber: string;
+  productId: string;
+  productName: string;
+  productImageDataUrl: string;
+  selectedSize?: string;
+  selectedColor?: string;
+  quantity: number;
+  unitPrice: number;
+  deliveryCharge: number;
+  otherCharges?: number;
+  discount: number;
+  finalTotal: number;
+  status: OrderRequestStatus;
+  updatedAt?: string;
+}
+
+interface OrderConfirmationSuccessPageProps {
+  order: ConfirmedOrderSuccessData;
+  liveOrder?: CustomerOrder | null;
+  fallbackImageUrl?: string;
+  shopName: string;
+  brandLogoSrc: string;
+  customerProfile?: CustomerProfile | null;
+  onOpenProfile: () => void;
+  onGoToMyOrders: () => void;
+  onGoHome: () => void;
+}
+
+export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPageProps> = ({
+  order,
+  liveOrder = null,
+  fallbackImageUrl = '',
+  shopName,
+  brandLogoSrc,
+  customerProfile = null,
+  onOpenProfile,
+  onGoToMyOrders,
+  onGoHome,
+}) => {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [order.orderId, order.orderNumber]);
+
+  const resolvedOrderNumber = liveOrder?.orderNumber || order.orderNumber;
+  const resolvedProductName = liveOrder?.productName || order.productName;
+  const resolvedSize = liveOrder?.selectedSize ?? order.selectedSize ?? '';
+  const resolvedColor = liveOrder?.selectedColor ?? order.selectedColor ?? '';
+  const resolvedQuantity = liveOrder?.quantity ?? order.quantity;
+  const resolvedUnitPrice =
+    liveOrder && liveOrder.adminFinalPrice > 0 ? liveOrder.adminFinalPrice : order.unitPrice;
+  const resolvedDelivery = liveOrder?.deliveryCharge ?? order.deliveryCharge;
+  const resolvedOtherCharges = liveOrder?.otherCharges ?? order.otherCharges ?? 0;
+  const resolvedDiscount = liveOrder?.discount ?? order.discount;
+  const itemSubtotal = mulMoney(resolvedQuantity, resolvedUnitPrice);
+  const resolvedTotal =
+    liveOrder && liveOrder.finalTotal > 0 ? liveOrder.finalTotal : order.finalTotal;
+  const resolvedStatus: OrderRequestStatus = liveOrder?.status || order.status || 'CONFIRMED';
+  const resolvedUpdatedAt = liveOrder?.updatedAt || order.updatedAt || '';
+  const updatedAtLabel = resolvedUpdatedAt ? formatBanglaTimestamp(resolvedUpdatedAt) : undefined;
+
+  const rawImage =
+    liveOrder?.productImageDataUrl || order.productImageDataUrl || fallbackImageUrl || '';
+  const showImage = Boolean(rawImage) && !imageFailed;
+
+  const variantParts = [
+    resolvedSize ? `সাইজ: ${resolvedSize}` : '',
+    resolvedColor ? `রঙ: ${resolvedColor}` : '',
+  ].filter(Boolean);
+
+  return (
+    <div className="min-h-dvh bg-[#F6F8F7] text-[#0F1F17] flex flex-col">
+      {/* Minimal Luxury Top Bar: BAPARI SHOP Logo + Profile Icon */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E3EBE6] pt-safe">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="flex items-center gap-2.5 min-w-0 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B50] rounded-xl"
+            aria-label={`${shopName} হোমে ফিরে যান`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#DCE5DF] p-1 flex items-center justify-center shrink-0 transition group-hover:border-[#0D3B26]/40">
+              <img
+                src={brandLogoSrc}
+                alt={shopName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
+            <span className="font-display text-sm sm:text-base font-bold tracking-wide text-[#071A12] whitespace-nowrap truncate">
+              {shopName}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label="আমার প্রোফাইল (Me)"
+            title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'প্রোফাইল (Me)'}
+            className={`min-h-[40px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B50] ${
+              customerProfile
+                ? 'bg-[#071A12] border-[#071A12] text-white hover:bg-[#0D3B26]'
+                : 'bg-[#F4F8F5] border-[#D5E1DA] text-[#0D3B26] hover:border-[#0D3B26]'
+            }`}
+          >
+            <User className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline max-w-[90px] truncate">
+              {customerProfile ? customerProfile.name.split(' ')[0] : 'Me'}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Minimal Luxury Confirmation Canvas */}
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-7 sm:py-12">
+        <div className="bg-white rounded-3xl border border-[#E0E8E3] shadow-[0_20px_56px_rgba(7,26,18,0.06)] overflow-hidden">
+          {/* Thin Emerald Top Accent Hairline */}
+          <div
+            aria-hidden="true"
+            className="h-1 w-full bg-gradient-to-r from-[#071A12] via-[#176B50] to-[#42C995]"
+          />
+
+          <div className="px-5 sm:px-9 py-8 sm:py-10 space-y-7 sm:space-y-8">
+            {/* Hero Success Check + Headline */}
+            <div className="text-center space-y-4">
+              <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-[#ECFDF5] border border-[#B9EBD6] shadow-[0_0_32px_rgba(23,107,80,0.16)]"
+                />
+                <div className="relative w-14 h-14 rounded-full bg-[#0D3B26] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(7,26,18,0.24)]">
+                  <Check className="w-7 h-7 stroke-[2.75]" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <h1 className="text-2xl sm:text-[32px] font-bold tracking-tight text-[#0F1F17] leading-tight">
+                  অর্ডার সফল হয়েছে!
+                </h1>
+                <p className="text-sm sm:text-[15px] text-[#52665C]">
+                  আপনার কেনাকাটার জন্য ধন্যবাদ।
+                </p>
+              </div>
+
+              {/* Prominent Order Number */}
+              <div className="mx-auto max-w-xs sm:max-w-sm rounded-2xl bg-[#F4F8F5] border border-[#D8E5DD] px-5 py-3.5">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#52665C]">
+                  অর্ডার নম্বর
+                </div>
+                <div className="mt-1 font-mono-num text-xl sm:text-2xl font-bold tracking-[0.06em] text-[#071A12] tabular-nums break-all">
+                  {resolvedOrderNumber}
+                </div>
+              </div>
+            </div>
+
+            {/* Subtle Divider */}
+            <div className="border-t border-[#E8EFEA]" />
+
+            {/* Order Item Details */}
+            <section aria-label="Order Item" className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#52665C]">
+                  Order Item
+                </h2>
+                <span className="text-[11px] font-medium text-[#52665C]">
+                  পরিমাণ: <span className="font-mono-num font-bold text-[#0F1F17]">{resolvedQuantity}</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-4 p-3.5 sm:p-4 rounded-2xl bg-[#FAFBFB] border border-[#E4ECE7]">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-white border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+                  {showImage ? (
+                    <img
+                      src={rawImage}
+                      alt={resolvedProductName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImageFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Package className="w-8 h-8 text-[#9BB0A5]" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="text-sm sm:text-base font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                    {resolvedProductName}
+                  </div>
+                  {variantParts.length > 0 && (
+                    <div className="text-xs text-[#52665C]">
+                      {variantParts.join(' · ')}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 pt-0.5">
+                    <span className="text-xs text-[#52665C] font-mono-num tabular-nums">
+                      {resolvedQuantity} × {formatBDT(resolvedUnitPrice)}
+                    </span>
+                    <span className="font-mono-num text-sm sm:text-base font-bold text-[#071A12] tabular-nums">
+                      {formatBDT(itemSubtotal)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Clean Minimal Total Amount Summary */}
+              <div className="pt-2 space-y-2 text-xs sm:text-sm">
+                <div className="flex items-center justify-between text-[#52665C]">
+                  <span>পণ্যের মূল্য</span>
+                  <span className="font-mono-num font-medium text-[#0F1F17] tabular-nums">
+                    {formatBDT(itemSubtotal)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#52665C]">
+                  <span>ডেলিভারি চার্জ</span>
+                  <span className="font-mono-num font-medium text-[#0F1F17] tabular-nums">
+                    {formatBDT(resolvedDelivery)}
+                  </span>
+                </div>
+                {resolvedOtherCharges > 0 && (
+                  <div className="flex items-center justify-between text-[#52665C]">
+                    <span>অন্যান্য চার্জ</span>
+                    <span className="font-mono-num font-medium text-[#0F1F17] tabular-nums">
+                      {formatBDT(resolvedOtherCharges)}
+                    </span>
+                  </div>
+                )}
+                {resolvedDiscount > 0 && (
+                  <div className="flex items-center justify-between text-[#0D3B26]">
+                    <span>ছাড়</span>
+                    <span className="font-mono-num font-semibold tabular-nums">
+                      -{formatBDT(resolvedDiscount)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="pt-3 mt-1 border-t border-[#E4ECE7] flex items-baseline justify-between gap-3">
+                  <div>
+                    <div className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                      Total Amount
+                    </div>
+                    <div className="text-[11px] text-[#52665C]">মোট প্রদেয় মূল্য</div>
+                  </div>
+                  <div className="font-mono-num text-xl sm:text-2xl font-bold text-[#071A12] tabular-nums">
+                    {formatBDT(resolvedTotal)}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Existing 5-Stage Order Journey Tracker (Unchanged, Read-Only, Live Synced) */}
+            <OrderJourneyTracker
+              orderId={resolvedOrderNumber}
+              status={resolvedStatus}
+              updatedAtLabel={updatedAtLabel}
+            />
+
+            {/* Bottom Primary Button: My Orders */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={onGoToMyOrders}
+                className="w-full min-h-[52px] px-6 rounded-2xl bg-[#071A12] hover:bg-[#0D3B26] text-white text-sm sm:text-base font-bold tracking-[0.02em] inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(7,26,18,0.18)] transition active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#42C995]"
+              >
+                <span>My Orders</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};

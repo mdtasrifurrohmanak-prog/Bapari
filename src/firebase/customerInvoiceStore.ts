@@ -229,8 +229,22 @@ export async function bulkDeleteCustomerCancelledInvoices(input: {
     const trashIds = await Promise.all(
       chunk.map((item) => buildCustomerInvoiceTrashId(input.normalizedPhone, item.requestDocId))
     );
+    const existingSnaps = await Promise.all(
+      trashIds.map((trashId) => getDoc(doc(db, 'customerInvoiceTrash', trashId)))
+    );
     const batch = writeBatch(db);
+    let batchWrites = 0;
     for (let j = 0; j < chunk.length; j += 1) {
+      const snap = existingSnaps[j];
+      if (snap.exists()) {
+        const existingData = snap.data() as Partial<CustomerInvoiceTrashEntry>;
+        if (existingData.status === 'permanently_deleted') {
+          count += 1;
+          continue;
+        }
+        // Existing confirmed_trash doc in trashed state: skip creating over it cleanly
+        continue;
+      }
       const item = chunk[j];
       const trashId = trashIds[j];
       const ref = doc(db, 'customerInvoiceTrash', trashId);
@@ -250,9 +264,12 @@ export async function bulkDeleteCustomerCancelledInvoices(input: {
         permanentlyDeletedAt: nowIso,
         updatedAt: nowIso,
       });
+      batchWrites += 1;
       count += 1;
     }
-    await batch.commit();
+    if (batchWrites > 0) {
+      await batch.commit();
+    }
   }
   return count;
 }

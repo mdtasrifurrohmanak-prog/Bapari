@@ -52,7 +52,9 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
     type: 'ok' | 'err';
     msg: string;
   } | null>(null);
+  const [modalError, setModalError] = useState<string>('');
   const pressTimerRef = useRef<number | null>(null);
+  const pressStartRef = useRef<{ x: number; y: number } | null>(null);
   const longPressedRef = useRef(false);
 
   const canBulkDelete = Boolean(isOwner && onBulkDeleteCancelled && statusFilter === 'cancelled');
@@ -111,6 +113,11 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
     });
   }, [invoices, search, statusFilter, dateMode, specificDate, fromDate, toDate, selectedMonth, selectedYear]);
 
+  const cancelledTotalCount = useMemo(
+    () => invoices.filter((inv) => inv.status === 'cancelled').length,
+    [invoices]
+  );
+
   const cancelledFilteredIds = useMemo(
     () => filtered.filter((inv) => inv.status === 'cancelled').map((inv) => inv.id),
     [filtered]
@@ -156,6 +163,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
     setMultiSelectMode(false);
     setSelectedIds([]);
     setConfirmOpen(false);
+    setModalError('');
   };
 
   const clearPressTimer = () => {
@@ -163,12 +171,14 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
       window.clearTimeout(pressTimerRef.current);
       pressTimerRef.current = null;
     }
+    pressStartRef.current = null;
   };
 
-  const startLongPress = (inv: Invoice) => {
+  const startLongPress = (inv: Invoice, e: React.PointerEvent<HTMLDivElement>) => {
     if (!canBulkDelete || inv.status !== 'cancelled') return;
     longPressedRef.current = false;
     clearPressTimer();
+    pressStartRef.current = { x: e.clientX, y: e.clientY };
     pressTimerRef.current = window.setTimeout(() => {
       longPressedRef.current = true;
       setMultiSelectMode(true);
@@ -183,9 +193,19 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
     }, LONG_PRESS_MS);
   };
 
+  const handleLongPressMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pressStartRef.current || pressTimerRef.current === null) return;
+    const dx = Math.abs(e.clientX - pressStartRef.current.x);
+    const dy = Math.abs(e.clientY - pressStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      clearPressTimer();
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!onBulkDeleteCancelled || validSelectedIds.length === 0 || deleting) return;
     setDeleting(true);
+    setModalError('');
     setDeleteFeedback(null);
     try {
       const result = await onBulkDeleteCancelled(validSelectedIds);
@@ -198,12 +218,14 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
             : `${result.deletedCount}টি বাতিলকৃত ইনভয়েস স্থায়ীভাবে মুছে ফেলা হয়েছে। স্টক, অর্ডার ও হিসাব সম্পূর্ণ অপরিবর্তিত রয়েছে।`,
       });
     } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.trim().startsWith('{')
+          ? err.message
+          : 'বাতিলকৃত ইনভয়েস মুছে ফেলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      setModalError(msg);
       setDeleteFeedback({
         type: 'err',
-        msg:
-          err instanceof Error && !err.message.trim().startsWith('{')
-            ? err.message
-            : 'বাতিলকৃত ইনভয়েস মুছে ফেলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+        msg,
       });
     } finally {
       setDeleting(false);
@@ -242,11 +264,11 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
         {/* Status Filter Segmented Row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {[
-            { id: 'all', label: 'সবগুলো' },
-            { id: 'paid', label: 'PAID' },
-            { id: 'partial', label: 'PARTIAL PAID' },
-            { id: 'unpaid', label: 'UNPAID' },
-            { id: 'cancelled', label: 'বাতিলকৃত' },
+            { id: 'all', label: 'সবগুলো', count: null },
+            { id: 'paid', label: 'PAID', count: null },
+            { id: 'partial', label: 'PARTIAL PAID', count: null },
+            { id: 'unpaid', label: 'UNPAID', count: null },
+            { id: 'cancelled', label: 'বাতিলকৃত', count: cancelledTotalCount },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -254,70 +276,85 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               onClick={() => {
                 setStatusFilter(tab.id as 'all' | InvoiceStatus);
                 setDeleteFeedback(null);
+                setModalError('');
               }}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 statusFilter === tab.id
-                  ? 'bg-[#0D3B26] text-white'
+                  ? 'bg-[#071A12] text-white shadow-xs'
                   : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.count !== null && tab.count > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-md font-mono-num text-[10px] leading-none ${
+                    statusFilter === tab.id
+                      ? 'bg-[#176B50] text-white'
+                      : 'bg-white text-[#0D3B26] border border-[#D4E0D8]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        {/* Cancelled Bulk Delete Helper / Action Bar */}
+        {/* Cancelled Bulk Delete Helper / Action Bar (Deep Emerald Green, White & Black Theme) */}
         {canBulkDelete && cancelledFilteredIds.length > 0 && (
-          <div className="pt-2 border-t border-[#F1F5F3]">
+          <div className="pt-2 border-t border-[#E8EFEA]">
             {!multiSelectMode ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAFBFB] border border-[#DCE5DF] px-3 py-2 text-xs text-[#52665C]">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#F4F8F5] border border-[#D4E1D9] px-3.5 py-2.5 text-xs text-[#344A3F]">
                 <span>
-                  একসঙ্গে একাধিক বাতিল ইনভয়েস মুছতে যেকোনোটিতে <strong>দীর্ঘক্ষণ চাপ দিন</strong> বা ডানপাশের বাটনে ক্লিক করুন।
+                  একাধিক বাতিল ইনভয়েস ডিলিট করতে যেকোনোটিতে <strong className="text-[#071A12]">Long Press</strong> করুন অথবা ডানপাশের বাটনে ক্লিক করুন।
                 </span>
                 <button
                   type="button"
                   onClick={() => setMultiSelectMode(true)}
-                  className="min-h-[34px] px-3 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                  className="min-h-[36px] px-3.5 rounded-xl bg-[#071A12] hover:bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
                 >
-                  <CheckSquare className="w-3.5 h-3.5" />
+                  <CheckSquare className="w-3.5 h-3.5 text-[#42C995]" />
                   <span>একাধিক সিলেক্ট</span>
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#071A12] border border-[#1B4232] px-3.5 py-3 text-xs text-white shadow-[0_8px_24px_rgba(7,26,18,0.18)]">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleToggleSelectAll}
-                    className="min-h-[34px] px-3 rounded-lg bg-white border border-rose-200 text-rose-900 font-bold inline-flex items-center gap-1.5"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#183528] hover:bg-[#1F4535] border border-[#42C995]/50 text-white font-bold inline-flex items-center gap-1.5 transition"
                   >
                     {allSelected ? (
-                      <CheckSquare className="w-3.5 h-3.5 text-rose-700" />
+                      <CheckSquare className="w-4 h-4 text-[#42C995]" />
                     ) : (
-                      <Square className="w-3.5 h-3.5 text-rose-600" />
+                      <Square className="w-4 h-4 text-[#A8E6CB]" />
                     )}
-                    <span>{allSelected ? 'সব আনসিলেক্ট' : 'সব সিলেক্ট করুন'}</span>
+                    <span>{allSelected ? 'Deselect All' : 'Select All'}</span>
                   </button>
-                  <span className="font-bold text-rose-900 font-mono-num">
-                    নির্বাচিত: {validSelectedIds.length} / {cancelledFilteredIds.length}
+                  <span className="font-semibold text-[#C8F0DF] font-mono-num">
+                    নির্বাচিত: <strong className="text-white">{validSelectedIds.length}</strong> / {cancelledFilteredIds.length}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={exitMultiSelect}
-                    className="min-h-[34px] px-3 rounded-lg bg-white border border-[#CBD5E1] text-[#52665C] font-bold"
+                    className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition"
                   >
                     বাতিল
                   </button>
                   <button
                     type="button"
                     disabled={validSelectedIds.length === 0}
-                    onClick={() => setConfirmOpen(true)}
-                    className="min-h-[34px] px-3.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    onClick={() => {
+                      setModalError('');
+                      setConfirmOpen(true);
+                    }}
+                    className="min-h-[36px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-45 transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>স্থায়ীভাবে মুছুন ({validSelectedIds.length})</span>
+                    <span>Permanent Delete ({validSelectedIds.length})</span>
                   </button>
                 </div>
               </div>
@@ -469,12 +506,20 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               return (
                 <div
                   key={inv.id}
-                  onPointerDown={() => startLongPress(inv)}
+                  onPointerDown={(e) => startLongPress(inv, e)}
+                  onPointerMove={handleLongPressMove}
                   onPointerUp={clearPressTimer}
                   onPointerCancel={clearPressTimer}
                   onPointerLeave={clearPressTimer}
-                  className={`px-4 sm:px-5 py-3.5 transition flex items-center justify-between gap-3 select-none ${
-                    isSelected ? 'bg-rose-50/70' : 'hover:bg-[#F7F9F8]'
+                  onContextMenu={(e) => {
+                    if (canBulkDelete && inv.status === 'cancelled') {
+                      e.preventDefault();
+                    }
+                  }}
+                  className={`px-4 sm:px-5 py-3.5 transition flex items-center justify-between gap-3 select-none touch-pan-y ${
+                    isSelected
+                      ? 'bg-[#ECFDF5] ring-1 ring-inset ring-[#176B50]/30'
+                      : 'hover:bg-[#F7F9F8]'
                   }`}
                 >
                   {canBulkDelete && multiSelectMode && inv.status === 'cancelled' && (
@@ -482,12 +527,12 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                       type="button"
                       onClick={() => toggleSelectId(inv.id)}
                       aria-label={isSelected ? 'সিলেকশন বাদ দিন' : 'সিলেক্ট করুন'}
-                      className="shrink-0 p-1 rounded-lg hover:bg-rose-100 transition"
+                      className="shrink-0 p-1 rounded-lg hover:bg-[#D1FAE5] transition"
                     >
                       {isSelected ? (
-                        <CheckSquare className="w-5 h-5 text-rose-700" />
+                        <CheckSquare className="w-5 h-5 text-[#071A12]" />
                       ) : (
-                        <Square className="w-5 h-5 text-[#94A3B8]" />
+                        <Square className="w-5 h-5 text-[#64748B]" />
                       )}
                     </button>
                   )}
@@ -565,24 +610,29 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
         )}
       </div>
 
-      {/* Permanent Delete Confirmation Modal */}
+      {/* Permanent Delete Confirmation Modal (Deep Emerald Green, White & Black Theme) */}
       {confirmOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
           onClick={() => !deleting && setConfirmOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#DCE5DF] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold">
-                  বাতিলকৃত ইনভয়েস স্থায়ীভাবে মুছুন
-                </h3>
-                <p className="text-[11px] text-rose-100 font-mono-num">
-                  নির্বাচিত: {validSelectedIds.length}টি ইনভয়েস
-                </p>
+            <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3 border-b border-[#183528]">
+              <div className="min-w-0 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold">
+                    বাতিলকৃত ইনভয়েস স্থায়ীভাবে মুছুন
+                  </h3>
+                  <p className="text-[11px] text-[#A8E6CB] font-mono-num">
+                    নির্বাচিত: {validSelectedIds.length}টি ইনভয়েস
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -594,19 +644,25 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#374151]">
-              <p className="leading-relaxed">
-                আপনি কি নিশ্চিত যে নির্বাচিত <strong>{validSelectedIds.length}টি বাতিলকৃত ইনভয়েস</strong> ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#0F1F17]">
+              <p className="leading-relaxed text-[#33463D]">
+                আপনি কি নিশ্চিত যে নির্বাচিত <strong className="text-[#071A12]">{validSelectedIds.length}টি বাতিলকৃত ইনভয়েস</strong> ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
               </p>
               <div className="rounded-xl bg-[#F3F8F5] border border-[#CBE0D3] p-3 text-xs text-[#0D3B26]">
-                <strong>নিরাপত্তা নিশ্চয়তা:</strong> এতে কোনো প্রোডাক্টের স্টক, অর্ডার, পেমেন্ট বা লাভ-ক্ষতির হিসাব পরিবর্তন হবে না।
+                <strong>নিরাপত্তা নিশ্চয়তা:</strong> শুধু ইনভয়েস ডিলিট হবে। মূল অর্ডার রেকর্ড, স্টক, বিক্রয়, পেমেন্ট ও হিসাব সম্পূর্ণ অপরিবর্তিত থাকবে।
               </div>
+              {modalError && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmOpen(false)}
-                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4]"
+                  className="min-h-[44px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4] transition"
                 >
                   ফিরে যান
                 </button>
@@ -614,7 +670,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   type="button"
                   disabled={deleting}
                   onClick={handleConfirmDelete}
-                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{deleting ? 'মুছে ফেলা হচ্ছে...' : 'হ্যাঁ, স্থায়ীভাবে মুছুন'}</span>
