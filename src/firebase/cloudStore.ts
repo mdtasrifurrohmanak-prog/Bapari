@@ -2358,3 +2358,57 @@ export async function clearCloudTestData(actor: UserRoleProfile): Promise<void> 
     actor
   );
 }
+
+/**
+ * Permanently deletes selected CANCELLED invoices from Firestore.
+ * Strictly Owner-only and strictly isolated: NEVER modifies products, stock,
+ * orders, orderRequests, payments, or salesProfitLedger.
+ */
+export async function bulkDeleteCancelledInvoices(
+  invoiceIds: string[],
+  actor: UserRoleProfile
+): Promise<{ deletedCount: number; skippedCount: number }> {
+  if (actor.role !== 'owner' || !actor.active) {
+    throw new Error('শুধুমাত্র মালিক (Owner) বাতিলকৃত ইনভয়েস স্থায়ীভাবে মুছতে পারবেন।');
+  }
+  const uniqueIds = Array.from(new Set(invoiceIds.map((id) => id.trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { deletedCount: 0, skippedCount: 0 };
+  }
+
+  let deletedCount = 0;
+  let skippedCount = 0;
+
+  try {
+    const deletableRefs = [];
+    for (const id of uniqueIds) {
+      const ref = doc(db, 'invoices', id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        skippedCount += 1;
+        continue;
+      }
+      const data = snap.data() as Partial<Invoice>;
+      if (data.status !== 'cancelled') {
+        skippedCount += 1;
+        continue;
+      }
+      deletableRefs.push(ref);
+    }
+
+    for (let i = 0; i < deletableRefs.length; i += 400) {
+      const chunk = deletableRefs.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const ref of chunk) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+      deletedCount += chunk.length;
+    }
+
+    return { deletedCount, skippedCount };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'invoices/bulkDeleteCancelled');
+  }
+}
+

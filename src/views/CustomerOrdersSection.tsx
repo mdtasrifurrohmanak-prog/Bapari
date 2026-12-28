@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  CheckSquare,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -15,8 +16,18 @@ import {
   Phone,
   RotateCcw,
   ShoppingBag,
+  Square,
+  Trash2,
   X,
 } from 'lucide-react';
+import {
+  autoPurgeExpiredCustomerTrash,
+  bulkDeleteCustomerCancelledInvoices,
+  moveCustomerConfirmedInvoiceToTrash,
+  permanentlyPurgeCustomerTrashEntry,
+  recoverCustomerInvoiceFromTrash,
+  subscribeCustomerInvoiceTrash,
+} from '../firebase/customerInvoiceStore';
 import {
   cancelConfirmedOrderByCustomer,
   cancelOrderRequestByCustomer,
@@ -24,7 +35,10 @@ import {
   submitCustomerReturnRequest,
   subscribeOrderHistory,
 } from '../firebase/orderStore';
+import { CustomerInvoiceTrashModal } from '../components/CustomerInvoiceTrashModal';
+import { filterSelectableIds, isTrashExpired } from '../utils/invoiceTrash';
 import type {
+  CustomerInvoiceTrashEntry,
   CustomerOrder,
   OrderRequest,
   OrderStatusHistoryEntry,
@@ -189,6 +203,26 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     order?: CustomerOrder;
   } | null>(null);
 
+  // Invoice Deletion & 7-Day Recycle Bin state (isolated from orders/stock/accounting)
+  const [trashEntries, setTrashEntries] = useState<CustomerInvoiceTrashEntry[]>([]);
+  const [trashModalOpen, setTrashModalOpen] = useState(false);
+  const [softDeleteTarget, setSoftDeleteTarget] = useState<{
+    req: OrderRequest;
+    order?: CustomerOrder;
+    invoiceNumber: string;
+    totalAmount: number;
+  } | null>(null);
+  const [softDeleting, setSoftDeleting] = useState(false);
+  const [trashNotice, setTrashNotice] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+
+  // Cancelled multi-select bulk delete state
+  const [cancelMultiSelect, setCancelMultiSelect] = useState(false);
+  const [selectedCancelReqIds, setSelectedCancelReqIds] = useState<string[]>([]);
+  const [confirmBulkCancelDeleteOpen, setConfirmBulkCancelDeleteOpen] = useState(false);
+  const [bulkDeletingCancelled, setBulkDeletingCancelled] = useState(false);
+  const pressTimerRef = useRef<number | null>(null);
+  const longPressedRef = useRef(false);
+
   const ordersByReqDocId = useMemo(() => {
     const map = new Map<string, CustomerOrder>();
     for (const o of orders) {
@@ -196,6 +230,72 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     }
     return map;
   }, [orders]);
+
+  useEffect(() => {
+    if (!customerPhone) {
+      setTrashEntries([]);
+      return;
+    }
+    const unsub = subscribeCustomerInvoiceTrash(customerPhone, (list) => {
+      setTrashEntries(list);
+    });
+    return () => unsub();
+  }, [customerPhone]);
+
+  // Automatic client-side purge for expired (> 7 days) confirmed trash entries
+  const expiredTrashIdsKey = useMemo(
+    () =>
+      trashEntries
+        .filter((e) => e.kind === 'confirmed_trash' && e.status === 'trashed' && isTrashExpired(e, nowMs))
+        .map((e) => e.id)
+        .sort()
+        .join(','),
+    [trashEntries, nowMs]
+  );
+
+  useEffect(() => {
+    if (!expiredTrashIdsKey) return;
+    void autoPurgeExpiredCustomerTrash(trashEntries);
+  }, [expiredTrashIdsKey, trashEntries]);
+
+  useEffect(() => {
+    if (filter !== 'cancelled') {
+      setCancelMultiSelect(false);
+      setSelectedCancelReqIds([]);
+      setConfirmBulkCancelDeleteOpen(false);
+    }
+  }, [filter]);
+
+  useEffect(() => {
+    return () => {
+      if (pressTimerRef.current !== null) {
+        window.clearTimeout(pressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const hiddenRequestIdSet = useMemo(() => {
+    const hidden = new Set<string>();
+    for (const e of trashEntries) {
+      if (e.status === 'trashed' || e.status === 'permanently_deleted') {
+        hidden.add(e.requestDocId);
+      }
+    }
+    return hidden;
+  }, [trashEntries]);
+
+  const recoverableTrashCount = useMemo(
+    () =>
+      trashEntries.filter(
+        (e) => e.kind === 'confirmed_trash' && e.status === 'trashed' && !isTrashExpired(e, nowMs)
+      ).length,
+    [trashEntries, nowMs]
+  );
+
+  const visibleOrderRequests = useMemo(
+    () => orderRequests.filter((r) => !hiddenRequestIdSet.has(r.id)),
+    [orderRequests, hiddenRequestIdSet]
+  );
 
   // Verified product reviews for customer's delivered orders (loaded once per delivered order set)
   const [orderReviews, setOrderReviews] = useState<ProductReview[]>([]);
@@ -228,7 +328,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
 
   const counts = useMemo(() => {
     const c = { all: 0, awaiting: 0, pending: 0, active: 0, delivered: 0, cancelled: 0 };
-    for (const r of orderRequests) {
+    for (const r of visibleOrderRequests) {
       const linkedOrder = ordersByReqDocId.get(r.id);
       const effectiveStatus = linkedOrder?.status ?? r.status;
       c.all += 1;
@@ -245,10 +345,10 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
       else c.cancelled += 1;
     }
     return c;
-  }, [orderRequests, ordersByReqDocId]);
+  }, [visibleOrderRequests, ordersByReqDocId]);
 
   const filteredRequests = useMemo(() => {
-    return orderRequests.filter((r) => {
+    return visibleOrderRequests.filter((r) => {
       const linkedOrder = ordersByReqDocId.get(r.id);
       const effectiveStatus = linkedOrder?.status ?? r.status;
       if (filter === 'all') return true;
@@ -265,7 +365,131 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
       if (filter === 'delivered') return effectiveStatus === 'DELIVERED';
       return effectiveStatus === 'CUSTOMER_CANCELLED' || effectiveStatus === 'ADMIN_CANCELLED';
     });
-  }, [orderRequests, ordersByReqDocId, filter]);
+  }, [visibleOrderRequests, ordersByReqDocId, filter]);
+
+  const cancelledVisibleIds = useMemo(() => {
+    return filteredRequests
+      .filter((r) => {
+        const eff = ordersByReqDocId.get(r.id)?.status ?? r.status;
+        return eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
+      })
+      .map((r) => r.id);
+  }, [filteredRequests, ordersByReqDocId]);
+
+  const cancelledVisibleIdSet = useMemo(() => new Set(cancelledVisibleIds), [cancelledVisibleIds]);
+
+  const validSelectedCancelIds = useMemo(
+    () => filterSelectableIds(selectedCancelReqIds, cancelledVisibleIdSet),
+    [selectedCancelReqIds, cancelledVisibleIdSet]
+  );
+
+  const allCancelledSelected =
+    cancelledVisibleIds.length > 0 && validSelectedCancelIds.length === cancelledVisibleIds.length;
+
+  const clearLongPressTimer = () => {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+  };
+
+  const startCancelLongPress = (reqId: string, isCancelledItem: boolean) => {
+    if (filter !== 'cancelled' || !isCancelledItem) return;
+    longPressedRef.current = false;
+    clearLongPressTimer();
+    pressTimerRef.current = window.setTimeout(() => {
+      longPressedRef.current = true;
+      setCancelMultiSelect(true);
+      setSelectedCancelReqIds((prev) => (prev.includes(reqId) ? prev : [...prev, reqId]));
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // Ignore vibration failure
+        }
+      }
+    }, 420);
+  };
+
+  const toggleCancelSelection = (reqId: string) => {
+    if (!cancelledVisibleIdSet.has(reqId)) return;
+    setSelectedCancelReqIds((prev) =>
+      prev.includes(reqId) ? prev.filter((id) => id !== reqId) : [...prev, reqId]
+    );
+  };
+
+  const handleConfirmSoftDelete = async () => {
+    if (!softDeleteTarget || softDeleting) return;
+    setSoftDeleting(true);
+    setTrashNotice(null);
+    try {
+      await moveCustomerConfirmedInvoiceToTrash({
+        normalizedPhone: customerPhone,
+        requestDocId: softDeleteTarget.req.id,
+        orderId: softDeleteTarget.order?.id ?? '',
+        invoiceNumber: softDeleteTarget.invoiceNumber,
+        productName: softDeleteTarget.req.productName,
+        totalAmount: softDeleteTarget.totalAmount,
+      });
+      setSoftDeleteTarget(null);
+      setTrashNotice({
+        type: 'ok',
+        msg: 'ইনভয়েসটি Recycle Bin-এ পাঠানো হয়েছে। ৭ দিনের মধ্যে যেকোনো সময় এটি Recover করতে পারবেন।',
+      });
+    } catch (err) {
+      setTrashNotice({
+        type: 'err',
+        msg:
+          err instanceof Error && !err.message.trim().startsWith('{')
+            ? err.message
+            : 'ইনভয়েসটি Recycle Bin-এ পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    } finally {
+      setSoftDeleting(false);
+    }
+  };
+
+  const handleConfirmBulkDeleteCancelled = async () => {
+    if (validSelectedCancelIds.length === 0 || bulkDeletingCancelled) return;
+    setBulkDeletingCancelled(true);
+    setTrashNotice(null);
+    try {
+      const items = validSelectedCancelIds
+        .map((reqId) => {
+          const r = visibleOrderRequests.find((item) => item.id === reqId);
+          if (!r) return null;
+          const ord = ordersByReqDocId.get(r.id);
+          return {
+            requestDocId: r.id,
+            orderId: ord?.id ?? '',
+            invoiceNumber: ord?.invoiceNumber || ord?.orderNumber || r.requestId,
+            productName: r.productName,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      const count = await bulkDeleteCustomerCancelledInvoices({
+        normalizedPhone: customerPhone,
+        items,
+      });
+      setCancelMultiSelect(false);
+      setSelectedCancelReqIds([]);
+      setConfirmBulkCancelDeleteOpen(false);
+      setTrashNotice({
+        type: 'ok',
+        msg: `${count}টি বাতিল ইনভয়েস আপনার তালিকা থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+      });
+    } catch (err) {
+      setTrashNotice({
+        type: 'err',
+        msg:
+          err instanceof Error && !err.message.trim().startsWith('{')
+            ? err.message
+            : 'বাতিল ইনভয়েস মুছে ফেলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    } finally {
+      setBulkDeletingCancelled(false);
+    }
+  };
 
   const handleConfirmOrder = async (req: OrderRequest) => {
     if (confirmingId) return;
@@ -468,17 +692,57 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হলে এখান থেকে পর্যালোচনা ও কনফার্ম করতে পারবেন।
           </p>
         </div>
-        {counts.awaiting > 0 && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {counts.awaiting > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilter('awaiting')}
+              className="min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{counts.awaiting}টি অর্ডার কনফার্মের অপেক্ষায়</span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setFilter('awaiting')}
-            className="min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            onClick={() => {
+              setNowMs(Date.now());
+              setTrashModalOpen(true);
+            }}
+            aria-label="মুছে ফেলা ইনভয়েস (Recycle Bin)"
+            title="মুছে ফেলা ইনভয়েস (Recycle Bin)"
+            className="min-h-[38px] px-3 rounded-xl bg-[#F3F8F5] hover:bg-[#E4EFE9] border border-[#CBE0D3] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition"
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{counts.awaiting}টি অর্ডার কনফার্মের অপেক্ষায়</span>
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>রিসাইকেল বিন</span>
+            {recoverableTrashCount > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num inline-flex items-center justify-center leading-none">
+                {recoverableTrashCount}
+              </span>
+            )}
           </button>
-        )}
+        </div>
       </div>
+
+      {trashNotice && (
+        <div
+          className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 ${
+            trashNotice.type === 'ok'
+              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <span>{trashNotice.msg}</span>
+          <button
+            type="button"
+            onClick={() => setTrashNotice(null)}
+            className="p-1 rounded-lg hover:bg-black/5 shrink-0"
+            aria-label="বন্ধ করুন"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
@@ -507,8 +771,70 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
         ))}
       </div>
 
+      {/* Cancelled Tab Multi-Select Delete Bar */}
+      {filter === 'cancelled' && cancelledVisibleIds.length > 0 && (
+        !cancelMultiSelect ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-[#DCE5DF] px-3.5 py-2.5 text-xs text-[#52665C]">
+            <span>
+              একসঙ্গে একাধিক বাতিল ইনভয়েস মুছতে যেকোনোটিতে <strong>দীর্ঘক্ষণ চাপ দিন</strong> বা সিলেক্ট বাটনে ক্লিক করুন।
+            </span>
+            <button
+              type="button"
+              onClick={() => setCancelMultiSelect(true)}
+              className="min-h-[34px] px-3 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+            >
+              <CheckSquare className="w-3.5 h-3.5" />
+              <span>একাধিক সিলেক্ট</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedCancelReqIds(allCancelledSelected ? [] : cancelledVisibleIds)
+                }
+                className="min-h-[34px] px-3 rounded-lg bg-white border border-rose-200 text-rose-900 font-bold inline-flex items-center gap-1.5"
+              >
+                {allCancelledSelected ? (
+                  <CheckSquare className="w-3.5 h-3.5 text-rose-700" />
+                ) : (
+                  <Square className="w-3.5 h-3.5 text-rose-600" />
+                )}
+                <span>{allCancelledSelected ? 'সব আনসিলেক্ট' : 'সব সিলেক্ট করুন'}</span>
+              </button>
+              <span className="font-bold text-rose-900 font-mono-num">
+                নির্বাচিত: {validSelectedCancelIds.length} / {cancelledVisibleIds.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelMultiSelect(false);
+                  setSelectedCancelReqIds([]);
+                }}
+                className="min-h-[34px] px-3 rounded-lg bg-white border border-[#CBD5E1] text-[#52665C] font-bold"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                disabled={validSelectedCancelIds.length === 0}
+                onClick={() => setConfirmBulkCancelDeleteOpen(true)}
+                className="min-h-[34px] px-3.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>মুছুন ({validSelectedCancelIds.length})</span>
+              </button>
+            </div>
+          </div>
+        )
+      )}
+
       {/* Empty State */}
-      {orderRequests.length === 0 ? (
+      {visibleOrderRequests.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-3">
           <ShoppingBag className="w-10 h-10 text-[#94A3B8] mx-auto" />
           <div className="space-y-1">
@@ -573,24 +899,61 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             const orderNum = linkedOrder?.orderNumber || req.orderNumber;
             const isConfirmBusy = confirmingId === req.id;
 
+            const isSelectedCancel =
+              filter === 'cancelled' && cancelMultiSelect && validSelectedCancelIds.includes(req.id);
+
             return (
               <article
                 key={req.id}
-                className={`bg-white rounded-2xl border overflow-hidden shadow-xs ${
-                  isAwaiting
-                    ? 'border-blue-300 ring-1 ring-blue-100'
-                    : 'border-[#DCE5DF]'
+                onPointerDown={() => startCancelLongPress(req.id, isCancelled)}
+                onPointerUp={clearLongPressTimer}
+                onPointerCancel={clearLongPressTimer}
+                onPointerLeave={clearLongPressTimer}
+                onClick={() => {
+                  if (longPressedRef.current) {
+                    longPressedRef.current = false;
+                    return;
+                  }
+                  if (filter === 'cancelled' && cancelMultiSelect && isCancelled) {
+                    toggleCancelSelection(req.id);
+                  }
+                }}
+                className={`bg-white rounded-2xl border overflow-hidden shadow-xs transition ${
+                  isSelectedCancel
+                    ? 'border-rose-400 ring-2 ring-rose-100'
+                    : isAwaiting
+                      ? 'border-blue-300 ring-1 ring-blue-100'
+                      : 'border-[#DCE5DF]'
                 }`}
               >
                 {/* Top Meta Bar */}
                 <div
                   className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${
-                    isAwaiting
-                      ? 'bg-blue-50/70 border-blue-200'
-                      : 'bg-[#F7F9F8] border-[#E2E8E4]'
+                    isSelectedCancel
+                      ? 'bg-rose-50 border-rose-200'
+                      : isAwaiting
+                        ? 'bg-blue-50/70 border-blue-200'
+                        : 'bg-[#F7F9F8] border-[#E2E8E4]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                    {filter === 'cancelled' && cancelMultiSelect && isCancelled && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleCancelSelection(req.id);
+                        }}
+                        aria-label={isSelectedCancel ? 'সিলেকশন বাদ দিন' : 'সিলেক্ট করুন'}
+                        className="p-0.5 rounded hover:bg-rose-100"
+                      >
+                        {isSelectedCancel ? (
+                          <CheckSquare className="w-4 h-4 text-rose-700" />
+                        ) : (
+                          <Square className="w-4 h-4 text-[#94A3B8]" />
+                        )}
+                      </button>
+                    )}
                     <span className="font-mono-num font-bold text-[#0D3B26]">
                       {req.requestId}
                     </span>
@@ -706,14 +1069,38 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           <span>স্ট্যাটাস: <strong>{paymentMeta.labelBn}</strong></span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setInvoiceTarget({ req, order: linkedOrder })}
-                        className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] hover:bg-[#145335] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>ইনভয়েস দেখুন</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setInvoiceTarget({ req, order: linkedOrder });
+                          }}
+                          className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] hover:bg-[#145335] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>ইনভয়েস দেখুন</span>
+                        </button>
+                        {!isCancelled && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSoftDeleteTarget({
+                                req,
+                                order: linkedOrder,
+                                invoiceNumber: invoiceNum || orderNum || req.requestId,
+                                totalAmount: linkedOrder?.finalTotal ?? req.finalTotal ?? 0,
+                              });
+                            }}
+                            title="Recycle Bin-এ পাঠান (৭ দিন পর্যন্ত রিকভারযোগ্য)"
+                            aria-label="ইনভয়েস ডিলিট করুন"
+                            className="min-h-[34px] min-w-[34px] rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 inline-flex items-center justify-center shrink-0 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -1469,6 +1856,138 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           </div>
         );
       })()}
+
+      {/* Confirmed Invoice 7-Day Soft Delete Confirmation Modal */}
+      {softDeleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !softDeleting && setSoftDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold truncate">
+                  ইনভয়েস Recycle Bin-এ পাঠান
+                </h3>
+                <p className="text-[11px] text-[#42C995] font-mono-num">
+                  {softDeleteTarget.invoiceNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={softDeleting}
+                onClick={() => setSoftDeleteTarget(null)}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#374151]">
+              <p className="leading-relaxed">
+                <strong>{softDeleteTarget.req.productName}</strong>-এর ইনভয়েসটি মুছে ফেললে এটি সরাসরি স্থায়ীভাবে ডিলিট হবে না — বরং <strong>Recycle Bin-এ ৭ দিনের জন্য</strong> সংরক্ষিত থাকবে।
+              </p>
+              <div className="rounded-xl bg-[#F3F8F5] border border-[#CBE0D3] p-3 text-xs text-[#0D3B26]">
+                ৭ দিনের মধ্যে যেকোনো সময় এটি <strong>Recover</strong> করে ফিরে পেতে পারবেন। ৭ দিন পর এটি স্বয়ংক্রিয়ভাবে স্থায়ীভাবে মুছে যাবে।
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={softDeleting}
+                  onClick={() => setSoftDeleteTarget(null)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4]"
+                >
+                  ফিরে যান
+                </button>
+                <button
+                  type="button"
+                  disabled={softDeleting}
+                  onClick={handleConfirmSoftDelete}
+                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{softDeleting ? 'পাঠানো হচ্ছে...' : 'Recycle Bin-এ পাঠান'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancelled Invoices Bulk Permanent Delete Confirmation Modal */}
+      {confirmBulkCancelDeleteOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !bulkDeletingCancelled && setConfirmBulkCancelDeleteOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold">
+                  বাতিল ইনভয়েস স্থায়ীভাবে মুছুন
+                </h3>
+                <p className="text-[11px] text-rose-100 font-mono-num">
+                  নির্বাচিত: {validSelectedCancelIds.length}টি
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bulkDeletingCancelled}
+                onClick={() => setConfirmBulkCancelDeleteOpen(false)}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center hover:bg-white/15"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#374151]">
+              <p className="leading-relaxed">
+                আপনি কি নিশ্চিত যে আপনার নির্বাচিত <strong>{validSelectedCancelIds.length}টি বাতিল ইনভয়েস</strong> স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={bulkDeletingCancelled}
+                  onClick={() => setConfirmBulkCancelDeleteOpen(false)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4]"
+                >
+                  ফিরে যান
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkDeletingCancelled}
+                  onClick={handleConfirmBulkDeleteCancelled}
+                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{bulkDeletingCancelled ? 'মুছে ফেলা হচ্ছে...' : 'হ্যাঁ, মুছুন'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recycle Bin / Deleted Invoice History Modal */}
+      {trashModalOpen && (
+        <CustomerInvoiceTrashModal
+          entries={trashEntries}
+          nowMs={nowMs}
+          onClose={() => setTrashModalOpen(false)}
+          onRecover={async (entry) => {
+            await recoverCustomerInvoiceFromTrash(entry.id);
+          }}
+          onPermanentDelete={async (entry) => {
+            await permanentlyPurgeCustomerTrashEntry(entry.id);
+          }}
+        />
+      )}
     </div>
   );
 };

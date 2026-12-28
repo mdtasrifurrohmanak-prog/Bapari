@@ -686,3 +686,56 @@ export type AppSection =
   | 'settings'
   | 'backup'
   | 'purchases';
+
+export type CustomerInvoiceTrashKind =
+  | 'confirmed_trash'
+  | 'cancelled_deleted'
+  | 'expired_history';
+
+export type CustomerInvoiceTrashStatus =
+  | 'trashed'
+  | 'recovered'
+  | 'permanently_deleted';
+
+export interface CustomerInvoiceTrashEntry {
+  id: string; // 64-char SHA-256 hex
+  customerPhoneHash: string; // 64-char SHA-256 hex
+  requestDocId: string;
+  orderId: string;
+  invoiceNumber: string;
+  productName: string;
+  totalAmount: number;
+  kind: CustomerInvoiceTrashKind;
+  status: CustomerInvoiceTrashStatus;
+  deletedAt: string;
+  deletedAtServer?: unknown;
+  expiresAt?: unknown;
+  permanentlyDeletedAt?: string;
+  updatedAt: string;
+}
+
+export interface CustomerProfile {
+  id: string; // 64-char SHA-256(phone + passcode)
+  phoneHash: string; // 64-char SHA-256(normalizedPhone)
+  passcodeSalt: string;
+  passcodeHash: string;
+  name: string;
+  phone: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  fullAddress: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedAtServer?: unknown;
+}
+
+export interface CustomerProfileDraft {
+  name: string;
+  phone: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  fullAddress: string;
+}
+

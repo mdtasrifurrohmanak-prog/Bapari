@@ -42,6 +42,7 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPromp
 import { computeCustomersWithStats, getDefaultSettings } from './db/database';
 import {
   addCloudPayments,
+  bulkDeleteCancelledInvoices,
   cancelCloudInvoice,
   checkEmailAllowlistStatus,
   checkLocalMigrationCandidate,
@@ -101,6 +102,11 @@ import {
   resolveShopName,
   resolveShopSubtitle,
 } from './utils/categories';
+import { refreshCustomerProfileFromCloud } from './firebase/customerProfileStore';
+import {
+  clearCustomerProfileSessionLocal,
+  loadCustomerProfileSessionLocal,
+} from './utils/customerProfile';
 import type {
   AppNotification,
   AppSection,
@@ -109,6 +115,7 @@ import type {
   Customer,
   CustomerOrder,
   CustomerProduct,
+  CustomerProfile,
   CustomerSession,
   Invoice,
   MainCategory,
@@ -237,6 +244,9 @@ function AppShell() {
   const [authReady, setAuthReady] = useState(false);
   const [actor, setActor] = useState<UserRoleProfile | null>(null);
   const [customerSession, setCustomerSession] = useState<CustomerSession | null>(null);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(() =>
+    loadCustomerProfileSessionLocal()
+  );
   const [customerProducts, setCustomerProducts] = useState<CustomerProduct[]>([]);
   const [loadingCustomerProducts, setLoadingCustomerProducts] = useState(false);
   const [customerProductsError, setCustomerProductsError] = useState('');
@@ -706,6 +716,25 @@ function AppShell() {
       ? customerSession.phone
       : null;
 
+  // Refresh saved customer profile from cloud when entering Customer Portal (never affects Admin Auth)
+  const savedCustomerProfileId = customerProfile?.id ?? '';
+  useEffect(() => {
+    if (actorUid || !hasCustomerSession || !savedCustomerProfileId) return;
+    let active = true;
+    refreshCustomerProfileFromCloud(savedCustomerProfileId)
+      .then((fresh) => {
+        if (active && fresh) {
+          setCustomerProfile(fresh);
+        }
+      })
+      .catch(() => {
+        // Non-fatal; keep local cached profile
+      });
+    return () => {
+      active = false;
+    };
+  }, [actorUid, hasCustomerSession, savedCustomerProfileId]);
+
   useEffect(() => {
     if (actorUid || !hasCustomerSession) {
       setCustomerProducts([]);
@@ -1013,6 +1042,37 @@ function AppShell() {
     });
   };
 
+  const handleCustomerProfileAuthenticated = (profile: CustomerProfile) => {
+    setCustomerProfile(profile);
+    setCustomerSession({
+      phone: profile.phone,
+      loggedInAt: new Date().toISOString(),
+      isGuest: false,
+    });
+  };
+
+  const handleCustomerProfileUpdated = (profile: CustomerProfile) => {
+    setCustomerProfile(profile);
+    setCustomerSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            phone: profile.phone,
+            isGuest: false,
+          }
+        : {
+            phone: profile.phone,
+            loggedInAt: new Date().toISOString(),
+            isGuest: false,
+          }
+    );
+  };
+
+  const handleCustomerProfileLogout = () => {
+    clearCustomerProfileSessionLocal();
+    setCustomerProfile(null);
+  };
+
   const handleCustomerLogout = () => {
     setCustomerSession(null);
     setCustomerProducts([]);
@@ -1174,6 +1234,7 @@ function AppShell() {
       return (
         <CustomerPortalView
           customerSession={customerSession}
+          customerProfile={customerProfile}
           settings={settings}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
@@ -1188,6 +1249,9 @@ function AppShell() {
             void markAllNotificationsRead(customerNotifications);
           }}
           onAttachCustomerPhone={handleCustomerPhoneLogin}
+          onCustomerProfileAuthenticated={handleCustomerProfileAuthenticated}
+          onCustomerProfileUpdated={handleCustomerProfileUpdated}
+          onCustomerProfileLogout={handleCustomerProfileLogout}
           onLogout={handleCustomerLogout}
         />
       );
@@ -1475,8 +1539,14 @@ function AppShell() {
           {activeSection === 'invoices' && (
             <AllInvoicesView
               invoices={invoices}
+              isOwner={actor.role === 'owner'}
               onSelectInvoice={(inv) => setSelectedInvoiceId(inv.id)}
               onPrintLabel={(inv) => setLabelInvoice(inv)}
+              onBulkDeleteCancelled={
+                actor.role === 'owner'
+                  ? (ids) => bulkDeleteCancelledInvoices(ids, actor)
+                  : undefined
+              }
             />
           )}
 

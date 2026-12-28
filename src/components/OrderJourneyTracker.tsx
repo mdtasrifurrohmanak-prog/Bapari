@@ -7,16 +7,19 @@ import {
   PackageCheck,
   Warehouse,
 } from 'lucide-react';
-import type { OrderRequestStatus } from '../types/business';
+import type { OrderRequestStatus, OrderStatus } from '../types/business';
 
 export interface OrderJourneyTrackerProps {
   orderId: string;
   status: OrderRequestStatus;
   updatedAtLabel?: string;
+  onSelectStage?: (nextStatus: OrderStatus) => void;
+  disabled?: boolean;
 }
 
 interface JourneyStageDef {
   id: 'confirmed' | 'packaging' | 'courier' | 'on_the_way' | 'delivered';
+  status: OrderStatus;
   title: string;
   description: string;
   Icon: React.FC<{ className?: string }>;
@@ -25,30 +28,35 @@ interface JourneyStageDef {
 const JOURNEY_STAGES: readonly JourneyStageDef[] = [
   {
     id: 'confirmed',
+    status: 'CONFIRMED',
     title: 'Confirmed',
     description: 'Your order is confirmed and scheduled for packing.',
     Icon: ClipboardCheck,
   },
   {
     id: 'packaging',
+    status: 'PROCESSING',
     title: 'Packaging',
     description: 'Your items are being quality-checked and carefully packed.',
     Icon: PackageCheck,
   },
   {
     id: 'courier',
+    status: 'READY_FOR_DELIVERY',
     title: 'Courier',
     description: 'Your parcel is at the courier office for dispatch.',
     Icon: Warehouse,
   },
   {
     id: 'on_the_way',
+    status: 'SHIPPED',
     title: 'On the Way',
     description: 'A delivery rider is on the way to your address.',
     Icon: Motorbike,
   },
   {
     id: 'delivered',
+    status: 'DELIVERED',
     title: 'Delivered',
     description: 'Your order has been delivered. Thank you for shopping with us.',
     Icon: Home,
@@ -111,12 +119,15 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
   orderId,
   status,
   updatedAtLabel,
+  onSelectStage,
+  disabled = false,
 }) => {
   const { activeIndex, statusLabel, description } = resolveJourneyState(status);
   const lastStageIndex = JOURNEY_STAGES.length - 1;
   const progressRatio = activeIndex <= 0 ? 0 : Math.min(1, activeIndex / lastStageIndex);
   const activeStage = activeIndex >= 0 ? JOURNEY_STAGES[activeIndex] : null;
   const ActiveStageIcon = activeStage?.Icon ?? ClipboardCheck;
+  const isInteractive = typeof onSelectStage === 'function';
 
   return (
     <section
@@ -146,6 +157,11 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
           {updatedAtLabel && (
             <p className="text-[11px] text-[#84BDA3] tabular-nums">
               Updated {updatedAtLabel}
+            </p>
+          )}
+          {isInteractive && (
+            <p className="text-[11px] text-[#7EDCB4] pt-0.5">
+              অর্ডার স্ট্যাটাস পরিবর্তন করতে যেকোনো ধাপে ক্লিক করুন
             </p>
           )}
         </div>
@@ -186,12 +202,10 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
               const isCompleted = activeIndex > idx;
               const isActive = activeIndex === idx;
 
-              return (
-                <li
-                  key={stage.id}
-                  aria-current={isActive ? 'step' : undefined}
-                  className="flex flex-col items-center text-center min-w-0"
-                >
+              const canClick = isInteractive && !disabled && !isActive;
+
+              const nodeContent = (
+                <>
                   <div className="relative">
                     <div
                       className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-all duration-500 ease-out motion-reduce:transition-none ${
@@ -200,7 +214,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                           : isCompleted
                             ? 'bg-[#183528] border-[#42C995]/65 text-[#42C995]'
                             : 'bg-[#0E241A] border-[#1D3C2E] text-[#5B8170]'
-                      }`}
+                      } ${canClick ? 'group-hover:border-[#42C995] group-hover:text-white group-hover:bg-[#176B50]/70 group-hover:scale-105' : ''}`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
@@ -222,10 +236,34 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                         : isCompleted
                           ? 'text-[#C2ECD9] font-semibold'
                           : 'text-[#6A917F] font-medium'
-                    }`}
+                    } ${canClick ? 'group-hover:text-white' : ''}`}
                   >
                     {stage.title}
                   </span>
+                </>
+              );
+
+              return (
+                <li
+                  key={stage.id}
+                  aria-current={isActive ? 'step' : undefined}
+                  className="flex flex-col items-center text-center min-w-0"
+                >
+                  {isInteractive ? (
+                    <button
+                      type="button"
+                      disabled={disabled || isActive}
+                      onClick={() => onSelectStage(stage.status)}
+                      aria-label={`Set order status to ${stage.title}`}
+                      className={`group flex flex-col items-center text-center min-w-0 rounded-xl p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#42C995] ${
+                        canClick ? 'cursor-pointer' : isActive ? 'cursor-default' : 'cursor-not-allowed opacity-70'
+                      }`}
+                    >
+                      {nodeContent}
+                    </button>
+                  ) : (
+                    nodeContent
+                  )}
                 </li>
               );
             })}
@@ -280,16 +318,10 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
               const isCompleted = activeIndex > idx;
               const isActive = activeIndex === idx;
 
-              return (
-                <li
-                  key={stage.id}
-                  aria-current={isActive ? 'step' : undefined}
-                  className={`relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none ${
-                    isActive
-                      ? 'bg-[#176B50]/30 border-[#42C995]/65 shadow-[0_0_18px_rgba(66,201,149,0.2)]'
-                      : 'border-transparent'
-                  }`}
-                >
+              const canClick = isInteractive && !disabled && !isActive;
+
+              const mobileRowContent = (
+                <>
                   <div className="relative shrink-0">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500 motion-reduce:transition-none ${
@@ -313,7 +345,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1 pt-1.5">
+                  <div className="min-w-0 flex-1 pt-1.5 text-left">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-xs leading-tight tracking-[0.01em] ${
@@ -326,11 +358,15 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                       >
                         {stage.title}
                       </span>
-                      {isCompleted && (
+                      {isCompleted ? (
                         <span className="text-[10.5px] font-medium text-[#7EDCB4]">
                           Done
                         </span>
-                      )}
+                      ) : canClick ? (
+                        <span className="text-[10px] font-semibold text-[#7EDCB4]/90">
+                          Set
+                        </span>
+                      ) : null}
                     </div>
 
                     {isActive && (
@@ -339,6 +375,41 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                       </p>
                     )}
                   </div>
+                </>
+              );
+
+              return (
+                <li
+                  key={stage.id}
+                  aria-current={isActive ? 'step' : undefined}
+                >
+                  {isInteractive ? (
+                    <button
+                      type="button"
+                      disabled={disabled || isActive}
+                      onClick={() => onSelectStage(stage.status)}
+                      aria-label={`Set order status to ${stage.title}`}
+                      className={`w-full relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#42C995] ${
+                        isActive
+                          ? 'bg-[#176B50]/30 border-[#42C995]/65 shadow-[0_0_18px_rgba(66,201,149,0.2)] cursor-default'
+                          : canClick
+                            ? 'border-transparent hover:bg-[#176B50]/20 hover:border-[#42C995]/40 cursor-pointer'
+                            : 'border-transparent opacity-70 cursor-not-allowed'
+                      }`}
+                    >
+                      {mobileRowContent}
+                    </button>
+                  ) : (
+                    <div
+                      className={`relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none ${
+                        isActive
+                          ? 'bg-[#176B50]/30 border-[#42C995]/65 shadow-[0_0_18px_rgba(66,201,149,0.2)]'
+                          : 'border-transparent'
+                      }`}
+                    >
+                      {mobileRowContent}
+                    </div>
+                  )}
                 </li>
               );
             })}

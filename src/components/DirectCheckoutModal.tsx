@@ -12,7 +12,8 @@ import {
   formatOrderSubmissionError,
   submitDirectCodOrder,
 } from '../firebase/orderStore';
-import type { CustomerOrder, CustomerProduct } from '../types/business';
+import type { CustomerOrder, CustomerProduct, CustomerProfile } from '../types/business';
+import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
 import {
@@ -26,6 +27,7 @@ import { VariantSelector } from './VariantSelector';
 interface DirectCheckoutModalProps {
   product: CustomerProduct;
   sessionPhone: string;
+  customerProfile?: CustomerProfile | null;
   shopName: string;
   onClose: () => void;
   onSubmitted: (order: CustomerOrder) => void;
@@ -34,17 +36,19 @@ interface DirectCheckoutModalProps {
 export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   product,
   sessionPhone,
+  customerProfile,
   shopName,
   onClose,
   onSubmitted,
 }) => {
   const unitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState(sessionPhone);
-  const [district, setDistrict] = useState('ঢাকা');
-  const [upazila, setUpazila] = useState('');
-  const [villageArea, setVillageArea] = useState('');
-  const [fullAddress, setFullAddress] = useState('');
+  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, 'ঢাকা');
+  const [customerName, setCustomerName] = useState(initialDraft.name);
+  const [customerPhone, setCustomerPhone] = useState(initialDraft.phone);
+  const [district, setDistrict] = useState(initialDraft.district || 'ঢাকা');
+  const [upazila, setUpazila] = useState(initialDraft.upazila);
+  const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
+  const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
   const structuredVariants = hasStructuredVariants(product);
   const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');

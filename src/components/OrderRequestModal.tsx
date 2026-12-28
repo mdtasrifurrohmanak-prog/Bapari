@@ -11,7 +11,8 @@ import {
   formatOrderSubmissionError,
   submitCustomerOrderRequest,
 } from '../firebase/orderStore';
-import type { CustomerProduct, OrderRequest } from '../types/business';
+import type { CustomerProduct, CustomerProfile, OrderRequest } from '../types/business';
+import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import { BD_DISTRICTS } from '../utils/orders';
 import { parseCustomerMobileNumber } from '../utils/security';
 import {
@@ -25,6 +26,7 @@ import { VariantSelector } from './VariantSelector';
 interface OrderRequestModalProps {
   product: CustomerProduct;
   sessionPhone: string;
+  customerProfile?: CustomerProfile | null;
   whatsAppUrl: string | null;
   onClose: () => void;
   onSubmitted: (request: OrderRequest) => void;
@@ -33,17 +35,19 @@ interface OrderRequestModalProps {
 export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   product,
   sessionPhone,
+  customerProfile,
   whatsAppUrl,
   onClose,
   onSubmitted,
 }) => {
+  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, '');
   const [step, setStep] = useState<'form' | 'review' | 'success'>('form');
-  const [customerName, setCustomerName] = useState('');
-  const [phone, setPhone] = useState(sessionPhone);
-  const [district, setDistrict] = useState('');
-  const [upazila, setUpazila] = useState('');
-  const [villageArea, setVillageArea] = useState('');
-  const [fullAddress, setFullAddress] = useState('');
+  const [customerName, setCustomerName] = useState(initialDraft.name);
+  const [phone, setPhone] = useState(initialDraft.phone);
+  const [district, setDistrict] = useState(initialDraft.district);
+  const [upazila, setUpazila] = useState(initialDraft.upazila);
+  const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
+  const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
   const structuredVariants = hasStructuredVariants(product);
   const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');

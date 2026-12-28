@@ -631,6 +631,87 @@
         "createdAt",
         "createdAtServer"
       ]
+    },
+    "CustomerInvoiceTrash": {
+      "title": "CustomerInvoiceTrash",
+      "description": "PII-free customer invoice deletion and 7-day soft-delete recycle bin record using server timestamps. Never alters orders, stock, or accounting.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "customerPhoneHash": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "requestDocId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "totalAmount": { "type": "number" },
+        "kind": { "type": "string", "enum": ["confirmed_trash", "cancelled_deleted", "expired_history"] },
+        "status": { "type": "string", "enum": ["trashed", "recovered", "permanently_deleted"] },
+        "deletedAt": { "type": "string", "maxLength": 64 },
+        "deletedAtServer": { "type": "object" },
+        "expiresAt": { "type": "object" },
+        "permanentlyDeletedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "customerPhoneHash",
+        "requestDocId",
+        "orderId",
+        "invoiceNumber",
+        "productName",
+        "totalAmount",
+        "kind",
+        "status",
+        "deletedAt",
+        "deletedAtServer",
+        "expiresAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Capability-keyed customer profile (SHA-256 of normalized phone + passcode) storing name, mobile, and delivery address for order auto-fill. Listing is owner-only; no plaintext password stored.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "phoneHash": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "passcodeSalt": { "type": "string", "maxLength": 64 },
+        "passcodeHash": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "district": { "type": "string", "maxLength": 80 },
+        "upazila": { "type": "string", "maxLength": 80 },
+        "villageArea": { "type": "string", "maxLength": 160 },
+        "fullAddress": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedAtServer": { "type": "object" }
+      },
+      "required": [
+        "id",
+        "phoneHash",
+        "passcodeSalt",
+        "passcodeHash",
+        "name",
+        "phone",
+        "district",
+        "upazila",
+        "villageArea",
+        "fullAddress",
+        "createdAt",
+        "updatedAt",
+        "updatedAtServer"
+      ]
+    },
+    "CustomerProfileIndex": {
+      "title": "CustomerProfileIndex",
+      "description": "Non-PII uniqueness flag keyed by SHA-256 phone hash to prevent duplicate sign-ups without exposing personal data.",
+      "type": "object",
+      "properties": {
+        "exists": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["exists", "createdAt"]
     }
   },
   "firestore": {
@@ -721,6 +802,18 @@
     "/productReviews/{reviewId}": {
       "schema": { "$ref": "#/entities/ProductReview" },
       "description": "Verified-purchase customer product reviews (publicly readable without PII, immutable, 1 per product per order via deterministic ID)."
+    },
+    "/customerInvoiceTrash/{trashId}": {
+      "schema": { "$ref": "#/entities/CustomerInvoiceTrash" },
+      "description": "PII-free customer invoice deletion and 7-day soft-delete recycle bin records keyed by SHA-256 hash."
+    },
+    "/customerProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Customer profiles keyed by SHA-256(phone + passcode) for secure order auto-fill without OTP or paid auth."
+    },
+    "/customerProfileIndex/{phoneHash}": {
+      "schema": { "$ref": "#/entities/CustomerProfileIndex" },
+      "description": "Non-PII phone uniqueness marker for customer sign-up."
     }
   }
 }

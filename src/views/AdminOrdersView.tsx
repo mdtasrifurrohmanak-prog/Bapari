@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { CourierLabelModal } from '../components/CourierLabelModal';
+import { OrderJourneyTracker } from '../components/OrderJourneyTracker';
 import { PaymentModal, type PaymentSubmitEntry } from '../components/PaymentModal';
 import { cancelCloudInvoice, saveCourierMeta } from '../firebase/cloudStore';
 import {
@@ -59,7 +60,6 @@ import {
   formatRemainingDurationBn,
   getReturnWindowRemainingMs,
   isOfferExpired,
-  NEXT_ADMIN_ORDER_STATUSES,
   ORDER_STATUS_META,
   PAYMENT_STATUS_LABEL_BN,
   REFUND_STATUS_META,
@@ -1069,6 +1069,21 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                     </div>
                   )}
 
+                  {/* Order Journey for pre-confirmation non-cancelled requests */}
+                  {!linkedOrder && req.status !== 'ADMIN_CANCELLED' && req.status !== 'CUSTOMER_CANCELLED' && (
+                    <div className="pt-2 border-t border-[#E2E8E4]">
+                      <OrderJourneyTracker
+                        orderId={req.requestId}
+                        status={req.status}
+                        updatedAtLabel={
+                          req.offerSentAt || req.requestedAt
+                            ? formatBanglaTimestamp(req.offerSentAt || req.requestedAt)
+                            : undefined
+                        }
+                      />
+                    </div>
+                  )}
+
                   {/* Confirmed Order Summary, Invoice & Status Actions */}
                   {linkedOrder && (() => {
                     const linkedInvoice = linkedOrder.invoiceId
@@ -1207,32 +1222,25 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           )}
                       </div>
 
-                      {/* Order Fulfillment Status Progression */}
+                      {/* Order Journey — Same Interactive 5-Stage Tracker as Customer Panel (Live Synced) */}
                       {linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
-                        <div className="pt-2 border-t border-[#E2E8E4] space-y-2">
-                          <div className="text-[11px] font-bold text-[#52665C]">
-                            অর্ডার অগ্রগতি আপডেট করুন:
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {NEXT_ADMIN_ORDER_STATUSES.map((st) => {
-                              const isCurrent = linkedOrder.status === st.status;
-                              return (
-                                <button
-                                  key={st.status}
-                                  type="button"
-                                  disabled={isBusy || isCurrent}
-                                  onClick={() => handleStatusChange(req, linkedOrder, st.status)}
-                                  className={`min-h-[36px] px-3 rounded-xl text-[11px] font-bold border transition ${
-                                    isCurrent
-                                      ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                                      : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]'
-                                  } disabled:opacity-60`}
-                                >
-                                  {isCurrent ? `✓ ${st.labelBn}` : st.labelBn}
-                                </button>
-                              );
-                            })}
-                          </div>
+                        <div className="pt-2 border-t border-[#E2E8E4]">
+                          <OrderJourneyTracker
+                            orderId={linkedOrder.orderNumber || req.requestId}
+                            status={linkedOrder.status}
+                            updatedAtLabel={
+                              linkedOrder.deliveredAt || linkedOrder.updatedAt || req.customerResponseAt || req.requestedAt
+                                ? formatBanglaTimestamp(
+                                    linkedOrder.deliveredAt ||
+                                      linkedOrder.updatedAt ||
+                                      req.customerResponseAt ||
+                                      req.requestedAt
+                                  )
+                                : undefined
+                            }
+                            onSelectStage={(nextStatus) => handleStatusChange(req, linkedOrder, nextStatus)}
+                            disabled={isBusy}
+                          />
                         </div>
                       )}
 

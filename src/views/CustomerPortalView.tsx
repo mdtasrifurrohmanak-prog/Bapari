@@ -20,6 +20,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { OrderRequestModal } from '../components/OrderRequestModal';
@@ -31,6 +32,7 @@ import type {
   BusinessSettings,
   CustomerOrder,
   CustomerProduct,
+  CustomerProfile,
   CustomerSession,
   MainCategory,
   OrderRequest,
@@ -46,6 +48,7 @@ import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
   customerSession: CustomerSession;
+  customerProfile?: CustomerProfile | null;
   settings: BusinessSettings;
   products: CustomerProduct[];
   loadingProducts: boolean;
@@ -56,6 +59,9 @@ interface CustomerPortalViewProps {
   onMarkNotificationRead: (id: string) => void;
   onMarkAllNotificationsRead: () => void;
   onAttachCustomerPhone?: (normalizedPhone: string) => void;
+  onCustomerProfileAuthenticated?: (profile: CustomerProfile) => void;
+  onCustomerProfileUpdated?: (profile: CustomerProfile) => void;
+  onCustomerProfileLogout?: () => void;
   onLogout: () => void;
 }
 
@@ -109,6 +115,7 @@ function buildWhatsAppUrl(
 
 export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   customerSession,
+  customerProfile = null,
   settings,
   products,
   loadingProducts,
@@ -119,8 +126,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onAttachCustomerPhone,
+  onCustomerProfileAuthenticated,
+  onCustomerProfileUpdated,
+  onCustomerProfileLogout,
   onLogout,
 }) => {
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'about'>('catalog');
   const [mainCategory, setMainCategory] = useState<MainCategory | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -160,6 +171,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const awaitingConfirmationCount = useMemo(
     () => orderRequests.filter((r) => r.status === 'AWAITING_CUSTOMER_CONFIRMATION').length,
     [orderRequests]
+  );
+
+  const activeTrackingCount = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          o.status === 'CONFIRMED' ||
+          o.status === 'PROCESSING' ||
+          o.status === 'READY_FOR_DELIVERY' ||
+          o.status === 'SHIPPED'
+      ).length,
+    [orders]
   );
 
   const unreadNotificationCount = useMemo(
@@ -285,12 +308,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   : 'border-transparent text-[#C8DDD2] hover:text-white'
               }`}
             >
-              <span>আমার অর্ডার</span>
-              {awaitingConfirmationCount > 0 && (
+              <span>অর্ডার ট্র্যাকিং</span>
+              {awaitingConfirmationCount > 0 ? (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
                   {awaitingConfirmationCount}
                 </span>
-              )}
+              ) : activeTrackingCount > 0 ? (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#183528] border border-[#42C995]/50 text-[#42C995] text-[10px] font-bold font-mono-num leading-none">
+                  {activeTrackingCount}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
@@ -307,6 +334,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
           {/* Zone 3: Customer Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              aria-label="আমার প্রোফাইল (Me)"
+              title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'Sign Up / Login (Me)'}
+              className={`min-h-[38px] px-2.5 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0 ${
+                customerProfile
+                  ? 'bg-[#183528] border border-[#42C995]/50 text-[#42C995] hover:bg-[#1E4433]'
+                  : 'bg-white/10 hover:bg-white/20 text-white'
+              }`}
+            >
+              <User className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline max-w-[84px] truncate">
+                {customerProfile ? customerProfile.name.split(' ')[0] : 'Me'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
@@ -370,12 +413,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-              <span>অর্ডার</span>
-              {awaitingConfirmationCount > 0 && (
+              <span>অর্ডার ট্র্যাক</span>
+              {awaitingConfirmationCount > 0 ? (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
                   {awaitingConfirmationCount}
                 </span>
-              )}
+              ) : activeTrackingCount > 0 ? (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#42C995]/20 text-[#0D3B26] text-[10px] font-bold font-mono-num leading-none">
+                  {activeTrackingCount}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
@@ -404,6 +451,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               className="min-h-[38px] px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
             >
               এখনই দেখুন
+            </button>
+          </div>
+        )}
+
+        {/* Compact Live Order Tracking Shortcut when customer has active orders */}
+        {activeTab === 'catalog' && activeTrackingCount > 0 && awaitingConfirmationCount === 0 && (
+          <div className="rounded-2xl bg-[#071A12] border border-[#1B4232] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
+            <div className="text-xs text-[#C8F0DF] font-semibold">
+              আপনার <strong className="text-[#42C995] font-mono-num">{activeTrackingCount}টি</strong> অর্ডার চলমান রয়েছে — সরাসরি লাইভ <strong className="text-white">Order Journey</strong> দেখুন।
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('orders')}
+              className="min-h-[36px] px-4 rounded-xl bg-[#176B50] hover:bg-[#1E8262] border border-[#42C995]/60 text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
+            >
+              অর্ডার ট্র্যাক করুন
             </button>
           </div>
         )}
@@ -1359,6 +1422,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         <OrderRequestModal
           product={activeOrderModalProduct}
           sessionPhone={customerSession.phone}
+          customerProfile={customerProfile}
           whatsAppUrl={shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, activeOrderModalProduct) : null}
           onClose={() => setOrderModalProduct(null)}
           onSubmitted={(req) => {
@@ -1377,6 +1441,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         <DirectCheckoutModal
           product={activeDirectOrderProduct}
           sessionPhone={customerSession.phone}
+          customerProfile={customerProfile}
           shopName={settings.shopName}
           onClose={() => setDirectOrderProduct(null)}
           onSubmitted={(order) => {
@@ -1387,6 +1452,26 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               `আপনার অর্ডার (${order.orderNumber}) কনফার্ম হয়েছে! মোট প্রদেয় (Cash on Delivery): ${formatBDT(order.finalTotal)}।`
             );
             setActiveTab('orders');
+          }}
+        />
+      )}
+
+      {/* Customer Profile / Sign Up / Login ("Me") Modal */}
+      {profileModalOpen && (
+        <CustomerProfileModal
+          profile={customerProfile}
+          sessionPhone={customerSession.phone}
+          onClose={() => setProfileModalOpen(false)}
+          onProfileAuthenticated={(prof) => {
+            onCustomerProfileAuthenticated?.(prof);
+            setProfileModalOpen(false);
+          }}
+          onProfileUpdated={(prof) => {
+            onCustomerProfileUpdated?.(prof);
+          }}
+          onProfileLogout={() => {
+            onCustomerProfileLogout?.();
+            setProfileModalOpen(false);
           }}
         />
       )}

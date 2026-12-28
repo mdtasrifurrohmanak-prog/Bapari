@@ -896,7 +896,7 @@ service cloud.firestore {
           )
         )
       );
-      allow delete: if false;
+      allow delete: if isValidId(invoiceId) && isOwner() && existing().status == 'cancelled';
     }
 
     // 10. Sales & Profit Ledger (STRICTLY OWNER-ONLY)
@@ -1373,6 +1373,159 @@ service cloud.firestore {
         && isAuthorizedReviewCreate(incoming(), reviewId);
       allow update: if false;
       allow delete: if isValidId(reviewId) && isOwner();
+    }
+
+    // 19. Customer Invoice Deletion & 7-Day Soft-Delete Recycle Bin (PII-free, never mutates orders/invoices/stock)
+    function isValidCustomerInvoiceTrashBase(d, trashId) {
+      return d.keys().hasAll([
+          'id', 'customerPhoneHash', 'requestDocId', 'orderId', 'invoiceNumber',
+          'productName', 'totalAmount', 'kind', 'status',
+          'deletedAt', 'deletedAtServer', 'expiresAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id', 'customerPhoneHash', 'requestDocId', 'orderId', 'invoiceNumber',
+          'productName', 'totalAmount', 'kind', 'status',
+          'deletedAt', 'deletedAtServer', 'expiresAt', 'permanentlyDeletedAt', 'updatedAt'
+        ])
+        && d.id is string && d.id == trashId && isValidSha256Hex(d.id)
+        && isValidSha256Hex(d.customerPhoneHash)
+        && d.requestDocId is string && isValidId(d.requestDocId)
+        && d.orderId is string && d.orderId.size() <= 128
+        && d.invoiceNumber is string && d.invoiceNumber.size() >= 1 && d.invoiceNumber.size() <= 64
+        && d.productName is string && d.productName.size() >= 1 && d.productName.size() <= 160
+        && d.totalAmount is number && d.totalAmount >= 0 && d.totalAmount <= 100000000
+        && d.kind in ['confirmed_trash', 'cancelled_deleted', 'expired_history']
+        && d.status in ['trashed', 'recovered', 'permanently_deleted']
+        && d.deletedAt is string && d.deletedAt.size() >= 10 && d.deletedAt.size() <= 64
+        && d.deletedAtServer is timestamp
+        && d.expiresAt is timestamp
+        && (!('permanentlyDeletedAt' in d) || (d.permanentlyDeletedAt is string && d.permanentlyDeletedAt.size() <= 64))
+        && d.updatedAt is string && d.updatedAt.size() >= 10 && d.updatedAt.size() <= 64;
+    }
+
+    match /customerInvoiceTrash/{trashId} {
+      allow get: if isValidSha256Hex(trashId) && (isOwner() || resource == null || resource.data.customerPhoneHash is string);
+      allow list: if isOwner() || resource.data.customerPhoneHash is string;
+      allow create: if isValidSha256Hex(trashId)
+        && isValidCustomerInvoiceTrashBase(incoming(), trashId)
+        && incoming().deletedAtServer == request.time
+        && (
+          // Confirmed invoice soft-delete: strictly 7-day server-enforced window
+          (
+            incoming().kind == 'confirmed_trash'
+            && incoming().status == 'trashed'
+            && incoming().expiresAt >= request.time + duration.value(167, 'h')
+            && incoming().expiresAt <= request.time + duration.value(169, 'h')
+          )
+          // Cancelled invoice permanent deletion (immediate, zero amount retained)
+          || (
+            incoming().kind == 'cancelled_deleted'
+            && incoming().status == 'permanently_deleted'
+            && incoming().totalAmount == 0
+            && incoming().expiresAt <= request.time + duration.value(1, 'm')
+          )
+        );
+      allow update: if isValidSha256Hex(trashId)
+        && isValidCustomerInvoiceTrashBase(incoming(), trashId)
+        && incoming().id == existing().id
+        && incoming().customerPhoneHash == existing().customerPhoneHash
+        && incoming().requestDocId == existing().requestDocId
+        && incoming().orderId == existing().orderId
+        && incoming().invoiceNumber == existing().invoiceNumber
+        && incoming().productName == existing().productName
+        && (
+          // A. Recover confirmed invoice strictly BEFORE server-time 7-day expiry
+          (
+            existing().kind == 'confirmed_trash'
+            && existing().status == 'trashed'
+            && request.time < existing().expiresAt
+            && incoming().kind == 'confirmed_trash'
+            && incoming().status == 'recovered'
+            && incoming().deletedAtServer == existing().deletedAtServer
+            && incoming().expiresAt == existing().expiresAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          // B. Re-trash a previously recovered confirmed invoice with a fresh 7-day server window
+          || (
+            existing().kind == 'confirmed_trash'
+            && existing().status == 'recovered'
+            && incoming().kind == 'confirmed_trash'
+            && incoming().status == 'trashed'
+            && incoming().deletedAtServer == request.time
+            && incoming().expiresAt >= request.time + duration.value(167, 'h')
+            && incoming().expiresAt <= request.time + duration.value(169, 'h')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'totalAmount', 'deletedAt', 'deletedAtServer', 'expiresAt', 'updatedAt'])
+          )
+          // C. Permanent delete (early by customer OR automatic purge after 7 days) — strips amount to minimal metadata
+          || (
+            existing().status == 'trashed'
+            && incoming().kind == 'expired_history'
+            && incoming().status == 'permanently_deleted'
+            && incoming().totalAmount == 0
+            && incoming().deletedAtServer == existing().deletedAtServer
+            && incoming().expiresAt == existing().expiresAt
+            && incoming().permanentlyDeletedAt is string && incoming().permanentlyDeletedAt.size() >= 10
+            && incoming().diff(existing()).affectedKeys().hasOnly(['kind', 'status', 'totalAmount', 'permanentlyDeletedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidSha256Hex(trashId) && isOwner();
+    }
+
+    // 20. Customer Profiles (Capability-keyed by SHA-256(phone + passcode); no listing for non-owners)
+    function isValidCustomerProfile(d, profileId) {
+      return d.keys().hasAll([
+          'id', 'phoneHash', 'passcodeSalt', 'passcodeHash',
+          'name', 'phone', 'district', 'upazila', 'villageArea', 'fullAddress',
+          'createdAt', 'updatedAt', 'updatedAtServer'
+        ])
+        && d.keys().hasOnly([
+          'id', 'phoneHash', 'passcodeSalt', 'passcodeHash',
+          'name', 'phone', 'district', 'upazila', 'villageArea', 'fullAddress',
+          'createdAt', 'updatedAt', 'updatedAtServer'
+        ])
+        && d.id is string && d.id == profileId && isValidSha256Hex(d.id)
+        && isValidSha256Hex(d.phoneHash)
+        && d.passcodeSalt is string && d.passcodeSalt.size() >= 16 && d.passcodeSalt.size() <= 64
+        && isValidSha256Hex(d.passcodeHash)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 24
+        && d.district is string && d.district.size() <= 80
+        && d.upazila is string && d.upazila.size() <= 80
+        && d.villageArea is string && d.villageArea.size() <= 160
+        && d.fullAddress is string && d.fullAddress.size() <= 400
+        && d.createdAt is string && d.createdAt.size() >= 10 && d.createdAt.size() <= 64
+        && d.updatedAt is string && d.updatedAt.size() >= 10 && d.updatedAt.size() <= 64
+        && d.updatedAtServer == request.time;
+    }
+
+    match /customerProfiles/{profileId} {
+      allow get: if isValidSha256Hex(profileId);
+      allow list: if isOwner();
+      allow create: if isValidSha256Hex(profileId)
+        && isValidCustomerProfile(incoming(), profileId);
+      allow update: if isValidSha256Hex(profileId)
+        && isValidCustomerProfile(incoming(), profileId)
+        && incoming().id == existing().id
+        && incoming().passcodeSalt == existing().passcodeSalt
+        && incoming().passcodeHash == existing().passcodeHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'phoneHash', 'district', 'upazila', 'villageArea', 'fullAddress',
+          'updatedAt', 'updatedAtServer'
+        ]);
+      allow delete: if isValidSha256Hex(profileId) && isOwner();
+    }
+
+    match /customerProfileIndex/{phoneHash} {
+      allow get: if isValidSha256Hex(phoneHash);
+      allow list: if isOwner();
+      allow create: if isValidSha256Hex(phoneHash)
+        && incoming().keys().hasAll(['exists', 'createdAt'])
+        && incoming().keys().hasOnly(['exists', 'createdAt'])
+        && incoming().exists == true
+        && incoming().createdAt is string && incoming().createdAt.size() >= 10 && incoming().createdAt.size() <= 64;
+      allow update: if false;
+      allow delete: if isValidSha256Hex(phoneHash) && isOwner();
     }
   }
 }
