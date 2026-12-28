@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CourierLabelModal } from '../components/CourierLabelModal';
 import { OrderJourneyTracker } from '../components/OrderJourneyTracker';
+import { PaymentBrandMark } from '../components/PaymentBrandMark';
 import { PaymentModal, type PaymentSubmitEntry } from '../components/PaymentModal';
 import { cancelCloudInvoice, saveCourierMeta } from '../firebase/cloudStore';
 import {
@@ -34,6 +35,7 @@ import {
   subscribeOrderHistory,
   updateAdminOrderStatus,
   updateOrderRefundByOwner,
+  verifyManualOrderPayment,
 } from '../firebase/orderStore';
 import type {
   BusinessSettings,
@@ -65,6 +67,12 @@ import {
   REFUND_STATUS_META,
   RETURN_STATUS_META,
 } from '../utils/orders';
+import {
+  getBrandPalette,
+  isManualMfsOrder,
+  MANUAL_PAYMENT_STATUS_META,
+} from '../utils/paymentSettings';
+import type { ManualPaymentBrandKey } from '../types/business';
 
 interface AdminOrdersViewProps {
   orderRequests: OrderRequest[];
@@ -84,7 +92,7 @@ interface AdminOrdersViewProps {
   ) => Promise<void>;
 }
 
-type AdminOrderTab = 'pending' | 'awaiting' | 'confirmed' | 'delivered' | 'returns' | 'cancelled' | 'all';
+type AdminOrderTab = 'pending' | 'payment_verify' | 'awaiting' | 'confirmed' | 'delivered' | 'returns' | 'cancelled' | 'all';
 
 function formatTelLink(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, '');
@@ -210,6 +218,12 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   const [refundBusy, setRefundBusy] = useState(false);
   const [refundError, setRefundError] = useState('');
 
+  // Owner Manual Payment Rejection modal state
+  const [rejectPayTarget, setRejectPayTarget] = useState<CustomerOrder | null>(null);
+  const [rejectPayReason, setRejectPayReason] = useState('');
+  const [rejectPayBusy, setRejectPayBusy] = useState(false);
+  const [rejectPayError, setRejectPayError] = useState('');
+
   const productsById = useMemo(() => {
     const map = new Map<string, Product>();
     for (const p of products) map.set(p.id, p);
@@ -260,7 +274,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   }, [deliveredOrderIdsKey]);
 
   const counts = useMemo(() => {
-    const c = { pending: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0 };
+    const c = { pending: 0, paymentVerify: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0 };
     for (const r of orderRequests) {
       const o = ordersByReqDocId.get(r.id);
       const eff = o?.status ?? r.status;
@@ -271,6 +285,10 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         c.confirmed += 1;
       } else if (eff === 'DELIVERED') c.delivered += 1;
       else c.cancelled += 1;
+
+      if ((o?.manualPaymentStatus ?? r.manualPaymentStatus) === 'pending_verification') {
+        c.paymentVerify += 1;
+      }
 
       if (o?.returnStatus && o.returnStatus !== 'NONE') {
         c.returns += 1;
@@ -294,15 +312,17 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
           ? true
           : tab === 'pending'
             ? eff === 'PENDING_ADMIN_REVIEW'
-            : tab === 'awaiting'
-              ? eff === 'AWAITING_CUSTOMER_CONFIRMATION'
-              : tab === 'confirmed'
-                ? eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED'
-                : tab === 'delivered'
-                  ? eff === 'DELIVERED'
-                  : tab === 'returns'
-                    ? Boolean(o?.returnStatus && o.returnStatus !== 'NONE')
-                    : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
+            : tab === 'payment_verify'
+              ? (o?.manualPaymentStatus ?? r.manualPaymentStatus) === 'pending_verification'
+              : tab === 'awaiting'
+                ? eff === 'AWAITING_CUSTOMER_CONFIRMATION'
+                : tab === 'confirmed'
+                  ? eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED'
+                  : tab === 'delivered'
+                    ? eff === 'DELIVERED'
+                    : tab === 'returns'
+                      ? Boolean(o?.returnStatus && o.returnStatus !== 'NONE')
+                      : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
 
       if (!tabMatch) return false;
       if (!q) return true;
@@ -608,8 +628,66 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
     }
   };
 
+  const handleVerifyManualPaid = async (order: CustomerOrder) => {
+    if (!isOwner || busyIds[order.requestDocId]) return;
+    setBusyIds((prev) => ({ ...prev, [order.requestDocId]: true }));
+    setFeedback((prev) => {
+      const next = { ...prev };
+      delete next[order.requestDocId];
+      return next;
+    });
+    try {
+      await verifyManualOrderPayment({ order, action: 'paid', actor });
+      setFeedback((prev) => ({
+        ...prev,
+        [order.requestDocId]: {
+          type: 'ok',
+          msg: 'পেমেন্ট সফলভাবে Paid (যাচাই সম্পন্ন) হিসেবে আপডেট হয়েছে এবং কাস্টমারকে জানানো হয়েছে।',
+        },
+      }));
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [order.requestDocId]: {
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'পেমেন্ট যাচাই আপডেট করা যায়নি।',
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [order.requestDocId]: false }));
+    }
+  };
+
+  const handleConfirmRejectManualPayment = async () => {
+    if (!rejectPayTarget || !isOwner) return;
+    setRejectPayBusy(true);
+    setRejectPayError('');
+    try {
+      await verifyManualOrderPayment({
+        order: rejectPayTarget,
+        action: 'rejected',
+        reason: rejectPayReason,
+        actor,
+      });
+      setFeedback((prev) => ({
+        ...prev,
+        [rejectPayTarget.requestDocId]: {
+          type: 'ok',
+          msg: 'পেমেন্ট Rejected (প্রত্যাখ্যাত) হিসেবে চিহ্নিত হয়েছে এবং কাস্টমারকে জানানো হয়েছে।',
+        },
+      }));
+      setRejectPayTarget(null);
+      setRejectPayReason('');
+    } catch (err) {
+      setRejectPayError(err instanceof Error ? err.message : 'পেমেন্ট প্রত্যাখ্যান করা যায়নি।');
+    } finally {
+      setRejectPayBusy(false);
+    }
+  };
+
   const tabItems: Array<{ key: AdminOrderTab; label: string; count: number; alert?: boolean }> = [
     { key: 'pending', label: 'নতুন রিকোয়েস্ট', count: counts.pending, alert: counts.pending > 0 },
+    { key: 'payment_verify', label: 'পেমেন্ট যাচাই', count: counts.paymentVerify, alert: counts.paymentVerify > 0 },
     { key: 'awaiting', label: 'অফার পাঠানো', count: counts.awaiting },
     { key: 'confirmed', label: 'কনফার্মড / চলমান', count: counts.confirmed },
     { key: 'delivered', label: 'সম্পন্ন', count: counts.delivered },
@@ -756,6 +834,22 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             });
             const paymentStatus = linkedOrder?.paymentStatus ?? req.paymentStatus;
             const paymentMeta = PAYMENT_STATUS_LABEL_BN[paymentStatus];
+            const effPaymentMethod = linkedOrder?.paymentMethod ?? req.paymentMethod ?? 'cod';
+            const effManualStatus = linkedOrder?.manualPaymentStatus ?? req.manualPaymentStatus ?? 'none';
+            const effManualMethodName = linkedOrder?.manualPaymentMethodName ?? req.manualPaymentMethodName ?? '';
+            const effManualAccount = linkedOrder?.manualPaymentAccountNumber ?? req.manualPaymentAccountNumber ?? '';
+            const effManualAmount = linkedOrder?.manualPaymentAmount ?? req.manualPaymentAmount ?? (linkedOrder?.finalTotal ?? req.finalTotal);
+            const effManualRejectReason = linkedOrder?.manualPaymentRejectReason ?? req.manualPaymentRejectReason ?? '';
+            const effManualVerifiedBy = linkedOrder?.manualPaymentVerifiedByName ?? req.manualPaymentVerifiedByName ?? '';
+            const effManualVerifiedAt = linkedOrder?.manualPaymentVerifiedAt ?? req.manualPaymentVerifiedAt ?? '';
+            const isManualMfs = isManualMfsOrder({
+              manualPaymentStatus: effManualStatus,
+              paymentMethod: effPaymentMethod,
+            });
+            const manualBrandKey: ManualPaymentBrandKey =
+              effPaymentMethod === 'bkash' || effPaymentMethod === 'nagad' || effPaymentMethod === 'rocket'
+                ? effPaymentMethod
+                : 'custom';
             const expired = isAwaiting && isOfferExpired(req.offerExpiry);
             const historyOpen = Boolean(expandedHistoryIds[req.id]);
             const telHref = formatTelLink(req.customerPhone);
@@ -770,8 +864,16 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                     <span className="font-mono-num font-bold text-[#0D3B26]">{req.requestId}</span>
                     {req.orderType === 'direct' && (
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-200 text-emerald-900 text-[10.5px] font-bold">
-                        ডাইরেক্ট COD অর্ডার
+                      <span
+                        className={`px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${
+                          isManualMfs
+                            ? 'bg-amber-50 border-amber-300 text-amber-900'
+                            : 'bg-emerald-100 border-emerald-200 text-emerald-900'
+                        }`}
+                      >
+                        {isManualMfs
+                          ? `${effManualMethodName || effPaymentMethod.toUpperCase()} ম্যানুয়াল পেমেন্ট`
+                          : 'ডাইরেক্ট COD অর্ডার'}
                       </span>
                     )}
                     {linkedOrder?.orderNumber && (
@@ -798,16 +900,107 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                       <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`} />
                       {statusMeta.labelBn}
                     </span>
-                    {linkedOrder && (
+                    {isManualMfs && effManualStatus !== 'none' ? (
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold ${paymentMeta.className}`}
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-bold ${
+                          MANUAL_PAYMENT_STATUS_META[effManualStatus].badgeClass
+                        }`}
                       >
-                        <CreditCard className="w-3 h-3" />
-                        পেমেন্ট: {paymentMeta.labelBn}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            MANUAL_PAYMENT_STATUS_META[effManualStatus].dotColor
+                          }`}
+                        />
+                        {MANUAL_PAYMENT_STATUS_META[effManualStatus].labelBn}
                       </span>
+                    ) : (
+                      linkedOrder && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold ${paymentMeta.className}`}
+                        >
+                          <CreditCard className="w-3 h-3" />
+                          পেমেন্ট: {paymentMeta.labelBn}
+                        </span>
+                      )
                     )}
                   </div>
                 </div>
+
+                {/* Manual MFS Payment Verification Banner (bKash / Nagad / Rocket / Custom) */}
+                {isManualMfs && (() => {
+                  const palette = getBrandPalette(manualBrandKey);
+                  return (
+                    <div
+                      className="mx-4 mt-4 rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                      style={{
+                        backgroundColor: palette.softBg,
+                        borderColor: palette.softBorder,
+                      }}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <PaymentBrandMark brandKey={manualBrandKey} size="md" />
+                        <div className="min-w-0 space-y-0.5 text-xs">
+                          <div className="font-bold flex flex-wrap items-center gap-2" style={{ color: palette.text }}>
+                            <span>
+                              {effManualMethodName || effPaymentMethod.toUpperCase()} —{' '}
+                              {MANUAL_PAYMENT_STATUS_META[
+                                effManualStatus === 'none' ? 'pending_verification' : effManualStatus
+                              ].labelBn}
+                            </span>
+                          </div>
+                          <div className="text-[#334155] flex flex-wrap gap-x-3 gap-y-0.5">
+                            {effManualAccount && (
+                              <span>
+                                নম্বর: <strong className="font-mono-num">{effManualAccount}</strong>
+                              </span>
+                            )}
+                            <span>
+                              পরিমাণ: <strong className="font-mono-num">{formatBDT(effManualAmount)}</strong>
+                            </span>
+                          </div>
+                          {effManualStatus === 'paid' && effManualVerifiedBy && (
+                            <div className="text-[11px] text-[#065F46] font-medium">
+                              যাচাইকারী: {effManualVerifiedBy}
+                              {effManualVerifiedAt ? ` · ${formatBanglaTimestamp(effManualVerifiedAt)}` : ''}
+                            </div>
+                          )}
+                          {effManualStatus === 'rejected' && effManualRejectReason && (
+                            <div className="text-[11px] text-rose-800 font-semibold">
+                              প্রত্যাখ্যানের কারণ: {effManualRejectReason}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {isOwner && linkedOrder && effManualStatus === 'pending_verification' && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={Boolean(busyIds[req.id])}
+                            onClick={() => handleVerifyManualPaid(linkedOrder)}
+                            className="min-h-[38px] px-3.5 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#42C995]" />
+                            <span>Paid (যাচাই সম্পন্ন)</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(busyIds[req.id])}
+                            onClick={() => {
+                              setRejectPayTarget(linkedOrder);
+                              setRejectPayReason('');
+                              setRejectPayError('');
+                            }}
+                            className="min-h-[38px] px-3.5 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>Rejected</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="p-4 sm:p-5 space-y-4">
                   {/* Product & Customer Summary */}
@@ -1904,6 +2097,74 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             });
           }}
         />
+      )}
+
+      {/* Owner Manual Payment Rejection Reason Modal */}
+      {isOwner && rejectPayTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !rejectPayBusy && setRejectPayTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8E4] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-rose-700 text-white flex items-center justify-between">
+              <h3 className="text-sm font-bold">
+                পেমেন্ট প্রত্যাখ্যান ({rejectPayTarget.orderNumber})
+              </h3>
+              <button
+                type="button"
+                disabled={rejectPayBusy}
+                onClick={() => setRejectPayTarget(null)}
+                className="p-1 rounded-lg hover:bg-white/15"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <p className="text-[#334155] leading-relaxed">
+                <strong>{rejectPayTarget.manualPaymentMethodName || rejectPayTarget.paymentMethod}</strong>{' '}
+                পেমেন্ট (<strong className="font-mono-num">{formatBDT(rejectPayTarget.finalTotal)}</strong>) আপনার অ্যাকাউন্টে পাওয়া যায়নি বলে চিহ্নিত করা হবে এবং কাস্টমারকে নোটিফিকেশন পাঠানো হবে।
+              </p>
+              <label className="block space-y-1">
+                <span className="font-bold text-[#0F1F17]">প্রত্যাখ্যানের কারণ (ঐচ্ছিক)</span>
+                <textarea
+                  rows={3}
+                  maxLength={300}
+                  value={rejectPayReason}
+                  onChange={(e) => setRejectPayReason(e.target.value)}
+                  placeholder="যেমন: অ্যাকাউন্টে টাকা আসেনি, অনুগ্রহ করে যাচাই করে যোগাযোগ করুন।"
+                  className="w-full rounded-xl border border-[#CBD5E1] p-2.5 text-sm"
+                />
+              </label>
+              {rejectPayError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+                  {rejectPayError}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={rejectPayBusy}
+                  onClick={() => setRejectPayTarget(null)}
+                  className="min-h-[42px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] font-bold"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="button"
+                  disabled={rejectPayBusy}
+                  onClick={handleConfirmRejectManualPayment}
+                  className="min-h-[42px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold disabled:opacity-60"
+                >
+                  {rejectPayBusy ? 'আপডেট হচ্ছে...' : 'প্রত্যাখ্যান নিশ্চিত'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

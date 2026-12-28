@@ -1,5 +1,30 @@
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank' | 'rocket' | 'other';
 
+export type ManualPaymentBrandKey = 'bkash' | 'nagad' | 'rocket' | 'custom';
+
+export type ManualPaymentStatus = 'none' | 'pending_verification' | 'paid' | 'rejected';
+
+export interface ManualPaymentMethodConfig {
+  id: string;
+  label: string;
+  labelBn: string;
+  accountNumber: string;
+  paymentType: string;
+  brandKey: ManualPaymentBrandKey;
+  accentColor: string;
+  enabled: boolean;
+  isCustom?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  codEnabled: boolean;
+  methods: ManualPaymentMethodConfig[];
+  updatedAt: string;
+  updatedByUid: string;
+}
+
+export type OrderPaymentMethodKey = 'cod' | 'negotiated' | 'bkash' | 'nagad' | 'rocket' | 'manual';
+
 export type InvoiceType = 'simple' | 'itemized';
 
 export type InvoiceStatus = 'paid' | 'partial' | 'unpaid' | 'cancelled';
@@ -361,7 +386,16 @@ export interface OrderRequest {
   invoiceNumber: string;
   paymentStatus: InvoiceStatus;
   orderType?: 'direct' | 'request';
-  paymentMethod?: 'cod' | 'negotiated';
+  paymentMethod?: OrderPaymentMethodKey;
+  manualPaymentMethodId?: string;
+  manualPaymentMethodName?: string;
+  manualPaymentAccountNumber?: string;
+  manualPaymentAmount?: number;
+  manualPaymentStatus?: ManualPaymentStatus;
+  manualPaymentSubmittedAt?: string;
+  manualPaymentVerifiedAt?: string;
+  manualPaymentVerifiedByName?: string;
+  manualPaymentRejectReason?: string;
   deliveryOption?: string;
   otherCharges?: number;
   totalPaid?: number;
@@ -412,7 +446,16 @@ export interface CustomerOrder {
   status: OrderStatus | 'CUSTOMER_CANCELLED';
   paymentStatus: InvoiceStatus;
   orderType?: 'direct' | 'request';
-  paymentMethod?: 'cod' | 'negotiated';
+  paymentMethod?: OrderPaymentMethodKey;
+  manualPaymentMethodId?: string;
+  manualPaymentMethodName?: string;
+  manualPaymentAccountNumber?: string;
+  manualPaymentAmount?: number;
+  manualPaymentStatus?: ManualPaymentStatus;
+  manualPaymentSubmittedAt?: string;
+  manualPaymentVerifiedAt?: string;
+  manualPaymentVerifiedByName?: string;
+  manualPaymentRejectReason?: string;
   totalPaid?: number;
   dueAmount?: number;
   paymentHistory?: CustomerPaymentRecord[];
@@ -490,7 +533,10 @@ export type NotificationEventType =
   | 'RETURN_RECEIVED'
   | 'REFUND_UPDATED'
   | 'DELIVERY_CONFIRMED'
-  | 'PRODUCT_REVIEW_SUBMITTED';
+  | 'PRODUCT_REVIEW_SUBMITTED'
+  | 'MANUAL_PAYMENT_SUBMITTED'
+  | 'MANUAL_PAYMENT_VERIFIED'
+  | 'MANUAL_PAYMENT_REJECTED';
 
 export interface ProductReview {
   id: string; // Deterministic `${orderId}__${productId}`

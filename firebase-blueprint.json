@@ -712,6 +712,21 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["exists", "createdAt"]
+    },
+    "ManualPaymentSettings": {
+      "title": "ManualPaymentSettings",
+      "description": "Publicly readable payment methods configuration (bKash, Nagad, Rocket, custom manual methods, and COD toggle). Managed exclusively by the Owner.",
+      "type": "object",
+      "properties": {
+        "codEnabled": { "type": "boolean" },
+        "methods": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["codEnabled", "methods", "updatedAt", "updatedByUid"]
     }
   },
   "firestore": {
@@ -734,6 +749,10 @@
     "/businessSettings/private": {
       "schema": { "$ref": "#/entities/BusinessPrivateSettings" },
       "description": "Owner-only security and backup settings."
+    },
+    "/businessSettings/payments": {
+      "schema": { "$ref": "#/entities/ManualPaymentSettings" },
+      "description": "Publicly readable manual MFS payment numbers & COD toggle; Owner-only write."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Copy,
   MapPin,
   Package,
   ShieldCheck,
@@ -12,16 +14,27 @@ import {
   formatOrderSubmissionError,
   submitDirectCodOrder,
 } from '../firebase/orderStore';
-import type { CustomerOrder, CustomerProduct, CustomerProfile } from '../types/business';
+import type {
+  CustomerOrder,
+  CustomerProduct,
+  CustomerProfile,
+  ManualPaymentMethodConfig,
+  ManualPaymentSettings,
+} from '../types/business';
 import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
+import {
+  getBrandPalette,
+  getDefaultManualPaymentSettings,
+} from '../utils/paymentSettings';
 import {
   getVariantStock,
   hasStructuredColors,
   hasStructuredSizes,
   hasStructuredVariants,
 } from '../utils/variants';
+import { PaymentBrandMark } from './PaymentBrandMark';
 import { VariantSelector } from './VariantSelector';
 
 interface DirectCheckoutModalProps {
@@ -29,6 +42,7 @@ interface DirectCheckoutModalProps {
   sessionPhone: string;
   customerProfile?: CustomerProfile | null;
   shopName: string;
+  paymentSettings?: ManualPaymentSettings;
   onClose: () => void;
   onSubmitted: (order: CustomerOrder) => void;
 }
@@ -38,9 +52,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   sessionPhone,
   customerProfile,
   shopName,
+  paymentSettings,
   onClose,
   onSubmitted,
 }) => {
+  const resolvedPaymentSettings = paymentSettings ?? getDefaultManualPaymentSettings();
+  const enabledMfsMethods = useMemo<ManualPaymentMethodConfig[]>(
+    () => resolvedPaymentSettings.methods.filter((m) => m.enabled),
+    [resolvedPaymentSettings.methods]
+  );
+  const codEnabled = resolvedPaymentSettings.codEnabled !== false;
+  const defaultMethodId = codEnabled
+    ? 'cod'
+    : enabledMfsMethods[0]?.id || 'cod';
+
   const unitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
   const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, 'ঢাকা');
   const [customerName, setCustomerName] = useState(initialDraft.name);
@@ -54,10 +79,45 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState(1);
   const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
+  const [copiedNumber, setCopiedNumber] = useState(false);
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<CustomerOrder | null>(null);
+
+  const activeMfsMethod = useMemo<ManualPaymentMethodConfig | null>(() => {
+    if (selectedPaymentId === 'cod') return null;
+    return enabledMfsMethods.find((m) => m.id === selectedPaymentId) ?? null;
+  }, [enabledMfsMethods, selectedPaymentId]);
+
+  const effectivePaymentId =
+    selectedPaymentId === 'cod' && codEnabled
+      ? 'cod'
+      : activeMfsMethod
+        ? activeMfsMethod.id
+        : codEnabled
+          ? 'cod'
+          : enabledMfsMethods[0]?.id || '';
+
+  const effectiveMfsMethod =
+    effectivePaymentId === 'cod'
+      ? null
+      : enabledMfsMethods.find((m) => m.id === effectivePaymentId) ?? null;
+
+  const missingMfsNumber =
+    Boolean(effectiveMfsMethod) && !effectiveMfsMethod?.accountNumber.trim();
+  const noPaymentMethodsAvailable = !codEnabled && enabledMfsMethods.length === 0;
+
+  const handleCopyNumber = async (num: string) => {
+    try {
+      await navigator.clipboard.writeText(num);
+      setCopiedNumber(true);
+      setTimeout(() => setCopiedNumber(false), 2000);
+    } catch {
+      // Clipboard blocked in restricted browser contexts
+    }
+  };
 
   const selectedDelivery = useMemo(
     () => DELIVERY_OPTIONS.find((opt) => opt.id === deliveryOptionId) ?? DELIVERY_OPTIONS[0],
@@ -101,6 +161,14 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         return;
       }
     }
+    if (noPaymentMethodsAvailable) {
+      setError('এই মুহূর্তে কোনো পেমেন্ট মেথড চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।');
+      return;
+    }
+    if (effectiveMfsMethod && !effectiveMfsMethod.accountNumber.trim()) {
+      setError('অ্যাডমিন এখনো এই পেমেন্ট নম্বর সেট করেননি। অনুগ্রহ করে Cash on Delivery বেছে নিন।');
+      return;
+    }
     setSubmitting(true);
     try {
       const { order } = await submitDirectCodOrder({
@@ -117,6 +185,15 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         quantity,
         deliveryOptionId,
         customerNote,
+        manualPayment: effectiveMfsMethod
+          ? {
+              methodId: effectiveMfsMethod.id,
+              methodName: effectiveMfsMethod.label,
+              brandKey: effectiveMfsMethod.brandKey,
+              accountNumber: effectiveMfsMethod.accountNumber.trim(),
+              paymentType: effectiveMfsMethod.paymentType || 'Send Money',
+            }
+          : undefined,
       });
       setConfirmedOrder(order);
       onSubmitted(order);
@@ -144,7 +221,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
           <div className="min-w-0">
             <h3 className="text-base font-bold truncate flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#E5C158] shrink-0" />
-              <span>{confirmedOrder ? 'অর্ডার কনফার্ম হয়েছে' : 'ডাইরেক্ট অর্ডার (COD)'}</span>
+              <span>{confirmedOrder ? 'অর্ডার কনফার্ম হয়েছে' : 'ডাইরেক্ট অর্ডার ও পেমেন্ট'}</span>
             </h3>
             <p className="text-[11px] text-[#C8DDD2] truncate">{shopName}</p>
           </div>
@@ -209,7 +286,11 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </span>
               </div>
               <div className="flex justify-between gap-2 pt-2 border-t border-[#E2E8E4] text-sm">
-                <span className="font-bold text-[#0F1F17]">মোট প্রদেয় (COD)</span>
+                <span className="font-bold text-[#0F1F17]">
+                  {confirmedOrder.manualPaymentStatus === 'pending_verification'
+                    ? 'মোট পাঠানো টাকা'
+                    : 'মোট প্রদেয় (COD)'}
+                </span>
                 <span className="font-mono-num font-bold text-[#0D3B26]">
                   {formatBDT(confirmedOrder.finalTotal)}
                 </span>
@@ -217,7 +298,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               <div className="flex justify-between gap-2">
                 <span className="text-[#52665C]">পেমেন্ট স্ট্যাটাস</span>
                 <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-                  অপরিশোধিত (Cash on Delivery)
+                  {confirmedOrder.manualPaymentStatus === 'pending_verification'
+                    ? `${confirmedOrder.manualPaymentMethodName || 'Manual'} · Pending Verification`
+                    : 'অপরিশোধিত (Cash on Delivery)'}
                 </span>
               </div>
             </div>
@@ -394,17 +477,188 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               />
             </label>
 
-            {/* Locked Payment Method + Total Summary */}
-            <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5C158]/30">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#0D3B26]">
-                  <ShieldCheck className="w-4 h-4 text-[#C9A227]" />
-                  <span>পেমেন্ট পদ্ধতি</span>
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#0D3B26] text-white text-[11px] font-bold">
-                  Cash on Delivery (COD)
-                </span>
+            {/* Payment Methods Cards */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0D3B26]" />
+                <span>পেমেন্ট মেথড নির্বাচন করুন</span>
               </div>
+
+              {noPaymentMethodsAvailable ? (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs font-semibold text-amber-900">
+                  বর্তমানে কোনো পেমেন্ট মেথড চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {enabledMfsMethods.map((method) => {
+                    const selected = effectivePaymentId === method.id;
+                    const palette = getBrandPalette(method.brandKey, method.accentColor);
+                    return (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPaymentId(method.id);
+                          setCopiedNumber(false);
+                          setError('');
+                        }}
+                        className={`relative p-3 rounded-2xl border-2 text-left transition flex items-center gap-2.5 min-h-[64px] ${
+                          selected
+                            ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
+                            : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
+                        }`}
+                      >
+                        <PaymentBrandMark
+                          brandKey={method.brandKey}
+                          accentColor={method.accentColor}
+                          size="md"
+                        />
+                        <div className="min-w-0 flex-1 pr-4">
+                          <div
+                            className="text-xs font-bold truncate"
+                            style={{ color: palette.primary }}
+                          >
+                            {method.label}
+                          </div>
+                          <div className="text-[10px] text-[#52665C] truncate">
+                            {method.paymentType || 'Send Money'}
+                          </div>
+                        </div>
+                        {selected && (
+                          <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#059669] text-white flex items-center justify-center">
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  {codEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPaymentId('cod');
+                        setCopiedNumber(false);
+                        setError('');
+                      }}
+                      className={`relative p-3 rounded-2xl border-2 text-left transition flex items-center gap-2.5 min-h-[64px] ${
+                        effectivePaymentId === 'cod'
+                          ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
+                          : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
+                      }`}
+                    >
+                      <PaymentBrandMark brandKey="cod" size="md" />
+                      <div className="min-w-0 flex-1 pr-4">
+                        <div className="text-xs font-bold text-[#0D3B26] leading-tight">
+                          Cash on Delivery
+                        </div>
+                        <div className="text-[10px] text-[#52665C] truncate">
+                          হাতে পেয়ে পেমেন্ট
+                        </div>
+                      </div>
+                      {effectivePaymentId === 'cod' && (
+                        <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#059669] text-white flex items-center justify-center">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Manual MFS Payment Details Panel */}
+              {effectiveMfsMethod && (() => {
+                const palette = getBrandPalette(
+                  effectiveMfsMethod.brandKey,
+                  effectiveMfsMethod.accentColor
+                );
+                const cleanNum = effectiveMfsMethod.accountNumber.trim();
+                return (
+                  <div
+                    className="rounded-2xl border-2 p-3.5 sm:p-4 space-y-3"
+                    style={{
+                      backgroundColor: palette.softBg,
+                      borderColor: palette.softBorder,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <PaymentBrandMark
+                          brandKey={effectiveMfsMethod.brandKey}
+                          accentColor={effectiveMfsMethod.accentColor}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div
+                            className="text-sm font-bold truncate"
+                            style={{ color: palette.text }}
+                          >
+                            {effectiveMfsMethod.label} পেমেন্ট নির্দেশনা
+                          </div>
+                          <div className="text-[11px] text-[#52665C]">
+                            পেমেন্ট টাইপ:{' '}
+                            <strong className="text-[#0F1F17]">
+                              {effectiveMfsMethod.paymentType || 'Send Money'}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[10px] font-semibold text-[#52665C]">মোট পাঠাবেন</div>
+                        <div
+                          className="font-mono-num text-base font-bold"
+                          style={{ color: palette.primary }}
+                        >
+                          {formatBDT(grandTotal)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {cleanNum ? (
+                      <>
+                        <div className="rounded-xl bg-white border border-black/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-semibold text-[#52665C]">
+                              {effectiveMfsMethod.label} নম্বর ({effectiveMfsMethod.paymentType || 'Send Money'})
+                            </div>
+                            <div className="font-mono-num text-base font-bold tracking-wide text-[#0F1F17] truncate">
+                              {cleanNum}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyNumber(cleanNum)}
+                            className="min-h-[36px] px-3 rounded-lg text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95"
+                            style={{ backgroundColor: palette.primary }}
+                          >
+                            {copiedNumber ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            <span>{copiedNumber ? 'কপি হয়েছে' : 'কপি করুন'}</span>
+                          </button>
+                        </div>
+
+                        <p className="text-[11px] text-[#334155] leading-relaxed">
+                          উপরের নম্বরে <strong className="font-mono-num">{formatBDT(grandTotal)}</strong>{' '}
+                          <strong>{effectiveMfsMethod.paymentType || 'Send Money'}</strong> করে নিচের{' '}
+                          <strong>“টাকা পাঠানো হয়েছে”</strong> বাটনে চাপ দিন। অ্যাডমিন আপনার পেমেন্ট যাচাই করে নিশ্চিত করবেন।
+                        </p>
+                      </>
+                    ) : (
+                      <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs font-semibold text-amber-900">
+                        অ্যাডমিন এখনো {effectiveMfsMethod.label} নম্বর সেট করেননি। অনুগ্রহ করে{' '}
+                        <strong>Cash on Delivery</strong> বেছে নিন অথবা দোকানের সাথে যোগাযোগ করুন।
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Total Summary */}
+            <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-2 text-xs">
               <div className="flex justify-between text-[#52665C]">
                 <span>পণ্যের মূল্য ({formatBDT(unitPrice)} × {quantity})</span>
                 <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(productTotal)}</span>
@@ -429,16 +683,28 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
             <button
               type="submit"
-              disabled={submitting || !product.inStock || variantInvalid}
-              className="w-full min-h-[48px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+              disabled={
+                submitting ||
+                !product.inStock ||
+                variantInvalid ||
+                missingMfsNumber ||
+                noPaymentMethodsAvailable
+              }
+              className="w-full min-h-[50px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 shadow-sm transition"
             >
-              <ShoppingBag className="w-4 h-4 text-[#E5C158]" />
+              {effectiveMfsMethod ? (
+                <CheckCircle2 className="w-4 h-4 text-[#42C995]" />
+              ) : (
+                <ShoppingBag className="w-4 h-4 text-[#E5C158]" />
+              )}
               <span>
                 {submitting
-                  ? 'অর্ডার কনফার্ম হচ্ছে...'
+                  ? 'অর্ডার জমা হচ্ছে...'
                   : !product.inStock
                     ? 'স্টক শেষ'
-                    : `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`}
+                    : effectiveMfsMethod
+                      ? `টাকা পাঠানো হয়েছে · ${formatBDT(grandTotal)}`
+                      : `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`}
               </span>
             </button>
           </form>

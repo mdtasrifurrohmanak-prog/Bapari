@@ -10,9 +10,11 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
-import type { AppSection, BusinessSettings } from '../types/business';
+import type { AppSection, BusinessSettings, ManualPaymentSettings } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { getDefaultManualPaymentSettings } from '../utils/paymentSettings';
 import { compressLogoImage, hashPin } from '../utils/security';
 
 const SHARED_PUBLIC_ORIGIN =
@@ -20,14 +22,20 @@ const SHARED_PUBLIC_ORIGIN =
 
 interface SettingsViewProps {
   settings: BusinessSettings;
+  paymentSettings?: ManualPaymentSettings;
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
+  onSavePaymentSettings?: (
+    next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
+  ) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
+  paymentSettings,
   onSaveSettings,
+  onSavePaymentSettings,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -138,6 +146,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ব্যাকআপ নিন
         </button>
       </div>
+
+      {/* Owner-Only Free Manual Payment Settings */}
+      {onSavePaymentSettings && (
+        <AdminPaymentSettingsCard
+          paymentSettings={paymentSettings ?? getDefaultManualPaymentSettings()}
+          onSavePaymentSettings={onSavePaymentSettings}
+        />
+      )}
 
       {/* PWA Install Card */}
       <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

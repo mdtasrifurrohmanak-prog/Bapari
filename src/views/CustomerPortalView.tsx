@@ -54,6 +54,7 @@ interface CustomerPortalViewProps {
   customerSession: CustomerSession;
   customerProfile?: CustomerProfile | null;
   settings: BusinessSettings;
+  paymentSettings?: import('../types/business').ManualPaymentSettings;
   products: CustomerProduct[];
   loadingProducts: boolean;
   productsError: string;
@@ -121,6 +122,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   customerSession,
   customerProfile = null,
   settings,
+  paymentSettings,
   products,
   loadingProducts,
   productsError,
@@ -1505,6 +1507,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           sessionPhone={customerSession.phone}
           customerProfile={customerProfile}
           shopName={settings.shopName}
+          paymentSettings={paymentSettings}
           onClose={() => setDirectOrderProduct(null)}
           onSubmitted={(order) => {
             if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
@@ -1529,6 +1532,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               finalTotal: order.finalTotal,
               status: order.status || 'CONFIRMED',
               updatedAt: order.updatedAt || order.confirmedAt,
+              paymentMethod: order.paymentMethod,
+              manualPaymentMethodName: order.manualPaymentMethodName,
+              manualPaymentAccountNumber: order.manualPaymentAccountNumber,
+              manualPaymentStatus: order.manualPaymentStatus,
             });
           }}
         />

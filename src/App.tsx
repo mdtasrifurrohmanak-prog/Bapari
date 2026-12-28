@@ -79,6 +79,10 @@ import {
   subscribeOrderRequests,
   subscribeOrders,
 } from './firebase/orderStore';
+import {
+  saveManualPaymentSettings,
+  subscribeManualPaymentSettings,
+} from './firebase/paymentSettingsStore';
 import { subscribePurchaseReturns, subscribePurchases } from './firebase/purchaseStore';
 import {
   acquireActiveSessionLock,
@@ -102,6 +106,7 @@ import {
   resolveShopName,
   resolveShopSubtitle,
 } from './utils/categories';
+import { getDefaultManualPaymentSettings } from './utils/paymentSettings';
 import { refreshCustomerProfileFromCloud } from './firebase/customerProfileStore';
 import {
   clearCustomerProfileSessionLocal,
@@ -119,6 +124,7 @@ import type {
   CustomerSession,
   Invoice,
   MainCategory,
+  ManualPaymentSettings,
   OrderRequest,
   Product,
   ProductCost,
@@ -265,6 +271,9 @@ function AppShell() {
 
   // Business state backed by Firestore real-time snapshots
   const [publicSettings, setPublicSettings] = useState<Partial<BusinessSettings>>({});
+  const [paymentSettings, setPaymentSettings] = useState<ManualPaymentSettings>(() =>
+    getDefaultManualPaymentSettings()
+  );
   const [privateSettings, setPrivateSettings] = useState<{
     lastBackupAt: string | null;
     pinEnabled: boolean;
@@ -490,10 +499,12 @@ function AppShell() {
     });
 
     const unsubPublicSettings = subscribePublicSettings(setPublicSettings, () => {});
+    const unsubPaymentSettings = subscribeManualPaymentSettings(setPaymentSettings, () => {});
 
     return () => {
       unsub();
       unsubPublicSettings();
+      unsubPaymentSettings();
     };
   }, []);
 
@@ -1236,6 +1247,7 @@ function AppShell() {
           customerSession={customerSession}
           customerProfile={customerProfile}
           settings={settings}
+          paymentSettings={paymentSettings}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
           productsError={customerProductsError}
@@ -1603,7 +1615,11 @@ function AppShell() {
           {activeSection === 'settings' && actor.role === 'owner' && (
             <SettingsView
               settings={settings}
+              paymentSettings={paymentSettings}
               onSaveSettings={handleSaveSettings}
+              onSavePaymentSettings={async (next) => {
+                await saveManualPaymentSettings(next, actor);
+              }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}
             />

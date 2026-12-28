@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Package, User } from 'lucide-react';
+import { PaymentBrandMark } from './PaymentBrandMark';
 import { OrderJourneyTracker } from './OrderJourneyTracker';
-import type { CustomerOrder, CustomerProfile, OrderRequestStatus } from '../types/business';
+import type {
+  CustomerOrder,
+  CustomerProfile,
+  ManualPaymentBrandKey,
+  ManualPaymentStatus,
+  OrderPaymentMethodKey,
+  OrderRequestStatus,
+} from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT, mulMoney } from '../utils/money';
+import { MANUAL_PAYMENT_STATUS_META } from '../utils/paymentSettings';
 
 export interface ConfirmedOrderSuccessData {
   orderId: string;
@@ -21,6 +30,10 @@ export interface ConfirmedOrderSuccessData {
   finalTotal: number;
   status: OrderRequestStatus;
   updatedAt?: string;
+  paymentMethod?: OrderPaymentMethodKey;
+  manualPaymentMethodName?: string;
+  manualPaymentAccountNumber?: string;
+  manualPaymentStatus?: ManualPaymentStatus;
 }
 
 interface OrderConfirmationSuccessPageProps {
@@ -68,6 +81,18 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
   const resolvedStatus: OrderRequestStatus = liveOrder?.status || order.status || 'CONFIRMED';
   const resolvedUpdatedAt = liveOrder?.updatedAt || order.updatedAt || '';
   const updatedAtLabel = resolvedUpdatedAt ? formatBanglaTimestamp(resolvedUpdatedAt) : undefined;
+  const resolvedPaymentMethod = liveOrder?.paymentMethod ?? order.paymentMethod ?? 'cod';
+  const resolvedManualMethodName =
+    liveOrder?.manualPaymentMethodName ?? order.manualPaymentMethodName ?? '';
+  const resolvedManualAccount =
+    liveOrder?.manualPaymentAccountNumber ?? order.manualPaymentAccountNumber ?? '';
+  const resolvedManualStatus: ManualPaymentStatus =
+    liveOrder?.manualPaymentStatus ?? order.manualPaymentStatus ?? 'none';
+  const isManualMfs = resolvedManualStatus !== 'none' || ['bkash', 'nagad', 'rocket', 'manual'].includes(resolvedPaymentMethod);
+  const brandKey: ManualPaymentBrandKey =
+    resolvedPaymentMethod === 'bkash' || resolvedPaymentMethod === 'nagad' || resolvedPaymentMethod === 'rocket'
+      ? resolvedPaymentMethod
+      : 'custom';
 
   const rawImage =
     liveOrder?.productImageDataUrl || order.productImageDataUrl || fallbackImageUrl || '';
@@ -254,6 +279,70 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
                     {formatBDT(resolvedTotal)}
                   </div>
                 </div>
+
+                {/* Live Payment Method & Verification Status */}
+                <div className="pt-3 mt-2 border-t border-[#E8EFEA] flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <PaymentBrandMark
+                      brandKey={isManualMfs ? brandKey : 'cod'}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0F1F17] truncate">
+                        {isManualMfs
+                          ? resolvedManualMethodName || resolvedPaymentMethod.toUpperCase()
+                          : 'Cash on Delivery'}
+                      </div>
+                      {isManualMfs && resolvedManualAccount && (
+                        <div className="text-[11px] font-mono-num text-[#52665C] truncate">
+                          {resolvedManualAccount}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {isManualMfs ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold ${
+                        MANUAL_PAYMENT_STATUS_META[
+                          resolvedManualStatus === 'none'
+                            ? 'pending_verification'
+                            : resolvedManualStatus
+                        ].badgeClass
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          MANUAL_PAYMENT_STATUS_META[
+                            resolvedManualStatus === 'none'
+                              ? 'pending_verification'
+                              : resolvedManualStatus
+                          ].dotColor
+                        }`}
+                      />
+                      <span>
+                        {
+                          MANUAL_PAYMENT_STATUS_META[
+                            resolvedManualStatus === 'none'
+                              ? 'pending_verification'
+                              : resolvedManualStatus
+                          ].labelBn
+                        }
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-[#DCE5DF] bg-[#F4F8F5] text-[#0D3B26] text-[11px] font-bold">
+                      পণ্য হাতে পেয়ে পেমেন্ট
+                    </span>
+                  )}
+                </div>
+
+                {isManualMfs && resolvedManualStatus === 'pending_verification' && (
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
+                    আপনার পেমেন্ট তথ্য পাওয়া গেছে। অ্যাডমিন অ্যাকাউন্ট যাচাই করে নিশ্চিত করলে স্ট্যাটাস{' '}
+                    <strong>Paid</strong> হয়ে যাবে।
+                  </p>
+                )}
               </div>
             </section>
 

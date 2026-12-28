@@ -60,9 +60,11 @@ import {
   RETURN_STATUS_META,
 } from '../utils/orders';
 import { OrderJourneyTracker } from '../components/OrderJourneyTracker';
+import { PaymentBrandMark } from '../components/PaymentBrandMark';
 import { DeliveryConfirmationAndReview } from '../components/DeliveryConfirmationAndReview';
 import { fetchReviewsByOrderIds } from '../firebase/reviewStore';
-import type { ProductReview } from '../types/business';
+import type { ManualPaymentBrandKey, ProductReview } from '../types/business';
+import { isManualMfsOrder, MANUAL_PAYMENT_STATUS_META } from '../utils/paymentSettings';
 import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
@@ -1110,7 +1112,21 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   </div>
 
                   {/* Invoice & Payment Summary Notice (Once Confirmed or Generated) */}
-                  {(invoiceNum || linkedOrder || req.orderType === 'direct') && (
+                  {(invoiceNum || linkedOrder || req.orderType === 'direct') && (() => {
+                    const cPayMethod = linkedOrder?.paymentMethod ?? req.paymentMethod ?? 'cod';
+                    const cManualStatus = linkedOrder?.manualPaymentStatus ?? req.manualPaymentStatus ?? 'none';
+                    const cManualName = linkedOrder?.manualPaymentMethodName ?? req.manualPaymentMethodName ?? '';
+                    const cRejectReason = linkedOrder?.manualPaymentRejectReason ?? req.manualPaymentRejectReason ?? '';
+                    const cIsManual = isManualMfsOrder({
+                      manualPaymentStatus: cManualStatus,
+                      paymentMethod: cPayMethod,
+                    });
+                    const cBrandKey: ManualPaymentBrandKey =
+                      cPayMethod === 'bkash' || cPayMethod === 'nagad' || cPayMethod === 'rocket'
+                        ? cPayMethod
+                        : 'custom';
+                    return (
+                    <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#065F46]">
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2 font-semibold flex-wrap">
@@ -1122,9 +1138,36 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                               <>অর্ডার ইনভয়েস প্রস্তুত ({orderNum})</>
                             )}
                           </span>
-                          {req.orderType === 'direct' && (
-                            <span className="px-1.5 py-0.5 rounded bg-white border border-[#A7F3D0] text-[10px] font-bold">
-                              Cash on Delivery
+                          {cIsManual ? (
+                            <span className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-white border border-[#DCE5DF] text-[10.5px] font-bold text-[#0F1F17]">
+                              <PaymentBrandMark brandKey={cBrandKey} size="sm" />
+                              <span>{cManualName || cPayMethod.toUpperCase()}</span>
+                            </span>
+                          ) : (
+                            req.orderType === 'direct' && (
+                              <span className="px-1.5 py-0.5 rounded bg-white border border-[#A7F3D0] text-[10px] font-bold">
+                                Cash on Delivery
+                              </span>
+                            )
+                          )}
+                          {cIsManual && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-bold ${
+                                MANUAL_PAYMENT_STATUS_META[
+                                  cManualStatus === 'none' ? 'pending_verification' : cManualStatus
+                                ].badgeClass
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  MANUAL_PAYMENT_STATUS_META[
+                                    cManualStatus === 'none' ? 'pending_verification' : cManualStatus
+                                  ].dotColor
+                                }`}
+                              />
+                              {MANUAL_PAYMENT_STATUS_META[
+                                cManualStatus === 'none' ? 'pending_verification' : cManualStatus
+                              ].labelBn}
                             </span>
                           )}
                         </div>
@@ -1192,7 +1235,24 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                         )}
                       </div>
                     </div>
-                  )}
+                    {cIsManual && cManualStatus === 'rejected' && (
+                      <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-900 leading-relaxed flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-bold">
+                            আপনার {cManualName || cPayMethod.toUpperCase()} পেমেন্ট যাচাইয়ে পাওয়া যায়নি (Rejected)
+                          </div>
+                          {cRejectReason ? (
+                            <p className="mt-0.5">কারণ: {cRejectReason}</p>
+                          ) : (
+                            <p className="mt-0.5">অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    </div>
+                    );
+                  })()}
 
                   {/* Locked Admin Final Price Breakdown (Final Order Review) */}
                   {breakdown && (
@@ -1906,7 +1966,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   </div>
                   {history.length === 0 ? (
                     <div className="p-3.5 text-[#52665C] text-center">
-                      এখনও কোনো পেমেন্ট রেকর্ড যুক্ত হয়নি। (Cash on Delivery হলে পণ্য হাতে পেয়ে পরিশোধ করবেন।)
+                      {(order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'pending_verification'
+                        ? 'আপনার পাঠানো পেমেন্ট তথ্য যাচাইয়ের অপেক্ষায় রয়েছে (Pending Verification)।'
+                        : (order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'paid'
+                          ? 'আপনার ম্যানুয়াল পেমেন্ট অ্যাডমিন কর্তৃক যাচাই ও নিশ্চিত (Paid) করা হয়েছে।'
+                          : (order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'rejected'
+                            ? `আপনার পেমেন্ট যাচাইয়ে পাওয়া যায়নি।${(order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason) ? ` কারণ: ${order?.manualPaymentRejectReason ?? req.manualPaymentRejectReason}` : ''}`
+                            : 'এখনও কোনো পেমেন্ট রেকর্ড যুক্ত হয়নি। (Cash on Delivery হলে পণ্য হাতে পেয়ে পরিশোধ করবেন।)'}
                     </div>
                   ) : (
                     <div className="divide-y divide-[#EEF2EF]">

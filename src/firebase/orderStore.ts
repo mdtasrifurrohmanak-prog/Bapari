@@ -21,6 +21,7 @@ import type {
   CustomerProduct,
   Invoice,
   InvoiceItem,
+  ManualPaymentBrandKey,
   NotificationEventType,
   OrderRequest,
   OrderStatus,
@@ -48,6 +49,7 @@ import {
   isOfferExpired,
 } from '../utils/orders';
 import { generateId, normalizePhone, parseCustomerMobileNumber } from '../utils/security';
+import { resolveOrderPaymentMethodKey } from '../utils/paymentSettings';
 import { deductProductStock, restoreProductStock } from '../utils/variants';
 import { cancelCloudInvoice } from './cloudStore';
 import { db, handleFirestoreError, OperationType } from './config';
@@ -579,6 +581,14 @@ export async function submitCustomerOrderRequest(
   return requestDoc;
 }
 
+export interface SubmitDirectManualPaymentInput {
+  methodId: string;
+  methodName: string;
+  brandKey: ManualPaymentBrandKey;
+  accountNumber: string;
+  paymentType?: string;
+}
+
 export interface SubmitDirectCodOrderInput {
   product: CustomerProduct;
   customerName: string;
@@ -593,6 +603,7 @@ export interface SubmitDirectCodOrderInput {
   quantity: number;
   deliveryOptionId: string;
   customerNote?: string;
+  manualPayment?: SubmitDirectManualPaymentInput;
 }
 
 export async function submitDirectCodOrder(
@@ -629,6 +640,18 @@ export async function submitDirectCodOrder(
     !(ALLOWED_DIRECT_DELIVERY_CHARGES as readonly number[]).includes(chosenDelivery.charge)
   ) {
     throw new Error('সঠিক ডেলিভারি অপশন নির্বাচন করুন।');
+  }
+
+  const manualPayment = input.manualPayment;
+  if (manualPayment) {
+    const cleanNum = manualPayment.accountNumber.trim();
+    const cleanName = manualPayment.methodName.trim();
+    if (!cleanNum || cleanNum.length < 6 || cleanNum.length > 30) {
+      throw new Error('অ্যাডমিন এখনো এই পেমেন্ট নম্বর সেট করেননি। অনুগ্রহ করে Cash on Delivery বেছে নিন।');
+    }
+    if (!cleanName) {
+      throw new Error('সঠিক পেমেন্ট মেথড নির্বাচন করুন।');
+    }
   }
 
   const requestDocId = `req_${generateId()}`;
@@ -741,6 +764,37 @@ export async function submitDirectCodOrder(
             ? input.product.imageDataUrl
             : '');
 
+      const isManualMfs = Boolean(manualPayment);
+      const resolvedMethodKey = isManualMfs && manualPayment
+        ? resolveOrderPaymentMethodKey(manualPayment.methodId)
+        : 'cod';
+      const safeMethodId = isManualMfs && manualPayment
+        ? manualPayment.methodId.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+        : undefined;
+      const safeMethodName = isManualMfs && manualPayment
+        ? sliceUtf8Bytes(manualPayment.methodName.trim(), 64)
+        : undefined;
+      const safeAccountNumber = isManualMfs && manualPayment
+        ? manualPayment.accountNumber.trim().slice(0, 30)
+        : undefined;
+      const manualTypeLabel = manualPayment?.paymentType?.trim() || 'Send Money';
+      const orderAdminNote = isManualMfs && safeMethodName && safeAccountNumber
+        ? `ম্যানুয়াল পেমেন্ট (${safeMethodName} · ${manualTypeLabel}: ${safeAccountNumber}) — অ্যাডমিন যাচাইয়ের অপেক্ষায়।`
+        : 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।';
+
+      const manualFields = isManualMfs && safeMethodId && safeMethodName && safeAccountNumber
+        ? {
+            manualPaymentMethodId: safeMethodId,
+            manualPaymentMethodName: safeMethodName,
+            manualPaymentAccountNumber: safeAccountNumber,
+            manualPaymentAmount: finalTotal,
+            manualPaymentStatus: 'pending_verification' as const,
+            manualPaymentSubmittedAt: nowIso,
+          }
+        : {
+            manualPaymentStatus: 'none' as const,
+          };
+
       const requestDoc: OrderRequest = {
         id: requestDocId,
         requestId,
@@ -767,12 +821,12 @@ export async function submitDirectCodOrder(
         otherCharges: 0,
         discount: 0,
         finalTotal,
-        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
+        adminNote: orderAdminNote,
         offerVersion: 1,
         offerSentAt: nowIso,
         offerExpiry: '',
         offerSentByUid: 'system',
-        offerSentByName: 'Direct Checkout',
+        offerSentByName: isManualMfs ? 'Manual Payment Checkout' : 'Direct Checkout',
         confirmedOfferVersion: 1,
         customerResponseAt: nowIso,
         cancelReason: '',
@@ -782,7 +836,8 @@ export async function submitDirectCodOrder(
         invoiceNumber: '',
         paymentStatus: 'unpaid',
         orderType: 'direct',
-        paymentMethod: 'cod',
+        paymentMethod: resolvedMethodKey,
+        ...manualFields,
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -812,7 +867,7 @@ export async function submitDirectCodOrder(
         selectedColor,
         quantity,
         customerNote: contactNote,
-        adminNote: 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।',
+        adminNote: orderAdminNote,
         adminFinalPrice: unitPrice,
         deliveryCharge,
         deliveryOption: chosenDelivery.labelBn,
@@ -823,7 +878,8 @@ export async function submitDirectCodOrder(
         status: 'CONFIRMED',
         paymentStatus: 'unpaid',
         orderType: 'direct',
-        paymentMethod: 'cod',
+        paymentMethod: resolvedMethodKey,
+        ...manualFields,
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -854,15 +910,21 @@ export async function submitDirectCodOrder(
         toStatus: 'CONFIRMED',
         actorType: 'customer',
         actorName: customerName,
-        note: `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
+        note: isManualMfs && safeMethodName && safeAccountNumber
+          ? `ম্যানুয়াল পেমেন্ট অর্ডার (${orderNumber}) — ${safeMethodName} (${safeAccountNumber}) · ৳${finalTotal} [Pending Verification]`
+          : `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
         nowIso,
       });
 
       const adminNtf = makeNotification({
         recipientType: 'admin',
-        eventType: 'ORDER_CONFIRMED',
-        title: `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
-        message: `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
+        eventType: isManualMfs ? 'MANUAL_PAYMENT_SUBMITTED' : 'ORDER_CONFIRMED',
+        title: isManualMfs && safeMethodName
+          ? `পেমেন্ট যাচাই প্রয়োজন: ${safeMethodName} (${orderNumber})`
+          : `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
+        message: isManualMfs && safeMethodName && safeAccountNumber
+          ? `${customerName} (${ownerPhone}) · ${safeMethodName} (${safeAccountNumber})-এ ৳${finalTotal} পাঠিয়েছেন বলে জানিয়েছেন। আপনার অ্যাকাউন্ট চেক করে Paid বা Rejected করুন।`
+          : `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
         requestDocId,
         requestId,
         orderId,
@@ -873,8 +935,12 @@ export async function submitDirectCodOrder(
         recipientType: 'customer',
         customerPhone: ownerPhone,
         eventType: 'ORDER_CONFIRMED',
-        title: `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
-        message: `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
+        title: isManualMfs && safeMethodName
+          ? `অর্ডার গৃহীত · পেমেন্ট যাচাই চলছে (${orderNumber})`
+          : `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
+        message: isManualMfs && safeMethodName
+          ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি গৃহীত হয়েছে। ${safeMethodName} পেমেন্ট (৳${finalTotal}) বর্তমানে Pending Verification অবস্থায় আছে।`
+          : `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
         requestDocId,
         requestId,
         orderId,
@@ -2568,6 +2634,127 @@ export async function updateOrderRefundByOwner(params: {
   secBatch.set(doc(db, 'orderStatusHistory', history.id), history);
   secBatch.set(doc(db, 'notifications', custNtf.id), custNtf);
   await secBatch.commit().catch((e) => console.error('Non-blocking refund notification failed:', e));
+}
+
+// ---------------------------------------------------------------------------
+// Owner-Only Manual MFS Payment Verification (Paid / Rejected)
+// ---------------------------------------------------------------------------
+
+export async function verifyManualOrderPayment(params: {
+  order: CustomerOrder;
+  action: 'paid' | 'rejected';
+  reason?: string;
+  actor: UserRoleProfile;
+}): Promise<void> {
+  const { order, action, actor } = params;
+  if (actor.role !== 'owner' || !actor.active) {
+    throw new Error('ম্যানুয়াল পেমেন্ট যাচাই করার অনুমতি শুধুমাত্র মালিকের (Owner) রয়েছে।');
+  }
+
+  const nowIso = new Date().toISOString();
+  const cleanReason =
+    action === 'rejected'
+      ? sliceUtf8Bytes((params.reason ?? '').trim(), 300)
+      : '';
+  const verifierName = sliceUtf8Bytes((actor.displayName || actor.email || 'Owner').trim(), 120);
+  const methodName = order.manualPaymentMethodName || order.paymentMethod || 'Mobile Banking';
+
+  const orderRef = doc(db, 'orders', order.id);
+  const reqRef = doc(db, 'orderRequests', order.requestDocId);
+
+  try {
+    const freshOrder = await runTransaction(db, async (tx) => {
+      const [orderSnap, reqSnap] = await Promise.all([tx.get(orderRef), tx.get(reqRef)]);
+      if (!orderSnap.exists()) {
+        throw new Error('অর্ডারটি খুঁজে পাওয়া যায়নি।');
+      }
+      const existingOrder = orderSnap.data() as CustomerOrder;
+      const finalTotal = roundMoney(Math.max(0, existingOrder.finalTotal || 0));
+
+      const orderPatch: Record<string, unknown> =
+        action === 'paid'
+          ? {
+              manualPaymentStatus: 'paid',
+              paymentStatus: 'paid',
+              totalPaid: finalTotal,
+              dueAmount: 0,
+              manualPaymentVerifiedAt: nowIso,
+              manualPaymentVerifiedByName: verifierName,
+              manualPaymentRejectReason: '',
+              updatedAt: nowIso,
+            }
+          : {
+              manualPaymentStatus: 'rejected',
+              paymentStatus: 'unpaid',
+              totalPaid: 0,
+              dueAmount: finalTotal,
+              manualPaymentVerifiedAt: nowIso,
+              manualPaymentVerifiedByName: verifierName,
+              manualPaymentRejectReason: cleanReason,
+              updatedAt: nowIso,
+            };
+
+      tx.update(orderRef, orderPatch);
+      if (reqSnap.exists()) {
+        tx.update(reqRef, orderPatch);
+      }
+      return existingOrder;
+    });
+
+    try {
+      const secBatch = writeBatch(db);
+      const history = makeHistory({
+        requestDocId: freshOrder.requestDocId,
+        requestId: freshOrder.requestId,
+        orderId: freshOrder.id,
+        customerPhone: freshOrder.customerPhone,
+        fromStatus: freshOrder.manualPaymentStatus || 'pending_verification',
+        toStatus: action === 'paid' ? 'PAYMENT_VERIFIED_PAID' : 'PAYMENT_REJECTED',
+        actorType: 'admin',
+        actorName: verifierName,
+        note:
+          action === 'paid'
+            ? `${methodName} পেমেন্ট যাচাই সম্পন্ন — Paid (৳${freshOrder.finalTotal})`
+            : `${methodName} পেমেন্ট প্রত্যাখ্যাত${cleanReason ? `: ${cleanReason}` : ''}`,
+        nowIso,
+      });
+      const custNtf = makeNotification({
+        recipientType: 'customer',
+        customerPhone: freshOrder.customerPhone,
+        eventType: action === 'paid' ? 'MANUAL_PAYMENT_VERIFIED' : 'MANUAL_PAYMENT_REJECTED',
+        title:
+          action === 'paid'
+            ? `পেমেন্ট নিশ্চিত হয়েছে (${freshOrder.orderNumber})`
+            : `পেমেন্ট যাচাইয়ে পাওয়া যায়নি (${freshOrder.orderNumber})`,
+        message:
+          action === 'paid'
+            ? `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}) সফলভাবে যাচাই হয়েছে। স্ট্যাটাস: Paid।`
+            : `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}) যাচাই করে পাওয়া যায়নি।${cleanReason ? ` কারণ: ${cleanReason}` : ' অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'}`.slice(
+                0,
+                500
+              ),
+        requestDocId: freshOrder.requestDocId,
+        requestId: freshOrder.requestId,
+        orderId: freshOrder.id,
+        invoiceNumber: freshOrder.invoiceNumber,
+        nowIso,
+      });
+      secBatch.set(doc(db, 'orderStatusHistory', history.id), stripUndefined({ ...history }));
+      secBatch.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
+      await secBatch.commit();
+    } catch (secErr) {
+      console.error('Non-blocking manual payment verification notification failed:', secErr);
+    }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('অনুমতি শুধুমাত্র মালিকের') ||
+        err.message.includes('খুঁজে পাওয়া যায়নি'))
+    ) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+  }
 }
 
 export function getShopFallbackName(settings: BusinessSettings): string {
