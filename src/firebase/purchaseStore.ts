@@ -260,6 +260,57 @@ export async function updatePurchase(
   }
 }
 
+export async function attachProductsToPurchase(
+  purchase: PurchaseRecord,
+  newItems: PurchaseBatchItem[]
+): Promise<void> {
+  if (!Array.isArray(newItems) || newItems.length === 0) {
+    throw new Error('অন্তত একটি প্রোডাক্ট নির্বাচন করুন।');
+  }
+
+  // Drop legacy auto-generated placeholder item when real catalog products are attached
+  const existingRealItems = Array.isArray(purchase.items)
+    ? purchase.items.filter((it) => !it.itemId?.startsWith('legacy_'))
+    : [];
+
+  const combined = [...existingRealItems, ...newItems];
+  if (combined.length > 50) {
+    throw new Error('একটি ক্রয় রেকর্ডে সর্বোচ্চ ৫০টি প্রোডাক্ট যুক্ত করা যায়।');
+  }
+
+  const sanitizedItems = sanitizeBatchItems(combined) || [];
+  const itemsQty = sanitizedItems.reduce((sum, it) => sum + it.quantity, 0);
+  const itemsProductCost = roundMoney(sanitizedItems.reduce((sum, it) => sum + it.lineTotal, 0));
+
+  // If attached items carry costs, auto-update productCost; otherwise preserve manual productCost
+  const effectiveProductCost =
+    itemsProductCost > 0 ? itemsProductCost : Math.max(0, Number(purchase.productCost) || 0);
+  const effectiveQty = Math.max(1, itemsQty);
+
+  const totals = computePurchaseTotals({
+    quantity: effectiveQty,
+    productCost: effectiveProductCost,
+    parcelCost: purchase.parcelCost || 0,
+    transportCost: purchase.transportCost || 0,
+    foodCost: purchase.foodCost || 0,
+    otherCost: purchase.otherCost || 0,
+  });
+
+  try {
+    await updateDoc(doc(db, 'purchases', purchase.id), {
+      items: sanitizedItems,
+      quantity: totals.quantity,
+      productCost: totals.productCost,
+      otherExpensesTotal: totals.otherExpensesTotal,
+      totalCost: totals.totalCost,
+      costPerPiece: totals.costPerPiece,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `purchases/${purchase.id}`);
+  }
+}
+
 export function subscribePurchaseDocuments(
   purchaseId: string,
   onData: (docs: PurchaseDocumentMeta[]) => void,

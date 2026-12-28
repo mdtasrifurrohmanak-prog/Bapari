@@ -348,7 +348,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               className="w-full min-h-[44px] rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#145335] active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
             >
               {submitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-[#E5C158]" />}
-              <span>{submitting ? 'লগইন চালু হচ্ছে...' : 'এই ডিভাইসে লগইন চালু করুন'}</span>
+              <span>{submitting ? 'আগের ডিভাইস লগআউট হচ্ছে...' : 'অন্য ডিভাইস লগআউট করে এখানে লগইন করুন'}</span>
             </button>
             <button
               type="button"

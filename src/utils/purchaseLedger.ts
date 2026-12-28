@@ -1155,3 +1155,273 @@ export function computePurchaseLedgerSnapshot(params: {
     pendingOrdersCountByCategory,
   };
 }
+
+export interface PurchaseRecordProfitSummary {
+  purchaseId: string;
+  mainCategory: MainCategory;
+  supplierKey: string;
+  supplierName: string;
+  linkedProductCount: number;
+  linkedTotalUnits: number;
+  soldUnits: number;
+  remainingUnits: number;
+  soldPurchaseCost: number; // মোট ক্রয়মূল্য (বিক্রি হওয়া প্রোডাক্টের)
+  soldRevenue: number; // মোট বিক্রয়মূল্য
+  netProfit: number; // মোট লাভ (soldRevenue - soldPurchaseCost)
+}
+
+export interface SupplierProfitSummary {
+  supplierKey: string;
+  supplierName: string;
+  mainCategory: MainCategory;
+  recordCount: number;
+  totalPurchaseExpense: number;
+  linkedTotalUnits: number;
+  soldUnits: number;
+  remainingUnits: number;
+  soldPurchaseCost: number;
+  soldRevenue: number;
+  netProfit: number;
+}
+
+export interface InvoicePurchaseSummarySnapshot {
+  byPurchaseId: Map<string, PurchaseRecordProfitSummary>;
+  bySupplierKey: Map<string, SupplierProfitSummary>;
+}
+
+/**
+ * Computes automated purchase-sales-profit strictly from CONFIRMED (non-cancelled) invoices ONLY.
+ * - Un-invoiced orders are NEVER counted.
+ * - Cancelled invoices (status === 'cancelled') are NEVER counted.
+ * - Duplicate invoice IDs are strictly deduplicated so an invoice is NEVER counted twice.
+ * - Same product purchased from multiple shops (e.g., আদি কুটুম, লাইফ ফ্যাশন) uses strict FIFO
+ *   chronological allocation so each sale deducts stock and unitCost from the oldest batch first.
+ * - Tracks partial sales accurately with remainingUnits on both batch and supplier levels.
+ */
+export function computeInvoiceConfirmedPurchaseSummary(params: {
+  purchases: PurchaseRecord[];
+  invoices: Invoice[];
+  products: Product[];
+}): InvoicePurchaseSummarySnapshot {
+  const { purchases, invoices, products } = params;
+  const productsById = new Map(products.map((p) => [p.id, p]));
+
+  const byPurchaseId = new Map<string, PurchaseRecordProfitSummary>();
+  const bySupplierKey = new Map<string, SupplierProfitSummary>();
+
+  interface FifoSlot {
+    purchaseId: string;
+    purchaseDate: string;
+    mainCategory: MainCategory;
+    supplierKey: string;
+    productId: string;
+    productCode: string;
+    productName: string;
+    unitCost: number;
+    remainingQty: number;
+  }
+
+  const slots: FifoSlot[] = [];
+
+  // Sort purchase records chronologically for accurate FIFO stock consumption
+  const sortedPurchases = [...purchases].sort((a, b) => {
+    const byDate = (a.purchaseDate || '').localeCompare(b.purchaseDate || '');
+    if (byDate !== 0) return byDate;
+    const byTime = (a.createdAt || '').localeCompare(b.createdAt || '');
+    if (byTime !== 0) return byTime;
+    return a.id.localeCompare(b.id);
+  });
+
+  for (const p of sortedPurchases) {
+    const mc = resolvePurchaseMainCategory(p);
+    const displaySupplier = (p.supplierName || '').trim() || getCategoryMeta(mc).labelBn;
+    const supplierKey = `${mc}::${normStr(displaySupplier)}`;
+
+    const realItems = Array.isArray(p.items)
+      ? p.items.filter((it) => !it.itemId?.startsWith('legacy_'))
+      : [];
+
+    const linkedTotalUnits = realItems.reduce(
+      (sum, it) => sum + Math.max(0, Math.floor(Number(it.quantity) || 0)),
+      0
+    );
+
+    const summary: PurchaseRecordProfitSummary = {
+      purchaseId: p.id,
+      mainCategory: mc,
+      supplierKey,
+      supplierName: displaySupplier,
+      linkedProductCount: realItems.length,
+      linkedTotalUnits,
+      soldUnits: 0,
+      remainingUnits: linkedTotalUnits,
+      soldPurchaseCost: 0,
+      soldRevenue: 0,
+      netProfit: 0,
+    };
+    byPurchaseId.set(p.id, summary);
+
+    let sup = bySupplierKey.get(supplierKey);
+    if (!sup) {
+      sup = {
+        supplierKey,
+        supplierName: displaySupplier,
+        mainCategory: mc,
+        recordCount: 0,
+        totalPurchaseExpense: 0,
+        linkedTotalUnits: 0,
+        soldUnits: 0,
+        remainingUnits: 0,
+        soldPurchaseCost: 0,
+        soldRevenue: 0,
+        netProfit: 0,
+      };
+      bySupplierKey.set(supplierKey, sup);
+    }
+    const otherSum =
+      Math.max(0, Number(p.transportCost) || 0) +
+      Math.max(0, Number(p.foodCost) || 0) +
+      Math.max(0, Number(p.otherCost) || 0);
+    const recTotal =
+      Math.max(0, Number(p.totalCost) || 0) ||
+      Math.max(0, Number(p.productCost) || 0) +
+        Math.max(0, Number(p.parcelCost) || 0) +
+        otherSum;
+
+    sup.recordCount += 1;
+    sup.totalPurchaseExpense = fromPaisa(
+      toPaisa(sup.totalPurchaseExpense) + toPaisa(recTotal)
+    );
+    sup.linkedTotalUnits += linkedTotalUnits;
+    sup.remainingUnits = Math.max(0, sup.linkedTotalUnits - sup.soldUnits);
+
+    for (const item of realItems) {
+      const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+      if (qty <= 0) continue;
+      slots.push({
+        purchaseId: p.id,
+        purchaseDate: p.purchaseDate || '',
+        mainCategory: mc,
+        supplierKey,
+        productId: item.productId || '',
+        productCode: item.productCode || '',
+        productName: item.productName || '',
+        unitCost: roundMoney(Math.max(0, Number(item.unitCost) || 0)),
+        remainingQty: qty,
+      });
+    }
+  }
+
+  // Strictly count ONLY confirmed (non-cancelled) invoices, deduplicated by invoice ID!
+  const seenInvoiceIds = new Set<string>();
+  const confirmedInvoices = [...invoices]
+    .filter((inv) => {
+      if (!inv || !inv.id) return false;
+      if (inv.status === 'cancelled') return false;
+      if (seenInvoiceIds.has(inv.id)) return false;
+      seenInvoiceIds.add(inv.id);
+      return true;
+    })
+    .sort((a, b) => {
+      const byDate = (a.invoiceDate || '').localeCompare(b.invoiceDate || '');
+      if (byDate !== 0) return byDate;
+      return (a.createdAt || '').localeCompare(b.createdAt || '');
+    });
+
+  const matchesSlot = (
+    slot: FifoSlot,
+    item: { productId?: string; productCode?: string; productName?: string }
+  ): boolean => {
+    if (slot.productId && item.productId && slot.productId === item.productId) return true;
+    const sc = normStr(slot.productCode);
+    const ic = normStr(item.productCode);
+    if (sc && ic && sc === ic) return true;
+    const sn = normStr(slot.productName);
+    const inn = normStr(item.productName);
+    if (sn && inn && sn === inn) return true;
+    return false;
+  };
+
+  for (const inv of confirmedInvoices) {
+    const items = Array.isArray(inv.items) ? inv.items : [];
+    if (items.length === 0) continue;
+
+    const itemsSubtotal = items.reduce(
+      (sum, it) =>
+        sum + Math.max(0, Number(it.lineTotal) || Number(it.quantity) * Number(it.unitPrice) || 0),
+      0
+    );
+    const invDiscount = Math.max(0, Number(inv.discount) || 0);
+
+    for (const item of items) {
+      const rawQty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+      const returnedQty = Math.max(0, Math.floor(Number(item.returnedQuantity) || 0));
+      const effectiveQty = Math.max(0, rawQty - returnedQty);
+      if (effectiveQty <= 0) continue;
+
+      const prod = item.productId ? productsById.get(item.productId) : undefined;
+      const mc = isValidMainCategory(item.mainCategory)
+        ? item.mainCategory
+        : prod
+          ? inferMainCategory(prod)
+          : inferMainCategory({ code: item.productCode, name: item.description });
+
+      const rawLine = Math.max(
+        0,
+        Number(item.lineTotal) || rawQty * (Number(item.unitPrice) || 0)
+      );
+      const proratedDiscount =
+        itemsSubtotal > 0 ? (rawLine / itemsSubtotal) * invDiscount : 0;
+      const unitSalePrice = rawQty > 0 ? Math.max(0, (rawLine - proratedDiscount) / rawQty) : 0;
+
+      const saleItemKey = {
+        productId: item.productId || '',
+        productCode: item.productCode || '',
+        productName: item.description || '',
+      };
+
+      // FIFO match against purchase slots: prefer same category first, then exact productId fallback
+      let candidates = slots.filter(
+        (s) => s.remainingQty > 0 && s.mainCategory === mc && matchesSlot(s, saleItemKey)
+      );
+      if (candidates.length === 0 && saleItemKey.productId) {
+        candidates = slots.filter(
+          (s) => s.remainingQty > 0 && s.productId && s.productId === saleItemKey.productId
+        );
+      }
+
+      let remaining = effectiveQty;
+      for (const slot of candidates) {
+        if (remaining <= 0) break;
+        const takeQty = Math.min(slot.remainingQty, remaining);
+        if (takeQty <= 0) continue;
+
+        const sliceCost = roundMoney(slot.unitCost * takeQty);
+        const sliceRevenue = roundMoney(unitSalePrice * takeQty);
+
+        slot.remainingQty -= takeQty;
+        remaining -= takeQty;
+
+        const pSum = byPurchaseId.get(slot.purchaseId);
+        if (pSum) {
+          pSum.soldUnits += takeQty;
+          pSum.remainingUnits = Math.max(0, pSum.linkedTotalUnits - pSum.soldUnits);
+          pSum.soldPurchaseCost = fromPaisa(toPaisa(pSum.soldPurchaseCost) + toPaisa(sliceCost));
+          pSum.soldRevenue = fromPaisa(toPaisa(pSum.soldRevenue) + toPaisa(sliceRevenue));
+          pSum.netProfit = fromPaisa(toPaisa(pSum.soldRevenue) - toPaisa(pSum.soldPurchaseCost));
+        }
+
+        const sSum = bySupplierKey.get(slot.supplierKey);
+        if (sSum) {
+          sSum.soldUnits += takeQty;
+          sSum.remainingUnits = Math.max(0, sSum.linkedTotalUnits - sSum.soldUnits);
+          sSum.soldPurchaseCost = fromPaisa(toPaisa(sSum.soldPurchaseCost) + toPaisa(sliceCost));
+          sSum.soldRevenue = fromPaisa(toPaisa(sSum.soldRevenue) + toPaisa(sliceRevenue));
+          sSum.netProfit = fromPaisa(toPaisa(sSum.soldRevenue) - toPaisa(sSum.soldPurchaseCost));
+        }
+      }
+    }
+  }
+
+  return { byPurchaseId, bySupplierKey };
+}

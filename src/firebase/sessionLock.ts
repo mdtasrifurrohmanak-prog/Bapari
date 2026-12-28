@@ -27,17 +27,24 @@ function generateSessionId(): string {
   return `sess_${Date.now().toString(36)}_${rand}`;
 }
 
+let inMemorySessionId: string | null = null;
+
 export function getOrCreateLocalSessionId(): string {
   try {
     const existing = window.localStorage.getItem(DEVICE_SESSION_KEY);
     if (existing && existing.length >= 8 && existing.length <= 128) {
+      inMemorySessionId = existing;
       return existing;
     }
-    const created = generateSessionId();
+    const created = inMemorySessionId || generateSessionId();
+    inMemorySessionId = created;
     window.localStorage.setItem(DEVICE_SESSION_KEY, created);
     return created;
   } catch {
-    return generateSessionId();
+    if (!inMemorySessionId) {
+      inMemorySessionId = generateSessionId();
+    }
+    return inMemorySessionId;
   }
 }
 

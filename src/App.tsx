@@ -251,6 +251,7 @@ function AppShell() {
   const [needsEmailConfirmationForLink, setNeedsEmailConfirmationForLink] = useState(false);
   const [verifyingEmailLink, setVerifyingEmailLink] = useState(false);
   const allowlistSyncedRef = useRef(false);
+  const explicitInteractiveSignInRef = useRef(false);
 
   // Business state backed by Firestore real-time snapshots
   const [publicSettings, setPublicSettings] = useState<Partial<BusinessSettings>>({});
@@ -433,9 +434,12 @@ function AppShell() {
           return;
         }
         resolvedProfile = profile;
+        const shouldForceTakeover = explicitInteractiveSignInRef.current;
+        explicitInteractiveSignInRef.current = false;
         const sessionStatus = await acquireActiveSessionLock(
           firebaseUser.uid,
-          firebaseUser.email || profile.email
+          firebaseUser.email || profile.email,
+          shouldForceTakeover ? { forceTakeover: true } : undefined
         );
         if (sessionStatus === 'in_use') {
           setActor(null);
@@ -448,7 +452,7 @@ function AppShell() {
             profile,
           });
           setAuthError(
-            'এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে বা ট্যাবে চালু আছে। এই ডিভাইসে লগইন চালু করতে নিচের বাটনে ট্যাপ করুন।'
+            'এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে বা ট্যাবে চালু আছে। নিচের বাটনে চাপ দিলে আগের ডিভাইস থেকে লগআউট হয়ে এখানে নতুন করে লগইন চালু হবে।'
           );
           setAuthReady(true);
           return;
@@ -882,10 +886,12 @@ function AppShell() {
     setAuthError('');
     setUnauthorizedEmail(null);
     setPendingSessionConflict(null);
+    explicitInteractiveSignInRef.current = true;
     const provider = createGoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } catch (err) {
+      explicitInteractiveSignInRef.current = false;
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code: unknown }).code)
@@ -944,6 +950,7 @@ function AppShell() {
   const handleConfirmEmailLink = async (normalizedGmail: string) => {
     setAuthError('');
     setVerifyingEmailLink(true);
+    explicitInteractiveSignInRef.current = true;
     try {
       await signInWithEmailLink(auth, normalizedGmail, window.location.href);
       window.localStorage.removeItem('bapari_email_link_pending');
@@ -951,6 +958,7 @@ function AppShell() {
       setNeedsEmailConfirmationForLink(false);
       window.history.replaceState({}, document.title, window.location.pathname);
     } catch (err) {
+      explicitInteractiveSignInRef.current = false;
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code: unknown }).code)

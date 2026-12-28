@@ -37,15 +37,14 @@ import {
   canCustomerCancelStatus,
   formatRemainingDurationBn,
   getReturnWindowRemainingMs,
-  getTrackingStepIndex,
   isOfferExpired,
   ORDER_STATUS_META,
   PAYMENT_STATUS_LABEL_BN,
   REFUND_STATUS_META,
   RETURN_REASONS,
   RETURN_STATUS_META,
-  TRACKING_TIMELINE_STEPS,
 } from '../utils/orders';
+import { OrderJourneyTracker } from '../components/OrderJourneyTracker';
 import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
@@ -533,7 +532,6 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 })
               : null;
 
-            const stepIndex = getTrackingStepIndex(effectiveStatus);
             const historyExpanded = Boolean(expandedHistoryIds[req.id]);
             const errMsg = actionError[req.id];
             const okMsg = actionSuccess[req.id];
@@ -1001,39 +999,28 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     );
                   })()}
 
-                  {/* 7-Step Order Tracking Timeline */}
+                  {/* Order Journey — 5-Stage Order Tracking UI */}
                   {!isCancelled && (
-                    <div className="pt-2 border-t border-[#EEF2EF] space-y-2.5">
-                      <div className="text-xs font-bold text-[#0F1F17]">অর্ডার ট্র্যাকিং</div>
-                      <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                        {TRACKING_TIMELINE_STEPS.map((step, idx) => {
-                          const completed = stepIndex >= idx;
-                          const isCurrent = stepIndex === idx;
-                          return (
-                            <li
-                              key={step.status}
-                              className={`flex items-start gap-2 rounded-xl px-2.5 py-2 border text-[11px] leading-snug ${
-                                isCurrent
-                                  ? 'bg-[#E7F4EC] border-[#0D3B26]/40 text-[#0D3B26] font-bold'
-                                  : completed
-                                    ? 'bg-[#F4F8F5] border-[#CBE0D3] text-[#15803D] font-semibold'
-                                    : 'bg-[#FAFBFB] border-[#EEF2EF] text-[#94A3B8]'
-                              }`}
-                            >
-                              <span
-                                className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold ${
-                                  completed
-                                    ? 'bg-[#0D3B26] text-white'
-                                    : 'bg-[#E2E8E4] text-[#64748B]'
-                                }`}
-                              >
-                                {idx + 1}
-                              </span>
-                              <span>{step.labelBn}</span>
-                            </li>
-                          );
-                        })}
-                      </ol>
+                    <div className="pt-2 border-t border-[#EEF2EF]">
+                      <OrderJourneyTracker
+                        orderId={orderNum || req.requestId}
+                        status={effectiveStatus}
+                        updatedAtLabel={
+                          linkedOrder?.deliveredAt ||
+                          linkedOrder?.updatedAt ||
+                          req.customerResponseAt ||
+                          req.offerSentAt ||
+                          req.requestedAt
+                            ? formatBanglaTimestamp(
+                                linkedOrder?.deliveredAt ||
+                                  linkedOrder?.updatedAt ||
+                                  req.customerResponseAt ||
+                                  req.offerSentAt ||
+                                  req.requestedAt
+                              )
+                            : undefined
+                        }
+                      />
                     </div>
                   )}
 
