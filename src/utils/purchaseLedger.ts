@@ -3,9 +3,11 @@ import type {
   Invoice,
   MainCategory,
   Product,
+  ProductCost,
   PurchaseBatchItem,
   PurchaseRecord,
   PurchaseReturnRecord,
+  SalesProfitLedgerEntry,
 } from '../types/business';
 import { getCategoryMeta, inferMainCategory, isValidMainCategory } from './categories';
 import { fromPaisa, roundMoney, toPaisa } from './money';
@@ -28,12 +30,21 @@ export interface BatchItemMetric {
   key: string; // `${purchaseId}::${itemId}`
   purchaseId: string;
   purchaseDate: string;
+  batchSupplier: string;
   itemId: string;
   productId?: string;
   productCode?: string;
   productName: string;
+  category?: string;
   isCustom?: boolean;
   unitCost: number;
+  sellingPrice?: number;
+  snapshotStock?: number;
+  currentStock?: number;
+  supplierName?: string;
+  size?: string;
+  color?: string;
+  costSource?: 'product_cost' | 'last_purchase' | 'manual';
   purchasedQty: number;
   soldQty: number;
   returnedQty: number;
@@ -41,16 +52,21 @@ export interface BatchItemMetric {
   remainingQty: number;
 }
 
+export type SaleCostSource = 'purchase_batch' | 'sales_ledger' | 'product_cost';
+
 export interface AllocatedSaleDetail {
   allocationId: string;
   saleKey: string;
   sourceType: 'order' | 'invoice';
   referenceCode: string; // orderNumber or invoiceNumber
   saleDate: string;
+  mainCategory: MainCategory;
   productName: string;
   productCode: string;
   purchaseId: string;
   purchaseDate: string;
+  batchSupplier: string;
+  costSource: SaleCostSource;
   quantity: number;
   unitCost: number;
   allocatedCogs: number;
@@ -60,6 +76,35 @@ export interface AllocatedSaleDetail {
   netSaleAmount: number;
   netProfit: number;
   statusTag: 'delivered' | 'partial_refund' | 'returned_resellable' | 'returned_damaged';
+}
+
+export interface UncostedSaleEntry {
+  saleKey: string;
+  sourceType: 'order' | 'invoice';
+  orderId: string;
+  invoiceId: string;
+  referenceCode: string;
+  saleDate: string;
+  mainCategory: MainCategory;
+  productId: string;
+  productCode: string;
+  productName: string;
+  quantity: number;
+  netSaleAmount: number;
+  refundAdjustment: number;
+  returnExpense: number;
+  reason: 'no_cost_record';
+}
+
+export interface HistoricalCategorySummary {
+  count: number;
+  units: number;
+  soldCogs: number;
+  netSales: number;
+  refundTotal: number;
+  returnExpenseTotal: number;
+  netProfit: number;
+  sales: AllocatedSaleDetail[];
 }
 
 export interface PurchaseDateMetrics {
@@ -92,6 +137,21 @@ export interface DamagedStockEntry {
   estimatedLoss: number;
 }
 
+export interface AutoProductInfo {
+  productId: string;
+  productCode: string;
+  productName: string;
+  mainCategory: MainCategory;
+  category: string;
+  unitCost: number;
+  costSource: 'product_cost' | 'last_purchase' | 'manual';
+  sellingPrice?: number;
+  snapshotStock: number;
+  supplierName: string;
+  size?: string;
+  color?: string;
+}
+
 export interface PurchaseLedgerSnapshot {
   dateMetricsMap: Map<string, PurchaseDateMetrics>;
   returnsById: Map<string, PurchaseReturnRecord>;
@@ -99,6 +159,18 @@ export interface PurchaseLedgerSnapshot {
   damagedStockEntries: DamagedStockEntry[];
   totalDamagedUnits: number;
   pendingOrderReturns: CustomerOrder[];
+  historicalCostedSales: AllocatedSaleDetail[];
+  historicalSummaryByCategory: Record<MainCategory, HistoricalCategorySummary>;
+  uncostedSales: UncostedSaleEntry[];
+  uncostedByCategory: Record<MainCategory, UncostedSaleEntry[]>;
+  pendingOrdersCountByCategory: Record<MainCategory, number>;
+}
+
+function normStr(val?: string | null): string {
+  return String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 }
 
 export function resolvePurchaseMainCategory(purchase: {
@@ -144,10 +216,26 @@ export function normalizePurchaseItems(purchase: PurchaseRecord): PurchaseBatchI
         productId: item.productId || undefined,
         productCode: item.productCode || undefined,
         productName: item.productName || purchase.supplierName || 'ক্রয়কৃত পণ্য',
+        mainCategory: isValidMainCategory(item.mainCategory)
+          ? item.mainCategory
+          : resolvePurchaseMainCategory(purchase),
+        category: item.category || undefined,
         isCustom: Boolean(item.isCustom),
         quantity: qty,
         unitCost,
         lineTotal,
+        sellingPrice:
+          typeof item.sellingPrice === 'number' && Number.isFinite(item.sellingPrice) && item.sellingPrice >= 0
+            ? roundMoney(item.sellingPrice)
+            : undefined,
+        snapshotStock:
+          typeof item.snapshotStock === 'number' && Number.isFinite(item.snapshotStock) && item.snapshotStock >= 0
+            ? Math.floor(item.snapshotStock)
+            : undefined,
+        supplierName: item.supplierName || undefined,
+        size: item.size || undefined,
+        color: item.color || undefined,
+        costSource: item.costSource || undefined,
       };
     });
   }
@@ -156,17 +244,92 @@ export function normalizePurchaseItems(purchase: PurchaseRecord): PurchaseBatchI
   const qty = Math.max(1, Math.floor(Number(purchase.quantity) || 1));
   const productCost = Math.max(0, Number(purchase.productCost) || 0);
   const unitCost = roundMoney(productCost / qty);
-  const label = getCategoryMeta(resolvePurchaseMainCategory(purchase)).labelBn;
+  const mc = resolvePurchaseMainCategory(purchase);
+  const label = getCategoryMeta(mc).labelBn;
   return [
     {
       itemId: 'legacy_0',
       productName: purchase.supplierName ? `${label} (${purchase.supplierName})` : `${label} ব্যাচ`,
+      mainCategory: mc,
+      category: purchase.category || label,
       isCustom: true,
       quantity: qty,
       unitCost,
       lineTotal: roundMoney(productCost),
+      supplierName: purchase.supplierName || undefined,
     },
   ];
+}
+
+export function lookupAutoProductInfo(
+  prod: Product,
+  productCosts: ProductCost[],
+  purchases: PurchaseRecord[]
+): AutoProductInfo {
+  const mc = inferMainCategory(prod);
+  const catLabel = prod.category?.trim() || getCategoryMeta(mc).labelBn;
+
+  // 1. Check ProductCost vault first (by productId -> productCode -> productName)
+  const prodCodeNorm = normStr(prod.code);
+  const prodNameNorm = normStr(prod.name);
+  const costMatch =
+    productCosts.find((c) => c.productId && c.productId === prod.id) ||
+    (prodCodeNorm ? productCosts.find((c) => normStr(c.productCode) === prodCodeNorm) : undefined) ||
+    (prodNameNorm ? productCosts.find((c) => normStr(c.productName) === prodNameNorm) : undefined);
+
+  // 2. Also find the most recent PurchaseRecord item for fallback cost / supplier
+  const sortedDesc = [...purchases].sort((a, b) => {
+    const byDate = (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
+    if (byDate !== 0) return byDate;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+
+  let latestItemCost = 0;
+  let latestSupplier = '';
+  for (const p of sortedDesc) {
+    if (!Array.isArray(p.items)) continue;
+    const hit = p.items.find((it) => {
+      if (it.productId && it.productId === prod.id) return true;
+      if (prodCodeNorm && normStr(it.productCode) === prodCodeNorm) return true;
+      if (prodNameNorm && normStr(it.productName) === prodNameNorm) return true;
+      return false;
+    });
+    if (hit && Number(hit.unitCost) > 0) {
+      latestItemCost = roundMoney(Number(hit.unitCost));
+      latestSupplier = hit.supplierName || p.supplierName || '';
+      break;
+    }
+  }
+
+  let unitCost = 0;
+  let costSource: AutoProductInfo['costSource'] = 'manual';
+  if (costMatch && Number(costMatch.purchaseCost) > 0) {
+    unitCost = roundMoney(Number(costMatch.purchaseCost));
+    costSource = 'product_cost';
+  } else if (latestItemCost > 0) {
+    unitCost = latestItemCost;
+    costSource = 'last_purchase';
+  }
+
+  const sellingPrice =
+    typeof prod.sellingPrice === 'number' && Number.isFinite(prod.sellingPrice) && prod.sellingPrice >= 0
+      ? roundMoney(prod.sellingPrice)
+      : undefined;
+
+  return {
+    productId: prod.id,
+    productCode: prod.code || '',
+    productName: prod.name,
+    mainCategory: mc,
+    category: catLabel,
+    unitCost,
+    costSource,
+    sellingPrice,
+    snapshotStock: Math.max(0, Math.floor(Number(prod.stockQuantity) || 0)),
+    supplierName: costMatch?.supplierName?.trim() || prod.supplierName?.trim() || latestSupplier || '',
+    size: prod.size?.trim() || undefined,
+    color: prod.color?.trim() || undefined,
+  };
 }
 
 export function groupPurchasesByCategoryAndDate(
@@ -243,13 +406,6 @@ interface NormalizedDeliveredSale {
   productRevenue: number;
 }
 
-function normStr(val?: string | null): string {
-  return String(val || '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
-}
-
 function isBatchMatch(
   batch: BatchItemMetric,
   sale: { productId?: string; productCode?: string; productName?: string }
@@ -270,14 +426,83 @@ function isBatchMatch(
   return false;
 }
 
+function makeEmptyHistoricalSummary(): HistoricalCategorySummary {
+  return {
+    count: 0,
+    units: 0,
+    soldCogs: 0,
+    netSales: 0,
+    refundTotal: 0,
+    returnExpenseTotal: 0,
+    netProfit: 0,
+    sales: [],
+  };
+}
+
+function findHistoricalUnitCost(params: {
+  sale: NormalizedDeliveredSale;
+  salesProfitLedger: SalesProfitLedgerEntry[];
+  productCosts: ProductCost[];
+}): { unitCost: number; source: 'sales_ledger' | 'product_cost' } | null {
+  const { sale, salesProfitLedger, productCosts } = params;
+  const sCode = normStr(sale.productCode);
+  const sName = normStr(sale.productName);
+
+  // Priority A: Exact historical snapshot from salesProfitLedger for this invoice
+  if (sale.invoiceId && salesProfitLedger.length > 0) {
+    const ledgerMatch = salesProfitLedger.find((entry) => {
+      if (entry.status === 'cancelled') return false;
+      if (entry.invoiceId !== sale.invoiceId) return false;
+      if (Number(entry.purchaseCostPerUnit) <= 0) return false;
+      if (sale.productId && entry.productId === sale.productId) return true;
+      if (sCode && normStr(entry.productCode) === sCode) return true;
+      if (sName && normStr(entry.productName) === sName) return true;
+      return false;
+    });
+    if (ledgerMatch) {
+      return {
+        unitCost: roundMoney(Number(ledgerMatch.purchaseCostPerUnit)),
+        source: 'sales_ledger',
+      };
+    }
+  }
+
+  // Priority B: Reliable stored ProductCost vault entry
+  if (productCosts.length > 0) {
+    const costMatch =
+      (sale.productId ? productCosts.find((c) => c.productId === sale.productId && Number(c.purchaseCost) > 0) : undefined) ||
+      (sCode ? productCosts.find((c) => normStr(c.productCode) === sCode && Number(c.purchaseCost) > 0) : undefined) ||
+      (sName ? productCosts.find((c) => normStr(c.productName) === sName && Number(c.purchaseCost) > 0) : undefined);
+
+    if (costMatch) {
+      return {
+        unitCost: roundMoney(Number(costMatch.purchaseCost)),
+        source: 'product_cost',
+      };
+    }
+  }
+
+  return null;
+}
+
 export function computePurchaseLedgerSnapshot(params: {
   purchases: PurchaseRecord[];
   orders: CustomerOrder[];
   invoices: Invoice[];
   returnRecords: PurchaseReturnRecord[];
   products: Product[];
+  productCosts?: ProductCost[];
+  salesProfitLedger?: SalesProfitLedgerEntry[];
 }): PurchaseLedgerSnapshot {
-  const { purchases, orders, invoices, returnRecords, products } = params;
+  const {
+    purchases,
+    orders,
+    invoices,
+    returnRecords,
+    products,
+    productCosts = [],
+    salesProfitLedger = [],
+  } = params;
   const productsById = new Map(products.map((p) => [p.id, p]));
 
   // 1. Initialize dateMetricsMap for every category + purchaseDate
@@ -320,24 +545,37 @@ export function computePurchaseLedgerSnapshot(params: {
     return a.id.localeCompare(b.id);
   });
 
-  const batchByPurchaseId = new Map<string, (BatchItemMetric & { mainCategory: MainCategory; createdAt: string })[]>();
-
   for (const p of sortedPurchases) {
     const mc = resolvePurchaseMainCategory(p);
     const items = normalizePurchaseItems(p);
     const dm = getOrCreateDateMetric(mc, p.purchaseDate);
 
     for (const item of items) {
+      const liveProd = item.productId ? productsById.get(item.productId) : undefined;
       const metric: BatchItemMetric & { mainCategory: MainCategory; createdAt: string } = {
         key: `${p.id}::${item.itemId}`,
         purchaseId: p.id,
         purchaseDate: p.purchaseDate,
+        batchSupplier: p.supplierName || '',
         itemId: item.itemId,
         productId: item.productId,
-        productCode: item.productCode,
+        productCode: item.productCode || liveProd?.code,
         productName: item.productName,
+        category: item.category || liveProd?.category || getCategoryMeta(mc).labelBn,
         isCustom: item.isCustom,
         unitCost: item.unitCost,
+        sellingPrice:
+          item.sellingPrice !== undefined
+            ? item.sellingPrice
+            : liveProd && typeof liveProd.sellingPrice === 'number'
+              ? liveProd.sellingPrice
+              : undefined,
+        snapshotStock: item.snapshotStock,
+        currentStock: liveProd ? Math.max(0, Math.floor(Number(liveProd.stockQuantity) || 0)) : undefined,
+        supplierName: item.supplierName || p.supplierName || undefined,
+        size: item.size || liveProd?.size || undefined,
+        color: item.color || liveProd?.color || undefined,
+        costSource: item.costSource,
         purchasedQty: item.quantity,
         soldQty: 0,
         returnedQty: 0,
@@ -349,10 +587,6 @@ export function computePurchaseLedgerSnapshot(params: {
       dm.productMetrics.push(metric);
       dm.totalPurchasedQty += metric.purchasedQty;
       batchList.push(metric);
-
-      const list = batchByPurchaseId.get(p.id) || [];
-      list.push(metric);
-      batchByPurchaseId.set(p.id, list);
     }
   }
 
@@ -378,18 +612,37 @@ export function computePurchaseLedgerSnapshot(params: {
 
   // 3. Collect ONLY DELIVERED orders & standalone completed POS invoices (NO DOUBLE COUNTING!)
   const orderLinkedInvoiceIds = new Set<string>();
+  const seenOrderIds = new Set<string>();
+  const pendingOrdersCountByCategory: Record<MainCategory, number> = {
+    shoes: 0,
+    panjabi: 0,
+    'three-piece': 0,
+  };
   const deliveredSales: NormalizedDeliveredSale[] = [];
 
   for (const o of orders) {
+    if (seenOrderIds.has(o.id)) continue;
+    seenOrderIds.add(o.id);
+
     if (o.invoiceId) {
       orderLinkedInvoiceIds.add(o.invoiceId);
     }
-    // STRICTLY count only DELIVERED orders toward sales & profit!
-    if (o.status !== 'DELIVERED') continue;
+
     const prod = o.productId ? productsById.get(o.productId) : undefined;
     const mc = prod
       ? inferMainCategory(prod)
       : inferMainCategory({ code: o.productCode, name: o.productName });
+
+    // STRICTLY count only DELIVERED orders toward completed sales & profit!
+    if (o.status !== 'DELIVERED') {
+      const isCancelled =
+        o.status === 'ADMIN_CANCELLED' || o.status === 'CUSTOMER_CANCELLED';
+      if (!isCancelled) {
+        pendingOrdersCountByCategory[mc] += 1;
+      }
+      continue;
+    }
+
     const qty = Math.max(1, Math.floor(Number(o.quantity) || 1));
     const unitSale = Math.max(0, Number(o.adminFinalPrice) || 0);
     const discount = Math.max(0, Number(o.discount) || 0);
@@ -417,6 +670,8 @@ export function computePurchaseLedgerSnapshot(params: {
     // Skip cancelled invoices and invoices already tied to an Order (governed by order delivery status)
     if (inv.status === 'cancelled') continue;
     if (inv.orderId || orderLinkedInvoiceIds.has(inv.id)) continue;
+    // Also skip invoices that carry a non-DELIVERED online orderStatus
+    if (inv.orderStatus && inv.orderStatus !== 'DELIVERED') continue;
 
     const items = Array.isArray(inv.items) ? inv.items : [];
     const itemsSubtotal = items.reduce(
@@ -472,7 +727,21 @@ export function computePurchaseLedgerSnapshot(params: {
     return (a.createdAt || '').localeCompare(b.createdAt || '');
   });
 
-  // 4. FIFO Allocation + Return/Refund Profit Adjustments (NO double counting!)
+  // Historical costed & uncosted tracking (NEVER guesses unknown costs!)
+  const historicalCostedSales: AllocatedSaleDetail[] = [];
+  const historicalSummaryByCategory: Record<MainCategory, HistoricalCategorySummary> = {
+    shoes: makeEmptyHistoricalSummary(),
+    panjabi: makeEmptyHistoricalSummary(),
+    'three-piece': makeEmptyHistoricalSummary(),
+  };
+  const uncostedSales: UncostedSaleEntry[] = [];
+  const uncostedByCategory: Record<MainCategory, UncostedSaleEntry[]> = {
+    shoes: [],
+    panjabi: [],
+    'three-piece': [],
+  };
+
+  // 4. FIFO Allocation + Historical Cost Fallback + Return/Refund Profit Adjustments
   for (const sale of deliveredSales) {
     const linkedReturns = sale.orderId
       ? returnsByOrderId.get(sale.orderId) || []
@@ -501,7 +770,6 @@ export function computePurchaseLedgerSnapshot(params: {
           returnedResellableQty += Math.min(sale.quantity, rQty || sale.quantity);
         }
       } else {
-        // customer_return
         refundAmount = fromPaisa(toPaisa(refundAmount) + toPaisa(r.refundAmount || 0));
         if (r.stockCondition === 'damaged') {
           returnedDamagedQty += Math.min(sale.quantity, rQty || sale.quantity);
@@ -517,61 +785,63 @@ export function computePurchaseLedgerSnapshot(params: {
     const revPerUnit = sale.quantity > 0 ? sale.productRevenue / sale.quantity : 0;
     let remainingToAllocate = sale.quantity;
 
-    // Prefer explicit purchaseId from return record if matching, then FIFO chronological batches
-    const candidateBatches = batchList.filter(
+    // Prefer same-category FIFO matching batches; fallback to exact productId across categories
+    let allMatchingBatches = batchList.filter(
       (b) => b.mainCategory === sale.mainCategory && b.remainingQty > 0 && isBatchMatch(b, sale)
     );
-
-    if (candidateBatches.length === 0) {
-      // No matching purchase batch with remaining stock; if there's a linked return record, attach it cleanly
-      if (activeReturnRecord) {
-        const targetPurchase = activeReturnRecord.purchaseId
-          ? purchases.find((p) => p.id === activeReturnRecord!.purchaseId)
-          : undefined;
-        const targetDate = targetPurchase?.purchaseDate || activeReturnRecord.purchaseDate;
-        if (targetDate) {
-          const dm = getOrCreateDateMetric(sale.mainCategory, targetDate);
-          dm.matchedReturns.push(activeReturnRecord);
-          dm.refundTotal = fromPaisa(toPaisa(dm.refundTotal) + toPaisa(refundAmount));
-          dm.returnExpenseTotal = fromPaisa(toPaisa(dm.returnExpenseTotal) + toPaisa(returnExpense));
-          dm.totalReturnedQty += totalReturnedUnits;
-          dm.totalDamagedQty += returnedDamagedQty;
-          dm.netProfit = fromPaisa(
-            toPaisa(dm.netSales) - toPaisa(dm.soldCogs) - toPaisa(dm.returnExpenseTotal)
-          );
-        }
-      }
-      continue;
+    if (allMatchingBatches.length === 0 && sale.productId) {
+      allMatchingBatches = batchList.filter(
+        (b) => b.remainingQty > 0 && b.productId && b.productId === sale.productId
+      );
     }
 
-    const totalAllocatedCap = candidateBatches.reduce((sum, b) => sum + b.remainingQty, 0);
-    const allocatableTotal = Math.min(remainingToAllocate, totalAllocatedCap);
+    // Temporally accurate FIFO: prefer batches purchased on or before the sale date.
+    // Do NOT let a pre-batch historical sale steal stock from a future batch if a reliable
+    // historical cost (salesProfitLedger / productCosts) exists!
+    const earlierOrSameBatches = sale.saleDate
+      ? allMatchingBatches.filter((b) => !b.purchaseDate || b.purchaseDate <= sale.saleDate)
+      : allMatchingBatches;
+
+    let candidateBatches = earlierOrSameBatches;
+    if (candidateBatches.length === 0 && allMatchingBatches.length > 0) {
+      const preBatchHistCost = findHistoricalUnitCost({
+        sale,
+        salesProfitLedger,
+        productCosts,
+      });
+      if (!preBatchHistCost) {
+        candidateBatches = allMatchingBatches;
+      }
+    }
+
     let distributedReturnedResellable = returnedResellableQty;
     let distributedReturnedDamaged = returnedDamagedQty;
     let distributedRefund = refundAmount;
     let distributedExpense = returnExpense;
 
+    const totalSaleUnits = sale.quantity;
+
+    // 4a. Allocate against FIFO Purchase Batches first
     for (const batch of candidateBatches) {
       if (remainingToAllocate <= 0) break;
       const takeQty = Math.min(batch.remainingQty, remainingToAllocate);
       if (takeQty <= 0) continue;
 
-      const shareRatio = allocatableTotal > 0 ? takeQty / allocatableTotal : 1;
+      const shareRatio = totalSaleUnits > 0 ? takeQty / totalSaleUnits : 1;
       const sliceResellable = Math.min(takeQty, distributedReturnedResellable);
       distributedReturnedResellable -= sliceResellable;
       const sliceDamaged = Math.min(takeQty - sliceResellable, distributedReturnedDamaged);
       distributedReturnedDamaged -= sliceDamaged;
 
-      const sliceRefund =
-        remainingToAllocate === takeQty
-          ? distributedRefund
-          : roundMoney(refundAmount * shareRatio);
+      const isFinalSlice = remainingToAllocate === takeQty;
+      const sliceRefund = isFinalSlice
+        ? distributedRefund
+        : roundMoney(refundAmount * shareRatio);
       distributedRefund = fromPaisa(Math.max(0, toPaisa(distributedRefund) - toPaisa(sliceRefund)));
 
-      const sliceExpense =
-        remainingToAllocate === takeQty
-          ? distributedExpense
-          : roundMoney(returnExpense * shareRatio);
+      const sliceExpense = isFinalSlice
+        ? distributedExpense
+        : roundMoney(returnExpense * shareRatio);
       distributedExpense = fromPaisa(Math.max(0, toPaisa(distributedExpense) - toPaisa(sliceExpense)));
 
       const grossSliceSale = roundMoney(revPerUnit * takeQty);
@@ -583,25 +853,20 @@ export function computePurchaseLedgerSnapshot(params: {
       let statusTag: AllocatedSaleDetail['statusTag'] = 'delivered';
 
       if (isCourierReturned) {
-        // Parcel returned by courier before customer accepted -> sale removed from revenue
         sliceNetSale = 0;
         effectiveSoldQty = sliceResellable > 0 ? takeQty - sliceResellable : takeQty;
-        // Damaged goods keep their purchase cost as a loss; resellable goods recover stock cost
         sliceCogs = sliceResellable >= takeQty ? 0 : roundMoney(batch.unitCost * (takeQty - sliceResellable));
         statusTag = sliceDamaged > 0 ? 'returned_damaged' : 'returned_resellable';
       } else if (sliceResellable > 0 || sliceDamaged > 0) {
-        // Customer post-delivery return + refund
         sliceNetSale = roundMoney(Math.max(0, grossSliceSale - sliceRefund));
         effectiveSoldQty = Math.max(0, takeQty - sliceResellable);
         sliceCogs = roundMoney(batch.unitCost * effectiveSoldQty);
         statusTag = sliceDamaged > 0 ? 'returned_damaged' : 'returned_resellable';
       } else if (sliceRefund > 0) {
-        // Partial refund without physical return (customer kept product)
         sliceNetSale = roundMoney(Math.max(0, grossSliceSale - sliceRefund));
         sliceCogs = roundMoney(batch.unitCost * takeQty);
         statusTag = 'partial_refund';
       } else {
-        // Normal delivered sale
         sliceNetSale = grossSliceSale;
         sliceCogs = roundMoney(batch.unitCost * takeQty);
         statusTag = 'delivered';
@@ -609,14 +874,11 @@ export function computePurchaseLedgerSnapshot(params: {
 
       const sliceNetProfit = roundMoney(sliceNetSale - sliceCogs - sliceExpense);
 
-      // Update batch item counters
       batch.soldQty += Math.max(0, isFullCustomerReturn && sliceResellable >= takeQty ? 0 : effectiveSoldQty);
       batch.returnedQty += sliceResellable + sliceDamaged;
       batch.damagedQty += sliceDamaged;
-      // Resellable returned items come back to batch remaining count
       batch.remainingQty = Math.max(0, batch.purchasedQty - batch.soldQty - batch.damagedQty);
 
-      // Update date aggregate metrics
       dm.totalSoldQty += Math.max(0, effectiveSoldQty);
       dm.totalReturnedQty += sliceResellable + sliceDamaged;
       dm.totalDamagedQty += sliceDamaged;
@@ -635,10 +897,13 @@ export function computePurchaseLedgerSnapshot(params: {
         sourceType: sale.sourceType,
         referenceCode: sale.referenceCode,
         saleDate: sale.saleDate,
+        mainCategory: batch.mainCategory,
         productName: sale.productName,
         productCode: sale.productCode,
         purchaseId: batch.purchaseId,
         purchaseDate: batch.purchaseDate,
+        batchSupplier: batch.batchSupplier,
+        costSource: 'purchase_batch',
         quantity: takeQty,
         unitCost: batch.unitCost,
         allocatedCogs: sliceCogs,
@@ -656,6 +921,127 @@ export function computePurchaseLedgerSnapshot(params: {
 
       remainingToAllocate -= takeQty;
     }
+
+    // 4b. Handle any remaining qty NOT covered by purchase batches (historical / legacy sales)
+    if (remainingToAllocate > 0) {
+      const remQty = remainingToAllocate;
+      const grossRemSale = roundMoney(revPerUnit * remQty);
+      const remResellable = Math.min(remQty, distributedReturnedResellable);
+      const remDamaged = Math.min(remQty - remResellable, distributedReturnedDamaged);
+      const remRefund = distributedRefund;
+      const remExpense = distributedExpense;
+
+      const historicalCost = findHistoricalUnitCost({
+        sale,
+        salesProfitLedger,
+        productCosts,
+      });
+
+      if (historicalCost) {
+        let netRemSale = 0;
+        let remCogs = 0;
+        let effQty = remQty;
+        let statusTag: AllocatedSaleDetail['statusTag'] = 'delivered';
+
+        if (isCourierReturned) {
+          netRemSale = 0;
+          effQty = remResellable > 0 ? remQty - remResellable : remQty;
+          remCogs = remResellable >= remQty ? 0 : roundMoney(historicalCost.unitCost * (remQty - remResellable));
+          statusTag = remDamaged > 0 ? 'returned_damaged' : 'returned_resellable';
+        } else if (remResellable > 0 || remDamaged > 0) {
+          netRemSale = roundMoney(Math.max(0, grossRemSale - remRefund));
+          effQty = Math.max(0, remQty - remResellable);
+          remCogs = roundMoney(historicalCost.unitCost * effQty);
+          statusTag = remDamaged > 0 ? 'returned_damaged' : 'returned_resellable';
+        } else if (remRefund > 0) {
+          netRemSale = roundMoney(Math.max(0, grossRemSale - remRefund));
+          remCogs = roundMoney(historicalCost.unitCost * remQty);
+          statusTag = 'partial_refund';
+        } else {
+          netRemSale = grossRemSale;
+          remCogs = roundMoney(historicalCost.unitCost * remQty);
+          statusTag = 'delivered';
+        }
+
+        const remProfit = roundMoney(netRemSale - remCogs - remExpense);
+        const detail: AllocatedSaleDetail = {
+          allocationId: `${sale.saleKey}__hist_${historicalCost.source}`,
+          saleKey: sale.saleKey,
+          sourceType: sale.sourceType,
+          referenceCode: sale.referenceCode,
+          saleDate: sale.saleDate,
+          mainCategory: sale.mainCategory,
+          productName: sale.productName,
+          productCode: sale.productCode,
+          purchaseId: '',
+          purchaseDate: '',
+          batchSupplier: '',
+          costSource: historicalCost.source,
+          quantity: remQty,
+          unitCost: historicalCost.unitCost,
+          allocatedCogs: remCogs,
+          grossSaleAmount: grossRemSale,
+          refundAdjustment: remRefund,
+          returnExpense: remExpense,
+          netSaleAmount: netRemSale,
+          netProfit: remProfit,
+          statusTag,
+        };
+
+        historicalCostedSales.push(detail);
+        const hs = historicalSummaryByCategory[sale.mainCategory];
+        hs.count += 1;
+        hs.units += effQty;
+        hs.soldCogs = fromPaisa(toPaisa(hs.soldCogs) + toPaisa(remCogs));
+        hs.netSales = fromPaisa(toPaisa(hs.netSales) + toPaisa(netRemSale));
+        hs.refundTotal = fromPaisa(toPaisa(hs.refundTotal) + toPaisa(remRefund));
+        hs.returnExpenseTotal = fromPaisa(toPaisa(hs.returnExpenseTotal) + toPaisa(remExpense));
+        hs.netProfit = fromPaisa(
+          toPaisa(hs.netSales) - toPaisa(hs.soldCogs) - toPaisa(hs.returnExpenseTotal)
+        );
+        hs.sales.push(detail);
+      } else {
+        // ZERO guessing! Mark strictly as uncosted so owner can fill cost later.
+        const uncostedEntry: UncostedSaleEntry = {
+          saleKey: `${sale.saleKey}__uncosted`,
+          sourceType: sale.sourceType,
+          orderId: sale.orderId,
+          invoiceId: sale.invoiceId,
+          referenceCode: sale.referenceCode,
+          saleDate: sale.saleDate,
+          mainCategory: sale.mainCategory,
+          productId: sale.productId,
+          productCode: sale.productCode,
+          productName: sale.productName,
+          quantity: remQty,
+          netSaleAmount: roundMoney(Math.max(0, grossRemSale - remRefund)),
+          refundAdjustment: remRefund,
+          returnExpense: remExpense,
+          reason: 'no_cost_record',
+        };
+        uncostedSales.push(uncostedEntry);
+        uncostedByCategory[sale.mainCategory].push(uncostedEntry);
+
+        // If a return record was tied exclusively to this uncosted sale, attach it to target purchase date if specified
+        if (activeReturnRecord && candidateBatches.length === 0) {
+          const targetPurchase = activeReturnRecord.purchaseId
+            ? purchases.find((p) => p.id === activeReturnRecord!.purchaseId)
+            : undefined;
+          const targetDate = targetPurchase?.purchaseDate || activeReturnRecord.purchaseDate;
+          if (targetDate) {
+            const dm = getOrCreateDateMetric(sale.mainCategory, targetDate);
+            dm.matchedReturns.push(activeReturnRecord);
+            dm.refundTotal = fromPaisa(toPaisa(dm.refundTotal) + toPaisa(refundAmount));
+            dm.returnExpenseTotal = fromPaisa(toPaisa(dm.returnExpenseTotal) + toPaisa(returnExpense));
+            dm.totalReturnedQty += totalReturnedUnits;
+            dm.totalDamagedQty += returnedDamagedQty;
+            dm.netProfit = fromPaisa(
+              toPaisa(dm.netSales) - toPaisa(dm.soldCogs) - toPaisa(dm.returnExpenseTotal)
+            );
+          }
+        }
+      }
+    }
   }
 
   // 5. Handle any remaining returnRecords NOT yet consumed (e.g., SHIPPED courier returns, manual returns, unlinked returns)
@@ -663,7 +1049,6 @@ export function computePurchaseLedgerSnapshot(params: {
     if (consumedReturnIds.has(r.id)) continue;
     consumedReturnIds.add(r.id);
 
-    // Try explicit purchaseId first, then latest matching purchase in that category
     let targetDate = '';
     if (r.purchaseId) {
       const linkedPur = purchases.find((p) => p.id === r.purchaseId);
@@ -694,7 +1079,6 @@ export function computePurchaseLedgerSnapshot(params: {
     if (r.stockCondition === 'damaged') {
       dm.totalDamagedQty += qty;
     }
-    // Deduct standalone return expenses and refunds from profit
     dm.netSales = fromPaisa(Math.max(0, toPaisa(dm.netSales) - toPaisa(refund)));
     dm.netProfit = fromPaisa(
       toPaisa(dm.netSales) - toPaisa(dm.soldCogs) - toPaisa(dm.returnExpenseTotal)
@@ -747,6 +1131,14 @@ export function computePurchaseLedgerSnapshot(params: {
     return !recorded || recorded.length === 0;
   });
 
+  // Sort historical & uncosted newest-first for readable UI
+  for (const mc of ['shoes', 'panjabi', 'three-piece'] as MainCategory[]) {
+    historicalSummaryByCategory[mc].sales.sort((a, b) =>
+      (b.saleDate || '').localeCompare(a.saleDate || '')
+    );
+    uncostedByCategory[mc].sort((a, b) => (b.saleDate || '').localeCompare(a.saleDate || ''));
+  }
+
   return {
     dateMetricsMap,
     returnsById,
@@ -756,5 +1148,10 @@ export function computePurchaseLedgerSnapshot(params: {
     ),
     totalDamagedUnits,
     pendingOrderReturns,
+    historicalCostedSales,
+    historicalSummaryByCategory,
+    uncostedSales,
+    uncostedByCategory,
+    pendingOrdersCountByCategory,
   };
 }

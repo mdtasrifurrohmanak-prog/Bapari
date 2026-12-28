@@ -71,6 +71,20 @@ function sanitizeBatchItems(rawItems?: PurchaseBatchItem[]): PurchaseBatchItem[]
     };
     if (it.productId?.trim()) cleaned.productId = sliceUtf8Bytes(it.productId.trim(), 128);
     if (it.productCode?.trim()) cleaned.productCode = sliceUtf8Bytes(it.productCode.trim(), 64);
+    if (isValidMainCategory(it.mainCategory)) cleaned.mainCategory = it.mainCategory;
+    if (it.category?.trim()) cleaned.category = sliceUtf8Bytes(it.category.trim(), 120);
+    if (typeof it.sellingPrice === 'number' && Number.isFinite(it.sellingPrice) && it.sellingPrice >= 0) {
+      cleaned.sellingPrice = roundMoney(it.sellingPrice);
+    }
+    if (typeof it.snapshotStock === 'number' && Number.isFinite(it.snapshotStock) && it.snapshotStock >= 0) {
+      cleaned.snapshotStock = Math.floor(it.snapshotStock);
+    }
+    if (it.supplierName?.trim()) cleaned.supplierName = sliceUtf8Bytes(it.supplierName.trim(), 180);
+    if (it.size?.trim()) cleaned.size = sliceUtf8Bytes(it.size.trim(), 64);
+    if (it.color?.trim()) cleaned.color = sliceUtf8Bytes(it.color.trim(), 64);
+    if (it.costSource === 'product_cost' || it.costSource === 'last_purchase' || it.costSource === 'manual') {
+      cleaned.costSource = it.costSource;
+    }
     return cleaned;
   });
 }

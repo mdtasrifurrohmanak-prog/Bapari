@@ -506,10 +506,18 @@ export interface PurchaseBatchItem {
   productId?: string;
   productCode?: string;
   productName: string;
+  mainCategory?: MainCategory;
+  category?: string;
   isCustom?: boolean;
   quantity: number;
   unitCost: number;
   lineTotal: number;
+  sellingPrice?: number;
+  snapshotStock?: number;
+  supplierName?: string;
+  size?: string;
+  color?: string;
+  costSource?: 'product_cost' | 'last_purchase' | 'manual';
 }
 
 export interface PurchaseRecord {

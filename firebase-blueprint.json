@@ -458,7 +458,7 @@
         "totalCost": { "type": "number" },
         "costPerPiece": { "type": "number" },
         "extraCostNote": { "type": "string", "maxLength": 600 },
-        "items": { "type": "array", "description": "Bounded list (max 50) of purchased product batch line items." },
+        "items": { "type": "array", "description": "Bounded list (max 50) of purchased product batch line items including optional auto-captured category, sellingPrice, snapshotStock, supplierName, size, color, and costSource." },
         "documentCount": { "type": "number" },
         "createdByUid": { "type": "string", "maxLength": 128 },
         "createdByName": { "type": "string", "maxLength": 120 },

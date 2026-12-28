@@ -1551,6 +1551,8 @@ function AppShell() {
               purchases={purchases}
               returnRecords={purchaseReturns}
               products={products}
+              productCosts={productCosts ?? []}
+              salesProfitLedger={salesProfitLedger ?? []}
               orders={customerOrdersList}
               invoices={invoices}
               actor={actor}
