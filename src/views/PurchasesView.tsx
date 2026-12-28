@@ -1,367 +1,317 @@
 import React, { useMemo, useState } from 'react';
 import {
-  CalendarDays,
-  Calculator,
+  AlertTriangle,
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
   Edit3,
   Loader2,
   Lock,
-  Package,
   Paperclip,
   Plus,
-  ReceiptText,
-  Search,
+  RotateCcw,
   Trash2,
-  TrendingUp,
-  Wallet,
   X,
 } from 'lucide-react';
 import { PurchaseDocumentsModal } from '../components/PurchaseDocumentsModal';
-import { createPurchase, deletePurchase, updatePurchase } from '../firebase/purchaseStore';
-import type { PurchaseFormInput, PurchaseRecord, UserRoleProfile } from '../types/business';
-import { formatBanglaDate, getDhakaDateString, toBengaliDigits } from '../utils/dhakaTime';
+import { PurchaseFormModal } from '../components/PurchaseFormModal';
+import { PurchaseReturnModal } from '../components/PurchaseReturnModal';
+import { deletePurchase, deletePurchaseReturnRecord } from '../firebase/purchaseStore';
+import type {
+  CustomerOrder,
+  Invoice,
+  MainCategory,
+  Product,
+  PurchaseRecord,
+  PurchaseReturnRecord,
+  UserRoleProfile,
+} from '../types/business';
+import { getCategoryMeta, MAIN_CATEGORIES } from '../utils/categories';
+import { formatBanglaDate, toBengaliDigits } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
 import {
-  computePurchaseSummary,
-  computePurchaseTotals,
-  DEFAULT_PURCHASE_CATEGORIES,
-} from '../utils/purchases';
+  computePurchaseLedgerSnapshot,
+  groupPurchasesByCategoryAndDate,
+  resolvePurchaseMainCategory,
+} from '../utils/purchaseLedger';
 
 interface PurchasesViewProps {
   purchases: PurchaseRecord[];
+  returnRecords: PurchaseReturnRecord[];
+  products: Product[];
+  orders: CustomerOrder[];
+  invoices: Invoice[];
   actor: UserRoleProfile;
   loading?: boolean;
   loadError?: string;
 }
 
-const CUSTOM_CAT_OPTION = '__custom__';
-
-function makeEmptyForm(): PurchaseFormInput {
-  return {
-    purchaseDate: getDhakaDateString(),
-    supplierName: '',
-    category: DEFAULT_PURCHASE_CATEGORIES[0],
-    quantity: 1,
-    productCost: 0,
-    parcelCost: 0,
-    transportCost: 0,
-    foodCost: 0,
-    otherCost: 0,
-    extraCostNote: '',
-  };
-}
-
 export const PurchasesView: React.FC<PurchasesViewProps> = ({
   purchases,
+  returnRecords,
+  products,
+  orders,
+  invoices,
   actor,
   loading = false,
   loadError = '',
 }) => {
-  const todayStr = getDhakaDateString();
-  const currentMonthPrefix = todayStr.slice(0, 7);
+  const [selectedCategory, setSelectedCategory] = useState<MainCategory>('shoes');
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [activeSubView, setActiveSubView] = useState<'register' | 'returns'>('register');
 
-  // Filters
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  // Detail page collapsed-by-default toggles
+  const [productsExpanded, setProductsExpanded] = useState(false);
+  const [salesDetailExpanded, setSalesDetailExpanded] = useState(false);
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
 
-  // Form Modal state
+  // Modals
   const [formOpen, setFormOpen] = useState(false);
+  const [formDefaultDate, setFormDefaultDate] = useState<string | undefined>(undefined);
   const [editingPurchase, setEditingPurchase] = useState<PurchaseRecord | null>(null);
-  const [form, setForm] = useState<PurchaseFormInput>(() => makeEmptyForm());
-  const [useCustomCategory, setUseCustomCategory] = useState(false);
-  const [customCategoryInput, setCustomCategoryInput] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [pageNotice, setPageNotice] = useState('');
+  const [docPurchaseId, setDocPurchaseId] = useState<string | null>(null);
 
-  // Delete confirm state
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [returnTargetPurchase, setReturnTargetPurchase] = useState<PurchaseRecord | null>(null);
+  const [returnPreselectedOrder, setReturnPreselectedOrder] = useState<CustomerOrder | null>(null);
+  const [editingReturn, setEditingReturn] = useState<PurchaseReturnRecord | null>(null);
 
-  // Separate Document modal
-  const [activeDocPurchaseId, setActiveDocPurchaseId] = useState<string | null>(null);
+  // Confirmations & notices
+  const [confirmDeletePurchaseId, setConfirmDeletePurchaseId] = useState<string | null>(null);
+  const [deletingPurchaseId, setDeletingPurchaseId] = useState<string | null>(null);
+  const [confirmDeleteReturnId, setConfirmDeleteReturnId] = useState<string | null>(null);
+  const [deletingReturnId, setDeletingReturnId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
 
-  const activeDocPurchase = useMemo(
-    () => purchases.find((p) => p.id === activeDocPurchaseId) ?? null,
-    [purchases, activeDocPurchaseId]
+  // FIFO Sales, Profit, Return & Damaged Stock Snapshot (Zero double counting!)
+  const ledger = useMemo(
+    () =>
+      computePurchaseLedgerSnapshot({
+        purchases,
+        orders,
+        invoices,
+        returnRecords,
+        products,
+      }),
+    [purchases, orders, invoices, returnRecords, products]
   );
 
-  // Available categories (default + any custom ones previously saved)
-  const categoryOptions = useMemo(() => {
-    const set = new Set<string>(DEFAULT_PURCHASE_CATEGORIES);
-    for (const p of purchases) {
-      if (p.category?.trim()) set.add(p.category.trim());
+  // Date-grouped rows strictly for selected category
+  const dateGroups = useMemo(
+    () => groupPurchasesByCategoryAndDate(purchases, selectedCategory),
+    [purchases, selectedCategory]
+  );
+
+  // Selected date group & metrics
+  const activeDateGroup = useMemo(() => {
+    if (!selectedDate) return null;
+    return dateGroups.find((g) => g.date === selectedDate) ?? null;
+  }, [dateGroups, selectedDate]);
+
+  const activeDateMetrics = useMemo(() => {
+    if (!selectedDate) return null;
+    return ledger.dateMetricsMap.get(`${selectedCategory}::${selectedDate}`) ?? null;
+  }, [ledger, selectedCategory, selectedDate]);
+
+  const activeBatch = useMemo(() => {
+    if (!activeDateGroup || activeDateGroup.batches.length === 0) return null;
+    if (activeBatchId) {
+      const found = activeDateGroup.batches.find((b) => b.id === activeBatchId);
+      if (found) return found;
     }
-    return Array.from(set);
+    return activeDateGroup.batches[0];
+  }, [activeDateGroup, activeBatchId]);
+
+  const docPurchase = useMemo(
+    () => purchases.find((p) => p.id === docPurchaseId) ?? null,
+    [purchases, docPurchaseId]
+  );
+
+  const pendingReturnCount = ledger.pendingOrderReturns.length;
+
+  // Quick badge count for each category (subtle, not a bloated dashboard)
+  const categoryDateCounts = useMemo(() => {
+    const counts: Record<MainCategory, number> = { shoes: 0, panjabi: 0, 'three-piece': 0 };
+    const seen = new Set<string>();
+    for (const p of purchases) {
+      const mc = resolvePurchaseMainCategory(p);
+      const key = `${mc}::${p.purchaseDate}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        counts[mc] += 1;
+      }
+    }
+    return counts;
   }, [purchases]);
 
-  // Summary cards across all purchases
-  const summary = useMemo(
-    () => computePurchaseSummary(purchases, todayStr),
-    [purchases, todayStr]
-  );
+  const handleSelectCategory = (cat: MainCategory) => {
+    setSelectedCategory(cat);
+    setSelectedDate(null);
+    setActiveBatchId(null);
+    setProductsExpanded(false);
+    setSalesDetailExpanded(false);
+    setActiveSubView('register');
+  };
 
-  // Filtered purchase history
-  const filteredPurchases = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return purchases.filter((p) => {
-      if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
-      if (fromDate && p.purchaseDate < fromDate) return false;
-      if (toDate && p.purchaseDate > toDate) return false;
-      if (q) {
-        const hit =
-          p.supplierName.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          (p.extraCostNote || '').toLowerCase().includes(q) ||
-          p.purchaseDate.includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [purchases, search, categoryFilter, fromDate, toDate]);
+  const openDateDetail = (date: string) => {
+    setSelectedDate(date);
+    setActiveBatchId(null);
+    setProductsExpanded(false);
+    setSalesDetailExpanded(false);
+    setActiveSubView('register');
+  };
 
-  // Live auto-calculated totals inside the form
-  const liveTotals = useMemo(
-    () =>
-      computePurchaseTotals({
-        quantity: form.quantity,
-        productCost: form.productCost,
-        parcelCost: form.parcelCost,
-        transportCost: form.transportCost,
-        foodCost: form.foodCost,
-        otherCost: form.otherCost,
-      }),
-    [
-      form.quantity,
-      form.productCost,
-      form.parcelCost,
-      form.transportCost,
-      form.foodCost,
-      form.otherCost,
-    ]
-  );
-
-  const openAddModal = () => {
+  const openNewPurchase = (date?: string) => {
     setEditingPurchase(null);
-    setForm(makeEmptyForm());
-    setUseCustomCategory(false);
-    setCustomCategoryInput('');
-    setFormError('');
+    setFormDefaultDate(date);
     setFormOpen(true);
   };
 
-  const openEditModal = (purchase: PurchaseRecord) => {
-    setEditingPurchase(purchase);
-    setForm({
-      purchaseDate: purchase.purchaseDate,
-      supplierName: purchase.supplierName,
-      category: purchase.category,
-      quantity: purchase.quantity,
-      productCost: purchase.productCost,
-      parcelCost: purchase.parcelCost,
-      transportCost: purchase.transportCost,
-      foodCost: purchase.foodCost,
-      otherCost: purchase.otherCost,
-      extraCostNote: purchase.extraCostNote || '',
-    });
-    const inList = categoryOptions.includes(purchase.category);
-    setUseCustomCategory(!inList);
-    setCustomCategoryInput(inList ? '' : purchase.category);
-    setFormError('');
+  const openEditPurchase = (p: PurchaseRecord) => {
+    setEditingPurchase(p);
+    setFormDefaultDate(p.purchaseDate);
     setFormOpen(true);
-  };
-
-  const handleNumberChange = (
-    field: keyof Pick<
-      PurchaseFormInput,
-      'quantity' | 'productCost' | 'parcelCost' | 'transportCost' | 'foodCost' | 'otherCost'
-    >,
-    rawValue: string
-  ) => {
-    if (rawValue === '') {
-      setForm((prev) => ({ ...prev, [field]: 0 }));
-      return;
-    }
-    const parsed = Number(rawValue);
-    if (!Number.isFinite(parsed) || parsed < 0) return;
-    setForm((prev) => ({
-      ...prev,
-      [field]: field === 'quantity' ? Math.floor(parsed) : parsed,
-    }));
-  };
-
-  const handleSavePurchase = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    setPageNotice('');
-
-    const resolvedCategory = useCustomCategory
-      ? customCategoryInput.trim()
-      : form.category.trim();
-
-    if (!form.purchaseDate || !/^\d{4}-\d{2}-\d{2}$/.test(form.purchaseDate)) {
-      setFormError('সঠিক ক্রয়ের তারিখ নির্বাচন করুন।');
-      return;
-    }
-    if (!form.supplierName.trim()) {
-      setFormError('দোকান বা প্রতিষ্ঠানের নাম লিখুন।');
-      return;
-    }
-    if (!resolvedCategory) {
-      setFormError('পণ্যের ক্যাটাগরি নির্বাচন বা লিখুন।');
-      return;
-    }
-    if (liveTotals.quantity <= 0) {
-      setFormError('কত পিস মাল ক্রয় করেছেন তা কমপক্ষে ১ লিখুন।');
-      return;
-    }
-
-    const payload: PurchaseFormInput = {
-      ...form,
-      category: resolvedCategory,
-    };
-
-    setSaving(true);
-    try {
-      if (editingPurchase) {
-        await updatePurchase(editingPurchase.id, payload);
-        setPageNotice('ক্রয়ের হিসাব সফলভাবে আপডেট করা হয়েছে।');
-      } else {
-        await createPurchase(payload, actor);
-        setPageNotice('নতুন ক্রয়ের হিসাব সফলভাবে সংরক্ষণ করা হয়েছে।');
-      }
-      setFormOpen(false);
-      setEditingPurchase(null);
-    } catch (err) {
-      const msg =
-        err instanceof Error && !err.message.startsWith('{')
-          ? err.message
-          : 'ক্রয়ের হিসাব সংরক্ষণ করা যায়নি। অনুমতি ও ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
-      setFormError(msg);
-    } finally {
-      setSaving(false);
-    }
   };
 
   const handleDeletePurchase = async (purchaseId: string) => {
-    setDeletingId(purchaseId);
-    setPageNotice('');
+    setDeletingPurchaseId(purchaseId);
+    setNotice('');
     try {
       await deletePurchase(purchaseId);
-      setConfirmDeleteId(null);
-      setPageNotice('ক্রয়ের হিসাব এবং সংযুক্ত ডকুমেন্ট মুছে ফেলা হয়েছে।');
+      setConfirmDeletePurchaseId(null);
+      setNotice('ক্রয় ব্যাচটি মুছে ফেলা হয়েছে।');
+      // If that was the last batch on the open date, go back to register
+      if (activeDateGroup && activeDateGroup.batches.length <= 1) {
+        setSelectedDate(null);
+      }
     } catch {
-      setPageNotice('ক্রয়ের হিসাব মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
+      setNotice('মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
     } finally {
-      setDeletingId(null);
+      setDeletingPurchaseId(null);
     }
   };
 
-  const applyTodayFilter = () => {
-    setFromDate(todayStr);
-    setToDate(todayStr);
+  const handleDeleteReturn = async (recordId: string) => {
+    setDeletingReturnId(recordId);
+    setNotice('');
+    try {
+      await deletePurchaseReturnRecord(recordId);
+      setConfirmDeleteReturnId(null);
+      setNotice('রিটার্ন রেকর্ডটি মুছে ফেলা হয়েছে।');
+    } catch {
+      setNotice('রিটার্ন রেকর্ড মুছে ফেলা যায়নি।');
+    } finally {
+      setDeletingReturnId(null);
+    }
   };
 
-  const applyThisMonthFilter = () => {
-    setFromDate(`${currentMonthPrefix}-01`);
-    setToDate(todayStr);
-  };
-
-  const clearFilters = () => {
-    setSearch('');
-    setCategoryFilter('all');
-    setFromDate('');
-    setToDate('');
-  };
-
-  const hasActiveFilters = Boolean(search || categoryFilter !== 'all' || fromDate || toDate);
+  const currentCatMeta = getCategoryMeta(selectedCategory);
 
   return (
-    <div className="space-y-4">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4 pb-6">
+      {/* Slim Minimal Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0D3B26] bg-[#0D3B26]/8 px-2.5 py-1 rounded-lg mb-1.5">
-            <Lock className="w-3 h-3" />
-            <span>ব্যক্তিগত • শুধুমাত্র মূল মালিকের জন্য</span>
-          </div>
-          <h2 className="text-xl font-bold text-[#0F1F17] flex items-center gap-2">
-            <ReceiptText className="w-5 h-5 text-[#0D3B26]" />
-            <span>ক্রয় হিসাব (Purchase Management)</span>
-          </h2>
-          <p className="text-xs text-[#52665C] mt-0.5">
-            দোকানের মাল ক্রয়, পরিবহন, যাতায়াত, খাবার ও অন্যান্য খরচের আলাদা হিসাব এবং ক্যাশ মেমো সংরক্ষণ।
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="min-h-[44px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#082819] text-[#F2D779] text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 transition shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          <span>নতুন ক্রয় যোগ করুন</span>
-        </button>
-      </div>
-
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="flex items-center justify-between gap-2 text-[#52665C] text-xs font-semibold">
-            <span>আজকের মোট ক্রয়</span>
-            <CalendarDays className="w-4 h-4 text-[#0D3B26]" />
-          </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold font-mono-num text-[#0D3B26]">
-            {formatBDT(summary.todayTotal)}
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">
-            {formatBanglaDate(todayStr)}
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0F1F3A] tracking-tight truncate">
+              ক্রয় হিসাব
+            </h2>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FAF5E6] border border-[#C9A24B]/40 text-[#8C6D14] text-[10px] font-bold shrink-0">
+              <Lock className="w-2.5 h-2.5" />
+              <span>Private</span>
+            </span>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="flex items-center justify-between gap-2 text-[#52665C] text-xs font-semibold">
-            <span>এই মাসের মোট ক্রয়</span>
-            <TrendingUp className="w-4 h-4 text-[#C9A227]" />
-          </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold font-mono-num text-[#0F1F17]">
-            {formatBDT(summary.monthTotal)}
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">চলতি মাস</div>
-        </div>
-
-        <div className="bg-[#0D3B26] rounded-2xl border border-[#0D3B26] p-4 text-white">
-          <div className="flex items-center justify-between gap-2 text-[#C8DDD2] text-xs font-semibold">
-            <span>সর্বমোট ক্রয় খরচ</span>
-            <Wallet className="w-4 h-4 text-[#F2D779]" />
-          </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold font-mono-num text-[#F2D779]">
-            {formatBDT(summary.grandTotal)}
-          </div>
-          <div className="text-[11px] text-[#C8DDD2] mt-0.5">
-            মোট {toBengaliDigits(summary.count)}টি এন্ট্রি
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="flex items-center justify-between gap-2 text-[#52665C] text-xs font-semibold">
-            <span>মোট ক্রয়কৃত পিস</span>
-            <Package className="w-4 h-4 text-[#0D3B26]" />
-          </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold font-mono-num text-[#0F1F17]">
-            {toBengaliDigits(summary.totalPieces)} পিস
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">সকল ক্যাটাগরি মিলিয়ে</div>
-        </div>
-      </div>
-
-      {pageNotice && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900 flex items-center justify-between gap-2">
-          <span>{pageNotice}</span>
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setPageNotice('')}
-            className="text-emerald-700 hover:text-emerald-900"
+            onClick={() => {
+              setSelectedDate(null);
+              setActiveSubView((prev) => (prev === 'returns' ? 'register' : 'returns'));
+            }}
+            className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
+              activeSubView === 'returns'
+                ? 'bg-[#0F1F3A] text-[#E8C973] border-[#0F1F3A]'
+                : 'bg-white text-[#0F1F3A] border-[#CBD5E1] hover:border-[#0F1F3A]'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>রিটার্ন ও রিফান্ড</span>
+            {pendingReturnCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-[#B42318] text-white text-[10px] font-mono-num leading-none">
+                {pendingReturnCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewPurchase(selectedDate || undefined)}
+            className="min-h-[38px] px-3.5 rounded-xl bg-[#0F1F3A] hover:bg-[#162B4E] text-[#E8C973] text-xs font-bold inline-flex items-center gap-1.5 transition shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন ক্রয়</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 1. Single-Line 3 Category Strip (Reuses EXACT website category icons/images!) */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {MAIN_CATEGORIES.map((cat) => {
+          const isSelected = activeSubView === 'register' && selectedCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => handleSelectCategory(cat.id)}
+              className={`group rounded-2xl px-2.5 py-2.5 sm:px-4 sm:py-3 border flex items-center gap-2 sm:gap-3 transition-all min-w-0 ${
+                isSelected
+                  ? 'bg-[#0F1F3A] text-white border-[#C9A24B] shadow-md ring-1 ring-[#C9A24B]/50'
+                  : 'bg-white text-[#0F1F3A] border-[#E5E9F0] hover:border-[#0F1F3A]/40 shadow-2xs'
+              }`}
+            >
+              <div
+                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 border ${
+                  isSelected ? 'border-[#E8C973]/70' : 'border-[#E5E9F0]'
+                }`}
+              >
+                <img
+                  src={cat.image}
+                  alt={cat.labelBn}
+                  className={`w-full h-full object-cover ${cat.imagePosition} transition-transform duration-300 group-hover:scale-105`}
+                />
+              </div>
+              <div className="min-w-0 text-left flex-1">
+                <div
+                  className={`text-xs sm:text-sm font-bold truncate leading-tight ${
+                    isSelected ? 'text-white' : 'text-[#0F1F3A]'
+                  }`}
+                >
+                  {cat.labelBn}
+                </div>
+                <div
+                  className={`text-[10px] font-mono-num truncate mt-0.5 ${
+                    isSelected ? 'text-[#E8C973]' : 'text-[#64748B]'
+                  }`}
+                >
+                  {toBengaliDigits(categoryDateCounts[cat.id])} দিন
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Inline Toast Notice */}
+      {notice && (
+        <div className="rounded-xl bg-[#FAF5E6] border border-[#C9A24B]/50 px-3.5 py-2.5 text-xs font-semibold text-[#0F1F3A] flex items-center justify-between gap-2">
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice('')}
+            className="text-[#8C6D14] hover:text-[#0F1F3A]"
             aria-label="বন্ধ করুন"
           >
             <X className="w-4 h-4" />
@@ -370,324 +320,170 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       )}
 
       {loadError && (
-        <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
-          ক্রয় হিসাব লোড করতে সমস্যা হয়েছে: {loadError}
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+          {loadError}
         </div>
       )}
 
-      {/* Search & Filter Panel */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#0F1F17]">
-            ক্রয়ের তালিকা ও ফিল্টার ({toBengaliDigits(filteredPurchases.length)})
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
+      {/* RETURN, REFUND & DAMAGED STOCK SUB-VIEW */}
+      {activeSubView === 'returns' ? (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={applyTodayFilter}
-              className="px-2.5 py-1 rounded-lg border border-[#E2E8E4] bg-[#F7F9F8] hover:border-[#0D3B26] text-[11px] font-bold text-[#0F1F17]"
+              onClick={() => setActiveSubView('register')}
+              className="text-xs font-bold text-[#0F1F3A] inline-flex items-center gap-1 hover:underline"
             >
-              আজকে
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>ক্রয় রেজিস্টারে ফিরুন</span>
             </button>
             <button
               type="button"
-              onClick={applyThisMonthFilter}
-              className="px-2.5 py-1 rounded-lg border border-[#E2E8E4] bg-[#F7F9F8] hover:border-[#0D3B26] text-[11px] font-bold text-[#0F1F17]"
+              onClick={() => {
+                setReturnTargetPurchase(null);
+                setReturnPreselectedOrder(null);
+                setEditingReturn(null);
+                setReturnModalOpen(true);
+              }}
+              className="min-h-[36px] px-3.5 rounded-xl bg-[#0F1F3A] text-[#E8C973] text-xs font-bold inline-flex items-center gap-1.5"
             >
-              এই মাস
+              <Plus className="w-3.5 h-3.5" />
+              <span>রিটার্ন / রিফান্ড এন্ট্রি</span>
             </button>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 inline-flex items-center gap-1 hover:bg-rose-50"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>ফিল্টার মুছুন</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-          <div className="relative md:col-span-5">
-            <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              placeholder="দোকানের নাম, ক্যাটাগরি বা বিবরণ দিয়ে খুঁজুন..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-            />
           </div>
 
-          <div className="md:col-span-3">
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-            >
-              <option value="all">সব ক্যাটাগরি</option>
-              {categoryOptions.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 md:col-span-4">
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              aria-label="শুরুর তারিখ"
-              className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-2.5 text-xs text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-            />
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              aria-label="শেষ তারিখ"
-              className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-2.5 text-xs text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Purchase History Table / Mobile Cards (NO document thumbnails/previews here!) */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-        {loading ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-[#52665C] text-sm font-medium">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0D3B26]" />
-            <span>ক্রয় হিসাব লোড হচ্ছে...</span>
-          </div>
-        ) : filteredPurchases.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <ReceiptText className="w-9 h-9 text-[#94A3B8] mx-auto" />
-            <p className="text-sm font-bold text-[#334155]">
-              {purchases.length === 0
-                ? 'এখনও কোনো ক্রয়ের হিসাব যোগ করা হয়নি'
-                : 'ফিল্টারের সাথে মিলে এমন কোনো ক্রয়ের হিসাব পাওয়া যায়নি'}
-            </p>
-            <p className="text-xs text-[#64748B]">
-              {purchases.length === 0
-                ? 'উপরের “নতুন ক্রয় যোগ করুন” বাটনে ক্লিক করে প্রথম ক্রয় এন্ট্রি করুন।'
-                : 'অন্য তারিখ, ক্যাটাগরি বা দোকানের নাম দিয়ে আবার চেষ্টা করুন।'}
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F9F8] border-b border-[#E2E8E4] text-[11px] font-bold text-[#52665C]">
-                    <th className="py-3 px-4">তারিখ</th>
-                    <th className="py-3 px-4">দোকান / সাপ্লায়ার</th>
-                    <th className="py-3 px-4">ক্যাটাগরি</th>
-                    <th className="py-3 px-3 text-right">মোট পিস</th>
-                    <th className="py-3 px-3 text-right">পণ্যের ক্রয়মূল্য</th>
-                    <th className="py-3 px-3 text-right">অন্যান্য খরচ</th>
-                    <th className="py-3 px-4 text-right">সর্বমোট খরচ</th>
-                    <th className="py-3 px-4 text-center">অ্যাকশন / ডকুমেন্ট</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8E4] text-sm">
-                  {filteredPurchases.map((p) => {
-                    const isConfirming = confirmDeleteId === p.id;
-                    const isDeleting = deletingId === p.id;
-                    return (
-                      <tr key={p.id} className="hover:bg-[#F7F9F8]/60 transition">
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-[#0F1F17]">
-                          {formatBanglaDate(p.purchaseDate)}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-[#0F1F17]">{p.supplierName}</div>
-                          {p.extraCostNote && (
-                            <div className="text-[11px] text-[#64748B] truncate max-w-[220px]">
-                              {p.extraCostNote}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-[#0D3B26]/8 text-[#0D3B26] text-xs font-bold">
-                            {p.category}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono-num font-semibold text-[#0F1F17] whitespace-nowrap">
-                          {p.quantity}
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono-num text-[#334155] whitespace-nowrap">
-                          {formatBDT(p.productCost)}
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono-num text-[#52665C] whitespace-nowrap">
-                          {formatBDT(p.otherExpensesTotal)}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <div className="font-mono-num font-bold text-[#0D3B26]">
-                            {formatBDT(p.totalCost)}
-                          </div>
-                          <div className="text-[10px] font-mono-num text-[#64748B]">
-                            প্রতি পিস: {formatBDT(p.costPerPiece)}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setActiveDocPurchaseId(p.id)}
-                              className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] hover:bg-[#082819] text-[#F2D779] text-xs font-bold inline-flex items-center gap-1.5 transition"
-                            >
-                              <Paperclip className="w-3.5 h-3.5" />
-                              <span>Document</span>
-                              {p.documentCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#C9A227] text-[#082819] text-[10px] font-mono-num leading-none">
-                                  {p.documentCount}
-                                </span>
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(p)}
-                              className="min-h-[34px] min-w-[34px] rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[#0F1F17] flex items-center justify-center"
-                              title="সম্পাদনা"
-                              aria-label="সম্পাদনা"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            {isConfirming ? (
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  disabled={isDeleting}
-                                  onClick={() => handleDeletePurchase(p.id)}
-                                  className="min-h-[34px] px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold"
-                                >
-                                  {isDeleting ? '...' : 'মুছুন'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="min-h-[34px] px-2 rounded-lg border border-[#CBD5E1] text-[11px] font-bold text-[#52665C]"
-                                >
-                                  না
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(p.id)}
-                                className="min-h-[34px] min-w-[34px] rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center"
-                                title="মুছে ফেলুন"
-                                aria-label="মুছে ফেলুন"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          {/* Pending Unreconciled Order Returns */}
+          {ledger.pendingOrderReturns.length > 0 && (
+            <div className="bg-[#FFFDF5] rounded-2xl border border-[#C9A24B]/50 overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-[#C9A24B]/30 flex items-center gap-2 text-xs font-bold text-[#8C6D14]">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>অসম্পূর্ণ রিটার্ন সমন্বয় ({toBengaliDigits(ledger.pendingOrderReturns.length)})</span>
+              </div>
+              <div className="divide-y divide-[#E5E9F0]">
+                {ledger.pendingOrderReturns.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0F1F3A]">
+                        {ord.orderNumber} — {ord.productName}
+                      </div>
+                      <div className="text-[11px] text-[#5B6B82]">
+                        {ord.quantity} পিস • রিটার্ন: {ord.returnStatus} • রিফান্ড: {ord.refundStatus || 'none'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReturnTargetPurchase(null);
+                        setReturnPreselectedOrder(ord);
+                        setEditingReturn(null);
+                        setReturnModalOpen(true);
+                      }}
+                      className="min-h-[34px] px-3 rounded-lg bg-[#0F1F3A] text-[#E8C973] text-[11px] font-bold"
+                    >
+                      সমন্বয় করুন
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
+          )}
 
-            {/* Mobile Cards */}
-            <div className="lg:hidden divide-y divide-[#E2E8E4]">
-              {filteredPurchases.map((p) => {
-                const isConfirming = confirmDeleteId === p.id;
-                const isDeleting = deletingId === p.id;
-                return (
-                  <div key={p.id} className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#0F1F17] truncate">
-                          {p.supplierName}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className="text-[11px] text-[#52665C] font-medium">
-                            {formatBanglaDate(p.purchaseDate)}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#0D3B26]/8 text-[#0D3B26] text-[10px] font-bold">
-                            {p.category}
-                          </span>
-                        </div>
+          {/* Recorded Return & Refund Transactions */}
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E5E9F0] bg-[#0F1F3A] text-white flex items-center justify-between">
+              <h3 className="text-xs sm:text-sm font-bold">
+                রিটার্ন ও রিফান্ড লেনদেন ({toBengaliDigits(returnRecords.length)})
+              </h3>
+            </div>
+            {returnRecords.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#5B6B82]">
+                এখনও কোনো রিটার্ন বা রিফান্ড রেকর্ড সংরক্ষিত নেই।
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E5E9F0]">
+                {returnRecords.map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-[#0F1F3A]">{r.productName}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            r.returnType === 'courier_return'
+                              ? 'bg-slate-100 text-slate-700'
+                              : 'bg-rose-50 text-rose-700'
+                          }`}
+                        >
+                          {r.returnType === 'courier_return' ? 'কুরিয়ার রিটার্ন' : 'কাস্টমার রিফান্ড'}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            r.stockCondition === 'damaged'
+                              ? 'bg-rose-100 text-rose-800'
+                              : r.stockCondition === 'resellable'
+                                ? 'bg-emerald-50 text-emerald-800'
+                                : 'bg-[#FAF5E6] text-[#8C6D14]'
+                          }`}
+                        >
+                          {r.stockCondition === 'damaged'
+                            ? 'নষ্ট (Damaged)'
+                            : r.stockCondition === 'resellable'
+                              ? 'বিক্রয়যোগ্য'
+                              : 'আংশিক রিফান্ড'}
+                        </span>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-base font-bold font-mono-num text-[#0D3B26]">
-                          {formatBDT(p.totalCost)}
-                        </div>
-                        <div className="text-[10px] font-mono-num text-[#64748B]">
-                          প্রতি পিস: {formatBDT(p.costPerPiece)}
-                        </div>
+                      <div className="text-[11px] text-[#5B6B82]">
+                        {formatBanglaDate(r.returnDate)}
+                        {r.orderNumber ? ` • ${r.orderNumber}` : ''}
+                        {` • ${r.returnQuantity} পিস`}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 bg-[#F7F9F8] rounded-xl p-2.5 text-center border border-[#E2E8E4]">
-                      <div>
-                        <div className="text-[10px] text-[#64748B]">মোট পিস</div>
-                        <div className="text-xs font-bold font-mono-num text-[#0F1F17]">
-                          {p.quantity}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-[#64748B]">পণ্যের মূল্য</div>
-                        <div className="text-xs font-bold font-mono-num text-[#0F1F17]">
-                          {formatBDT(p.productCost)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-[#64748B]">অন্যান্য খরচ</div>
-                        <div className="text-xs font-bold font-mono-num text-[#0F1F17]">
-                          {formatBDT(p.otherExpensesTotal)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {p.extraCostNote && (
-                      <p className="text-[11px] text-[#52665C] bg-[#FAFBFB] rounded-lg px-2.5 py-1.5 border border-[#E2E8E4]">
-                        {p.extraCostNote}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveDocPurchaseId(p.id)}
-                        className="flex-1 min-h-[40px] rounded-xl bg-[#0D3B26] text-[#F2D779] text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                      >
-                        <Paperclip className="w-3.5 h-3.5" />
-                        <span>Document</span>
-                        {p.documentCount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#C9A227] text-[#082819] text-[10px] font-mono-num leading-none">
-                            {p.documentCount}
-                          </span>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="text-right mr-1">
+                        {r.returnType === 'customer_return' && (
+                          <div className="font-mono-num font-bold text-[#B42318]">
+                            রিফান্ড: {formatBDT(r.refundAmount)}{' '}
+                            <span className="text-[10px] font-semibold">
+                              ({r.refundStatus === 'refunded' ? 'সম্পন্ন' : 'বাকি'})
+                            </span>
+                          </div>
                         )}
-                      </button>
+                        <div className="text-[10px] font-mono-num text-[#5B6B82]">
+                          চার্জ/ক্ষতি: {formatBDT(r.totalReturnExpense)}
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => openEditModal(p)}
-                        className="min-h-[40px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center gap-1"
-                        aria-label="সম্পাদনা"
+                        onClick={() => {
+                          setEditingReturn(r);
+                          setReturnTargetPurchase(null);
+                          setReturnPreselectedOrder(null);
+                          setReturnModalOpen(true);
+                        }}
+                        className="min-h-[32px] px-2.5 rounded-lg border border-[#CBD5E1] text-[#0F1F3A] text-[11px] font-bold"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
+                        আপডেট
                       </button>
-                      {isConfirming ? (
+                      {confirmDeleteReturnId === r.id ? (
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleDeletePurchase(p.id)}
-                            className="min-h-[40px] px-3 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                            disabled={deletingReturnId === r.id}
+                            onClick={() => handleDeleteReturn(r.id)}
+                            className="min-h-[32px] px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold"
                           >
-                            {isDeleting ? '...' : 'মুছুন'}
+                            মুছুন
                           </button>
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[40px] px-2.5 rounded-xl border border-[#CBD5E1] text-xs font-bold text-[#52665C]"
+                            onClick={() => setConfirmDeleteReturnId(null)}
+                            className="min-h-[32px] px-2 rounded-lg border border-[#CBD5E1] text-[11px] text-[#5B6B82]"
                           >
                             না
                           </button>
@@ -695,305 +491,578 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setConfirmDeleteId(p.id)}
-                          className="min-h-[40px] px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1"
-                          aria-label="মুছে ফেলুন"
+                          onClick={() => setConfirmDeleteReturnId(r.id)}
+                          className="min-h-[32px] min-w-[32px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center"
+                          aria-label="মুছুন"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Add / Edit Purchase Form Modal */}
-      {formOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-[#082819]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
-          onClick={() => !saving && setFormOpen(false)}
-        >
-          <div
-            className="w-full max-w-2xl max-h-[92vh] bg-white rounded-3xl border border-[#E2E8E4] shadow-2xl flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bg-[#0D3B26] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold">
-                  {editingPurchase ? 'ক্রয়ের হিসাব সম্পাদনা করুন' : 'নতুন ক্রয়ের হিসাব যোগ করুন'}
-                </h3>
-                <p className="text-[11px] text-[#C8DDD2]">
-                  এই হিসাবটি বর্তমান স্টক, ইনভয়েস বা বিক্রয়ের হিসাবের সাথে মিশবে না।
-                </p>
+                ))}
               </div>
+            )}
+          </div>
+
+          {/* Damaged / Returned Stock (Strictly Separate from Sellable Stock!) */}
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E5E9F0] bg-[#FAF5E6] flex items-center justify-between">
+              <h3 className="text-xs sm:text-sm font-bold text-[#0F1F3A]">
+                Damaged / Returned Stock (আলাদা হিসাব)
+              </h3>
+              <span className="text-xs font-mono-num font-bold text-[#B42318]">
+                মোট {toBengaliDigits(ledger.totalDamagedUnits)} পিস
+              </span>
+            </div>
+            {ledger.damagedStockEntries.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[#5B6B82]">
+                কোনো নষ্ট বা ব্যবহার অনুপযোগী পণ্য নেই।
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F8FB] border-b border-[#E5E9F0] text-[#5B6B82] font-bold">
+                      <th className="py-2.5 px-4">পণ্য</th>
+                      <th className="py-2.5 px-3">ক্যাটাগরি</th>
+                      <th className="py-2.5 px-3 text-right">নষ্ট পিস</th>
+                      <th className="py-2.5 px-4 text-right">সর্বশেষ তারিখ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E9F0]">
+                    {ledger.damagedStockEntries.map((d) => (
+                      <tr key={d.productKey}>
+                        <td className="py-2.5 px-4 font-bold text-[#0F1F3A]">
+                          {d.productName}
+                          {d.productCode && (
+                            <span className="ml-1.5 text-[10px] font-mono-num text-[#64748B]">
+                              ({d.productCode})
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-[#5B6B82]">
+                          {getCategoryMeta(d.mainCategory).labelBn}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono-num font-bold text-[#B42318]">
+                          {d.quantity}
+                        </td>
+                        <td className="py-2.5 px-4 text-right text-[#5B6B82]">
+                          {formatBanglaDate(d.lastReturnDate)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : activeDateGroup && activeDateMetrics ? (
+        /* 4. DETAILED PURCHASE PAGE (Opened by clicking a Date row) */
+        <div className="space-y-4">
+          {/* Top Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedDate(null)}
+              className="min-h-[36px] px-3 rounded-xl bg-white border border-[#E5E9F0] hover:border-[#0F1F3A] text-xs font-bold text-[#0F1F3A] inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{currentCatMeta.labelBn} রেজিস্টারে ফিরুন</span>
+            </button>
+
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                disabled={saving}
-                onClick={() => setFormOpen(false)}
-                className="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
-                aria-label="বন্ধ করুন"
+                onClick={() => {
+                  setReturnTargetPurchase(activeBatch);
+                  setReturnPreselectedOrder(null);
+                  setEditingReturn(null);
+                  setReturnModalOpen(true);
+                }}
+                className="min-h-[36px] px-3 rounded-xl bg-white border border-[#CBD5E1] hover:border-[#0F1F3A] text-[11px] font-bold text-[#0F1F3A] inline-flex items-center gap-1"
               >
-                <X className="w-5 h-5" />
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>রিটার্ন</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openNewPurchase(activeDateGroup.date)}
+                className="min-h-[36px] px-3 rounded-xl bg-[#FAF5E6] border border-[#C9A24B]/50 text-[11px] font-bold text-[#0F1F3A] inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>এই তারিখে ব্যাচ</span>
               </button>
             </div>
+          </div>
 
-            <form
-              onSubmit={handleSavePurchase}
-              className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7F9F8]"
-            >
-              {formError && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
-                  {formError}
+          {/* Date Cost Breakdown Card (Clean Navy/White/Gold) */}
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] overflow-hidden shadow-xs">
+            <div className="bg-[#0F1F3A] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#C9A24B]/30">
+              <div>
+                <div className="text-[10px] uppercase tracking-widest text-[#E8C973] font-semibold">
+                  {currentCatMeta.labelBn} • ক্রয় বিবরণী
                 </div>
-              )}
-
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    ক্রয়ের তারিখ *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={form.purchaseDate}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, purchaseDate: e.target.value }))
-                    }
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    পণ্যের ক্যাটাগরি *
-                  </label>
-                  <select
-                    value={useCustomCategory ? CUSTOM_CAT_OPTION : form.category}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === CUSTOM_CAT_OPTION) {
-                        setUseCustomCategory(true);
-                      } else {
-                        setUseCustomCategory(false);
-                        setForm((prev) => ({ ...prev, category: val }));
-                      }
-                    }}
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  >
-                    {categoryOptions.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                    <option value={CUSTOM_CAT_OPTION}>+ নতুন ক্যাটাগরি লিখুন</option>
-                  </select>
-                </div>
-
-                {useCustomCategory && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                      নতুন ক্যাটাগরির নাম *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="যেমন: শার্ট, ব্যাগ, কসমেটিকস..."
-                      value={customCategoryInput}
-                      onChange={(e) => setCustomCategoryInput(e.target.value)}
-                      className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                    />
-                  </div>
-                )}
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    দোকান বা প্রতিষ্ঠানের নাম (Supplier/Shop Name) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="যেমন: মিরপুর পাইকারি ফুটওয়্যার, ইসলামপুর গার্মেন্টস..."
-                    value={form.supplierName}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, supplierName: e.target.value }))
-                    }
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    কত পিস মাল ক্রয় করেছেন *
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    required
-                    value={form.quantity || ''}
-                    onChange={(e) => handleNumberChange('quantity', e.target.value)}
-                    placeholder="যেমন: 20"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    পণ্য ক্রয়ের মোট মূল্য (৳) *
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    required
-                    value={form.productCost || ''}
-                    onChange={(e) => handleNumberChange('productCost', e.target.value)}
-                    placeholder="যেমন: 20000"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    পার্সেল বা কুরিয়ার খরচ (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={form.parcelCost || ''}
-                    onChange={(e) => handleNumberChange('parcelCost', e.target.value)}
-                    placeholder="0"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    যাতায়াত ভাড়া (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={form.transportCost || ''}
-                    onChange={(e) => handleNumberChange('transportCost', e.target.value)}
-                    placeholder="0"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    খাবার খরচ (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={form.foodCost || ''}
-                    onChange={(e) => handleNumberChange('foodCost', e.target.value)}
-                    placeholder="0"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    অন্যান্য খরচ (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={form.otherCost || ''}
-                    onChange={(e) => handleNumberChange('otherCost', e.target.value)}
-                    placeholder="0"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0F1F17] mb-1">
-                    অতিরিক্ত খরচের বিবরণ
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="যেমন: প্যাকিং টেপ, লেবার চার্জ বা অতিরিক্ত খরচের সংক্ষিপ্ত নোট..."
-                    value={form.extraCostNote}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, extraCostNote: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 py-2 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                  />
-                </div>
+                <h3 className="text-base sm:text-lg font-bold mt-0.5">
+                  {formatBanglaDate(activeDateGroup.date)}
+                </h3>
               </div>
 
-              {/* Live Auto-Calculation Summary */}
-              <div className="bg-[#0D3B26] text-white rounded-2xl p-4 space-y-2 border border-[#C9A227]/40">
-                <div className="flex items-center gap-2 text-[#F2D779] text-xs font-bold">
-                  <Calculator className="w-4 h-4" />
-                  <span>স্বয়ংক্রিয় খরচের হিসাব</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                  <div className="text-[#C8DDD2]">পণ্যের ক্রয়মূল্য:</div>
-                  <div className="text-right font-mono-num font-semibold">
-                    {formatBDT(liveTotals.productCost)}
-                  </div>
-                  <div className="text-[#C8DDD2]">
-                    অন্যান্য মোট খরচ (পার্সেল+যাতায়াত+খাবার+অন্যান্য):
-                  </div>
-                  <div className="text-right font-mono-num font-semibold">
-                    {formatBDT(liveTotals.otherExpensesTotal)}
-                  </div>
-                  <div className="border-t border-white/15 pt-1.5 text-sm font-bold text-[#F2D779]">
-                    সর্বমোট খরচ:
-                  </div>
-                  <div className="border-t border-white/15 pt-1.5 text-right font-mono-num text-base font-bold text-[#F2D779]">
-                    {formatBDT(liveTotals.totalCost)}
-                  </div>
-                  <div className="text-[#C8DDD2]">
-                    প্রতি পিসের প্রকৃত ক্রয় খরচ ({liveTotals.quantity} পিস):
-                  </div>
-                  <div className="text-right font-mono-num font-bold text-white">
-                    {formatBDT(liveTotals.costPerPiece)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
+              {activeBatch && (
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => setFormOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-sm font-bold text-[#52665C] hover:bg-slate-50"
+                  onClick={() => setDocPurchaseId(activeBatch.id)}
+                  className="min-h-[34px] px-3 rounded-lg bg-[#C9A24B]/18 hover:bg-[#C9A24B]/28 border border-[#C9A24B]/50 text-[#E8C973] text-xs font-bold inline-flex items-center gap-1.5 transition"
                 >
-                  বাতিল
+                  <Paperclip className="w-3.5 h-3.5" />
+                  <span>Document</span>
+                  {activeDateGroup.documentCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#E8C973] text-[#0F1F3A] text-[10px] font-mono-num leading-none">
+                      {activeDateGroup.documentCount}
+                    </span>
+                  )}
                 </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="min-h-[44px] px-6 rounded-xl bg-[#0D3B26] hover:bg-[#082819] disabled:opacity-60 text-[#F2D779] text-sm font-bold inline-flex items-center gap-2 transition"
-                >
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingPurchase ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}</span>
-                </button>
+              )}
+            </div>
+
+            {/* Batch Selector Tabs (only if >1 batch on same date) */}
+            {activeDateGroup.batches.length > 1 && (
+              <div className="px-4 py-2.5 bg-[#F7F8FB] border-b border-[#E5E9F0] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {activeDateGroup.batches.map((b, idx) => {
+                  const selected = activeBatch?.id === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setActiveBatchId(b.id)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                        selected
+                          ? 'bg-[#0F1F3A] text-[#E8C973]'
+                          : 'bg-white border border-[#E5E9F0] text-[#334155]'
+                      }`}
+                    >
+                      ব্যাচ {toBengaliDigits(idx + 1)} • {formatBDT(b.productCost)}
+                    </button>
+                  );
+                })}
               </div>
-            </form>
+            )}
+
+            {/* 4 Cost Lines */}
+            <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl bg-[#F7F8FB] border border-[#E5E9F0] p-3">
+                <div className="text-[11px] text-[#5B6B82] font-semibold">মালের ক্রয়মূল্য</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[#0F1F3A] mt-1">
+                  {formatBDT(activeDateGroup.productCost)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F7F8FB] border border-[#E5E9F0] p-3">
+                <div className="text-[11px] text-[#5B6B82] font-semibold">পার্সেল খরচ</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[#0F1F3A] mt-1">
+                  {formatBDT(activeDateGroup.parcelCost)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F7F8FB] border border-[#E5E9F0] p-3">
+                <div className="text-[11px] text-[#5B6B82] font-semibold">অন্যান্য খরচ</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[#0F1F3A] mt-1">
+                  {formatBDT(activeDateGroup.otherCost)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#FAF5E6] border border-[#C9A24B]/50 p-3">
+                <div className="text-[11px] text-[#8C6D14] font-bold">সর্বমোট খরচ</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[#0F1F3A] mt-1">
+                  {formatBDT(activeDateGroup.totalCost)}
+                </div>
+              </div>
+            </div>
+
+            {/* Active Batch Actions */}
+            {activeBatch && (
+              <div className="px-4 sm:px-5 pb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[#5B6B82] truncate">
+                  {activeBatch.supplierName}
+                  {activeBatch.extraCostNote ? ` • ${activeBatch.extraCostNote}` : ''}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEditPurchase(activeBatch)}
+                    className="min-h-[30px] px-2.5 rounded-lg border border-[#CBD5E1] text-[#0F1F3A] text-[11px] font-bold inline-flex items-center gap-1 hover:bg-[#F7F8FB]"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                    <span>সম্পাদনা</span>
+                  </button>
+                  {confirmDeletePurchaseId === activeBatch.id ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={deletingPurchaseId === activeBatch.id}
+                        onClick={() => handleDeletePurchase(activeBatch.id)}
+                        className="min-h-[30px] px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold"
+                      >
+                        {deletingPurchaseId === activeBatch.id ? '...' : 'নিশ্চিত'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeletePurchaseId(null)}
+                        className="min-h-[30px] px-2 rounded-lg border border-[#CBD5E1] text-[11px] text-[#5B6B82]"
+                      >
+                        না
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeletePurchaseId(activeBatch.id)}
+                      className="min-h-[30px] px-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Collapsible Purchased Products List (Collapsed by DEFAULT!) */}
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setProductsExpanded((prev) => !prev)}
+              className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#F7F8FB] transition"
+            >
+              <span className="text-xs sm:text-sm font-bold text-[#0F1F3A]">
+                কেনা প্রোডাক্ট তালিকা ({toBengaliDigits(activeDateMetrics.productMetrics.length)})
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#8C6D14]">
+                <span>{productsExpanded ? 'লুকান' : 'দেখুন'}</span>
+                {productsExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </span>
+            </button>
+
+            {productsExpanded && (
+              <div className="border-t border-[#E5E9F0] overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F8FB] text-[#5B6B82] font-bold border-b border-[#E5E9F0]">
+                      <th className="py-2.5 px-4">প্রোডাক্ট</th>
+                      <th className="py-2.5 px-3 text-right">কেনা পিস</th>
+                      <th className="py-2.5 px-3 text-right">বিক্রি</th>
+                      <th className="py-2.5 px-4 text-right">অবশিষ্ট</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E9F0]">
+                    {activeDateMetrics.productMetrics.map((pm) => (
+                      <tr key={pm.key}>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-[#0F1F3A]">{pm.productName}</div>
+                          <div className="text-[10px] text-[#64748B] font-mono-num">
+                            {pm.productCode ? `${pm.productCode} • ` : ''}
+                            দর: {formatBDT(pm.unitCost)}
+                            {pm.damagedQty > 0 ? ` • নষ্ট: ${pm.damagedQty}` : ''}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono-num font-semibold text-[#0F1F3A]">
+                          {pm.purchasedQty}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono-num font-semibold text-[#0E6F4E]">
+                          {pm.soldQty}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num font-bold text-[#0F1F3A]">
+                          {pm.remainingQty}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* 5. PREMIUM AUTOMATED SALES & PROFIT SECTION */}
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 sm:p-5 space-y-3 shadow-xs">
+            <div className="text-[10px] uppercase tracking-widest text-[#8C6D14] font-bold">
+              স্বয়ংক্রিয় বিক্রয় ও লাভ (শুধু ডেলিভারি সম্পন্ন)
+            </div>
+
+            {/* Side-by-side on EXACT same horizontal line */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-[#F7F8FB] border border-[#E5E9F0] p-3.5 sm:p-4 text-center">
+                <div className="text-[11px] font-semibold text-[#5B6B82]">
+                  বিক্রি হওয়া পণ্যের মোট ক্রয়মূল্য
+                </div>
+                <div className="mt-1.5 text-base sm:text-xl font-bold font-mono-num text-[#0F1F3A]">
+                  {formatBDT(activeDateMetrics.soldCogs)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[#F7F8FB] border border-[#E5E9F0] p-3.5 sm:p-4 text-center">
+                <div className="text-[11px] font-semibold text-[#5B6B82]">
+                  মোট বিক্রয়মূল্য
+                </div>
+                <div className="mt-1.5 text-base sm:text-xl font-bold font-mono-num text-[#0F1F3A]">
+                  {formatBDT(activeDateMetrics.netSales)}
+                </div>
+              </div>
+            </div>
+
+            {/* Directly underneath in the CENTER: মোট লাভ */}
+            <div className="rounded-2xl bg-gradient-to-br from-[#0F1F3A] via-[#132647] to-[#0A1529] border border-[#C9A24B]/55 px-5 py-5 text-center shadow-md">
+              <div className="text-[11px] uppercase tracking-widest text-[#E8C973] font-bold">
+                মোট লাভ
+              </div>
+              <div
+                className={`mt-1.5 text-2xl sm:text-3xl font-bold font-mono-num ${
+                  activeDateMetrics.netProfit >= 0 ? 'text-[#E8C973]' : 'text-rose-300'
+                }`}
+              >
+                {activeDateMetrics.netProfit >= 0 ? '' : '-'}
+                {formatBDT(Math.abs(activeDateMetrics.netProfit))}
+              </div>
+              {(activeDateMetrics.refundTotal > 0 || activeDateMetrics.returnExpenseTotal > 0) && (
+                <div className="mt-2 text-[11px] text-[#C6D1E2] font-mono-num">
+                  রিফান্ড সমন্বয়: {formatBDT(activeDateMetrics.refundTotal)} • রিটার্ন/কুরিয়ার খরচ:{' '}
+                  {formatBDT(activeDateMetrics.returnExpenseTotal)}
+                </div>
+              )}
+            </div>
+
+            {/* Subtle Expand/Collapse for Sales & Return Details (collapsed by default) */}
+            {(activeDateMetrics.matchedSales.length > 0 ||
+              activeDateMetrics.matchedReturns.length > 0) && (
+              <div className="border-t border-[#E5E9F0] pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSalesDetailExpanded((prev) => !prev)}
+                  className="w-full py-1.5 flex items-center justify-center gap-1 text-[11px] font-bold text-[#5B6B82] hover:text-[#0F1F3A]"
+                >
+                  <span>
+                    {salesDetailExpanded
+                      ? 'বিস্তারিত লুকান'
+                      : `বিক্রি ও সমন্বয়ের বিস্তারিত দেখুন (${toBengaliDigits(
+                          activeDateMetrics.matchedSales.length +
+                            activeDateMetrics.matchedReturns.length
+                        )})`}
+                  </span>
+                  {salesDetailExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                {salesDetailExpanded && (
+                  <div className="mt-2 divide-y divide-[#E5E9F0] border border-[#E5E9F0] rounded-xl overflow-hidden text-xs">
+                    {activeDateMetrics.matchedSales.map((s) => (
+                      <div
+                        key={s.allocationId}
+                        className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#F7F8FB]/50"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#0F1F3A] truncate">
+                            {s.productName}{' '}
+                            <span className="text-[10px] font-mono-num text-[#5B6B82]">
+                              ×{s.quantity}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-[#64748B]">
+                            {s.referenceCode} • {formatBanglaDate(s.saleDate)}
+                            {s.statusTag !== 'delivered' && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">
+                                {s.statusTag === 'partial_refund'
+                                  ? 'আংশিক রিফান্ড'
+                                  : s.statusTag === 'returned_damaged'
+                                    ? 'রিটার্ন (নষ্ট)'
+                                    : 'রিটার্ন'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right font-mono-num shrink-0">
+                          <div className="text-[#0F1F3A] font-semibold">
+                            বিক্রি: {formatBDT(s.netSaleAmount)}
+                          </div>
+                          <div
+                            className={`text-[10px] font-bold ${
+                              s.netProfit >= 0 ? 'text-[#0E6F4E]' : 'text-[#B42318]'
+                            }`}
+                          >
+                            লাভ: {s.netProfit >= 0 ? '' : '-'}
+                            {formatBDT(Math.abs(s.netProfit))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* 2. EXCEL-LIKE DATE-WISE PURCHASE REGISTER (NO top summary dashboard!) */
+        <div className="bg-white rounded-2xl border border-[#E5E9F0] overflow-hidden shadow-xs">
+          {loading ? (
+            <div className="p-10 flex items-center justify-center gap-2 text-[#5B6B82] text-xs font-semibold">
+              <Loader2 className="w-4 h-4 animate-spin text-[#0F1F3A]" />
+              <span>লোড হচ্ছে...</span>
+            </div>
+          ) : dateGroups.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <p className="text-sm font-bold text-[#0F1F3A]">
+                {currentCatMeta.labelBn} ক্যাটাগরিতে কোনো ক্রয়ের হিসাব নেই
+              </p>
+              <button
+                type="button"
+                onClick={() => openNewPurchase()}
+                className="min-h-[38px] px-4 rounded-xl bg-[#0F1F3A] text-[#E8C973] text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>নতুন ক্রয় যোগ করুন</span>
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[460px]">
+                <thead>
+                  <tr className="bg-[#0F1F3A] text-[#E8C973] text-[11px] sm:text-xs font-bold border-b border-[#C9A24B]/40">
+                    <th className="py-3 px-3 sm:px-4 whitespace-nowrap border-r border-white/10">
+                      তারিখ
+                    </th>
+                    <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap border-r border-white/10">
+                      মালের দাম
+                    </th>
+                    <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap border-r border-white/10">
+                      পার্সেল খরচ
+                    </th>
+                    <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap border-r border-white/10">
+                      অন্যান্য খরচ
+                    </th>
+                    <th className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">
+                      ডকুমেন্ট
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E9F0] text-xs sm:text-sm">
+                  {dateGroups.map((row, idx) => {
+                    const dm = ledger.dateMetricsMap.get(`${selectedCategory}::${row.date}`);
+                    const hasAdjustment = Boolean(
+                      dm && (dm.refundTotal > 0 || dm.returnExpenseTotal > 0)
+                    );
+                    return (
+                      <tr
+                        key={row.date}
+                        onClick={() => openDateDetail(row.date)}
+                        className={`cursor-pointer transition hover:bg-[#FAF5E6]/55 ${
+                          idx % 2 === 1 ? 'bg-[#F7F8FB]/70' : 'bg-white'
+                        }`}
+                      >
+                        <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap border-r border-[#E5E9F0]">
+                          <div className="flex items-center gap-1.5 font-bold text-[#0F1F3A]">
+                            <span>{formatBanglaDate(row.date)}</span>
+                            <ChevronRight className="w-3.5 h-3.5 text-[#C9A24B]" />
+                          </div>
+                          {(row.batches.length > 1 || hasAdjustment) && (
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                              {row.batches.length > 1 && (
+                                <span className="text-[#5B6B82] font-semibold">
+                                  {toBengaliDigits(row.batches.length)} ব্যাচ
+                                </span>
+                              )}
+                              {hasAdjustment && (
+                                <span className="text-[#B42318] font-bold">• রিটার্ন সমন্বিত</span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num font-bold text-[#0F1F3A] whitespace-nowrap border-r border-[#E5E9F0]">
+                          {formatBDT(row.productCost)}
+                        </td>
+                        <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[#334155] whitespace-nowrap border-r border-[#E5E9F0]">
+                          {formatBDT(row.parcelCost)}
+                        </td>
+                        <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[#334155] whitespace-nowrap border-r border-[#E5E9F0]">
+                          {formatBDT(row.otherCost)}
+                        </td>
+                        <td
+                          className="py-3.5 px-3 sm:px-4 text-center whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setDocPurchaseId(row.batches[0].id)}
+                            className="min-h-[30px] px-2.5 rounded-lg bg-[#0F1F3A]/8 hover:bg-[#0F1F3A] hover:text-[#E8C973] text-[#0F1F3A] text-[11px] font-bold inline-flex items-center gap-1 transition"
+                          >
+                            <Paperclip className="w-3 h-3" />
+                            <span>
+                              {row.documentCount > 0
+                                ? toBengaliDigits(row.documentCount)
+                                : 'যোগ'}
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Separate Document Upload / Preview / Download Modal */}
+      {/* Modals */}
+      {formOpen && (
+        <PurchaseFormModal
+          open={formOpen}
+          defaultCategory={selectedCategory}
+          defaultDate={formDefaultDate}
+          editingPurchase={editingPurchase}
+          products={products}
+          actor={actor}
+          onClose={() => {
+            setFormOpen(false);
+            setEditingPurchase(null);
+          }}
+          onSaved={(msg, savedDate, savedCat) => {
+            setNotice(msg);
+            setSelectedCategory(savedCat);
+            setSelectedDate(savedDate);
+            setActiveSubView('register');
+          }}
+        />
+      )}
+
       <PurchaseDocumentsModal
-        purchase={activeDocPurchase}
+        purchase={docPurchase}
         actor={actor}
-        onClose={() => setActiveDocPurchaseId(null)}
+        onClose={() => setDocPurchaseId(null)}
       />
+
+      {returnModalOpen && (
+        <PurchaseReturnModal
+          open={returnModalOpen}
+          defaultCategory={selectedCategory}
+          defaultPurchase={returnTargetPurchase}
+          preselectedOrder={returnPreselectedOrder}
+          editingReturn={editingReturn}
+          orders={orders}
+          existingReturns={returnRecords}
+          actor={actor}
+          onClose={() => {
+            setReturnModalOpen(false);
+            setEditingReturn(null);
+            setReturnPreselectedOrder(null);
+            setReturnTargetPurchase(null);
+          }}
+          onSaved={(msg) => setNotice(msg)}
+        />
+      )}
     </div>
   );
 };

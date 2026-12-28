@@ -501,11 +501,23 @@ export interface AppNotification {
 
 export type PurchaseDocType = 'cash_memo' | 'parcel_receipt' | 'courier_receipt' | 'other';
 
+export interface PurchaseBatchItem {
+  itemId: string;
+  productId?: string;
+  productCode?: string;
+  productName: string;
+  isCustom?: boolean;
+  quantity: number;
+  unitCost: number;
+  lineTotal: number;
+}
+
 export interface PurchaseRecord {
   id: string;
   purchaseDate: string; // YYYY-MM-DD in Asia/Dhaka
   supplierName: string;
   category: string;
+  mainCategory?: MainCategory;
   quantity: number;
   productCost: number;
   parcelCost: number;
@@ -516,11 +528,80 @@ export interface PurchaseRecord {
   totalCost: number;
   costPerPiece: number;
   extraCostNote: string;
+  items?: PurchaseBatchItem[];
   documentCount: number;
   createdByUid: string;
   createdByName: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type PurchaseReturnType = 'courier_return' | 'customer_return';
+export type PurchaseStockCondition = 'resellable' | 'damaged' | 'none';
+
+export interface PurchaseReturnRecord {
+  id: string;
+  dedupeKey: string;
+  sourceType: 'order' | 'invoice' | 'manual';
+  orderId: string;
+  orderNumber: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  mainCategory: MainCategory;
+  purchaseId: string;
+  purchaseDate: string; // YYYY-MM-DD or ''
+  returnDate: string; // YYYY-MM-DD in Asia/Dhaka
+  returnType: PurchaseReturnType;
+  returnQuantity: number;
+  originalSaleAmount: number;
+  refundAmount: number;
+  refundStatus: RefundStatus;
+  refundMethod: PaymentMethod | '';
+  refundReference: string;
+  courierCharge: number;
+  returnCharge: number;
+  otherLoss: number;
+  totalReturnExpense: number;
+  stockCondition: PurchaseStockCondition;
+  stockAdjusted: boolean;
+  reason: string;
+  note: string;
+  createdByUid: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseReturnFormInput {
+  sourceType: 'order' | 'invoice' | 'manual';
+  orderId?: string;
+  orderNumber?: string;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  productId?: string;
+  productCode?: string;
+  productName: string;
+  mainCategory: MainCategory;
+  purchaseId?: string;
+  purchaseDate?: string;
+  returnDate: string;
+  returnType: PurchaseReturnType;
+  returnQuantity: number;
+  originalSaleAmount: number;
+  refundAmount: number;
+  refundStatus: RefundStatus;
+  refundMethod: PaymentMethod | '';
+  refundReference: string;
+  courierCharge: number;
+  returnCharge: number;
+  otherLoss: number;
+  stockCondition: PurchaseStockCondition;
+  restoreSellableStock?: boolean;
+  reason: string;
+  note: string;
 }
 
 export interface PurchaseDocumentMeta {
@@ -548,6 +629,7 @@ export interface PurchaseFormInput {
   purchaseDate: string;
   supplierName: string;
   category: string;
+  mainCategory?: MainCategory;
   quantity: number;
   productCost: number;
   parcelCost: number;
@@ -555,6 +637,7 @@ export interface PurchaseFormInput {
   foodCost: number;
   otherCost: number;
   extraCostNote: string;
+  items?: PurchaseBatchItem[];
 }
 
 export type AppSection =

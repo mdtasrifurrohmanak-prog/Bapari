@@ -1,32 +1,44 @@
 import {
   collection,
+  deleteDoc,
   doc,
+  getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   writeBatch,
-  deleteDoc,
-  increment,
   type Unsubscribe,
 } from 'firebase/firestore';
 import type {
+  MainCategory,
+  Product,
+  PurchaseBatchItem,
   PurchaseDocType,
   PurchaseDocumentChunk,
   PurchaseDocumentMeta,
   PurchaseFormInput,
   PurchaseRecord,
+  PurchaseReturnFormInput,
+  PurchaseReturnRecord,
+  RefundStatus,
+  PaymentMethod,
   UserRoleProfile,
 } from '../types/business';
+import { inferMainCategory, isValidMainCategory } from '../utils/categories';
+import { roundMoney } from '../utils/money';
 import {
   computePurchaseTotals,
   preparePurchaseDocumentFile,
   reassembleChunksToBlob,
   sliceUtf8Bytes,
 } from '../utils/purchases';
+import { restoreProductStock } from '../utils/variants';
 import { db, handleFirestoreError, OperationType } from './config';
 
 function makePurchaseId(): string {
@@ -41,6 +53,34 @@ function makeDocId(): string {
 
 function makeChunkId(index: number): string {
   return `c_${String(index).padStart(4, '0')}`;
+}
+
+function sanitizeBatchItems(rawItems?: PurchaseBatchItem[]): PurchaseBatchItem[] | undefined {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return undefined;
+  return rawItems.slice(0, 50).map((it, idx) => {
+    const qty = Math.max(1, Math.floor(Number(it.quantity) || 1));
+    const unitCost = roundMoney(Math.max(0, Number(it.unitCost) || 0));
+    const lineTotal = roundMoney(qty * unitCost);
+    const cleaned: PurchaseBatchItem = {
+      itemId: sliceUtf8Bytes((it.itemId || `bi_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '_'), 64) || `bi_${idx + 1}`,
+      productName: sliceUtf8Bytes((it.productName || 'পণ্য').trim(), 180) || 'পণ্য',
+      isCustom: Boolean(it.isCustom),
+      quantity: qty,
+      unitCost,
+      lineTotal,
+    };
+    if (it.productId?.trim()) cleaned.productId = sliceUtf8Bytes(it.productId.trim(), 128);
+    if (it.productCode?.trim()) cleaned.productCode = sliceUtf8Bytes(it.productCode.trim(), 64);
+    return cleaned;
+  });
+}
+
+function resolveMainCategoryField(input: { mainCategory?: MainCategory; category: string }): MainCategory {
+  if (isValidMainCategory(input.mainCategory)) return input.mainCategory;
+  const c = (input.category || '').trim().toLowerCase();
+  if (c.includes('পাঞ্জাবি') || c.includes('panjabi')) return 'panjabi';
+  if (c.includes('থ্রি') || c.includes('three')) return 'three-piece';
+  return 'shoes';
 }
 
 export function subscribePurchases(
@@ -77,21 +117,34 @@ export async function createPurchase(
 ): Promise<PurchaseRecord> {
   const id = makePurchaseId();
   const nowIso = new Date().toISOString();
-  const totals = computePurchaseTotals(input);
+  const sanitizedItems = sanitizeBatchItems(input.items);
+  const itemsQty = sanitizedItems
+    ? sanitizedItems.reduce((sum, it) => sum + it.quantity, 0)
+    : input.quantity;
+  const itemsProductCost = sanitizedItems
+    ? roundMoney(sanitizedItems.reduce((sum, it) => sum + it.lineTotal, 0))
+    : input.productCost;
 
-  const supplierName = sliceUtf8Bytes(input.supplierName.trim(), 240);
+  const totals = computePurchaseTotals({
+    quantity: itemsQty,
+    productCost: itemsProductCost,
+    parcelCost: input.parcelCost,
+    transportCost: input.transportCost,
+    foodCost: input.foodCost,
+    otherCost: input.otherCost,
+  });
+
+  const supplierName = sliceUtf8Bytes(input.supplierName.trim() || 'পাইকারি ক্রয়', 240);
   const category = sliceUtf8Bytes(input.category.trim(), 120);
+  const mainCategory = resolveMainCategoryField(input);
   const extraCostNote = sliceUtf8Bytes(input.extraCostNote.trim(), 600);
   const createdByName = sliceUtf8Bytes(actor.displayName || actor.email || 'মালিক', 120);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
     throw new Error('সঠিক ক্রয়ের তারিখ নির্বাচন করুন।');
   }
-  if (!supplierName) {
-    throw new Error('দোকান বা সাপ্লায়ারের নাম লিখুন।');
-  }
   if (!category) {
-    throw new Error('পণ্যের ক্যাটাগরি নির্বাচন বা উল্লেখ করুন।');
+    throw new Error('পণ্যের ক্যাটাগরি নির্বাচন করুন।');
   }
   if (totals.quantity <= 0) {
     throw new Error('মোট পিসের সংখ্যা কমপক্ষে ১ হতে হবে।');
@@ -102,6 +155,7 @@ export async function createPurchase(
     purchaseDate: input.purchaseDate,
     supplierName,
     category,
+    mainCategory,
     quantity: totals.quantity,
     productCost: totals.productCost,
     parcelCost: totals.parcelCost,
@@ -112,6 +166,7 @@ export async function createPurchase(
     totalCost: totals.totalCost,
     costPerPiece: totals.costPerPiece,
     extraCostNote,
+    ...(sanitizedItems ? { items: sanitizedItems } : {}),
     documentCount: 0,
     createdByUid: actor.uid,
     createdByName,
@@ -132,30 +187,44 @@ export async function updatePurchase(
   input: PurchaseFormInput
 ): Promise<void> {
   const nowIso = new Date().toISOString();
-  const totals = computePurchaseTotals(input);
+  const sanitizedItems = sanitizeBatchItems(input.items);
+  const itemsQty = sanitizedItems
+    ? sanitizedItems.reduce((sum, it) => sum + it.quantity, 0)
+    : input.quantity;
+  const itemsProductCost = sanitizedItems
+    ? roundMoney(sanitizedItems.reduce((sum, it) => sum + it.lineTotal, 0))
+    : input.productCost;
 
-  const supplierName = sliceUtf8Bytes(input.supplierName.trim(), 240);
+  const totals = computePurchaseTotals({
+    quantity: itemsQty,
+    productCost: itemsProductCost,
+    parcelCost: input.parcelCost,
+    transportCost: input.transportCost,
+    foodCost: input.foodCost,
+    otherCost: input.otherCost,
+  });
+
+  const supplierName = sliceUtf8Bytes(input.supplierName.trim() || 'পাইকারি ক্রয়', 240);
   const category = sliceUtf8Bytes(input.category.trim(), 120);
+  const mainCategory = resolveMainCategoryField(input);
   const extraCostNote = sliceUtf8Bytes(input.extraCostNote.trim(), 600);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
     throw new Error('সঠিক ক্রয়ের তারিখ নির্বাচন করুন।');
   }
-  if (!supplierName) {
-    throw new Error('দোকান বা সাপ্লায়ারের নাম লিখুন।');
-  }
   if (!category) {
-    throw new Error('পণ্যের ক্যাটাগরি নির্বাচন বা উল্লেখ করুন।');
+    throw new Error('পণ্যের ক্যাটাগরি নির্বাচন করুন।');
   }
   if (totals.quantity <= 0) {
     throw new Error('মোট পিসের সংখ্যা কমপক্ষে ১ হতে হবে।');
   }
 
   try {
-    await updateDoc(doc(db, 'purchases', purchaseId), {
+    const patch: Record<string, unknown> = {
       purchaseDate: input.purchaseDate,
       supplierName,
       category,
+      mainCategory,
       quantity: totals.quantity,
       productCost: totals.productCost,
       parcelCost: totals.parcelCost,
@@ -167,7 +236,11 @@ export async function updatePurchase(
       costPerPiece: totals.costPerPiece,
       extraCostNote,
       updatedAt: nowIso,
-    });
+    };
+    if (sanitizedItems) {
+      patch.items = sanitizedItems;
+    }
+    await updateDoc(doc(db, 'purchases', purchaseId), patch);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `purchases/${purchaseId}`);
   }
@@ -355,5 +428,239 @@ export async function deletePurchase(purchaseId: string): Promise<void> {
     await deleteDoc(doc(db, 'purchases', purchaseId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `purchases/${purchaseId}`);
+  }
+}
+
+function makeReturnRecordId(input: PurchaseReturnFormInput): string {
+  const safeSlug = (v: string) => v.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+  if (input.sourceType === 'order' && input.orderId?.trim()) {
+    return `ret_ord_${safeSlug(input.orderId.trim())}_${input.returnType === 'courier_return' ? 'cr' : 'cu'}`;
+  }
+  if (input.sourceType === 'invoice' && input.invoiceId?.trim()) {
+    return `ret_inv_${safeSlug(input.invoiceId.trim())}_${input.returnType === 'courier_return' ? 'cr' : 'cu'}`;
+  }
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `ret_man_${Date.now()}_${rand}`;
+}
+
+export function subscribePurchaseReturns(
+  onData: (records: PurchaseReturnRecord[]) => void,
+  onError?: (message: string) => void
+): Unsubscribe {
+  const q = query(collection(db, 'purchaseReturnRecords'), limit(500));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<PurchaseReturnRecord, 'id'>) }))
+        .sort((a, b) => {
+          const byDate = (b.returnDate || '').localeCompare(a.returnDate || '');
+          if (byDate !== 0) return byDate;
+          return (b.createdAt || '').localeCompare(a.createdAt || '');
+        });
+      onData(items);
+    },
+    (err) => {
+      if (onError) {
+        onError(err instanceof Error ? err.message : 'রিটার্ন ও রিফান্ড হিসাব লোড করা যায়নি।');
+      } else {
+        handleFirestoreError(err, OperationType.LIST, 'purchaseReturnRecords');
+      }
+    }
+  );
+}
+
+export async function createPurchaseReturnRecord(
+  input: PurchaseReturnFormInput,
+  actor: UserRoleProfile
+): Promise<{ record: PurchaseReturnRecord; stockRestoredNow: boolean }> {
+  const recordId = makeReturnRecordId(input);
+  const recordRef = doc(db, 'purchaseReturnRecords', recordId);
+
+  // Guard against duplicate recording of the same order/invoice return type
+  const existingSnap = await getDoc(recordRef);
+  if (existingSnap.exists()) {
+    throw new Error('এই অর্ডার বা ইনভয়েসের জন্য একই ধরনের রিটার্ন/রিফান্ড রেকর্ড ইতিমধ্যে সংরক্ষিত আছে। অনুগ্রহ করে তালিকা থেকে সেটি আপডেট করুন।');
+  }
+
+  const nowIso = new Date().toISOString();
+  const returnQty = Math.max(1, Math.floor(Number(input.returnQuantity) || 1));
+  const courierCharge = roundMoney(Math.max(0, Number(input.courierCharge) || 0));
+  const returnCharge = roundMoney(Math.max(0, Number(input.returnCharge) || 0));
+  const otherLoss = roundMoney(Math.max(0, Number(input.otherLoss) || 0));
+  const totalReturnExpense = roundMoney(courierCharge + returnCharge + otherLoss);
+  const originalSaleAmount = roundMoney(Math.max(0, Number(input.originalSaleAmount) || 0));
+  const refundAmount = roundMoney(Math.max(0, Number(input.refundAmount) || 0));
+  const returnDate = /^\d{4}-\d{2}-\d{2}$/.test(input.returnDate)
+    ? input.returnDate
+    : nowIso.slice(0, 10);
+  const purchaseDate =
+    input.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)
+      ? input.purchaseDate
+      : '';
+
+  const productName = sliceUtf8Bytes((input.productName || 'পণ্য').trim(), 180) || 'পণ্য';
+  const productCode = sliceUtf8Bytes((input.productCode || '').trim(), 60);
+  const productId = sliceUtf8Bytes((input.productId || '').trim(), 120);
+  const orderId = sliceUtf8Bytes((input.orderId || '').trim(), 120);
+  const orderNumber = sliceUtf8Bytes((input.orderNumber || '').trim(), 60);
+  const invoiceId = sliceUtf8Bytes((input.invoiceId || '').trim(), 120);
+  const invoiceNumber = sliceUtf8Bytes((input.invoiceNumber || '').trim(), 60);
+  const purchaseId = sliceUtf8Bytes((input.purchaseId || '').trim(), 120);
+  const dedupeKey = sliceUtf8Bytes(
+    input.sourceType === 'order' && orderId
+      ? `ord_${orderId}_${input.returnType}`
+      : input.sourceType === 'invoice' && invoiceId
+        ? `inv_${invoiceId}_${input.returnType}`
+        : recordId,
+    170
+  );
+
+  const shouldAttemptStockRestore =
+    input.stockCondition === 'resellable' &&
+    Boolean(input.restoreSellableStock) &&
+    Boolean(productId);
+
+  let stockRestoredNow = false;
+
+  const record: PurchaseReturnRecord = {
+    id: recordId,
+    dedupeKey,
+    sourceType: input.sourceType,
+    orderId,
+    orderNumber,
+    invoiceId,
+    invoiceNumber,
+    productId,
+    productCode,
+    productName,
+    mainCategory: input.mainCategory,
+    purchaseId,
+    purchaseDate,
+    returnDate,
+    returnType: input.returnType,
+    returnQuantity: returnQty,
+    originalSaleAmount,
+    refundAmount: input.returnType === 'customer_return' ? refundAmount : 0,
+    refundStatus:
+      input.returnType === 'customer_return' ? input.refundStatus : 'none',
+    refundMethod:
+      input.returnType === 'customer_return' ? input.refundMethod : '',
+    refundReference: sliceUtf8Bytes((input.refundReference || '').trim(), 110),
+    courierCharge,
+    returnCharge,
+    otherLoss,
+    totalReturnExpense,
+    stockCondition: input.stockCondition,
+    stockAdjusted: false,
+    reason: sliceUtf8Bytes((input.reason || '').trim(), 380),
+    note: sliceUtf8Bytes((input.note || '').trim(), 560),
+    createdByUid: actor.uid,
+    createdByName: sliceUtf8Bytes(actor.displayName || actor.email || 'মালিক', 110),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const checkExisting = await tx.get(recordRef);
+      if (checkExisting.exists()) {
+        throw new Error('এই অর্ডার বা ইনভয়েসের রিটার্ন রেকর্ড ইতিমধ্যে রয়েছে।');
+      }
+
+      if (shouldAttemptStockRestore) {
+        const prodRef = doc(db, 'products', productId);
+        const prodSnap = await tx.get(prodRef);
+        if (prodSnap.exists()) {
+          const prod = prodSnap.data() as Product;
+          const restored = restoreProductStock(prod, '', '', returnQty);
+          const prodUpdate: Record<string, unknown> = {
+            stockQuantity: restored.newStock,
+            updatedAt: nowIso,
+          };
+          if (restored.nextVariants) {
+            prodUpdate.variants = restored.nextVariants;
+          }
+          tx.update(prodRef, prodUpdate);
+
+          const movId = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          tx.set(doc(db, 'stockMovements', movId), {
+            id: movId,
+            productId: prod.id,
+            productCode: prod.code,
+            productName: prod.name,
+            mainCategory: inferMainCategory(prod),
+            type: 'return_restore',
+            quantityDelta: returnQty,
+            previousStock: restored.previousStock,
+            newStock: restored.newStock,
+            ...(invoiceNumber ? { invoiceNumber } : {}),
+            note: sliceUtf8Bytes(
+              `রিটার্ন পণ্য বিক্রয়যোগ্য স্টকে ফেরত (${orderNumber || invoiceNumber || 'ম্যানুয়াল'})`,
+              280
+            ),
+            createdByUid: actor.uid,
+            createdByName: sliceUtf8Bytes(actor.displayName || actor.email || 'মালিক', 110),
+            createdAt: nowIso,
+          });
+          record.stockAdjusted = true;
+          stockRestoredNow = true;
+        }
+      }
+
+      tx.set(recordRef, record);
+    });
+    return { record, stockRestoredNow };
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('ইতিমধ্যে')) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.CREATE, `purchaseReturnRecords/${recordId}`);
+  }
+}
+
+export async function updatePurchaseReturnRefund(
+  recordId: string,
+  patch: {
+    refundAmount: number;
+    refundStatus: RefundStatus;
+    refundMethod: PaymentMethod | '';
+    refundReference: string;
+    courierCharge: number;
+    returnCharge: number;
+    otherLoss: number;
+    note: string;
+  }
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const courierCharge = roundMoney(Math.max(0, Number(patch.courierCharge) || 0));
+  const returnCharge = roundMoney(Math.max(0, Number(patch.returnCharge) || 0));
+  const otherLoss = roundMoney(Math.max(0, Number(patch.otherLoss) || 0));
+  const totalReturnExpense = roundMoney(courierCharge + returnCharge + otherLoss);
+  const refundAmount = roundMoney(Math.max(0, Number(patch.refundAmount) || 0));
+
+  try {
+    await updateDoc(doc(db, 'purchaseReturnRecords', recordId), {
+      refundAmount,
+      refundStatus: patch.refundStatus,
+      refundMethod: patch.refundMethod,
+      refundReference: sliceUtf8Bytes((patch.refundReference || '').trim(), 110),
+      courierCharge,
+      returnCharge,
+      otherLoss,
+      totalReturnExpense,
+      note: sliceUtf8Bytes((patch.note || '').trim(), 560),
+      updatedAt: nowIso,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `purchaseReturnRecords/${recordId}`);
+  }
+}
+
+export async function deletePurchaseReturnRecord(recordId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'purchaseReturnRecords', recordId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `purchaseReturnRecords/${recordId}`);
   }
 }

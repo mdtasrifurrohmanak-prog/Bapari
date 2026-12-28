@@ -224,26 +224,26 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#082819]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#0A1529]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[92vh] bg-white rounded-3xl border border-[#E2E8E4] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[92vh] bg-white rounded-3xl border border-[#E5E9F0] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0D3B26] text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0">
+        <div className="bg-[#0F1F3A] text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0 border-b border-[#C9A24B]/30">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[#F2D779] text-xs font-semibold">
+            <div className="flex items-center gap-2 text-[#E8C973] text-[11px] font-semibold tracking-wide">
               <Paperclip className="w-3.5 h-3.5" />
-              <span>ক্রয়ের ডকুমেন্টসমূহ (ব্যক্তিগত)</span>
+              <span>ক্যাশ মেমো ও পার্সেল ডকুমেন্ট</span>
             </div>
             <h3 className="text-base sm:text-lg font-bold truncate mt-0.5">
               {purchase.supplierName}
             </h3>
-            <p className="text-xs text-[#C8DDD2] mt-0.5">
+            <p className="text-xs text-[#C6D1E2] mt-0.5">
               {formatBanglaDate(purchase.purchaseDate)} • {purchase.category} • মোট খরচ:{' '}
-              <span className="font-mono-num font-bold text-[#F2D779]">
+              <span className="font-mono-num font-bold text-[#E8C973]">
                 {formatBDT(purchase.totalCost)}
               </span>
             </p>
@@ -259,14 +259,14 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7F9F8]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7F8FB]">
           {/* Upload Panel */}
-          <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
+          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h4 className="text-sm font-bold text-[#0F1F17]">নতুন ডকুমেন্ট আপলোড করুন</h4>
-                <p className="text-xs text-[#52665C]">
-                  একসাথে একাধিক ছবি (JPEG, PNG, WebP) অথবা PDF (সর্বোচ্চ ৩ MB) আপলোড করতে পারবেন।
+                <h4 className="text-sm font-bold text-[#0F1F3A]">নতুন ডকুমেন্ট আপলোড</h4>
+                <p className="text-xs text-[#5B6B82]">
+                  একাধিক ছবি (JPEG, PNG, WebP) অথবা PDF (সর্বোচ্চ ৩ MB) আপলোড করা যাবে।
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -274,7 +274,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as PurchaseDocType)}
                   disabled={uploading}
-                  className="min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-xs font-semibold text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                  className="min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-xs font-semibold text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
                 >
                   {PURCHASE_DOC_TYPES_LIST.map((t) => (
                     <option key={t} value={t}>
@@ -286,7 +286,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#082819] disabled:opacity-60 text-[#F2D779] text-xs font-bold inline-flex items-center gap-2 transition"
+                  className="min-h-[40px] px-4 rounded-xl bg-[#0F1F3A] hover:bg-[#162B4E] disabled:opacity-60 text-[#E8C973] text-xs font-bold inline-flex items-center gap-2 transition"
                 >
                   {uploading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

@@ -78,7 +78,7 @@ import {
   subscribeOrderRequests,
   subscribeOrders,
 } from './firebase/orderStore';
-import { subscribePurchases } from './firebase/purchaseStore';
+import { subscribePurchaseReturns, subscribePurchases } from './firebase/purchaseStore';
 import {
   acquireActiveSessionLock,
   refreshActiveSessionHeartbeat,
@@ -116,6 +116,7 @@ import type {
   Product,
   ProductCost,
   PurchaseRecord,
+  PurchaseReturnRecord,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
@@ -286,6 +287,7 @@ function AppShell() {
 
   // Strictly Main-Owner-only private Purchase Management state
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturnRecord[]>([]);
   const [purchasesLoading, setPurchasesLoading] = useState(false);
   const [purchasesError, setPurchasesError] = useState('');
 
@@ -657,17 +659,18 @@ function AppShell() {
     return () => unsub();
   }, [actorUid, canReadPurchasePrice]);
 
-  // 2c-bis. Private Purchase Management subscription — STRICTLY Main Owner ONLY
+  // 2c-bis. Private Purchase Management & Return/Refund subscriptions — STRICTLY Main Owner ONLY
   useEffect(() => {
     if (!actorUid || !isMainOwnerActor) {
       setPurchases([]);
+      setPurchaseReturns([]);
       setPurchasesLoading(false);
       setPurchasesError('');
       return;
     }
     setPurchasesLoading(true);
     setPurchasesError('');
-    const unsub = subscribePurchases(
+    const unsubPurchases = subscribePurchases(
       (list) => {
         setPurchases(list);
         setPurchasesLoading(false);
@@ -678,7 +681,18 @@ function AppShell() {
         setPurchasesLoading(false);
       }
     );
-    return () => unsub();
+    const unsubReturns = subscribePurchaseReturns(
+      (list) => {
+        setPurchaseReturns(list);
+      },
+      () => {
+        // Non-fatal fallback; keep existing list
+      }
+    );
+    return () => {
+      unsubPurchases();
+      unsubReturns();
+    };
   }, [actorUid, isMainOwnerActor]);
 
   // 2d. Customer-only active products (works for BOTH Guest and Phone customers) & phone-scoped orders/notifications
@@ -1535,6 +1549,10 @@ function AppShell() {
           {activeSection === 'purchases' && isMainOwnerActor && (
             <PurchasesView
               purchases={purchases}
+              returnRecords={purchaseReturns}
+              products={products}
+              orders={customerOrdersList}
+              invoices={invoices}
               actor={actor}
               loading={purchasesLoading}
               loadError={purchasesError}

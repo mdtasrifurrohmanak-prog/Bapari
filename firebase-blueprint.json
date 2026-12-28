@@ -447,6 +447,7 @@
         "purchaseDate": { "type": "string", "maxLength": 16 },
         "supplierName": { "type": "string", "maxLength": 240 },
         "category": { "type": "string", "maxLength": 120 },
+        "mainCategory": { "type": "string", "enum": ["shoes", "panjabi", "three-piece"] },
         "quantity": { "type": "number" },
         "productCost": { "type": "number" },
         "parcelCost": { "type": "number" },
@@ -457,6 +458,7 @@
         "totalCost": { "type": "number" },
         "costPerPiece": { "type": "number" },
         "extraCostNote": { "type": "string", "maxLength": 600 },
+        "items": { "type": "array", "description": "Bounded list (max 50) of purchased product batch line items." },
         "documentCount": { "type": "number" },
         "createdByUid": { "type": "string", "maxLength": 128 },
         "createdByName": { "type": "string", "maxLength": 120 },
@@ -515,6 +517,81 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "purchaseId", "docId", "chunkIndex", "data", "createdAt"]
+    },
+    "PurchaseReturnRecord": {
+      "title": "PurchaseReturnRecord",
+      "description": "Strictly Main-Owner-only Return, Refund, Courier Loss, and Damaged/Resellable Stock Adjustment transaction record linked to purchases and orders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "dedupeKey": { "type": "string", "maxLength": 180 },
+        "sourceType": { "type": "string", "enum": ["order", "invoice", "manual"] },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 200 },
+        "mainCategory": { "type": "string", "enum": ["shoes", "panjabi", "three-piece"] },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "purchaseDate": { "type": "string", "maxLength": 16 },
+        "returnDate": { "type": "string", "maxLength": 16 },
+        "returnType": { "type": "string", "enum": ["courier_return", "customer_return"] },
+        "returnQuantity": { "type": "number" },
+        "originalSaleAmount": { "type": "number" },
+        "refundAmount": { "type": "number" },
+        "refundStatus": { "type": "string", "enum": ["none", "pending", "refunded"] },
+        "refundMethod": { "type": "string", "enum": ["", "cash", "bkash", "nagad", "bank", "rocket", "other"] },
+        "refundReference": { "type": "string", "maxLength": 120 },
+        "courierCharge": { "type": "number" },
+        "returnCharge": { "type": "number" },
+        "otherLoss": { "type": "number" },
+        "totalReturnExpense": { "type": "number" },
+        "stockCondition": { "type": "string", "enum": ["resellable", "damaged", "none"] },
+        "stockAdjusted": { "type": "boolean" },
+        "reason": { "type": "string", "maxLength": 400 },
+        "note": { "type": "string", "maxLength": 600 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "dedupeKey",
+        "sourceType",
+        "orderId",
+        "orderNumber",
+        "invoiceId",
+        "invoiceNumber",
+        "productId",
+        "productCode",
+        "productName",
+        "mainCategory",
+        "purchaseId",
+        "purchaseDate",
+        "returnDate",
+        "returnType",
+        "returnQuantity",
+        "originalSaleAmount",
+        "refundAmount",
+        "refundStatus",
+        "refundMethod",
+        "refundReference",
+        "courierCharge",
+        "returnCharge",
+        "otherLoss",
+        "totalReturnExpense",
+        "stockCondition",
+        "stockAdjusted",
+        "reason",
+        "note",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -597,6 +674,10 @@
     "/purchases/{purchaseId}/documents/{docId}/chunks/{chunkId}": {
       "schema": { "$ref": "#/entities/PurchaseDocumentChunk" },
       "description": "Strictly Main-Owner-only base64 chunks for purchase documents fetched on demand."
+    },
+    "/purchaseReturnRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/PurchaseReturnRecord" },
+      "description": "Strictly Main-Owner-only return, refund, courier loss, and damaged/resellable stock adjustment transaction records."
     }
   }
 }
