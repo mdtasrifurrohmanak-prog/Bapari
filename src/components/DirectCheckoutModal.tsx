@@ -23,6 +23,7 @@ import type {
   CustomerProfile,
   CustomerVoucher,
   DeliveryChargeSettings,
+  DeliveryDestination,
   ManualPaymentMethodConfig,
   ManualPaymentSettings,
   OrderPaymentPlan,
@@ -31,9 +32,10 @@ import type {
 } from '../types/business';
 import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import {
+  buildCustomerDestinationChoices,
   getDefaultDeliveryChargeSettings,
   getFreeDeliveryRemainingAmount,
-  resolveDeliveryChargeForOrder,
+  resolveSelectedDestinationCharge,
 } from '../utils/deliveryCharges';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import { BD_DISTRICTS } from '../utils/orders';
@@ -67,6 +69,7 @@ interface DirectCheckoutModalProps {
   paymentSettings?: ManualPaymentSettings;
   pricingSettings?: PaymentPricingSettings;
   deliverySettings?: DeliveryChargeSettings;
+  deliveryDestinations?: DeliveryDestination[];
   vouchers?: VoucherDefinition[];
   customerVouchers?: CustomerVoucher[];
   onClose: () => void;
@@ -81,6 +84,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   paymentSettings,
   pricingSettings,
   deliverySettings,
+  deliveryDestinations = [],
   vouchers = [],
   customerVouchers = [],
   onClose,
@@ -110,7 +114,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState(1);
-  const [deliveryOptionId, setDeliveryOptionId] = useState<'home' | 'pickup'>('home');
+  const [selectedDestinationId, setSelectedDestinationId] = useState<string>('');
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
   const [mfsPlan, setMfsPlan] = useState<'full_advance' | 'delivery_advance'>('full_advance');
   const [trxId, setTrxId] = useState('');
@@ -166,30 +170,39 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
   const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
 
-  const effectiveDeliveryOptionId: 'home' | 'pickup' =
-    deliveryOptionId === 'pickup' && resolvedDeliverySettings.pickupEnabled ? 'pickup' : 'home';
-
-  const homeDeliveryResolved = useMemo(
+  const destinationChoices = useMemo(
     () =>
-      resolveDeliveryChargeForOrder({
+      buildCustomerDestinationChoices({
+        destinations: deliveryDestinations,
         settings: resolvedDeliverySettings,
-        district,
-        productSubtotal: productTotal,
-        isPickup: false,
       }),
-    [resolvedDeliverySettings, district, productTotal]
+    [deliveryDestinations, resolvedDeliverySettings]
   );
+
+  const effectiveDestinationId = useMemo(() => {
+    if (
+      selectedDestinationId &&
+      destinationChoices.some((c) => c.id === selectedDestinationId)
+    ) {
+      return selectedDestinationId;
+    }
+    return destinationChoices[0]?.id ?? '';
+  }, [selectedDestinationId, destinationChoices]);
 
   const selectedDelivery = useMemo(
     () =>
-      resolveDeliveryChargeForOrder({
-        settings: resolvedDeliverySettings,
-        district,
-        productSubtotal: productTotal,
-        isPickup: effectiveDeliveryOptionId === 'pickup',
-      }),
-    [resolvedDeliverySettings, district, productTotal, effectiveDeliveryOptionId]
+      effectiveDestinationId
+        ? resolveSelectedDestinationCharge({
+            destinationId: effectiveDestinationId,
+            destinations: deliveryDestinations,
+            settings: resolvedDeliverySettings,
+            productSubtotal: productTotal,
+          })
+        : null,
+    [effectiveDestinationId, deliveryDestinations, resolvedDeliverySettings, productTotal]
   );
+
+  const activeDeliveryCharge = selectedDelivery?.charge ?? 0;
 
   const freeDeliveryRemaining = useMemo(
     () => getFreeDeliveryRemainingAmount(resolvedDeliverySettings, productTotal),
@@ -251,12 +264,12 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       computeCheckoutPricing({
         unitPrice,
         quantity,
-        deliveryCharge: selectedDelivery.charge,
+        deliveryCharge: activeDeliveryCharge,
         paymentPlan: effectivePaymentPlan,
         pricingSettings: resolvedPricingSettings,
         benefit: activeBenefit,
       }),
-    [unitPrice, quantity, selectedDelivery.charge, effectivePaymentPlan, resolvedPricingSettings, activeBenefit]
+    [unitPrice, quantity, activeDeliveryCharge, effectivePaymentPlan, resolvedPricingSettings, activeBenefit]
   );
 
   const grandTotal = pricingBreakdown.finalTotal;
@@ -359,6 +372,10 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       setError('অ্যাডমিন এখনো এই পেমেন্ট নম্বর সেট করেননি। অনুগ্রহ করে Cash on Delivery বেছে নিন।');
       return;
     }
+    if (!selectedDelivery) {
+      setError('অনুগ্রহ করে একটি ডেলিভারি এলাকা (Delivery Destination) নির্বাচন করুন।');
+      return;
+    }
     if (effectiveMfsMethod && normalizedTrxId.length < 4) {
       setError('টাকা পাঠানোর পর সঠিক Transaction ID (TrxID) লিখুন (কমপক্ষে ৪ অক্ষর)।');
       return;
@@ -377,7 +394,8 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         selectedSize,
         selectedColor,
         quantity,
-        deliveryOptionId: effectiveDeliveryOptionId,
+        deliveryDestinationId: selectedDelivery.destinationId,
+        deliveryOptionId: selectedDelivery.destinationId,
         customerNote,
         paymentPlan: effectivePaymentPlan,
         appliedVoucherId: activeBenefit?.kind === 'voucher' && selectedVoucher ? selectedVoucher.id : undefined,
@@ -638,68 +656,115 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               </label>
             </div>
 
-            {/* Delivery Options */}
-            <div className="space-y-2">
+            {/* Delivery Destination */}
+            <div className="space-y-2.5">
               <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-[#0D3B26]" />
-                <span>ডেলিভারি অপশন ও চার্জ</span>
+                <span>Delivery Destination (ডেলিভারি এলাকা নির্বাচন করুন) *</span>
               </div>
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setDeliveryOptionId('home')}
-                  className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
-                    effectiveDeliveryOptionId === 'home'
-                      ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
-                      : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#0F1F17]">
-                      {homeDeliveryResolved.labelBn}
-                    </div>
-                    <div className="text-[11px] text-[#52665C]">
-                      {homeDeliveryResolved.subtitleBn}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    {homeDeliveryResolved.isFreeDeliveryApplied && homeDeliveryResolved.baseCharge > 0 && (
-                      <div className="text-[10px] font-mono-num text-[#64748B] line-through">
-                        {formatBDT(homeDeliveryResolved.baseCharge)}
-                      </div>
-                    )}
-                    <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
-                      {homeDeliveryResolved.charge === 0 ? 'ফ্রি' : formatBDT(homeDeliveryResolved.charge)}
-                    </span>
-                  </div>
-                </button>
 
-                {resolvedDeliverySettings.pickupEnabled && (
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryOptionId('pickup')}
-                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
-                      effectiveDeliveryOptionId === 'pickup'
-                        ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
-                        : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
-                    }`}
+              {destinationChoices.length === 0 ? (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                  বর্তমানে কোনো ডেলিভারি এলাকা চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
+                </div>
+              ) : destinationChoices.length > 6 ? (
+                <div className="space-y-2">
+                  <select
+                    value={effectiveDestinationId}
+                    onChange={(e) => setSelectedDestinationId(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F1F17]"
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0F1F17]">
-                        দোকান থেকে সংগ্রহ (Pickup)
+                    {destinationChoices.map((choice) => {
+                      const resolved = resolveSelectedDestinationCharge({
+                        destinationId: choice.id,
+                        destinations: deliveryDestinations,
+                        settings: resolvedDeliverySettings,
+                        productSubtotal: productTotal,
+                      });
+                      const ch = resolved?.charge ?? choice.charge;
+                      return (
+                        <option key={choice.id} value={choice.id}>
+                          {choice.name} — {ch === 0 ? 'ফ্রি (৳0)' : formatBDT(ch)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {selectedDelivery && (
+                    <div className="rounded-xl bg-[#E7F4EC] border border-[#0D3B26]/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#071A12]">
+                          {selectedDelivery.destinationName}
+                        </div>
+                        {selectedDelivery.description && (
+                          <div className="text-[11px] text-[#52665C]">
+                            {selectedDelivery.description}
+                          </div>
+                        )}
                       </div>
-                      <div className="text-[11px] text-[#52665C]">
-                        কোনো ডেলিভারি চার্জ নেই
+                      <div className="text-right shrink-0">
+                        {selectedDelivery.isFreeDeliveryApplied && selectedDelivery.baseCharge > 0 && (
+                          <div className="text-[10px] font-mono-num text-[#64748B] line-through">
+                            {formatBDT(selectedDelivery.baseCharge)}
+                          </div>
+                        )}
+                        <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
+                          {selectedDelivery.charge === 0 ? 'ফ্রি' : formatBDT(selectedDelivery.charge)}
+                        </span>
                       </div>
                     </div>
-                    <span className="text-xs font-bold font-mono-num text-[#0D3B26] shrink-0">
-                      ফ্রি
-                    </span>
-                  </button>
-                )}
-              </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {destinationChoices.map((choice) => {
+                    const active = choice.id === effectiveDestinationId;
+                    const resolved = resolveSelectedDestinationCharge({
+                      destinationId: choice.id,
+                      destinations: deliveryDestinations,
+                      settings: resolvedDeliverySettings,
+                      productSubtotal: productTotal,
+                    });
+                    const displayCharge = resolved?.charge ?? choice.charge;
+                    const isFreeApplied = Boolean(resolved?.isFreeDeliveryApplied);
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        onClick={() => setSelectedDestinationId(choice.id)}
+                        className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
+                          active
+                            ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
+                            : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                            <span>{choice.name}</span>
+                            {active && <Check className="w-3.5 h-3.5 text-[#0D3B26] shrink-0" />}
+                          </div>
+                          {choice.description && (
+                            <div className="text-[11px] text-[#52665C]">
+                              {choice.description}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          {isFreeApplied && (resolved?.baseCharge ?? 0) > 0 && (
+                            <div className="text-[10px] font-mono-num text-[#64748B] line-through">
+                              {formatBDT(resolved?.baseCharge ?? 0)}
+                            </div>
+                          )}
+                          <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
+                            {displayCharge === 0 ? 'ফ্রি' : formatBDT(displayCharge)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-              {effectiveDeliveryOptionId === 'home' && freeDeliveryRemaining > 0 && (
+              {selectedDelivery && selectedDelivery.kind !== 'pickup' && freeDeliveryRemaining > 0 && (
                 <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-800">
                   আর {formatBDT(freeDeliveryRemaining)} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!
                 </div>
@@ -1108,9 +1173,15 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(productTotal)}</span>
               </div>
               <div className="flex justify-between text-[#52665C]">
-                <span>ডেলিভারি চার্জ ({selectedDelivery.labelBn})</span>
+                <span>
+                  ডেলিভারি চার্জ{selectedDelivery ? ` (${selectedDelivery.destinationName})` : ''}
+                </span>
                 <span className="font-mono-num font-semibold text-[#0F1F17]">
-                  {selectedDelivery.charge === 0 ? 'ফ্রি (৳0)' : formatBDT(selectedDelivery.charge)}
+                  {!selectedDelivery
+                    ? '—'
+                    : selectedDelivery.charge === 0
+                      ? 'ফ্রি (৳0)'
+                      : formatBDT(selectedDelivery.charge)}
                 </span>
               </div>
               {pricingBreakdown.codExtraCharge > 0 && (

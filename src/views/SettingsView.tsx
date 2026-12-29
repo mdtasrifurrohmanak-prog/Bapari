@@ -13,11 +13,15 @@ import {
 import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
-import type { SaveDeliveryChargeSettingsInput } from '../firebase/deliveryChargeStore';
+import type {
+  DeliveryDestinationInput,
+  SaveDeliveryChargeSettingsInput,
+} from '../firebase/deliveryChargeStore';
 import type {
   AppSection,
   BusinessSettings,
   DeliveryChargeSettings,
+  DeliveryDestination,
   ManualPaymentSettings,
 } from '../types/business';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
@@ -32,11 +36,15 @@ interface SettingsViewProps {
   settings: BusinessSettings;
   paymentSettings?: ManualPaymentSettings;
   deliverySettings?: DeliveryChargeSettings;
+  deliveryDestinations?: DeliveryDestination[];
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
     next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
   ) => Promise<void>;
   onSaveDeliverySettings?: (next: SaveDeliveryChargeSettingsInput) => Promise<void>;
+  onCreateDeliveryDestination?: (input: DeliveryDestinationInput) => Promise<void>;
+  onUpdateDeliveryDestination?: (id: string, input: DeliveryDestinationInput) => Promise<void>;
+  onDeleteDeliveryDestination?: (id: string) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -45,9 +53,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   paymentSettings,
   deliverySettings,
+  deliveryDestinations = [],
   onSaveSettings,
   onSavePaymentSettings,
   onSaveDeliverySettings,
+  onCreateDeliveryDestination,
+  onUpdateDeliveryDestination,
+  onDeleteDeliveryDestination,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -168,12 +180,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Owner-Only Dynamic Delivery Charge Management */}
-      {onSaveDeliverySettings && (
-        <AdminDeliverySettingsCard
-          deliverySettings={deliverySettings ?? getDefaultDeliveryChargeSettings()}
-          onSaveDeliverySettings={onSaveDeliverySettings}
-        />
-      )}
+      {onSaveDeliverySettings &&
+        onCreateDeliveryDestination &&
+        onUpdateDeliveryDestination &&
+        onDeleteDeliveryDestination && (
+          <AdminDeliverySettingsCard
+            deliverySettings={deliverySettings ?? getDefaultDeliveryChargeSettings()}
+            deliveryDestinations={deliveryDestinations}
+            onSaveDeliverySettings={onSaveDeliverySettings}
+            onCreateDestination={onCreateDeliveryDestination}
+            onUpdateDestination={onUpdateDeliveryDestination}
+            onDeleteDestination={onDeleteDeliveryDestination}
+          />
+        )}
 
       {/* PWA Install Card */}
       <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

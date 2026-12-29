@@ -81,8 +81,12 @@ import {
   subscribeOrders,
 } from './firebase/orderStore';
 import {
+  createDeliveryDestination,
+  deleteDeliveryDestination,
   saveDeliveryChargeSettings,
   subscribeDeliveryChargeSettings,
+  subscribeDeliveryDestinations,
+  updateDeliveryDestination,
 } from './firebase/deliveryChargeStore';
 import {
   saveManualPaymentSettings,
@@ -129,6 +133,7 @@ import type {
   AuthorizedUserInvite,
   BusinessSettings,
   DeliveryChargeSettings,
+  DeliveryDestination,
   Customer,
   CustomerOrder,
   CustomerProduct,
@@ -296,6 +301,7 @@ function AppShell() {
   const [deliverySettings, setDeliverySettings] = useState<DeliveryChargeSettings>(() =>
     getDefaultDeliveryChargeSettings()
   );
+  const [deliveryDestinations, setDeliveryDestinations] = useState<DeliveryDestination[]>([]);
   const [vouchers, setVouchers] = useState<VoucherDefinition[]>([]);
   const [privateSettings, setPrivateSettings] = useState<{
     lastBackupAt: string | null;
@@ -536,6 +542,12 @@ function AppShell() {
       unsubVouchers();
     };
   }, []);
+
+  // 1a. Subscribe to unlimited delivery destinations (Owner sees active + inactive; customers see active only)
+  useEffect(() => {
+    const isOwnerViewer = actor?.role === 'owner' && actor.active;
+    return subscribeDeliveryDestinations(setDeliveryDestinations, () => {}, isOwnerViewer);
+  }, [actor?.role, actor?.active]);
 
   // 1b. Sync Schema.org JSON-LD with live public shop details for Google Search crawlers
   useEffect(() => {
@@ -1279,6 +1291,7 @@ function AppShell() {
           paymentSettings={paymentSettings}
           pricingSettings={pricingSettings}
           deliverySettings={deliverySettings}
+          deliveryDestinations={deliveryDestinations}
           vouchers={vouchers}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
@@ -1657,12 +1670,22 @@ function AppShell() {
               settings={settings}
               paymentSettings={paymentSettings}
               deliverySettings={deliverySettings}
+              deliveryDestinations={deliveryDestinations}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
                 await saveManualPaymentSettings(next, actor);
               }}
               onSaveDeliverySettings={async (next) => {
                 await saveDeliveryChargeSettings(next, actor);
+              }}
+              onCreateDeliveryDestination={async (input) => {
+                await createDeliveryDestination(input, actor);
+              }}
+              onUpdateDeliveryDestination={async (id, input) => {
+                await updateDeliveryDestination(id, input, actor);
+              }}
+              onDeleteDeliveryDestination={async (id) => {
+                await deleteDeliveryDestination(id, actor);
               }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}

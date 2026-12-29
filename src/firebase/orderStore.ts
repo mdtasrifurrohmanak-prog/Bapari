@@ -21,6 +21,7 @@ import type {
   CustomerProduct,
   CustomerVoucher,
   DeliveryChargeSettings,
+  DeliveryDestination,
   Invoice,
   InvoiceItem,
   ManualPaymentBrandKey,
@@ -43,9 +44,11 @@ import type {
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import {
   getDefaultDeliveryChargeSettings,
-  normalizeAreaNameKey,
   normalizeDeliveryChargeSettings,
-  resolveDeliveryChargeForOrder,
+  normalizeDestinationText,
+  OTHERS_DESTINATION_ID,
+  PICKUP_DESTINATION_ID,
+  resolveSelectedDestinationCharge,
 } from '../utils/deliveryCharges';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
 import { computeInvoiceFinancials, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
@@ -621,6 +624,7 @@ export interface SubmitDirectCodOrderInput {
   selectedSize: string;
   selectedColor: string;
   quantity: number;
+  deliveryDestinationId?: string;
   deliveryOptionId: string;
   customerNote?: string;
   manualPayment?: SubmitDirectManualPaymentInput;
@@ -642,7 +646,7 @@ export async function submitDirectCodOrder(
   const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
   const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
 
-  const district = sliceUtf8Bytes(normalizeAreaNameKey(input.district), 80);
+  const district = sliceUtf8Bytes(normalizeDestinationText(input.district, 80), 80);
   const upazila = sliceUtf8Bytes(input.upazila.trim(), 80);
   const villageArea = sliceUtf8Bytes(input.villageArea.trim(), 160);
   const fullAddress = input.fullAddress.trim();
@@ -657,7 +661,12 @@ export async function submitDirectCodOrder(
     throw new Error('পণ্যের পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
   }
 
-  const isPickupRequested = input.deliveryOptionId === 'pickup';
+  const requestedDestinationId = (input.deliveryDestinationId || input.deliveryOptionId || '')
+    .trim()
+    .slice(0, 128);
+  if (!requestedDestinationId) {
+    throw new Error('অনুগ্রহ করে একটি ডেলিভারি এলাকা (Delivery Destination) নির্বাচন করুন।');
+  }
 
   const manualPayment = input.manualPayment;
   const paymentPlan: OrderPaymentPlan = manualPayment
@@ -729,16 +738,21 @@ export async function submitDirectCodOrder(
 
   const pricingRulesRef = doc(db, 'businessSettings', 'pricingRules');
   const deliveryChargesRef = doc(db, 'businessSettings', 'deliveryCharges');
+  const isCustomDest =
+    requestedDestinationId !== OTHERS_DESTINATION_ID &&
+    requestedDestinationId !== PICKUP_DESTINATION_ID;
+  const destRef = isCustomDest ? doc(db, 'deliveryDestinations', requestedDestinationId) : null;
   const cvRef = input.appliedVoucherId ? doc(db, 'customerVouchers', input.appliedVoucherId) : null;
   const promoRef = input.appliedPromoId ? doc(db, 'vouchers', input.appliedPromoId) : null;
 
   try {
     return await runTransaction(db, async (tx) => {
       // Firestore requires all reads before any writes
-      const [prodSnap, pricingSnap, deliverySnap, cvSnap, promoSnap] = await Promise.all([
+      const [prodSnap, pricingSnap, deliverySnap, destSnap, cvSnap, promoSnap] = await Promise.all([
         tx.get(prodRef),
         tx.get(pricingRulesRef),
         tx.get(deliveryChargesRef),
+        destRef ? tx.get(destRef) : Promise.resolve(null),
         cvRef ? tx.get(cvRef) : Promise.resolve(null),
         promoRef ? tx.get(promoRef) : Promise.resolve(null),
       ]);
@@ -795,15 +809,19 @@ export async function submitDirectCodOrder(
       const deliverySettings: DeliveryChargeSettings = deliverySnap.exists()
         ? normalizeDeliveryChargeSettings(deliverySnap.data() as Partial<DeliveryChargeSettings>)
         : getDefaultDeliveryChargeSettings();
-      if (isPickupRequested && !deliverySettings.pickupEnabled) {
-        throw new Error('দুঃখিত, দোকান থেকে সংগ্রহ (Pickup) বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে হোম ডেলিভারি নির্বাচন করুন।');
-      }
-      const resolvedDelivery = resolveDeliveryChargeForOrder({
+      const liveDestinations: DeliveryDestination[] =
+        destSnap && destSnap.exists() ? [destSnap.data() as DeliveryDestination] : [];
+      const resolvedDelivery = resolveSelectedDestinationCharge({
+        destinationId: requestedDestinationId,
+        destinations: liveDestinations,
         settings: deliverySettings,
-        district,
         productSubtotal: subtotal,
-        isPickup: isPickupRequested,
       });
+      if (!resolvedDelivery) {
+        throw new Error(
+          'নির্বাচিত ডেলিভারি এলাকাটি বর্তমানে পাওয়া যাচ্ছে না বা বন্ধ রয়েছে। অনুগ্রহ করে অন্য এলাকা নির্বাচন করুন।'
+        );
+      }
       const deliveryCharge = resolvedDelivery.charge;
       const pricingSettings: PaymentPricingSettings = pricingSnap.exists()
         ? normalizePaymentPricingSettings(pricingSnap.data() as Partial<PaymentPricingSettings>)
@@ -964,7 +982,8 @@ export async function submitDirectCodOrder(
         status: 'CONFIRMED',
         adminFinalPrice: unitPrice,
         deliveryCharge,
-        deliveryOption: resolvedDelivery.labelBn,
+        deliveryDestinationId: resolvedDelivery.destinationId,
+        deliveryOption: sliceUtf8Bytes(resolvedDelivery.destinationName, 120),
         otherCharges: 0,
         discount: calc.totalDiscount,
         finalTotal,
@@ -1018,7 +1037,8 @@ export async function submitDirectCodOrder(
         adminNote: orderAdminNote,
         adminFinalPrice: unitPrice,
         deliveryCharge,
-        deliveryOption: resolvedDelivery.labelBn,
+        deliveryDestinationId: resolvedDelivery.destinationId,
+        deliveryOption: sliceUtf8Bytes(resolvedDelivery.destinationName, 120),
         otherCharges: 0,
         discount: calc.totalDiscount,
         finalTotal,

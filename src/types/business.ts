@@ -58,18 +58,24 @@ export interface PaymentPricingSettings {
   updatedByUid: string;
 }
 
-export interface DeliveryAreaCharge {
+export interface DeliveryDestination {
   id: string;
-  areaName: string;
+  name: string;
   charge: number;
+  description: string;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedByUid: string;
 }
 
 export interface DeliveryChargeSettings {
-  insideDhakaCharge: number;
-  outsideDhakaCharge: number;
+  othersEnabled: boolean;
+  othersName: string;
+  othersCharge: number;
+  othersDescription: string;
   pickupEnabled: boolean;
-  areaOverrides: DeliveryAreaCharge[];
-  areaChargeMap: Record<string, number>;
   freeDeliveryEnabled: boolean;
   freeDeliveryMinAmount: number;
   updatedAt: string;
@@ -522,6 +528,7 @@ export interface OrderRequest {
   advancePayAmount?: number;
   paymentDiscountAmount?: number;
   codExtraCharge?: number;
+  deliveryDestinationId?: string;
   deliveryOption?: string;
   otherCharges?: number;
   totalPaid?: number;
@@ -564,6 +571,7 @@ export interface CustomerOrder {
   adminNote: string;
   adminFinalPrice: number;
   deliveryCharge: number;
+  deliveryDestinationId?: string;
   deliveryOption?: string;
   otherCharges?: number;
   discount: number;

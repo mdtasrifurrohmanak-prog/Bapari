@@ -330,7 +330,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -433,23 +433,42 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid.size() <= 128;
     }
 
-    function isValidDeliveryChargeSettings(data) {
+    function isValidDeliveryDestination(data, destId) {
       return data.keys().hasAll([
-          'insideDhakaCharge', 'outsideDhakaCharge', 'pickupEnabled',
-          'areaOverrides', 'areaChargeMap', 'freeDeliveryEnabled',
-          'freeDeliveryMinAmount', 'updatedAt', 'updatedByUid'
+          'id', 'name', 'charge', 'description', 'active',
+          'sortOrder', 'createdAt', 'updatedAt', 'updatedByUid'
         ])
         && data.keys().hasOnly([
-          'insideDhakaCharge', 'outsideDhakaCharge', 'pickupEnabled',
-          'areaOverrides', 'areaChargeMap', 'freeDeliveryEnabled',
-          'freeDeliveryMinAmount', 'updatedAt', 'updatedByUid'
+          'id', 'name', 'charge', 'description', 'active',
+          'sortOrder', 'createdAt', 'updatedAt', 'updatedByUid'
         ])
-        && data.insideDhakaCharge is number && data.insideDhakaCharge >= 0 && data.insideDhakaCharge <= 10000
-        && data.outsideDhakaCharge is number && data.outsideDhakaCharge >= 0 && data.outsideDhakaCharge <= 10000
+        && data.id is string && data.id == destId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.charge is number && data.charge >= 0 && data.charge <= 10000
+        && data.description is string && data.description.size() <= 240
+        && data.active is bool
+        && data.sortOrder is number && data.sortOrder >= 0
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
+    function isValidDeliveryChargeSettings(data) {
+      return data.keys().hasAll([
+          'othersEnabled', 'othersName', 'othersCharge', 'othersDescription',
+          'pickupEnabled', 'freeDeliveryEnabled', 'freeDeliveryMinAmount',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'othersEnabled', 'othersName', 'othersCharge', 'othersDescription',
+          'pickupEnabled', 'freeDeliveryEnabled', 'freeDeliveryMinAmount',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.othersEnabled is bool
+        && data.othersName is string && data.othersName.size() >= 1 && data.othersName.size() <= 80
+        && data.othersCharge is number && data.othersCharge >= 0 && data.othersCharge <= 10000
+        && data.othersDescription is string && data.othersDescription.size() <= 240
         && data.pickupEnabled is bool
-        && data.areaOverrides is list && data.areaOverrides.size() <= 64
-        && (data.areaOverrides.size() == 0 || data.areaOverrides[0] is map)
-        && data.areaChargeMap is map && data.areaChargeMap.size() <= 64
         && data.freeDeliveryEnabled is bool
         && data.freeDeliveryMinAmount is number && data.freeDeliveryMinAmount >= 0 && data.freeDeliveryMinAmount <= 1000000
         && data.updatedAt is string && data.updatedAt.size() <= 64
@@ -569,7 +588,7 @@ service cloud.firestore {
 
     function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
         && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
@@ -943,6 +962,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /deliveryDestinations/{destinationId} {
+      allow get: if isValidId(destinationId) && (isOwner() || resource == null || resource.data.active == true);
+      allow list: if isOwner() || resource.data.active == true;
+      allow create, update: if isOwner() && isValidDeliveryDestination(incoming(), destinationId);
+      allow delete: if isOwner();
+    }
+
     // 4. Invoice Sequence Counter
     match /counters/invoiceSeq {
       allow get: if isAuthorizedUser();
@@ -1204,22 +1230,36 @@ service cloud.firestore {
     }
 
     function isValidDirectDeliveryCharge(d) {
+      let destId = d.get('deliveryDestinationId', '');
       let dcPath = /databases/$(database)/documents/businessSettings/deliveryCharges;
-      return !exists(dcPath)
-        ? (d.deliveryCharge in [0, 70, 130])
-        : isValidDirectDeliveryChargeWithSettings(d, get(dcPath).data);
-    }
-
-    function isValidDirectDeliveryChargeWithSettings(d, dc) {
       let subtotal = d.adminFinalPrice * d.quantity;
-      let areaMap = dc.get('areaChargeMap', {});
-      let isPickupOption = d.get('deliveryOption', '').matches('.*Pickup.*');
-      let qualifiesFree = dc.freeDeliveryEnabled == true && (dc.freeDeliveryMinAmount <= 0 || subtotal >= dc.freeDeliveryMinAmount);
-      return (dc.pickupEnabled == true && isPickupOption && d.deliveryCharge == 0)
-        || (qualifiesFree && d.deliveryCharge == 0)
-        || (d.district in areaMap && d.deliveryCharge == areaMap[d.district])
-        || (!(d.district in areaMap) && d.district == 'ঢাকা' && d.deliveryCharge == dc.insideDhakaCharge)
-        || (!(d.district in areaMap) && d.district != 'ঢাকা' && d.deliveryCharge == dc.outsideDhakaCharge);
+      let qualifiesFree = exists(dcPath)
+        && get(dcPath).data.get('freeDeliveryEnabled', false) == true
+        && (get(dcPath).data.get('freeDeliveryMinAmount', 0) <= 0 || subtotal >= get(dcPath).data.get('freeDeliveryMinAmount', 0));
+      return (
+        destId == 'pickup'
+        && (!exists(dcPath) || get(dcPath).data.get('pickupEnabled', true) == true)
+        && d.deliveryCharge == 0
+      ) || (
+        destId == 'others'
+        && (
+          !exists(dcPath)
+          ? d.deliveryCharge == 0
+          : (
+            get(dcPath).data.get('othersEnabled', true) == true
+            && (d.deliveryCharge == get(dcPath).data.get('othersCharge', -1) || (qualifiesFree && d.deliveryCharge == 0))
+          )
+        )
+      ) || (
+        destId is string && destId.size() >= 1 && destId.size() <= 128
+        && destId != 'pickup' && destId != 'others'
+        && exists(/databases/$(database)/documents/deliveryDestinations/$(destId))
+        && get(/databases/$(database)/documents/deliveryDestinations/$(destId)).data.active == true
+        && (
+          d.deliveryCharge == get(/databases/$(database)/documents/deliveryDestinations/$(destId)).data.charge
+          || (qualifiesFree && d.deliveryCharge == 0)
+        )
+      );
     }
 
     function isDirectCodCore(d) {

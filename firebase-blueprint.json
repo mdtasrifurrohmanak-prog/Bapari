@@ -791,30 +791,54 @@
         "updatedByUid"
       ]
     },
-    "DeliveryChargeSettings": {
-      "title": "DeliveryChargeSettings",
-      "description": "Publicly readable dynamic delivery charge configuration (inside/outside Dhaka, store pickup toggle, area overrides, and free delivery threshold). Managed exclusively by the Owner.",
+    "DeliveryDestination": {
+      "title": "DeliveryDestination",
+      "description": "Unlimited admin-managed delivery destination entry with custom name, charge, optional description, and active flag. Publicly readable without PII; Owner-only write/delete.",
       "type": "object",
       "properties": {
-        "insideDhakaCharge": { "type": "number" },
-        "outsideDhakaCharge": { "type": "number" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "charge": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "name",
+        "charge",
+        "description",
+        "active",
+        "sortOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "DeliveryChargeSettings": {
+      "title": "DeliveryChargeSettings",
+      "description": "Publicly readable dynamic delivery charge settings (customizable Others option, store pickup toggle, and free delivery threshold). Managed exclusively by the Owner.",
+      "type": "object",
+      "properties": {
+        "othersEnabled": { "type": "boolean" },
+        "othersName": { "type": "string", "maxLength": 80 },
+        "othersCharge": { "type": "number" },
+        "othersDescription": { "type": "string", "maxLength": 240 },
         "pickupEnabled": { "type": "boolean" },
-        "areaOverrides": {
-          "type": "array",
-          "items": { "type": "object" }
-        },
-        "areaChargeMap": { "type": "object" },
         "freeDeliveryEnabled": { "type": "boolean" },
         "freeDeliveryMinAmount": { "type": "number" },
         "updatedAt": { "type": "string", "maxLength": 64 },
         "updatedByUid": { "type": "string", "maxLength": 128 }
       },
       "required": [
-        "insideDhakaCharge",
-        "outsideDhakaCharge",
+        "othersEnabled",
+        "othersName",
+        "othersCharge",
+        "othersDescription",
         "pickupEnabled",
-        "areaOverrides",
-        "areaChargeMap",
         "freeDeliveryEnabled",
         "freeDeliveryMinAmount",
         "updatedAt",
@@ -988,7 +1012,11 @@
     },
     "/businessSettings/deliveryCharges": {
       "schema": { "$ref": "#/entities/DeliveryChargeSettings" },
-      "description": "Publicly readable delivery charges (inside/outside Dhaka, area overrides, pickup toggle, free delivery threshold); Owner-only write."
+      "description": "Publicly readable customizable Others option, store pickup toggle, and free delivery threshold; Owner-only write."
+    },
+    "/deliveryDestinations/{destinationId}": {
+      "schema": { "$ref": "#/entities/DeliveryDestination" },
+      "description": "Unlimited admin-managed delivery destinations with custom names, charges, and descriptions; publicly readable, Owner-only write/delete."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },
