@@ -15,12 +15,14 @@ import {
   ShoppingBag,
   Star,
   Store,
+  Ticket,
   User,
   X,
   XCircle,
 } from 'lucide-react';
 import { CategoryStrip } from '../components/CategoryStrip';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
+import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import {
@@ -31,6 +33,7 @@ import { OrderRequestModal } from '../components/OrderRequestModal';
 import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
+import { subscribeCustomerVouchersByPhone } from '../firebase/voucherStore';
 import type {
   AppNotification,
   BusinessSettings,
@@ -38,8 +41,11 @@ import type {
   CustomerProduct,
   CustomerProfile,
   CustomerSession,
+  CustomerVoucher,
   MainCategory,
   OrderRequest,
+  PaymentPricingSettings,
+  VoucherDefinition,
 } from '../types/business';
 import {
   getCategoryMeta,
@@ -48,6 +54,7 @@ import {
 } from '../utils/categories';
 import { formatBDT, parsePositivePrice } from '../utils/money';
 import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
+import { getDefaultPaymentPricingSettings, isIsoExpired } from '../utils/vouchers';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
@@ -55,6 +62,8 @@ interface CustomerPortalViewProps {
   customerProfile?: CustomerProfile | null;
   settings: BusinessSettings;
   paymentSettings?: import('../types/business').ManualPaymentSettings;
+  pricingSettings?: PaymentPricingSettings;
+  vouchers?: VoucherDefinition[];
   products: CustomerProduct[];
   loadingProducts: boolean;
   productsError: string;
@@ -123,6 +132,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   customerProfile = null,
   settings,
   paymentSettings,
+  pricingSettings,
+  vouchers = [],
   products,
   loadingProducts,
   productsError,
@@ -138,7 +149,24 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   onLogout,
 }) => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'about'>('catalog');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'vouchers' | 'about'>('catalog');
+  const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
+
+  const resolvedPricingSettings = pricingSettings ?? getDefaultPaymentPricingSettings();
+
+  React.useEffect(() => {
+    if (!customerSession.phone || customerSession.isGuest) {
+      setCustomerVouchers([]);
+      return;
+    }
+    return subscribeCustomerVouchersByPhone(customerSession.phone, setCustomerVouchers);
+  }, [customerSession.phone, customerSession.isGuest]);
+
+  const activeVoucherCount = useMemo(
+    () =>
+      customerVouchers.filter((cv) => cv.status === 'active' && !isIsoExpired(cv.expiresAt)).length,
+    [customerVouchers]
+  );
   const [mainCategory, setMainCategory] = useState<MainCategory | 'all'>('all');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -381,6 +409,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('vouchers')}
+              className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                activeTab === 'vouchers'
+                  ? 'border-[#C9A227] text-[#F2D779]'
+                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+              }`}
+            >
+              <span>ভাউচার</span>
+              {activeVoucherCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#42C995] text-[#071A12] text-[10px] font-bold font-mono-num leading-none">
+                  {activeVoucherCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('about')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
                 activeTab === 'about'
@@ -450,11 +494,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EEF2EF] border border-[#DCE5DF] md:hidden">
+          <div className="grid grid-cols-4 p-1 rounded-xl bg-[#EEF2EF] border border-[#DCE5DF] md:hidden">
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className={`min-h-[40px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
+              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
                 activeTab === 'catalog'
                   ? 'bg-[#0D3B26] text-white'
                   : 'text-[#52665C] hover:text-[#0F1F17]'
@@ -466,28 +510,45 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
-              className={`min-h-[40px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
+              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
                 activeTab === 'orders'
                   ? 'bg-[#0D3B26] text-white'
                   : 'text-[#52665C] hover:text-[#0F1F17]'
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-              <span>অর্ডার ট্র্যাক</span>
+              <span>অর্ডার</span>
               {awaitingConfirmationCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[9px] font-bold font-mono-num leading-none">
                   {awaitingConfirmationCount}
                 </span>
               ) : activeTrackingCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#42C995]/20 text-[#0D3B26] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1 py-0.5 rounded-full bg-[#42C995]/20 text-[#0D3B26] text-[9px] font-bold font-mono-num leading-none">
                   {activeTrackingCount}
                 </span>
               ) : null}
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('vouchers')}
+              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
+                activeTab === 'vouchers'
+                  ? 'bg-[#0D3B26] text-white'
+                  : 'text-[#52665C] hover:text-[#0F1F17]'
+              }`}
+            >
+              <Ticket className="w-3.5 h-3.5 shrink-0" />
+              <span>ভাউচার</span>
+              {activeVoucherCount > 0 && (
+                <span className="px-1 py-0.5 rounded-full bg-[#42C995] text-[#071A12] text-[9px] font-bold font-mono-num leading-none">
+                  {activeVoucherCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('about')}
-              className={`min-h-[40px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
+              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
                 activeTab === 'about'
                   ? 'bg-[#0D3B26] text-white'
                   : 'text-[#52665C] hover:text-[#0F1F17]'
@@ -1033,8 +1094,35 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               setConfirmedSuccessOrder(confirmedData);
             }}
           />
+        ) : activeTab === 'vouchers' ? (
+          <div className="max-w-4xl mx-auto">
+            {customerSession.isGuest || !customerSession.phone ? (
+              <div className="bg-white rounded-3xl border border-[#DCE5DF] p-8 text-center space-y-3">
+                <Ticket className="w-10 h-10 text-[#0D3B26]/40 mx-auto" />
+                <h3 className="text-lg font-bold text-[#0F1F17]">আপনার ভাউচার দেখতে মোবাইল নম্বর দিয়ে লগইন করুন</h3>
+                <p className="text-xs text-[#52665C]">
+                  অর্ডার করে পাওয়া রিওয়ার্ড ভাউচার, গিফট ভাউচার ও সংগ্রহযোগ্য অফার আপনার মোবাইল নম্বরে সংরক্ষিত থাকে।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(true)}
+                  className="px-5 py-2.5 rounded-xl bg-[#0D3B26] text-white text-sm font-bold"
+                >
+                  প্রোফাইল / লগইন
+                </button>
+              </div>
+            ) : (
+              <CustomerVoucherCenter
+                customerPhone={customerSession.phone}
+                vouchers={vouchers}
+                customerVouchers={customerVouchers}
+                customerOrders={orders}
+                pricingSettings={resolvedPricingSettings}
+              />
+            )}
+          </div>
         ) : (
-          /* Tab 3: About Our Shop */
+          /* Tab 4: About Our Shop */
           <div className="space-y-6 max-w-4xl mx-auto">
             <section className="bg-white rounded-2xl border border-[#E2E8E4] p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#EEF2EF]">
@@ -1508,6 +1596,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           customerProfile={customerProfile}
           shopName={settings.shopName}
           paymentSettings={paymentSettings}
+          pricingSettings={resolvedPricingSettings}
+          vouchers={vouchers}
+          customerVouchers={customerVouchers}
           onClose={() => setDirectOrderProduct(null)}
           onSubmitted={(order) => {
             if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
@@ -1537,6 +1628,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               manualPaymentAccountNumber: order.manualPaymentAccountNumber,
               manualPaymentTrxId: order.manualPaymentTrxId,
               manualPaymentStatus: order.manualPaymentStatus,
+              paymentPlan: order.paymentPlan,
+              advancePayAmount: order.advancePayAmount,
+              appliedCode: order.appliedCode,
+              appliedBenefitType: order.appliedBenefitType,
+              appliedDiscountAmount: order.appliedDiscountAmount,
+              paymentDiscountAmount: order.paymentDiscountAmount,
+              codExtraCharge: order.codExtraCharge,
             });
           }}
         />

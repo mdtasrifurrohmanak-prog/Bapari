@@ -1171,6 +1171,17 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                               ].labelBn}
                             </span>
                           )}
+                          {(linkedOrder?.appliedCode ?? req.appliedCode) && (
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-emerald-300 text-[10px] font-bold font-mono-num text-emerald-900">
+                              {(linkedOrder?.appliedBenefitType ?? req.appliedBenefitType) === 'voucher' ? 'ভাউচার' : 'প্রোমো'}:{' '}
+                              {linkedOrder?.appliedCode ?? req.appliedCode} (-৳{linkedOrder?.appliedDiscountAmount ?? req.appliedDiscountAmount ?? 0})
+                            </span>
+                          )}
+                          {(linkedOrder?.paymentPlan ?? req.paymentPlan) === 'delivery_advance' && (
+                            <span className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-900">
+                              ডেলিভারি অগ্রিম ৳{linkedOrder?.advancePayAmount ?? req.advancePayAmount ?? 0}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
                           <span>মোট: <strong>{formatBDT(linkedOrder?.finalTotal ?? req.finalTotal)}</strong></span>

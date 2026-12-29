@@ -7,7 +7,9 @@ import type {
   CustomerProfile,
   ManualPaymentBrandKey,
   ManualPaymentStatus,
+  OrderBenefitType,
   OrderPaymentMethodKey,
+  OrderPaymentPlan,
   OrderRequestStatus,
 } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
@@ -35,6 +37,13 @@ export interface ConfirmedOrderSuccessData {
   manualPaymentAccountNumber?: string;
   manualPaymentTrxId?: string;
   manualPaymentStatus?: ManualPaymentStatus;
+  paymentPlan?: OrderPaymentPlan;
+  advancePayAmount?: number;
+  appliedCode?: string;
+  appliedBenefitType?: OrderBenefitType;
+  appliedDiscountAmount?: number;
+  paymentDiscountAmount?: number;
+  codExtraCharge?: number;
 }
 
 interface OrderConfirmationSuccessPageProps {
@@ -75,7 +84,14 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
     liveOrder && liveOrder.adminFinalPrice > 0 ? liveOrder.adminFinalPrice : order.unitPrice;
   const resolvedDelivery = liveOrder?.deliveryCharge ?? order.deliveryCharge;
   const resolvedOtherCharges = liveOrder?.otherCharges ?? order.otherCharges ?? 0;
+  const resolvedCodExtra = liveOrder?.codExtraCharge ?? order.codExtraCharge ?? 0;
   const resolvedDiscount = liveOrder?.discount ?? order.discount;
+  const resolvedAppliedCode = liveOrder?.appliedCode ?? order.appliedCode ?? '';
+  const resolvedBenefitType = liveOrder?.appliedBenefitType ?? order.appliedBenefitType ?? 'none';
+  const resolvedBenefitDiscount = liveOrder?.appliedDiscountAmount ?? order.appliedDiscountAmount ?? 0;
+  const resolvedPaymentDiscount = liveOrder?.paymentDiscountAmount ?? order.paymentDiscountAmount ?? 0;
+  const resolvedPaymentPlan = liveOrder?.paymentPlan ?? order.paymentPlan ?? 'cod';
+  const resolvedAdvancePay = liveOrder?.advancePayAmount ?? order.advancePayAmount ?? 0;
   const itemSubtotal = mulMoney(resolvedQuantity, resolvedUnitPrice);
   const resolvedTotal =
     liveOrder && liveOrder.finalTotal > 0 ? liveOrder.finalTotal : order.finalTotal;
@@ -262,11 +278,38 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
                     </span>
                   </div>
                 )}
-                {resolvedDiscount > 0 && (
+                {resolvedCodExtra > 0 && (
+                  <div className="flex items-center justify-between text-amber-800">
+                    <span>COD অতিরিক্ত চার্জ</span>
+                    <span className="font-mono-num font-medium tabular-nums">
+                      +{formatBDT(resolvedCodExtra)}
+                    </span>
+                  </div>
+                )}
+                {resolvedBenefitDiscount > 0 && resolvedAppliedCode ? (
                   <div className="flex items-center justify-between text-[#0D3B26]">
-                    <span>ছাড়</span>
+                    <span>
+                      {resolvedBenefitType === 'voucher' ? 'ভাউচার ছাড়' : 'প্রোমো ছাড়'} ({resolvedAppliedCode})
+                    </span>
                     <span className="font-mono-num font-semibold tabular-nums">
-                      -{formatBDT(resolvedDiscount)}
+                      -{formatBDT(resolvedBenefitDiscount)}
+                    </span>
+                  </div>
+                ) : (
+                  resolvedDiscount > 0 && resolvedPaymentDiscount === 0 && (
+                    <div className="flex items-center justify-between text-[#0D3B26]">
+                      <span>ছাড়</span>
+                      <span className="font-mono-num font-semibold tabular-nums">
+                        -{formatBDT(resolvedDiscount)}
+                      </span>
+                    </div>
+                  )
+                )}
+                {resolvedPaymentDiscount > 0 && (
+                  <div className="flex items-center justify-between text-[#0D3B26]">
+                    <span>অগ্রিম পেমেন্ট ছাড়</span>
+                    <span className="font-mono-num font-semibold tabular-nums">
+                      -{formatBDT(resolvedPaymentDiscount)}
                     </span>
                   </div>
                 )}
@@ -282,6 +325,14 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
                     {formatBDT(resolvedTotal)}
                   </div>
                 </div>
+                {resolvedPaymentPlan === 'delivery_advance' && resolvedAdvancePay > 0 && (
+                  <div className="rounded-xl bg-[#F4F8F5] border border-[#DCE5DF] px-3 py-2 flex items-center justify-between text-xs">
+                    <span className="text-[#52665C]">ডেলিভারি চার্জ অগ্রিম পাঠানো হয়েছে</span>
+                    <span className="font-mono-num font-bold text-[#071A12]">
+                      {formatBDT(resolvedAdvancePay)}
+                    </span>
+                  </div>
+                )}
 
                 {/* Live Payment Method & Verification Status */}
                 <div className="pt-3 mt-2 border-t border-[#E8EFEA] flex flex-wrap items-center justify-between gap-2.5">

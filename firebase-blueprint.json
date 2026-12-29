@@ -318,6 +318,15 @@
         "customerConfirmedReceivedAt": { "type": "string", "maxLength": 64 },
         "returnStatus": { "type": "string", "enum": ["NONE", "REQUESTED", "APPROVED", "REJECTED", "RECEIVED"] },
         "refundStatus": { "type": "string", "enum": ["none", "pending", "refunded"] },
+        "appliedBenefitType": { "type": "string", "enum": ["none", "voucher", "promo"] },
+        "appliedVoucherId": { "type": "string", "maxLength": 128 },
+        "appliedPromoId": { "type": "string", "maxLength": 128 },
+        "appliedCode": { "type": "string", "maxLength": 48 },
+        "appliedDiscountAmount": { "type": "number" },
+        "paymentPlan": { "type": "string", "enum": ["cod", "delivery_advance", "full_advance"] },
+        "advancePayAmount": { "type": "number" },
+        "paymentDiscountAmount": { "type": "number" },
+        "codExtraCharge": { "type": "number" },
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "requestId", "customerId", "customerPhone", "customerName", "district", "upazila", "villageArea", "deliveryAddress", "productId", "productCode", "productName", "productImageDataUrl", "selectedSize", "selectedColor", "quantity", "customerNote", "requestedAt", "status", "adminFinalPrice", "deliveryCharge", "discount", "finalTotal", "adminNote", "offerVersion", "offerSentAt", "offerExpiry", "offerSentByUid", "offerSentByName", "confirmedOfferVersion", "customerResponseAt", "cancelReason", "finalOrderId", "orderNumber", "invoiceId", "invoiceNumber", "paymentStatus", "stockDeducted", "stockShortage", "updatedAt"]
@@ -406,6 +415,15 @@
         "refundReference": { "type": "string", "maxLength": 100 },
         "refundNote": { "type": "string", "maxLength": 300 },
         "refundedAt": { "type": "string", "maxLength": 64 },
+        "appliedBenefitType": { "type": "string", "enum": ["none", "voucher", "promo"] },
+        "appliedVoucherId": { "type": "string", "maxLength": 128 },
+        "appliedPromoId": { "type": "string", "maxLength": 128 },
+        "appliedCode": { "type": "string", "maxLength": 48 },
+        "appliedDiscountAmount": { "type": "number" },
+        "paymentPlan": { "type": "string", "enum": ["cod", "delivery_advance", "full_advance"] },
+        "advancePayAmount": { "type": "number" },
+        "paymentDiscountAmount": { "type": "number" },
+        "codExtraCharge": { "type": "number" },
         "createdAt": { "type": "string", "maxLength": 64 },
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
@@ -438,7 +456,7 @@
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "recipientType": { "type": "string", "enum": ["admin", "customer"] },
         "customerPhone": { "type": "string", "maxLength": 40 },
-        "eventType": { "type": "string", "enum": ["NEW_ORDER_REQUEST", "ORDER_REQUEST_SUBMITTED", "FINAL_PRICE_SET", "DELIVERY_CHARGE_SET", "READY_FOR_CONFIRMATION", "ORDER_CONFIRMED", "ORDER_PROCESSING", "ORDER_READY_FOR_DELIVERY", "ORDER_SHIPPED", "ORDER_DELIVERED", "ORDER_CANCELLED", "CUSTOMER_CANCELLED", "STOCK_SHORTAGE", "NEW_INQUIRY", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_REJECTED", "RETURN_RECEIVED", "REFUND_UPDATED", "DELIVERY_CONFIRMED", "PRODUCT_REVIEW_SUBMITTED"] },
+        "eventType": { "type": "string", "enum": ["NEW_ORDER_REQUEST", "ORDER_REQUEST_SUBMITTED", "FINAL_PRICE_SET", "DELIVERY_CHARGE_SET", "READY_FOR_CONFIRMATION", "ORDER_CONFIRMED", "ORDER_PROCESSING", "ORDER_READY_FOR_DELIVERY", "ORDER_SHIPPED", "ORDER_DELIVERED", "ORDER_CANCELLED", "CUSTOMER_CANCELLED", "STOCK_SHORTAGE", "NEW_INQUIRY", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_REJECTED", "RETURN_RECEIVED", "REFUND_UPDATED", "DELIVERY_CONFIRMED", "PRODUCT_REVIEW_SUBMITTED", "MANUAL_PAYMENT_SUBMITTED", "MANUAL_PAYMENT_VERIFIED", "MANUAL_PAYMENT_REJECTED", "VOUCHER_RECEIVED"] },
         "title": { "type": "string", "maxLength": 160 },
         "message": { "type": "string", "maxLength": 500 },
         "requestDocId": { "type": "string", "maxLength": 128 },
@@ -747,6 +765,166 @@
         "updatedByUid": { "type": "string", "maxLength": 128 }
       },
       "required": ["codEnabled", "methods", "updatedAt", "updatedByUid"]
+    },
+    "PaymentPricingSettings": {
+      "title": "PaymentPricingSettings",
+      "description": "Publicly readable COD extra charge and advance payment discount rules. Managed exclusively by the Owner.",
+      "type": "object",
+      "properties": {
+        "codExtraCharge": { "type": "number" },
+        "deliveryAdvanceDiscountType": { "type": "string", "enum": ["fixed", "percent"] },
+        "deliveryAdvanceDiscountValue": { "type": "number" },
+        "fullAdvanceDiscountType": { "type": "string", "enum": ["fixed", "percent"] },
+        "fullAdvanceDiscountValue": { "type": "number" },
+        "rewardRulesEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "codExtraCharge",
+        "deliveryAdvanceDiscountType",
+        "deliveryAdvanceDiscountValue",
+        "fullAdvanceDiscountType",
+        "fullAdvanceDiscountValue",
+        "rewardRulesEnabled",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "VoucherDefinition": {
+      "title": "VoucherDefinition",
+      "description": "Admin-managed promo code, public claimable voucher, or automatic reward rule.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 48 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "voucherKind": { "type": "string", "enum": ["promo", "claimable", "reward_rule"] },
+        "triggerType": { "type": "string", "enum": ["none", "first_order", "weekly_orders", "monthly_orders", "monthly_spend"] },
+        "triggerThreshold": { "type": "number" },
+        "discountType": { "type": "string", "enum": ["fixed", "percent"] },
+        "discountValue": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "maxDiscountAmount": { "type": "number" },
+        "usageLimit": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "perCustomerLimit": { "type": "number" },
+        "validityDays": { "type": "number" },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "code",
+        "title",
+        "description",
+        "voucherKind",
+        "triggerType",
+        "triggerThreshold",
+        "discountType",
+        "discountValue",
+        "minOrderAmount",
+        "maxDiscountAmount",
+        "usageLimit",
+        "usedCount",
+        "perCustomerLimit",
+        "validityDays",
+        "expiresAt",
+        "active",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerVoucher": {
+      "title": "CustomerVoucher",
+      "description": "Voucher instance issued to a specific customer mobile number (reward, claimed, or admin gift).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "voucherId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 48 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "enum": ["first_order", "weekly_reward", "monthly_reward", "admin_gift", "claimed"] },
+        "periodKey": { "type": "string", "maxLength": 48 },
+        "discountType": { "type": "string", "enum": ["fixed", "percent"] },
+        "discountValue": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "maxDiscountAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "used", "expired"] },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "usedOrderId": { "type": "string", "maxLength": 128 },
+        "usedOrderNumber": { "type": "string", "maxLength": 64 },
+        "usedAt": { "type": "string", "maxLength": 64 },
+        "grantedByUid": { "type": "string", "maxLength": 128 },
+        "grantedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "voucherId",
+        "code",
+        "title",
+        "description",
+        "customerPhone",
+        "source",
+        "periodKey",
+        "discountType",
+        "discountValue",
+        "minOrderAmount",
+        "maxDiscountAmount",
+        "status",
+        "expiresAt",
+        "usedOrderId",
+        "usedOrderNumber",
+        "usedAt",
+        "grantedByUid",
+        "grantedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoucherUsageLog": {
+      "title": "VoucherUsageLog",
+      "description": "Immutable usage log for voucher and promo code redemptions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "benefitType": { "type": "string", "enum": ["voucher", "promo"] },
+        "voucherId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 48 },
+        "discountAmount": { "type": "number" },
+        "paymentPlan": { "type": "string", "enum": ["cod", "delivery_advance", "full_advance"] },
+        "paymentDiscountAmount": { "type": "number" },
+        "orderTotal": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "orderNumber",
+        "customerPhone",
+        "customerName",
+        "benefitType",
+        "voucherId",
+        "code",
+        "discountAmount",
+        "paymentPlan",
+        "paymentDiscountAmount",
+        "orderTotal",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -773,6 +951,10 @@
     "/businessSettings/payments": {
       "schema": { "$ref": "#/entities/ManualPaymentSettings" },
       "description": "Publicly readable manual MFS payment numbers & COD toggle; Owner-only write."
+    },
+    "/businessSettings/pricingRules": {
+      "schema": { "$ref": "#/entities/PaymentPricingSettings" },
+      "description": "Publicly readable COD extra charge and advance payment discount rules; Owner-only write."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },
@@ -853,6 +1035,18 @@
     "/customerProfileIndex/{phoneHash}": {
       "schema": { "$ref": "#/entities/CustomerProfileIndex" },
       "description": "Non-PII phone uniqueness marker for customer sign-up."
+    },
+    "/vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/VoucherDefinition" },
+      "description": "Admin-managed promo codes, claimable vouchers, and automatic reward rules."
+    },
+    "/customerVouchers/{cvId}": {
+      "schema": { "$ref": "#/entities/CustomerVoucher" },
+      "description": "Customer-assigned vouchers (earned rewards, claimed vouchers, and admin gifts)."
+    },
+    "/voucherUsageLogs/{logId}": {
+      "schema": { "$ref": "#/entities/VoucherUsageLog" },
+      "description": "Immutable voucher and promo redemption log for Owner reporting."
     }
   }
 }

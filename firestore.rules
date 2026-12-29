@@ -330,7 +330,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -410,9 +410,143 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid.size() <= 128;
     }
 
+    function isValidPaymentPricingSettings(data) {
+      return data.keys().hasAll([
+          'codExtraCharge', 'deliveryAdvanceDiscountType', 'deliveryAdvanceDiscountValue',
+          'fullAdvanceDiscountType', 'fullAdvanceDiscountValue', 'rewardRulesEnabled',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'codExtraCharge', 'deliveryAdvanceDiscountType', 'deliveryAdvanceDiscountValue',
+          'fullAdvanceDiscountType', 'fullAdvanceDiscountValue', 'rewardRulesEnabled',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.codExtraCharge is number && data.codExtraCharge >= 0 && data.codExtraCharge <= 1000
+        && data.deliveryAdvanceDiscountType in ['fixed', 'percent']
+        && data.deliveryAdvanceDiscountValue is number && data.deliveryAdvanceDiscountValue >= 0
+        && (data.deliveryAdvanceDiscountType != 'percent' || data.deliveryAdvanceDiscountValue <= 100)
+        && data.fullAdvanceDiscountType in ['fixed', 'percent']
+        && data.fullAdvanceDiscountValue is number && data.fullAdvanceDiscountValue >= 0
+        && (data.fullAdvanceDiscountType != 'percent' || data.fullAdvanceDiscountValue <= 100)
+        && data.rewardRulesEnabled is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
+    function isValidOrderBenefitFields(data) {
+      return data.get('appliedBenefitType', 'none') in ['none', 'voucher', 'promo']
+        && data.get('appliedVoucherId', '') is string && data.get('appliedVoucherId', '').size() <= 128
+        && data.get('appliedPromoId', '') is string && data.get('appliedPromoId', '').size() <= 128
+        && data.get('appliedCode', '') is string && data.get('appliedCode', '').size() <= 48
+        && data.get('appliedDiscountAmount', 0) is number && data.get('appliedDiscountAmount', 0) >= 0
+        && data.get('paymentPlan', 'cod') in ['cod', 'delivery_advance', 'full_advance']
+        && data.get('advancePayAmount', 0) is number && data.get('advancePayAmount', 0) >= 0
+        && data.get('paymentDiscountAmount', 0) is number && data.get('paymentDiscountAmount', 0) >= 0
+        && data.get('codExtraCharge', 0) is number && data.get('codExtraCharge', 0) >= 0 && data.get('codExtraCharge', 0) <= 1000;
+    }
+
+    function isValidVoucherDefinition(data, docId) {
+      return data.keys().hasAll([
+          'id', 'code', 'title', 'description', 'voucherKind', 'triggerType', 'triggerThreshold',
+          'discountType', 'discountValue', 'minOrderAmount', 'maxDiscountAmount',
+          'usageLimit', 'usedCount', 'perCustomerLimit', 'validityDays', 'expiresAt',
+          'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'title', 'description', 'voucherKind', 'triggerType', 'triggerThreshold',
+          'discountType', 'discountValue', 'minOrderAmount', 'maxDiscountAmount',
+          'usageLimit', 'usedCount', 'perCustomerLimit', 'validityDays', 'expiresAt',
+          'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 48
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 400
+        && data.voucherKind in ['promo', 'claimable', 'reward_rule']
+        && data.triggerType in ['none', 'first_order', 'weekly_orders', 'monthly_orders', 'monthly_spend']
+        && data.triggerThreshold is number && data.triggerThreshold >= 0
+        && data.discountType in ['fixed', 'percent']
+        && data.discountValue is number && data.discountValue > 0
+        && (data.discountType != 'percent' || data.discountValue <= 100)
+        && data.minOrderAmount is number && data.minOrderAmount >= 0
+        && data.maxDiscountAmount is number && data.maxDiscountAmount >= 0
+        && data.usageLimit is number && data.usageLimit >= 0
+        && data.usedCount is number && data.usedCount >= 0
+        && data.perCustomerLimit is number && data.perCustomerLimit >= 0
+        && data.validityDays is number && data.validityDays >= 0 && data.validityDays <= 3650
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.active is bool
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidCustomerVoucher(data, docId) {
+      return data.keys().hasAll([
+          'id', 'voucherId', 'code', 'title', 'description', 'customerPhone', 'source',
+          'periodKey', 'discountType', 'discountValue', 'minOrderAmount', 'maxDiscountAmount',
+          'status', 'expiresAt', 'usedOrderId', 'usedOrderNumber', 'usedAt',
+          'grantedByUid', 'grantedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'voucherId', 'code', 'title', 'description', 'customerPhone', 'source',
+          'periodKey', 'discountType', 'discountValue', 'minOrderAmount', 'maxDiscountAmount',
+          'status', 'expiresAt', 'usedOrderId', 'usedOrderNumber', 'usedAt',
+          'grantedByUid', 'grantedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.voucherId is string && data.voucherId.size() <= 128
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 48
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 400
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 40
+        && data.source in ['first_order', 'weekly_reward', 'monthly_reward', 'admin_gift', 'claimed']
+        && data.periodKey is string && data.periodKey.size() <= 48
+        && data.discountType in ['fixed', 'percent']
+        && data.discountValue is number && data.discountValue > 0
+        && (data.discountType != 'percent' || data.discountValue <= 100)
+        && data.minOrderAmount is number && data.minOrderAmount >= 0
+        && data.maxDiscountAmount is number && data.maxDiscountAmount >= 0
+        && data.status in ['active', 'used', 'expired']
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.usedOrderId is string && data.usedOrderId.size() <= 128
+        && data.usedOrderNumber is string && data.usedOrderNumber.size() <= 64
+        && data.usedAt is string && data.usedAt.size() <= 64
+        && data.grantedByUid is string && data.grantedByUid.size() <= 128
+        && data.grantedByName is string && data.grantedByName.size() <= 120
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidVoucherUsageLog(data, docId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'orderNumber', 'customerPhone', 'customerName',
+          'benefitType', 'voucherId', 'code', 'discountAmount', 'paymentPlan',
+          'paymentDiscountAmount', 'orderTotal', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'orderNumber', 'customerPhone', 'customerName',
+          'benefitType', 'voucherId', 'code', 'discountAmount', 'paymentPlan',
+          'paymentDiscountAmount', 'orderTotal', 'createdAt'
+        ])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128
+        && data.orderNumber is string && data.orderNumber.size() <= 64
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 40
+        && data.customerName is string && data.customerName.size() <= 160
+        && data.benefitType in ['voucher', 'promo']
+        && data.voucherId is string && data.voucherId.size() <= 128
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 48
+        && data.discountAmount is number && data.discountAmount >= 0
+        && data.paymentPlan in ['cod', 'delivery_advance', 'full_advance']
+        && data.paymentDiscountAmount is number && data.paymentDiscountAmount >= 0
+        && data.orderTotal is number && data.orderTotal >= 0
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
     function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
         && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
@@ -500,7 +634,7 @@ service cloud.firestore {
         && data.id is string && data.id == docId && isValidId(data.id)
         && data.recipientType in ['admin', 'customer']
         && data.customerPhone is string && data.customerPhone.size() <= 40
-        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURN_RECEIVED', 'REFUND_UPDATED', 'DELIVERY_CONFIRMED', 'PRODUCT_REVIEW_SUBMITTED', 'MANUAL_PAYMENT_SUBMITTED', 'MANUAL_PAYMENT_VERIFIED', 'MANUAL_PAYMENT_REJECTED']
+        && data.eventType in ['NEW_ORDER_REQUEST', 'ORDER_REQUEST_SUBMITTED', 'FINAL_PRICE_SET', 'DELIVERY_CHARGE_SET', 'READY_FOR_CONFIRMATION', 'ORDER_CONFIRMED', 'ORDER_PROCESSING', 'ORDER_READY_FOR_DELIVERY', 'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'CUSTOMER_CANCELLED', 'STOCK_SHORTAGE', 'NEW_INQUIRY', 'RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURN_RECEIVED', 'REFUND_UPDATED', 'DELIVERY_CONFIRMED', 'PRODUCT_REVIEW_SUBMITTED', 'MANUAL_PAYMENT_SUBMITTED', 'MANUAL_PAYMENT_VERIFIED', 'MANUAL_PAYMENT_REJECTED', 'VOUCHER_RECEIVED']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
         && data.requestDocId is string && data.requestDocId.size() <= 128
@@ -774,6 +908,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /businessSettings/pricingRules {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidPaymentPricingSettings(incoming());
+      allow delete: if false;
+    }
+
     // 4. Invoice Sequence Counter
     match /counters/invoiceSeq {
       allow get: if isAuthorizedUser();
@@ -953,6 +1093,10 @@ service cloud.firestore {
     }
 
     function isValidDirectCodAgainstProduct(data, prod) {
+      let codExtra = data.get('codExtraCharge', 0);
+      let benefitDisc = data.get('appliedDiscountAmount', 0);
+      let payDisc = data.get('paymentDiscountAmount', 0);
+      let subtotal = data.adminFinalPrice * data.quantity;
       return prod.active == true
         && ('sellingPrice' in prod)
         && prod.sellingPrice is number
@@ -961,8 +1105,11 @@ service cloud.firestore {
         && prod.stockQuantity >= data.quantity
         && data.adminFinalPrice >= prod.sellingPrice - 0.01
         && data.adminFinalPrice <= prod.sellingPrice + 0.01
-        && data.finalTotal >= data.adminFinalPrice * data.quantity + data.deliveryCharge - 0.01
-        && data.finalTotal <= data.adminFinalPrice * data.quantity + data.deliveryCharge + 0.01;
+        && data.discount >= benefitDisc + payDisc - 0.01
+        && data.discount <= benefitDisc + payDisc + 0.01
+        && data.discount <= subtotal + data.deliveryCharge + 0.01
+        && data.finalTotal >= subtotal + data.deliveryCharge + codExtra - data.discount - 0.01
+        && data.finalTotal <= subtotal + data.deliveryCharge + codExtra - data.discount + 0.01;
     }
 
     function isMatchingConfirmedOffer(orderData, reqData) {
@@ -1001,27 +1148,80 @@ service cloud.firestore {
         && d.stockShortage == false;
     }
 
+    function isValidDirectBenefitChoice(d) {
+      let bType = d.get('appliedBenefitType', 'none');
+      let vId = d.get('appliedVoucherId', '');
+      let pId = d.get('appliedPromoId', '');
+      let bDisc = d.get('appliedDiscountAmount', 0);
+      return (
+        (bType == 'none' && vId == '' && pId == '' && bDisc == 0)
+        || (
+          bType == 'voucher'
+          && vId is string && isValidId(vId)
+          && pId == ''
+          && exists(/databases/$(database)/documents/customerVouchers/$(vId))
+          && get(/databases/$(database)/documents/customerVouchers/$(vId)).data.customerPhone == d.customerPhone
+          && get(/databases/$(database)/documents/customerVouchers/$(vId)).data.status == 'active'
+        )
+        || (
+          bType == 'promo'
+          && pId is string && isValidId(pId)
+          && vId == ''
+          && exists(/databases/$(database)/documents/vouchers/$(pId))
+          && get(/databases/$(database)/documents/vouchers/$(pId)).data.active == true
+          && get(/databases/$(database)/documents/vouchers/$(pId)).data.voucherKind == 'promo'
+        )
+      );
+    }
+
     function isDirectCodCore(d) {
+      let plan = d.get('paymentPlan', 'cod');
+      let advAmt = d.get('advancePayAmount', 0);
+      let expectedDelAdv = d.deliveryCharge < d.finalTotal ? d.deliveryCharge : d.finalTotal;
       return d.get('orderType', '') == 'direct'
         && d.get('paymentMethod', '') in ['cod', 'bkash', 'nagad', 'rocket', 'manual']
         && isValidManualPaymentFields(d)
+        && isValidOrderBenefitFields(d)
+        && isValidDirectBenefitChoice(d)
         && (
-          (d.get('paymentMethod', '') == 'cod' && d.get('manualPaymentStatus', 'none') == 'none')
+          (
+            d.get('paymentMethod', '') == 'cod'
+            && plan == 'cod'
+            && d.get('manualPaymentStatus', 'none') == 'none'
+            && d.get('paymentDiscountAmount', 0) == 0
+            && advAmt == 0
+          )
           || (
             d.get('paymentMethod', '') in ['bkash', 'nagad', 'rocket', 'manual']
+            && plan in ['delivery_advance', 'full_advance']
+            && d.get('codExtraCharge', 0) == 0
             && d.get('manualPaymentStatus', 'none') == 'pending_verification'
             && d.get('manualPaymentMethodId', '') is string && d.get('manualPaymentMethodId', '').size() >= 1 && d.get('manualPaymentMethodId', '').size() <= 48
             && d.get('manualPaymentMethodName', '') is string && d.get('manualPaymentMethodName', '').size() >= 1 && d.get('manualPaymentMethodName', '').size() <= 64
             && d.get('manualPaymentAccountNumber', '') is string && d.get('manualPaymentAccountNumber', '').size() >= 6 && d.get('manualPaymentAccountNumber', '').size() <= 30
             && d.get('manualPaymentTrxId', '') is string && d.get('manualPaymentTrxId', '').size() >= 4 && d.get('manualPaymentTrxId', '').size() <= 64
-            && d.get('manualPaymentAmount', -1) >= d.finalTotal - 0.01
-            && d.get('manualPaymentAmount', -1) <= d.finalTotal + 0.01
+            && (
+              (
+                plan == 'delivery_advance'
+                && d.get('manualPaymentAmount', -1) >= expectedDelAdv - 0.01
+                && d.get('manualPaymentAmount', -1) <= expectedDelAdv + 0.01
+                && advAmt >= expectedDelAdv - 0.01
+                && advAmt <= expectedDelAdv + 0.01
+              )
+              || (
+                plan == 'full_advance'
+                && d.get('manualPaymentAmount', -1) >= d.finalTotal - 0.01
+                && d.get('manualPaymentAmount', -1) <= d.finalTotal + 0.01
+                && advAmt >= d.finalTotal - 0.01
+                && advAmt <= d.finalTotal + 0.01
+              )
+            )
             && d.get('manualPaymentSubmittedAt', '') is string && d.get('manualPaymentSubmittedAt', '').size() >= 10 && d.get('manualPaymentSubmittedAt', '').size() <= 64
           )
         )
         && d.status == 'CONFIRMED'
         && d.paymentStatus == 'unpaid'
-        && d.discount == 0
+        && d.discount >= 0
         && d.get('otherCharges', 0) == 0
         && d.deliveryCharge in [0, 70, 130]
         && d.offerVersion == 1
@@ -1580,6 +1780,86 @@ service cloud.firestore {
         && incoming().createdAt is string && incoming().createdAt.size() >= 10 && incoming().createdAt.size() <= 64;
       allow update: if false;
       allow delete: if isValidSha256Hex(phoneHash) && isOwner();
+    }
+
+    // 21. Vouchers, Promo Codes, Customer Vouchers & Usage Logs (100% Spark Free Plan)
+    match /vouchers/{voucherId} {
+      allow get: if isValidId(voucherId);
+      allow list: if true;
+      allow create: if isValidId(voucherId) && isOwner()
+        && isValidVoucherDefinition(incoming(), voucherId);
+      allow update: if isValidId(voucherId) && (
+        (
+          isOwner()
+          && isValidVoucherDefinition(incoming(), voucherId)
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+        )
+        || (
+          existing().active == true
+          && existing().voucherKind == 'promo'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt'])
+          && incoming().usedCount == existing().usedCount + 1
+          && (existing().usageLimit == 0 || existing().usedCount < existing().usageLimit)
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+      );
+      allow delete: if isValidId(voucherId) && isOwner();
+    }
+
+    match /customerVouchers/{cvId} {
+      allow get: if isValidId(cvId) && (isOwner() || resource == null || resource.data.customerPhone is string);
+      allow list: if isOwner() || resource.data.customerPhone is string;
+      allow create: if isValidId(cvId) && (
+        (isOwner() && isValidCustomerVoucher(incoming(), cvId))
+        || (
+          isValidCustomerVoucher(incoming(), cvId)
+          && incoming().status == 'active'
+          && incoming().usedOrderId == ''
+          && incoming().usedOrderNumber == ''
+          && incoming().usedAt == ''
+          && incoming().source in ['first_order', 'weekly_reward', 'monthly_reward', 'claimed']
+          && incoming().voucherId is string && isValidId(incoming().voucherId)
+          && exists(/databases/$(database)/documents/vouchers/$(incoming().voucherId))
+          && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.active == true
+          && (
+            (incoming().source == 'claimed' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.voucherKind == 'claimable')
+            || (incoming().source == 'first_order' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.voucherKind == 'reward_rule' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.triggerType == 'first_order')
+            || (incoming().source == 'weekly_reward' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.voucherKind == 'reward_rule' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.triggerType == 'weekly_orders')
+            || (incoming().source == 'monthly_reward' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.voucherKind == 'reward_rule' && get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.triggerType in ['monthly_orders', 'monthly_spend'])
+          )
+          && incoming().discountType == get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.discountType
+          && incoming().discountValue == get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.discountValue
+          && incoming().minOrderAmount == get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.minOrderAmount
+          && incoming().maxDiscountAmount == get(/databases/$(database)/documents/vouchers/$(incoming().voucherId)).data.maxDiscountAmount
+        )
+      );
+      allow update: if isValidId(cvId) && (
+        (
+          isOwner()
+          && isValidCustomerVoucher(incoming(), cvId)
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+        )
+        || (
+          existing().status == 'active'
+          && incoming().status == 'used'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedOrderId', 'usedOrderNumber', 'usedAt', 'updatedAt'])
+          && incoming().usedOrderId is string && isValidId(incoming().usedOrderId)
+          && incoming().usedOrderNumber is string && incoming().usedOrderNumber.size() >= 1 && incoming().usedOrderNumber.size() <= 64
+          && incoming().usedAt is string && incoming().usedAt.size() >= 10 && incoming().usedAt.size() <= 64
+          && incoming().updatedAt is string && incoming().updatedAt.size() <= 64
+        )
+      );
+      allow delete: if isValidId(cvId) && isOwner();
+    }
+
+    match /voucherUsageLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(logId) && isValidVoucherUsageLog(incoming(), logId);
+      allow update: if false;
+      allow delete: if isValidId(logId) && isOwner();
     }
   }
 }

@@ -19,20 +19,25 @@ import type {
   Customer,
   CustomerOrder,
   CustomerProduct,
+  CustomerVoucher,
   Invoice,
   InvoiceItem,
   ManualPaymentBrandKey,
   NotificationEventType,
+  OrderPaymentPlan,
   OrderRequest,
   OrderStatus,
   OrderStatusHistoryEntry,
   PaymentMethod,
+  PaymentPricingSettings,
   Product,
   ProductCost,
   ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
+  VoucherDefinition,
+  VoucherUsageLog,
 } from '../types/business';
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
@@ -51,8 +56,17 @@ import {
 import { generateId, normalizePhone, parseCustomerMobileNumber } from '../utils/security';
 import { resolveOrderPaymentMethodKey } from '../utils/paymentSettings';
 import { deductProductStock, restoreProductStock } from '../utils/variants';
+import {
+  computeCheckoutPricing,
+  getDefaultPaymentPricingSettings,
+  isIsoExpired,
+  normalizePaymentPricingSettings,
+  validateCustomerVoucherForSubtotal,
+  validatePromoForSubtotal,
+} from '../utils/vouchers';
 import { cancelCloudInvoice } from './cloudStore';
 import { db, handleFirestoreError, OperationType } from './config';
+import { evaluateAndIssueAutomaticRewards } from './voucherStore';
 
 function formatInvoiceNumber(prefix: string, seq: number): string {
   const cleanPrefix = (prefix || 'BS-').trim();
@@ -605,6 +619,9 @@ export interface SubmitDirectCodOrderInput {
   deliveryOptionId: string;
   customerNote?: string;
   manualPayment?: SubmitDirectManualPaymentInput;
+  paymentPlan?: OrderPaymentPlan;
+  appliedVoucherId?: string;
+  appliedPromoId?: string;
 }
 
 export async function submitDirectCodOrder(
@@ -644,6 +661,16 @@ export async function submitDirectCodOrder(
   }
 
   const manualPayment = input.manualPayment;
+  const paymentPlan: OrderPaymentPlan = manualPayment
+    ? input.paymentPlan === 'delivery_advance'
+      ? 'delivery_advance'
+      : 'full_advance'
+    : 'cod';
+
+  if (input.appliedVoucherId && input.appliedPromoId) {
+    throw new Error('একটি অর্ডারে ভাউচার এবং প্রোমো কোড একসঙ্গে ব্যবহার করা যাবে না। যেকোনো একটি নির্বাচন করুন।');
+  }
+
   if (manualPayment) {
     const cleanNum = manualPayment.accountNumber.trim();
     const cleanName = manualPayment.methodName.trim();
@@ -701,9 +728,20 @@ export async function submitDirectCodOrder(
     }
   }
 
+  const pricingRulesRef = doc(db, 'businessSettings', 'pricingRules');
+  const cvRef = input.appliedVoucherId ? doc(db, 'customerVouchers', input.appliedVoucherId) : null;
+  const promoRef = input.appliedPromoId ? doc(db, 'vouchers', input.appliedPromoId) : null;
+
   try {
     return await runTransaction(db, async (tx) => {
-      const prodSnap = await tx.get(prodRef);
+      // Firestore requires all reads before any writes
+      const [prodSnap, pricingSnap, cvSnap, promoSnap] = await Promise.all([
+        tx.get(prodRef),
+        tx.get(pricingRulesRef),
+        cvRef ? tx.get(cvRef) : Promise.resolve(null),
+        promoRef ? tx.get(promoRef) : Promise.resolve(null),
+      ]);
+
       if (!prodSnap.exists()) {
         throw new Error('পণ্যটি আর পাওয়া যাচ্ছে না। অনুগ্রহ করে তালিকা রিফ্রেশ করুন।');
       }
@@ -753,13 +791,78 @@ export async function submitDirectCodOrder(
 
       const unitPrice = roundMoney(liveSellingPrice);
       const deliveryCharge = chosenDelivery.charge;
-      const pricing = calculateOrderTotal({
+      const subtotal = mulMoney(unitPrice, quantity);
+      const pricingSettings: PaymentPricingSettings = pricingSnap.exists()
+        ? normalizePaymentPricingSettings(pricingSnap.data() as Partial<PaymentPricingSettings>)
+        : getDefaultPaymentPricingSettings();
+
+      let appliedBenefitType: 'none' | 'voucher' | 'promo' = 'none';
+      let appliedVoucherId = '';
+      let appliedPromoId = '';
+      let appliedCode = '';
+      let benefitSpec: {
+        discountType: 'fixed' | 'percent';
+        discountValue: number;
+        minOrderAmount: number;
+        maxDiscountAmount: number;
+      } | null = null;
+      let livePromoDoc: VoucherDefinition | null = null;
+      let liveCustomerVoucher: CustomerVoucher | null = null;
+
+      if (input.appliedVoucherId) {
+        if (!cvSnap || !cvSnap.exists()) {
+          throw new Error('নির্বাচিত ভাউচারটি পাওয়া যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
+        }
+        const cv = cvSnap.data() as CustomerVoucher;
+        const vCheck = validateCustomerVoucherForSubtotal(cv, ownerPhone, subtotal);
+        if (!vCheck.valid) {
+          throw new Error(vCheck.reason || 'এই ভাউচারটি বর্তমানে ব্যবহার করা যাচ্ছে না।');
+        }
+        appliedBenefitType = 'voucher';
+        appliedVoucherId = cv.id;
+        appliedCode = cv.code;
+        liveCustomerVoucher = cv;
+        benefitSpec = {
+          discountType: cv.discountType,
+          discountValue: cv.discountValue,
+          minOrderAmount: cv.minOrderAmount,
+          maxDiscountAmount: cv.maxDiscountAmount,
+        };
+      } else if (input.appliedPromoId) {
+        if (!promoSnap || !promoSnap.exists()) {
+          throw new Error('নির্বাচিত প্রোমো কোডটি পাওয়া যায়নি।');
+        }
+        const pr = promoSnap.data() as VoucherDefinition;
+        if (isIsoExpired(pr.expiresAt)) {
+          throw new Error('এই প্রোমো কোডটির মেয়াদ শেষ হয়ে গেছে।');
+        }
+        const pCheck = validatePromoForSubtotal(pr, subtotal, 0);
+        if (!pCheck.valid) {
+          throw new Error(pCheck.reason || 'এই প্রোমো কোডটি বর্তমানে ব্যবহার করা যাচ্ছে না।');
+        }
+        appliedBenefitType = 'promo';
+        appliedPromoId = pr.id;
+        appliedCode = pr.code;
+        livePromoDoc = pr;
+        benefitSpec = {
+          discountType: pr.discountType,
+          discountValue: pr.discountValue,
+          minOrderAmount: pr.minOrderAmount,
+          maxDiscountAmount: pr.maxDiscountAmount,
+        };
+      }
+
+      const calc = computeCheckoutPricing({
         unitPrice,
         quantity,
         deliveryCharge,
-        discount: 0,
+        paymentPlan,
+        pricingSettings,
+        benefit: benefitSpec,
       });
-      const finalTotal = pricing.finalTotal;
+
+      const finalTotal = calc.finalTotal;
+      const payNowAmount = calc.payNowAmount;
       const nowIso = new Date().toISOString();
 
       const safeImage =
@@ -786,9 +889,19 @@ export async function submitDirectCodOrder(
         ? manualPayment.trxId.trim().replace(/\s+/g, '').toUpperCase().slice(0, 64)
         : undefined;
       const manualTypeLabel = manualPayment?.paymentType?.trim() || 'Send Money';
+      const planText =
+        paymentPlan === 'delivery_advance'
+          ? 'ডেলিভারি চার্জ অগ্রিম'
+          : paymentPlan === 'full_advance'
+            ? 'সম্পূর্ণ অগ্রিম'
+            : 'Cash on Delivery (COD)';
+      const benefitNote =
+        appliedBenefitType !== 'none' && appliedCode
+          ? ` · ${appliedBenefitType === 'voucher' ? 'ভাউচার' : 'প্রোমো'}: ${appliedCode} (-৳${calc.benefitDiscount})`
+          : '';
       const orderAdminNote = isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
-        ? `ম্যানুয়াল পেমেন্ট (${safeMethodName} · ${manualTypeLabel}: ${safeAccountNumber} · TrxID: ${safeTrxId}) — অ্যাডমিন যাচাইয়ের অপেক্ষায়।`
-        : 'নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার।';
+        ? `ম্যানুয়াল পেমেন্ট [${planText}] (${safeMethodName} · ${manualTypeLabel}: ${safeAccountNumber} · ৳${payNowAmount} · TrxID: ${safeTrxId})${benefitNote} — অ্যাডমিন যাচাইয়ের অপেক্ষায়।`.slice(0, 500)
+        : `নির্ধারিত বিক্রয়মূল্যে সরাসরি ক্যাশ অন ডেলিভারি (COD) অর্ডার${calc.codExtraCharge > 0 ? ` · COD চার্জ ৳${calc.codExtraCharge}` : ''}${benefitNote}।`.slice(0, 500);
 
       const manualFields = isManualMfs && safeMethodId && safeMethodName && safeAccountNumber && safeTrxId
         ? {
@@ -796,13 +909,25 @@ export async function submitDirectCodOrder(
             manualPaymentMethodName: safeMethodName,
             manualPaymentAccountNumber: safeAccountNumber,
             manualPaymentTrxId: safeTrxId,
-            manualPaymentAmount: finalTotal,
+            manualPaymentAmount: payNowAmount,
             manualPaymentStatus: 'pending_verification' as const,
             manualPaymentSubmittedAt: nowIso,
           }
         : {
             manualPaymentStatus: 'none' as const,
           };
+
+      const benefitAndPlanFields = {
+        appliedBenefitType,
+        appliedVoucherId,
+        appliedPromoId,
+        appliedCode,
+        appliedDiscountAmount: calc.benefitDiscount,
+        paymentPlan,
+        advancePayAmount: payNowAmount,
+        paymentDiscountAmount: calc.paymentDiscount,
+        codExtraCharge: calc.codExtraCharge,
+      };
 
       const requestDoc: OrderRequest = {
         id: requestDocId,
@@ -828,7 +953,7 @@ export async function submitDirectCodOrder(
         deliveryCharge,
         deliveryOption: chosenDelivery.labelBn,
         otherCharges: 0,
-        discount: 0,
+        discount: calc.totalDiscount,
         finalTotal,
         adminNote: orderAdminNote,
         offerVersion: 1,
@@ -847,6 +972,7 @@ export async function submitDirectCodOrder(
         orderType: 'direct',
         paymentMethod: resolvedMethodKey,
         ...manualFields,
+        ...benefitAndPlanFields,
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -881,7 +1007,7 @@ export async function submitDirectCodOrder(
         deliveryCharge,
         deliveryOption: chosenDelivery.labelBn,
         otherCharges: 0,
-        discount: 0,
+        discount: calc.totalDiscount,
         finalTotal,
         offerVersion: 1,
         status: 'CONFIRMED',
@@ -889,6 +1015,7 @@ export async function submitDirectCodOrder(
         orderType: 'direct',
         paymentMethod: resolvedMethodKey,
         ...manualFields,
+        ...benefitAndPlanFields,
         totalPaid: 0,
         dueAmount: finalTotal,
         paymentHistory: [],
@@ -920,7 +1047,7 @@ export async function submitDirectCodOrder(
         actorType: 'customer',
         actorName: customerName,
         note: isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
-          ? `ম্যানুয়াল পেমেন্ট অর্ডার (${orderNumber}) — ${safeMethodName} (${safeAccountNumber}) · TrxID: ${safeTrxId} · ৳${finalTotal} [Pending Verification]`
+          ? `ম্যানুয়াল পেমেন্ট অর্ডার [${planText}] (${orderNumber}) — ${safeMethodName} (${safeAccountNumber}) · ৳${payNowAmount} · TrxID: ${safeTrxId} [Pending Verification]`
           : `ডাইরেক্ট COD অর্ডার কনফার্ম (${orderNumber}) — ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal}`,
         nowIso,
       });
@@ -932,8 +1059,8 @@ export async function submitDirectCodOrder(
           ? `পেমেন্ট যাচাই প্রয়োজন: ${safeMethodName} (${orderNumber})`
           : `নতুন ডাইরেক্ট COD অর্ডার (${orderNumber})`,
         message: isManualMfs && safeMethodName && safeAccountNumber && safeTrxId
-          ? `${customerName} (${ownerPhone}) · ${safeMethodName} (${safeAccountNumber})-এ ৳${finalTotal} · TrxID: ${safeTrxId}। আপনার অ্যাকাউন্ট চেক করে Paid বা Rejected করুন।`
-          : `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD) · ${deliveryAddress}`,
+          ? `${customerName} (${ownerPhone}) · [${planText}] ${safeMethodName} (${safeAccountNumber})-এ ৳${payNowAmount} · TrxID: ${safeTrxId}${benefitNote}।`
+          : `${customerName} (${ownerPhone}) · ${prod.name}${variantLabel ? ` (${variantLabel})` : ''} × ${quantity} · মোট ৳${finalTotal} (COD)${benefitNote} · ${deliveryAddress}`,
         requestDocId,
         requestId,
         orderId,
@@ -948,7 +1075,7 @@ export async function submitDirectCodOrder(
           ? `অর্ডার গৃহীত · পেমেন্ট যাচাই চলছে (${orderNumber})`
           : `অর্ডার কনফার্ম হয়েছে (${orderNumber})`,
         message: isManualMfs && safeMethodName && safeTrxId
-          ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি গৃহীত হয়েছে। ${safeMethodName} (৳${finalTotal}, TrxID: ${safeTrxId}) বর্তমানে Pending Verification অবস্থায় আছে।`
+          ? `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি গৃহীত হয়েছে। [${planText}] ${safeMethodName} (৳${payNowAmount}, TrxID: ${safeTrxId}) বর্তমানে Pending Verification অবস্থায় আছে।`
           : `আপনার "${prod.name}"${variantLabel ? ` (${variantLabel})` : ''} (×${quantity}) অর্ডারটি কনফার্ম হয়েছে। মোট প্রদেয় (Cash on Delivery): ৳${finalTotal}।`,
         requestDocId,
         requestId,
@@ -963,6 +1090,42 @@ export async function submitDirectCodOrder(
       };
       if (stockResult.nextVariants) {
         prodUpdate.variants = stockResult.nextVariants;
+      }
+
+      // Atomic Voucher/Promo usage tracking (never both!)
+      if (appliedBenefitType === 'voucher' && cvRef && liveCustomerVoucher) {
+        tx.update(cvRef, {
+          status: 'used',
+          usedOrderId: orderId,
+          usedOrderNumber: orderNumber,
+          usedAt: nowIso,
+          updatedAt: nowIso,
+        });
+      } else if (appliedBenefitType === 'promo' && promoRef && livePromoDoc) {
+        tx.update(promoRef, {
+          usedCount: (livePromoDoc.usedCount || 0) + 1,
+          updatedAt: nowIso,
+        });
+      }
+
+      if (appliedBenefitType !== 'none' && appliedCode) {
+        const usageId = `vul_${orderId}`;
+        const usageDoc: VoucherUsageLog = {
+          id: usageId,
+          orderId,
+          orderNumber,
+          customerPhone: ownerPhone,
+          customerName,
+          benefitType: appliedBenefitType,
+          voucherId: appliedBenefitType === 'voucher' ? appliedVoucherId : appliedPromoId,
+          code: appliedCode,
+          discountAmount: calc.benefitDiscount,
+          paymentPlan,
+          paymentDiscountAmount: calc.paymentDiscount,
+          orderTotal: finalTotal,
+          createdAt: nowIso,
+        };
+        tx.set(doc(db, 'voucherUsageLogs', usageId), usageDoc);
       }
 
       tx.update(prodRef, prodUpdate);
@@ -2254,6 +2417,11 @@ export async function updateAdminOrderStatus(params: {
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
   }
+
+  // Trigger automatic Spark-free reward evaluation (First Order / Weekly / Monthly) non-blockingly
+  if (nextStatus === 'DELIVERED') {
+    void evaluateAndIssueAutomaticRewards({ customerPhone: order.customerPhone }).catch(() => {});
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2679,14 +2847,20 @@ export async function verifyManualOrderPayment(params: {
       }
       const existingOrder = orderSnap.data() as CustomerOrder;
       const finalTotal = roundMoney(Math.max(0, existingOrder.finalTotal || 0));
+      const verifiedAdvanceAmount =
+        existingOrder.paymentPlan === 'delivery_advance'
+          ? roundMoney(Math.min(finalTotal, Math.max(0, existingOrder.advancePayAmount || existingOrder.manualPaymentAmount || finalTotal)))
+          : finalTotal;
+      const remainingDue = roundMoney(Math.max(0, finalTotal - verifiedAdvanceAmount));
+      const nextPaymentStatus = remainingDue > 0 ? 'partial' : 'paid';
 
       const orderPatch: Record<string, unknown> =
         action === 'paid'
           ? {
               manualPaymentStatus: 'paid',
-              paymentStatus: 'paid',
-              totalPaid: finalTotal,
-              dueAmount: 0,
+              paymentStatus: nextPaymentStatus,
+              totalPaid: verifiedAdvanceAmount,
+              dueAmount: remainingDue,
               manualPaymentVerifiedAt: nowIso,
               manualPaymentVerifiedByName: verifierName,
               manualPaymentRejectReason: '',
@@ -2723,10 +2897,14 @@ export async function verifyManualOrderPayment(params: {
         actorName: verifierName,
         note:
           action === 'paid'
-            ? `${methodName} পেমেন্ট যাচাই সম্পন্ন — Paid (৳${freshOrder.finalTotal})${freshOrder.manualPaymentTrxId ? ` · TrxID: ${freshOrder.manualPaymentTrxId}` : ''}`
+            ? `${methodName} পেমেন্ট যাচাই সম্পন্ন — ${freshOrder.paymentPlan === 'delivery_advance' ? `ডেলিভারি অগ্রিম ৳${freshOrder.advancePayAmount || freshOrder.manualPaymentAmount || freshOrder.finalTotal} Paid` : `Paid (৳${freshOrder.finalTotal})`}${freshOrder.manualPaymentTrxId ? ` · TrxID: ${freshOrder.manualPaymentTrxId}` : ''}`
             : `${methodName} পেমেন্ট প্রত্যাখ্যাত${freshOrder.manualPaymentTrxId ? ` (TrxID: ${freshOrder.manualPaymentTrxId})` : ''}${cleanReason ? `: ${cleanReason}` : ''}`,
         nowIso,
       });
+      const paidAmtLabel =
+        freshOrder.paymentPlan === 'delivery_advance'
+          ? freshOrder.advancePayAmount || freshOrder.manualPaymentAmount || freshOrder.finalTotal
+          : freshOrder.finalTotal;
       const custNtf = makeNotification({
         recipientType: 'customer',
         customerPhone: freshOrder.customerPhone,
@@ -2737,8 +2915,8 @@ export async function verifyManualOrderPayment(params: {
             : `পেমেন্ট যাচাইয়ে পাওয়া যায়নি (${freshOrder.orderNumber})`,
         message:
           action === 'paid'
-            ? `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) সফলভাবে যাচাই হয়েছে। স্ট্যাটাস: Paid।`
-            : `আপনার ${methodName} পেমেন্ট (৳${freshOrder.finalTotal}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) যাচাই করে পাওয়া যায়নি।${cleanReason ? ` কারণ: ${cleanReason}` : ' অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'}`.slice(
+            ? `আপনার ${methodName} পেমেন্ট (৳${paidAmtLabel}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) সফলভাবে যাচাই হয়েছে। স্ট্যাটাস: ${freshOrder.paymentPlan === 'delivery_advance' ? 'অগ্রিম পরিশোধিত (বাকি ডেলিভারিতে)' : 'Paid'}।`
+            : `আপনার ${methodName} পেমেন্ট (৳${paidAmtLabel}${freshOrder.manualPaymentTrxId ? `, TrxID: ${freshOrder.manualPaymentTrxId}` : ''}) যাচাই করে পাওয়া যায়নি।${cleanReason ? ` কারণ: ${cleanReason}` : ' অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'}`.slice(
                 0,
                 500
               ),

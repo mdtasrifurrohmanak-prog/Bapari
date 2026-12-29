@@ -23,6 +23,104 @@ export interface ManualPaymentSettings {
   updatedByUid: string;
 }
 
+export type DiscountValueType = 'fixed' | 'percent';
+
+export type VoucherKind = 'promo' | 'reward_rule' | 'claimable';
+
+export type VoucherTriggerType =
+  | 'none'
+  | 'first_order'
+  | 'weekly_orders'
+  | 'monthly_orders'
+  | 'monthly_spend';
+
+export type CustomerVoucherSource =
+  | 'first_order'
+  | 'weekly_reward'
+  | 'monthly_reward'
+  | 'admin_gift'
+  | 'claimed';
+
+export type CustomerVoucherStatus = 'active' | 'used' | 'expired';
+
+export type OrderBenefitType = 'none' | 'voucher' | 'promo';
+
+export type OrderPaymentPlan = 'cod' | 'delivery_advance' | 'full_advance';
+
+export interface PaymentPricingSettings {
+  codExtraCharge: number;
+  deliveryAdvanceDiscountType: DiscountValueType;
+  deliveryAdvanceDiscountValue: number;
+  fullAdvanceDiscountType: DiscountValueType;
+  fullAdvanceDiscountValue: number;
+  rewardRulesEnabled: boolean;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
+export interface VoucherDefinition {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  voucherKind: VoucherKind;
+  triggerType: VoucherTriggerType;
+  triggerThreshold: number;
+  discountType: DiscountValueType;
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number; // 0 = no cap
+  usageLimit: number; // 0 = unlimited
+  usedCount: number;
+  perCustomerLimit: number; // 0 = unlimited
+  validityDays: number; // e.g. 30 days
+  expiresAt: string; // '' = no expiry, ISO string or YYYY-MM-DD
+  active: boolean;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerVoucher {
+  id: string;
+  voucherId: string;
+  code: string;
+  title: string;
+  description: string;
+  customerPhone: string;
+  source: CustomerVoucherSource;
+  periodKey: string;
+  discountType: DiscountValueType;
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number;
+  status: CustomerVoucherStatus;
+  expiresAt: string;
+  usedOrderId: string;
+  usedOrderNumber: string;
+  usedAt: string;
+  grantedByUid: string;
+  grantedByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VoucherUsageLog {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  customerPhone: string;
+  customerName: string;
+  benefitType: 'voucher' | 'promo';
+  voucherId: string;
+  code: string;
+  discountAmount: number;
+  paymentPlan: OrderPaymentPlan;
+  paymentDiscountAmount: number;
+  orderTotal: number;
+  createdAt: string;
+}
+
 export type OrderPaymentMethodKey = 'cod' | 'negotiated' | 'bkash' | 'nagad' | 'rocket' | 'manual';
 
 export type InvoiceType = 'simple' | 'itemized';
@@ -397,6 +495,15 @@ export interface OrderRequest {
   manualPaymentVerifiedAt?: string;
   manualPaymentVerifiedByName?: string;
   manualPaymentRejectReason?: string;
+  appliedBenefitType?: OrderBenefitType;
+  appliedVoucherId?: string;
+  appliedPromoId?: string;
+  appliedCode?: string;
+  appliedDiscountAmount?: number;
+  paymentPlan?: OrderPaymentPlan;
+  advancePayAmount?: number;
+  paymentDiscountAmount?: number;
+  codExtraCharge?: number;
   deliveryOption?: string;
   otherCharges?: number;
   totalPaid?: number;
@@ -458,6 +565,15 @@ export interface CustomerOrder {
   manualPaymentVerifiedAt?: string;
   manualPaymentVerifiedByName?: string;
   manualPaymentRejectReason?: string;
+  appliedBenefitType?: OrderBenefitType;
+  appliedVoucherId?: string;
+  appliedPromoId?: string;
+  appliedCode?: string;
+  appliedDiscountAmount?: number;
+  paymentPlan?: OrderPaymentPlan;
+  advancePayAmount?: number;
+  paymentDiscountAmount?: number;
+  codExtraCharge?: number;
   totalPaid?: number;
   dueAmount?: number;
   paymentHistory?: CustomerPaymentRecord[];
@@ -538,7 +654,8 @@ export type NotificationEventType =
   | 'PRODUCT_REVIEW_SUBMITTED'
   | 'MANUAL_PAYMENT_SUBMITTED'
   | 'MANUAL_PAYMENT_VERIFIED'
-  | 'MANUAL_PAYMENT_REJECTED';
+  | 'MANUAL_PAYMENT_REJECTED'
+  | 'VOUCHER_RECEIVED';
 
 export interface ProductReview {
   id: string; // Deterministic `${orderId}__${productId}`
@@ -722,6 +839,7 @@ export interface PurchaseFormInput {
 export type AppSection =
   | 'dashboard'
   | 'orders'
+  | 'vouchers'
   | 'new-invoice'
   | 'invoices'
   | 'inventory'

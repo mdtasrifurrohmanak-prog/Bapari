@@ -893,6 +893,17 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           : 'ডাইরেক্ট COD অর্ডার'}
                       </span>
                     )}
+                    {(linkedOrder?.paymentPlan ?? req.paymentPlan) === 'delivery_advance' && (
+                      <span className="px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 text-sky-900 text-[10.5px] font-bold">
+                        ডেলিভারি অগ্রিম ৳{linkedOrder?.advancePayAmount ?? req.advancePayAmount ?? 0}
+                      </span>
+                    )}
+                    {(linkedOrder?.appliedCode ?? req.appliedCode) && (
+                      <span className="px-2 py-0.5 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-900 text-[10.5px] font-bold font-mono-num">
+                        {(linkedOrder?.appliedBenefitType ?? req.appliedBenefitType) === 'voucher' ? 'ভাউচার' : 'প্রোমো'}:{' '}
+                        {linkedOrder?.appliedCode ?? req.appliedCode} (-৳{linkedOrder?.appliedDiscountAmount ?? req.appliedDiscountAmount ?? 0})
+                      </span>
+                    )}
                     {linkedOrder?.orderNumber && (
                       <span className="font-mono-num font-bold bg-white border border-[#DCE5DF] px-2 py-0.5 rounded-md text-[11px] text-[#0F1F17]">
                         অর্ডার: {linkedOrder.orderNumber}

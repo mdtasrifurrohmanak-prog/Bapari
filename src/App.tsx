@@ -28,6 +28,7 @@ import {
   Settings as SettingsIcon,
   ShieldCheck,
   ShoppingBag,
+  Ticket,
   Users,
   Wallet,
   X,
@@ -83,6 +84,10 @@ import {
   saveManualPaymentSettings,
   subscribeManualPaymentSettings,
 } from './firebase/paymentSettingsStore';
+import {
+  subscribePaymentPricingSettings,
+  subscribeVouchers,
+} from './firebase/voucherStore';
 import { subscribePurchaseReturns, subscribePurchases } from './firebase/purchaseStore';
 import {
   acquireActiveSessionLock,
@@ -107,6 +112,7 @@ import {
   resolveShopSubtitle,
 } from './utils/categories';
 import { getDefaultManualPaymentSettings } from './utils/paymentSettings';
+import { getDefaultPaymentPricingSettings } from './utils/vouchers';
 import { refreshCustomerProfileFromCloud } from './firebase/customerProfileStore';
 import {
   clearCustomerProfileSessionLocal,
@@ -126,6 +132,7 @@ import type {
   MainCategory,
   ManualPaymentSettings,
   OrderRequest,
+  PaymentPricingSettings,
   Product,
   ProductCost,
   PurchaseRecord,
@@ -133,6 +140,7 @@ import type {
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
+  VoucherDefinition,
 } from './types/business';
 import { AdminOrdersView } from './views/AdminOrdersView';
 import { AllInvoicesView } from './views/AllInvoicesView';
@@ -150,6 +158,7 @@ import { ProfitLedgerView } from './views/ProfitLedgerView';
 import { PurchasesView } from './views/PurchasesView';
 import { SettingsView } from './views/SettingsView';
 import { StaffManagementView } from './views/StaffManagementView';
+import { AdminVouchersView } from './views/AdminVouchersView';
 
 interface NavItem {
   id: AppSection;
@@ -171,6 +180,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'daily-report', label: 'দৈনিক রিপোর্ট', icon: CalendarDays, ownerOnly: true },
   { id: 'monthly-report', label: 'মাসিক রিপোর্ট', icon: CalendarRange, ownerOnly: true },
   { id: 'staff-management', label: 'Staff & Access (স্টাফ ও অ্যাক্সেস)', icon: ShieldCheck, ownerOnly: true },
+  { id: 'vouchers', label: 'ভাউচার ও প্রোমো', icon: Ticket, ownerOnly: true },
   { id: 'settings', label: 'সেটিংস', icon: SettingsIcon, ownerOnly: true },
   { id: 'backup', label: 'ব্যাকআপ ও রিস্টোর', icon: HardDrive, ownerOnly: true },
   { id: 'purchases', label: 'ক্রয় হিসাব', icon: ReceiptText, mainOwnerOnly: true },
@@ -274,6 +284,10 @@ function AppShell() {
   const [paymentSettings, setPaymentSettings] = useState<ManualPaymentSettings>(() =>
     getDefaultManualPaymentSettings()
   );
+  const [pricingSettings, setPricingSettings] = useState<PaymentPricingSettings>(() =>
+    getDefaultPaymentPricingSettings()
+  );
+  const [vouchers, setVouchers] = useState<VoucherDefinition[]>([]);
   const [privateSettings, setPrivateSettings] = useState<{
     lastBackupAt: string | null;
     pinEnabled: boolean;
@@ -500,11 +514,15 @@ function AppShell() {
 
     const unsubPublicSettings = subscribePublicSettings(setPublicSettings, () => {});
     const unsubPaymentSettings = subscribeManualPaymentSettings(setPaymentSettings, () => {});
+    const unsubPricingSettings = subscribePaymentPricingSettings(setPricingSettings);
+    const unsubVouchers = subscribeVouchers(setVouchers);
 
     return () => {
       unsub();
       unsubPublicSettings();
       unsubPaymentSettings();
+      unsubPricingSettings();
+      unsubVouchers();
     };
   }, []);
 
@@ -1248,6 +1266,8 @@ function AppShell() {
           customerProfile={customerProfile}
           settings={settings}
           paymentSettings={paymentSettings}
+          pricingSettings={pricingSettings}
+          vouchers={vouchers}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
           productsError={customerProductsError}
@@ -1609,6 +1629,14 @@ function AppShell() {
               invites={authorizedUsers}
               userRoles={userRoles}
               actor={actor}
+            />
+          )}
+
+          {activeSection === 'vouchers' && actor.role === 'owner' && (
+            <AdminVouchersView
+              roleProfile={actor}
+              vouchers={vouchers}
+              pricingSettings={pricingSettings}
             />
           )}
 

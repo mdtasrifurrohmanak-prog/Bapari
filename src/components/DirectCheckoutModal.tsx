@@ -7,6 +7,8 @@ import {
   Package,
   ShieldCheck,
   ShoppingBag,
+  Tag,
+  Ticket,
   Truck,
   X,
 } from 'lucide-react';
@@ -14,12 +16,17 @@ import {
   formatOrderSubmissionError,
   submitDirectCodOrder,
 } from '../firebase/orderStore';
+import { lookupPromoByCode } from '../firebase/voucherStore';
 import type {
   CustomerOrder,
   CustomerProduct,
   CustomerProfile,
+  CustomerVoucher,
   ManualPaymentMethodConfig,
   ManualPaymentSettings,
+  OrderPaymentPlan,
+  PaymentPricingSettings,
+  VoucherDefinition,
 } from '../types/business';
 import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
@@ -34,6 +41,15 @@ import {
   hasStructuredSizes,
   hasStructuredVariants,
 } from '../utils/variants';
+import {
+  computeCheckoutPricing,
+  formatDiscountLabel,
+  getDefaultPaymentPricingSettings,
+  isIsoExpired,
+  normalizePromoCode,
+  validateCustomerVoucherForSubtotal,
+  validatePromoForSubtotal,
+} from '../utils/vouchers';
 import { PaymentBrandMark } from './PaymentBrandMark';
 import { VariantSelector } from './VariantSelector';
 
@@ -43,6 +59,9 @@ interface DirectCheckoutModalProps {
   customerProfile?: CustomerProfile | null;
   shopName: string;
   paymentSettings?: ManualPaymentSettings;
+  pricingSettings?: PaymentPricingSettings;
+  vouchers?: VoucherDefinition[];
+  customerVouchers?: CustomerVoucher[];
   onClose: () => void;
   onSubmitted: (order: CustomerOrder) => void;
 }
@@ -53,10 +72,14 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   customerProfile,
   shopName,
   paymentSettings,
+  pricingSettings,
+  vouchers = [],
+  customerVouchers = [],
   onClose,
   onSubmitted,
 }) => {
   const resolvedPaymentSettings = paymentSettings ?? getDefaultManualPaymentSettings();
+  const resolvedPricingSettings = pricingSettings ?? getDefaultPaymentPricingSettings();
   const enabledMfsMethods = useMemo<ManualPaymentMethodConfig[]>(
     () => resolvedPaymentSettings.methods.filter((m) => m.enabled),
     [resolvedPaymentSettings.methods]
@@ -80,12 +103,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
+  const [mfsPlan, setMfsPlan] = useState<'full_advance' | 'delivery_advance'>('full_advance');
   const [trxId, setTrxId] = useState('');
   const [copiedNumber, setCopiedNumber] = useState(false);
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<CustomerOrder | null>(null);
+
+  // Strict Mutual Exclusion: EITHER Voucher OR Promo Code (never both)
+  const [selectedVoucherId, setSelectedVoucherId] = useState<string>('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<VoucherDefinition | null>(null);
+  const [promoMsg, setPromoMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [checkingPromo, setCheckingPromo] = useState(false);
 
   const activeMfsMethod = useMemo<ManualPaymentMethodConfig | null>(() => {
     if (selectedPaymentId === 'cod') return null;
@@ -105,6 +136,8 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     effectivePaymentId === 'cod'
       ? null
       : enabledMfsMethods.find((m) => m.id === effectivePaymentId) ?? null;
+
+  const effectivePaymentPlan: OrderPaymentPlan = effectiveMfsMethod ? mfsPlan : 'cod';
 
   const missingMfsNumber =
     Boolean(effectiveMfsMethod) && !effectiveMfsMethod?.accountNumber.trim();
@@ -128,10 +161,130 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   );
 
   const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
-  const grandTotal = useMemo(
-    () => roundMoney(productTotal + selectedDelivery.charge),
-    [productTotal, selectedDelivery.charge]
+
+  const activeCustomerVouchers = useMemo(
+    () =>
+      customerVouchers.filter(
+        (cv) => cv.status === 'active' && !isIsoExpired(cv.expiresAt)
+      ),
+    [customerVouchers]
   );
+
+  const selectedVoucher = useMemo(
+    () => activeCustomerVouchers.find((cv) => cv.id === selectedVoucherId) ?? null,
+    [activeCustomerVouchers, selectedVoucherId]
+  );
+
+  // If subtotal drops below minOrderAmount for selected voucher/promo, ignore its discount safely
+  const activeBenefit = useMemo(() => {
+    if (selectedVoucher) {
+      const check = validateCustomerVoucherForSubtotal(
+        selectedVoucher,
+        sessionPhone,
+        productTotal
+      );
+      if (check.valid) {
+        return {
+          kind: 'voucher' as const,
+          code: selectedVoucher.code,
+          discountType: selectedVoucher.discountType,
+          discountValue: selectedVoucher.discountValue,
+          minOrderAmount: selectedVoucher.minOrderAmount,
+          maxDiscountAmount: selectedVoucher.maxDiscountAmount,
+        };
+      }
+      return null;
+    }
+    if (appliedPromo) {
+      const check = validatePromoForSubtotal(appliedPromo, productTotal, 0);
+      if (check.valid) {
+        return {
+          kind: 'promo' as const,
+          code: appliedPromo.code,
+          discountType: appliedPromo.discountType,
+          discountValue: appliedPromo.discountValue,
+          minOrderAmount: appliedPromo.minOrderAmount,
+          maxDiscountAmount: appliedPromo.maxDiscountAmount,
+        };
+      }
+      return null;
+    }
+    return null;
+  }, [selectedVoucher, appliedPromo, sessionPhone, productTotal]);
+
+  const pricingBreakdown = useMemo(
+    () =>
+      computeCheckoutPricing({
+        unitPrice,
+        quantity,
+        deliveryCharge: selectedDelivery.charge,
+        paymentPlan: effectivePaymentPlan,
+        pricingSettings: resolvedPricingSettings,
+        benefit: activeBenefit,
+      }),
+    [unitPrice, quantity, selectedDelivery.charge, effectivePaymentPlan, resolvedPricingSettings, activeBenefit]
+  );
+
+  const grandTotal = pricingBreakdown.finalTotal;
+  const payNowAmount = pricingBreakdown.payNowAmount;
+
+  const handleSelectVoucher = (cv: CustomerVoucher) => {
+    if (appliedPromo) return; // Mutual exclusion lock
+    if (selectedVoucherId === cv.id) {
+      setSelectedVoucherId('');
+      setPromoMsg(null);
+      return;
+    }
+    const check = validateCustomerVoucherForSubtotal(cv, sessionPhone, productTotal);
+    if (!check.valid) {
+      setPromoMsg({ type: 'err', text: check.reason || 'এই ভাউচারটি ব্যবহার করা যাচ্ছে না।' });
+      return;
+    }
+    setSelectedVoucherId(cv.id);
+    setPromoInput('');
+    setPromoMsg({
+      type: 'ok',
+      text: `ভাউচার "${cv.code}" প্রয়োগ হয়েছে (-${formatBDT(check.discountAmount)})।`,
+    });
+  };
+
+  const handleApplyPromo = async () => {
+    if (selectedVoucher) return; // Mutual exclusion lock
+    const code = normalizePromoCode(promoInput);
+    if (!code) {
+      setPromoMsg({ type: 'err', text: 'প্রোমো কোড লিখুন।' });
+      return;
+    }
+    setCheckingPromo(true);
+    setPromoMsg(null);
+    try {
+      let found =
+        vouchers.find((v) => v.voucherKind === 'promo' && normalizePromoCode(v.code) === code && v.active) ??
+        null;
+      if (!found) {
+        found = await lookupPromoByCode(code);
+      }
+      if (!found) {
+        setPromoMsg({ type: 'err', text: 'এই প্রোমো কোডটি পাওয়া যায়নি।' });
+        return;
+      }
+      const check = validatePromoForSubtotal(found, productTotal, 0);
+      if (!check.valid) {
+        setPromoMsg({ type: 'err', text: check.reason || 'এই প্রোমো কোডটি ব্যবহার করা যাচ্ছে না।' });
+        return;
+      }
+      setAppliedPromo(found);
+      setSelectedVoucherId('');
+      setPromoMsg({
+        type: 'ok',
+        text: `প্রোমো কোড "${found.code}" প্রয়োগ হয়েছে (-${formatBDT(check.discountAmount)})।`,
+      });
+    } catch {
+      setPromoMsg({ type: 'err', text: 'প্রোমো কোড যাচাই করতে সমস্যা হয়েছে।' });
+    } finally {
+      setCheckingPromo(false);
+    }
+  };
 
   const selectedVariantStock = structuredVariants
     ? getVariantStock(product, selectedSize, selectedColor)
@@ -192,6 +345,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         quantity,
         deliveryOptionId,
         customerNote,
+        paymentPlan: effectivePaymentPlan,
+        appliedVoucherId: activeBenefit?.kind === 'voucher' && selectedVoucher ? selectedVoucher.id : undefined,
+        appliedPromoId: activeBenefit?.kind === 'promo' && appliedPromo ? appliedPromo.id : undefined,
         manualPayment: effectiveMfsMethod
           ? {
               methodId: effectiveMfsMethod.id,
@@ -569,7 +725,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           Cash on Delivery
                         </div>
                         <div className="text-[10px] text-[#52665C] truncate">
-                          হাতে পেয়ে পেমেন্ট
+                          {resolvedPricingSettings.codExtraCharge > 0
+                            ? `+${formatBDT(resolvedPricingSettings.codExtraCharge)} চার্জ`
+                            : 'হাতে পেয়ে পেমেন্ট'}
                         </div>
                       </div>
                       {effectivePaymentId === 'cod' && (
@@ -620,14 +778,62 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-[10px] font-semibold text-[#52665C]">মোট পাঠাবেন</div>
+                        <div className="text-[10px] font-semibold text-[#52665C]">
+                          {mfsPlan === 'delivery_advance' ? 'এখন পাঠাবেন (ডেলিভারি)' : 'মোট পাঠাবেন'}
+                        </div>
                         <div
                           className="font-mono-num text-base font-bold"
                           style={{ color: palette.primary }}
                         >
-                          {formatBDT(grandTotal)}
+                          {formatBDT(payNowAmount)}
                         </div>
                       </div>
+                    </div>
+
+                    {/* Advance Payment Plan Choice: Delivery Charge Only vs Full Order Advance */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMfsPlan('full_advance')}
+                        className={`rounded-xl border-2 p-2.5 text-left transition ${
+                          mfsPlan === 'full_advance'
+                            ? 'bg-white border-[#059669] shadow-xs'
+                            : 'bg-white/60 border-black/10 hover:bg-white'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold text-[#0F1F17]">সম্পূর্ণ অগ্রিম</div>
+                        {resolvedPricingSettings.fullAdvanceDiscountValue > 0 ? (
+                          <div className="text-[10px] font-bold text-emerald-700">
+                            {formatDiscountLabel(
+                              resolvedPricingSettings.fullAdvanceDiscountType,
+                              resolvedPricingSettings.fullAdvanceDiscountValue
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-[10px] text-[#52665C]">পুরো টাকা এখন</div>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMfsPlan('delivery_advance')}
+                        className={`rounded-xl border-2 p-2.5 text-left transition ${
+                          mfsPlan === 'delivery_advance'
+                            ? 'bg-white border-[#059669] shadow-xs'
+                            : 'bg-white/60 border-black/10 hover:bg-white'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold text-[#0F1F17]">ডেলিভারি চার্জ অগ্রিম</div>
+                        {resolvedPricingSettings.deliveryAdvanceDiscountValue > 0 ? (
+                          <div className="text-[10px] font-bold text-emerald-700">
+                            {formatDiscountLabel(
+                              resolvedPricingSettings.deliveryAdvanceDiscountType,
+                              resolvedPricingSettings.deliveryAdvanceDiscountValue
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-[10px] text-[#52665C]">বাকি হাতে পেয়ে</div>
+                        )}
+                      </button>
                     </div>
 
                     {cleanNum ? (
@@ -657,10 +863,15 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         </div>
 
                         <p className="text-[11px] text-[#334155] leading-relaxed">
-                          উপরের নম্বরে <strong className="font-mono-num">{formatBDT(grandTotal)}</strong>{' '}
+                          উপরের নম্বরে <strong className="font-mono-num">{formatBDT(payNowAmount)}</strong>{' '}
                           <strong>{effectiveMfsMethod.paymentType || 'Send Money'}</strong> করার পর SMS বা অ্যাপ থেকে পাওয়া{' '}
                           <strong>Transaction ID (TrxID)</strong> নিচে লিখুন এবং{' '}
                           <strong>“টাকা পাঠানো হয়েছে”</strong> বাটনে চাপ দিন।
+                          {mfsPlan === 'delivery_advance' && pricingBreakdown.dueOnDeliveryAmount > 0 && (
+                            <>
+                              {' '}বাকি <strong className="font-mono-num">{formatBDT(pricingBreakdown.dueOnDeliveryAmount)}</strong> পণ্য হাতে পেয়ে পরিশোধ করবেন।
+                            </>
+                          )}
                         </p>
 
                         <label className="block space-y-1.5 text-xs pt-1">
@@ -696,6 +907,131 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               })()}
             </div>
 
+            {/* Voucher OR Promo Code Section (Strict Mutual Exclusion) */}
+            <div className="rounded-2xl border border-[#E2E8E4] bg-[#F7F9F8] p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                  <Ticket className="w-3.5 h-3.5 text-[#0D3B26]" />
+                  <span>ভাউচার অথবা প্রোমো কোড</span>
+                </div>
+                <span className="text-[10px] font-bold text-[#52665C]">যেকোনো ১টি প্রযোজ্য</span>
+              </div>
+
+              {/* Promo Code Input */}
+              <div className="space-y-1.5">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      disabled={Boolean(selectedVoucher) || Boolean(appliedPromo)}
+                      value={appliedPromo ? appliedPromo.code : promoInput}
+                      onChange={(e) => setPromoInput(normalizePromoCode(e.target.value))}
+                      placeholder={
+                        selectedVoucher
+                          ? 'ভাউচার নির্বাচিত (প্রোমো বন্ধ)'
+                          : 'প্রোমো কোড লিখুন (যেমন BAPARI10)'
+                      }
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 text-xs font-mono-num font-bold uppercase disabled:bg-slate-100 disabled:text-slate-400"
+                    />
+                  </div>
+                  {appliedPromo ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedPromo(null);
+                        setPromoInput('');
+                        setPromoMsg(null);
+                      }}
+                      className="px-3.5 min-h-[40px] rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold shrink-0"
+                    >
+                      সরিয়ে ফেলুন
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={Boolean(selectedVoucher) || checkingPromo || !promoInput.trim()}
+                      onClick={handleApplyPromo}
+                      className="px-3.5 min-h-[40px] rounded-xl bg-[#0D3B26] text-white text-xs font-bold shrink-0 disabled:opacity-45"
+                    >
+                      {checkingPromo ? 'যাচাই...' : 'প্রয়োগ'}
+                    </button>
+                  )}
+                </div>
+                {selectedVoucher && (
+                  <div className="text-[10px] font-semibold text-amber-800">
+                    একটি অর্ডারে ভাউচার এবং প্রোমো কোড একসাথে ব্যবহার করা যাবে না। প্রোমো দিতে আগে ভাউচার সরিয়ে ফেলুন।
+                  </div>
+                )}
+              </div>
+
+              {/* Customer Active Vouchers Picker */}
+              {activeCustomerVouchers.length > 0 && (
+                <div className="space-y-1.5 pt-1 border-t border-[#E2E8E4]">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#52665C]">
+                    <span>আপনার সক্রিয় ভাউচার ({activeCustomerVouchers.length})</span>
+                    {appliedPromo && (
+                      <span className="text-[10px] text-amber-800 font-bold">প্রোমো চালু (ভাউচার বন্ধ)</span>
+                    )}
+                  </div>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                    {activeCustomerVouchers.map((cv) => {
+                      const isSelected = selectedVoucherId === cv.id;
+                      const check = validateCustomerVoucherForSubtotal(cv, sessionPhone, productTotal);
+                      const disabled = Boolean(appliedPromo) || (!isSelected && !check.valid);
+                      return (
+                        <button
+                          key={cv.id}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => handleSelectVoucher(cv)}
+                          className={`w-full rounded-xl border p-2.5 text-left flex items-center justify-between gap-2 transition ${
+                            isSelected
+                              ? 'bg-[#ECFDF5] border-[#059669] ring-1 ring-[#059669]/20'
+                              : disabled
+                                ? 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+                                : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#0F1F17] truncate">
+                              {cv.title}{' '}
+                              <span className="font-mono-num text-[10px] text-emerald-700">({cv.code})</span>
+                            </div>
+                            <div className="text-[10px] text-[#52665C]">
+                              {formatDiscountLabel(cv.discountType, cv.discountValue, cv.maxDiscountAmount)}
+                              {cv.minOrderAmount > 0 ? ` · মিনিমাম ৳${cv.minOrderAmount}` : ''}
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-1 rounded-lg shrink-0 ${
+                              isSelected
+                                ? 'bg-[#059669] text-white'
+                                : 'bg-slate-100 text-[#0D3B26]'
+                            }`}
+                          >
+                            {isSelected ? 'নির্বাচিত' : 'ব্যবহার'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {promoMsg && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-[11px] font-bold ${
+                    promoMsg.type === 'ok'
+                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border border-rose-200 text-rose-700'
+                  }`}
+                >
+                  {promoMsg.text}
+                </div>
+              )}
+            </div>
+
             {/* Total Summary */}
             <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-2 text-xs">
               <div className="flex justify-between text-[#52665C]">
@@ -708,10 +1044,48 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   {formatBDT(selectedDelivery.charge)}
                 </span>
               </div>
+              {pricingBreakdown.codExtraCharge > 0 && (
+                <div className="flex justify-between text-amber-800">
+                  <span>COD অতিরিক্ত চার্জ</span>
+                  <span className="font-mono-num font-semibold">
+                    +{formatBDT(pricingBreakdown.codExtraCharge)}
+                  </span>
+                </div>
+              )}
+              {pricingBreakdown.benefitDiscount > 0 && activeBenefit && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>
+                    {activeBenefit.kind === 'voucher' ? 'ভাউচার ছাড়' : 'প্রোমো ছাড়'} ({activeBenefit.code})
+                  </span>
+                  <span className="font-mono-num">-{formatBDT(pricingBreakdown.benefitDiscount)}</span>
+                </div>
+              )}
+              {pricingBreakdown.paymentDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>
+                    {mfsPlan === 'delivery_advance'
+                      ? 'ডেলিভারি অগ্রিম পেমেন্ট ছাড়'
+                      : 'সম্পূর্ণ অগ্রিম পেমেন্ট ছাড়'}
+                  </span>
+                  <span className="font-mono-num">-{formatBDT(pricingBreakdown.paymentDiscount)}</span>
+                </div>
+              )}
               <div className="flex justify-between items-center pt-2 border-t border-[#E5C158]/40 text-sm">
-                <span className="font-bold text-[#0F1F17]">সর্বমোট প্রদেয়</span>
+                <span className="font-bold text-[#0F1F17]">সর্বমোট মূল্য</span>
                 <span className="font-mono-num font-bold text-[#0D3B26] text-base">{formatBDT(grandTotal)}</span>
               </div>
+              {effectiveMfsMethod && mfsPlan === 'delivery_advance' && (
+                <div className="pt-1.5 border-t border-dashed border-[#E5C158]/60 space-y-1 text-[11px]">
+                  <div className="flex justify-between font-bold text-[#0D3B26]">
+                    <span>এখন পাঠাবেন (ডেলিভারি চার্জ)</span>
+                    <span className="font-mono-num">{formatBDT(payNowAmount)}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-[#52665C]">
+                    <span>পণ্য হাতে পেয়ে দিবেন</span>
+                    <span className="font-mono-num">{formatBDT(pricingBreakdown.dueOnDeliveryAmount)}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {error && (
@@ -743,7 +1117,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   : !product.inStock
                     ? 'স্টক শেষ'
                     : effectiveMfsMethod
-                      ? `টাকা পাঠানো হয়েছে · ${formatBDT(grandTotal)}`
+                      ? `টাকা পাঠানো হয়েছে · ${formatBDT(payNowAmount)}`
                       : `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`}
               </span>
             </button>
