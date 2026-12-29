@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Globe,
+  Headset,
   Images,
   LayoutTemplate,
   Lock,
@@ -20,6 +21,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
+import { AdminFloatingSupportSettings } from '../components/AdminFloatingSupportSettings';
 import { AdminFooterSettingsManager } from '../components/AdminFooterSettingsManager';
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { AdminPromoBannerCard } from '../components/AdminPromoBannerCard';
@@ -39,11 +41,13 @@ import type {
   PromoBanner,
 } from '../types/business';
 import type { WebsiteFooterSettings } from '../types/footer';
+import type { FloatingSupportSettings } from '../types/support';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { getDefaultFooterSettings } from '../utils/footerSettings';
 import { getDefaultManualPaymentSettings } from '../utils/paymentSettings';
 import { compressLogoImage, hashPin } from '../utils/security';
+import { getDefaultFloatingSupportSettings } from '../utils/supportSettings';
 
 const SHARED_PUBLIC_ORIGIN =
   'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
@@ -53,6 +57,7 @@ type SettingsTabId =
   | 'delivery'
   | 'banner'
   | 'footer'
+  | 'support'
   | 'business'
   | 'invoice'
   | 'website'
@@ -91,6 +96,12 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
     icon: LayoutTemplate,
   },
   {
+    id: 'support',
+    title: 'Floating Support Settings',
+    description: 'ফ্লোটিং বাটন, কল, WhatsApp ও মেসেঞ্জার',
+    icon: Headset,
+  },
+  {
     id: 'business',
     title: 'Business Information',
     description: 'দোকানের নাম, লোগো, ফোন ও ঠিকানা',
@@ -123,6 +134,7 @@ interface SettingsViewProps {
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
   footerSettings?: WebsiteFooterSettings;
+  supportSettings?: FloatingSupportSettings;
   products?: Product[];
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
@@ -141,6 +153,9 @@ interface SettingsViewProps {
   onSaveFooterSettings?: (
     next: Omit<WebsiteFooterSettings, 'updatedAt' | 'updatedByUid'>
   ) => Promise<void>;
+  onSaveSupportSettings?: (
+    next: Omit<FloatingSupportSettings, 'updatedAt' | 'updatedByUid'>
+  ) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -152,6 +167,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   deliveryDestinations = [],
   promoBanners = [],
   footerSettings,
+  supportSettings,
   products = [],
   onSaveSettings,
   onSavePaymentSettings,
@@ -163,6 +179,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdatePromoBanner,
   onDeletePromoBanner,
   onSaveFooterSettings,
+  onSaveSupportSettings,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -363,7 +380,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
         </header>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
           {SETTINGS_MENU_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -484,6 +501,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
             Footer সেটিংস বর্তমানে উপলব্ধ নয়।
+          </div>
+        ))}
+
+      {/* 3c. Floating Support Settings */}
+      {activeTab === 'support' &&
+        (onSaveSupportSettings ? (
+          <AdminFloatingSupportSettings
+            supportSettings={supportSettings ?? getDefaultFloatingSupportSettings()}
+            footerSettings={footerSettings ?? getDefaultFooterSettings(settings)}
+            onSaveSupportSettings={onSaveSupportSettings}
+          />
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+            Floating Support সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
 

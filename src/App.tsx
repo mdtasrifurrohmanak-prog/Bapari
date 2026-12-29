@@ -102,8 +102,14 @@ import {
   saveManualPaymentSettings,
   subscribeManualPaymentSettings,
 } from './firebase/paymentSettingsStore';
+import {
+  saveFloatingSupportSettings,
+  subscribeFloatingSupportSettings,
+} from './firebase/supportSettingsStore';
 import type { WebsiteFooterSettings } from './types/footer';
+import type { FloatingSupportSettings } from './types/support';
 import { getDefaultFooterSettings } from './utils/footerSettings';
+import { getDefaultFloatingSupportSettings } from './utils/supportSettings';
 import {
   subscribePaymentPricingSettings,
   subscribeVouchers,
@@ -318,6 +324,9 @@ function AppShell() {
   const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
   const [cloudFooterSettings, setCloudFooterSettings] = useState<WebsiteFooterSettings | null>(
     null
+  );
+  const [supportSettings, setSupportSettings] = useState<FloatingSupportSettings>(() =>
+    getDefaultFloatingSupportSettings()
   );
   const [vouchers, setVouchers] = useState<VoucherDefinition[]>([]);
   const [privateSettings, setPrivateSettings] = useState<{
@@ -549,6 +558,7 @@ function AppShell() {
     const unsubPricingSettings = subscribePaymentPricingSettings(setPricingSettings);
     const unsubDeliverySettings = subscribeDeliveryChargeSettings(setDeliverySettings, () => {});
     const unsubFooterSettings = subscribeFooterSettings(setCloudFooterSettings, undefined, () => {});
+    const unsubSupportSettings = subscribeFloatingSupportSettings(setSupportSettings, () => {});
     const unsubVouchers = subscribeVouchers(setVouchers);
 
     return () => {
@@ -558,6 +568,7 @@ function AppShell() {
       unsubPricingSettings();
       unsubDeliverySettings();
       unsubFooterSettings();
+      unsubSupportSettings();
       unsubVouchers();
     };
   }, []);
@@ -1322,6 +1333,7 @@ function AppShell() {
           deliveryDestinations={deliveryDestinations}
           promoBanners={promoBanners}
           footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
+          supportSettings={supportSettings}
           vouchers={vouchers}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
@@ -1703,6 +1715,7 @@ function AppShell() {
               deliveryDestinations={deliveryDestinations}
               promoBanners={promoBanners}
               footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
+              supportSettings={supportSettings}
               products={products}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
@@ -1731,6 +1744,9 @@ function AppShell() {
               }}
               onSaveFooterSettings={async (next) => {
                 await saveFooterSettings(next, actor, settings);
+              }}
+              onSaveSupportSettings={async (next) => {
+                await saveFloatingSupportSettings(next, actor);
               }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}

@@ -897,6 +897,59 @@
         "updatedByUid"
       ]
     },
+    "FloatingSupportSettings": {
+      "title": "FloatingSupportSettings",
+      "description": "Publicly readable, Owner-managed floating customer support button and contact panel configuration stored in the existing businessSettings collection. Reads phone, WhatsApp, and email live from footer settings.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "buttonTitle": { "type": "string", "maxLength": 60 },
+        "buttonIcon": { "type": "string", "enum": ["headset", "message", "phone", "support"] },
+        "buttonBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "buttonIconColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "defaultPosition": { "type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left"] },
+        "mobilePosition": { "type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left"] },
+        "desktopPosition": { "type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left"] },
+        "panelHeading": { "type": "string", "maxLength": 80 },
+        "panelDescription": { "type": "string", "maxLength": 240 },
+        "panelBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "panelTextColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "panelStyle": { "type": "string", "enum": ["rounded", "elevated", "sharp"] },
+        "phoneEnabled": { "type": "boolean" },
+        "whatsappEnabled": { "type": "boolean" },
+        "whatsappDefaultMessage": { "type": "string", "maxLength": 400 },
+        "messengerEnabled": { "type": "boolean" },
+        "messengerUrl": { "type": "string", "maxLength": 500 },
+        "emailEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "enabled",
+        "visible",
+        "buttonTitle",
+        "buttonIcon",
+        "buttonBgColor",
+        "buttonIconColor",
+        "defaultPosition",
+        "mobilePosition",
+        "desktopPosition",
+        "panelHeading",
+        "panelDescription",
+        "panelBgColor",
+        "panelTextColor",
+        "panelStyle",
+        "phoneEnabled",
+        "whatsappEnabled",
+        "whatsappDefaultMessage",
+        "messengerEnabled",
+        "messengerUrl",
+        "emailEnabled",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
     "VoucherDefinition": {
       "title": "VoucherDefinition",
       "description": "Admin-managed promo code, public claimable voucher, or automatic reward rule.",
@@ -1069,6 +1122,10 @@
     "/businessSettings/footer": {
       "schema": { "$ref": "#/entities/WebsiteFooterSettings" },
       "description": "Publicly readable customizable website footer settings including shop info, contacts, quick links, policy pages, social links, copyright, and design; Owner-only write."
+    },
+    "/businessSettings/support": {
+      "schema": { "$ref": "#/entities/FloatingSupportSettings" },
+      "description": "Publicly readable floating customer support button & panel configuration; Owner-only write."
     },
     "/deliveryDestinations/{destinationId}": {
       "schema": { "$ref": "#/entities/DeliveryDestination" },

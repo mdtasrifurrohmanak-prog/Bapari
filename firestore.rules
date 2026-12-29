@@ -550,6 +550,48 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128;
     }
 
+    function isValidFloatingSupportSettings(data) {
+      return data.keys().hasAll([
+          'enabled', 'visible', 'buttonTitle', 'buttonIcon',
+          'buttonBgColor', 'buttonIconColor', 'defaultPosition', 'mobilePosition', 'desktopPosition',
+          'panelHeading', 'panelDescription', 'panelBgColor', 'panelTextColor', 'panelStyle',
+          'phoneEnabled', 'whatsappEnabled', 'whatsappDefaultMessage',
+          'messengerEnabled', 'messengerUrl', 'emailEnabled',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'enabled', 'visible', 'buttonTitle', 'buttonIcon',
+          'buttonBgColor', 'buttonIconColor', 'defaultPosition', 'mobilePosition', 'desktopPosition',
+          'panelHeading', 'panelDescription', 'panelBgColor', 'panelTextColor', 'panelStyle',
+          'phoneEnabled', 'whatsappEnabled', 'whatsappDefaultMessage',
+          'messengerEnabled', 'messengerUrl', 'emailEnabled',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.enabled is bool
+        && data.visible is bool
+        && data.buttonTitle is string && data.buttonTitle.size() >= 1 && data.buttonTitle.size() <= 60
+        && data.buttonIcon in ['headset', 'message', 'phone', 'support']
+        && data.buttonBgColor is string && data.buttonBgColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.buttonIconColor is string && data.buttonIconColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.defaultPosition in ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+        && data.mobilePosition in ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+        && data.desktopPosition in ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+        && data.panelHeading is string && data.panelHeading.size() >= 1 && data.panelHeading.size() <= 80
+        && data.panelDescription is string && data.panelDescription.size() <= 240
+        && data.panelBgColor is string && data.panelBgColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.panelTextColor is string && data.panelTextColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.panelStyle in ['rounded', 'elevated', 'sharp']
+        && data.phoneEnabled is bool
+        && data.whatsappEnabled is bool
+        && data.whatsappDefaultMessage is string && data.whatsappDefaultMessage.size() <= 400
+        && data.messengerEnabled is bool
+        && data.messengerUrl is string && data.messengerUrl.size() <= 500
+        && (data.messengerUrl == '' || data.messengerUrl.matches('^https?://.*'))
+        && data.emailEnabled is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128;
+    }
+
     function isValidDeliveryChargeSettings(data) {
       return data.keys().hasAll([
           'othersEnabled', 'othersName', 'othersCharge', 'othersDescription',
@@ -1062,6 +1104,12 @@ service cloud.firestore {
     match /businessSettings/footer {
       allow get: if true;
       allow create, update: if isOwner() && isValidFooterSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /businessSettings/support {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidFloatingSupportSettings(incoming());
       allow delete: if false;
     }
 

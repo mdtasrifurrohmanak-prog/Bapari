@@ -28,6 +28,7 @@ import { CategoryStrip } from '../components/CategoryStrip';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
+import { FloatingSupportWidget } from '../components/FloatingSupportWidget';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import {
   OrderConfirmationSuccessPage,
@@ -58,6 +59,7 @@ import type {
   VoucherDefinition,
 } from '../types/business';
 import type { FooterPageTarget, WebsiteFooterSettings } from '../types/footer';
+import type { FloatingSupportSettings } from '../types/support';
 import {
   getCategoryMeta,
   getSubCategories,
@@ -70,6 +72,7 @@ import {
   parseBannerFeaturedSkus,
   resolveBannerProducts,
 } from '../utils/promoBanners';
+import { getDefaultFloatingSupportSettings } from '../utils/supportSettings';
 import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
 import { getDefaultPaymentPricingSettings, isIsoExpired } from '../utils/vouchers';
 import { loadWishlistIds, saveWishlistIds, toggleWishlistId } from '../utils/wishlist';
@@ -85,6 +88,7 @@ interface CustomerPortalViewProps {
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
   footerSettings?: WebsiteFooterSettings;
+  supportSettings?: FloatingSupportSettings;
   vouchers?: VoucherDefinition[];
   products: CustomerProduct[];
   loadingProducts: boolean;
@@ -159,6 +163,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   deliveryDestinations = [],
   promoBanners = [],
   footerSettings,
+  supportSettings,
   vouchers = [],
   products,
   loadingProducts,
@@ -246,6 +251,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const resolvedFooterSettings = useMemo(
     () => footerSettings ?? getDefaultFooterSettings(settings),
     [footerSettings, settings]
+  );
+  const resolvedSupportSettings = useMemo(
+    () => supportSettings ?? getDefaultFloatingSupportSettings(),
+    [supportSettings]
   );
 
   const liveFooterPage = useMemo<FooterPageTarget | null>(() => {
@@ -2569,6 +2578,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           setActiveFooterPageTarget(target);
           switchTab('footer-page');
         }}
+      />
+
+      {/* Draggable Floating Customer Support Button (visible on every customer page) */}
+      <FloatingSupportWidget
+        supportSettings={resolvedSupportSettings}
+        footerSettings={resolvedFooterSettings}
       />
 
       {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: হোম | সব পণ্য | অর্ডার | অফার | আমাদের সম্পর্কে) */}
