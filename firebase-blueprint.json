@@ -870,6 +870,33 @@
         "updatedByUid"
       ]
     },
+    "WebsiteFooterSettings": {
+      "title": "WebsiteFooterSettings",
+      "description": "Publicly readable, Owner-managed customizable website footer configuration including shop info, contacts, quick links, policy pages, social links, copyright, and design tokens.",
+      "type": "object",
+      "properties": {
+        "shopInfo": { "type": "object" },
+        "contactSection": { "type": "object" },
+        "quickLinksSection": { "type": "object" },
+        "policySection": { "type": "object" },
+        "socialSection": { "type": "object" },
+        "copyright": { "type": "object" },
+        "design": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "shopInfo",
+        "contactSection",
+        "quickLinksSection",
+        "policySection",
+        "socialSection",
+        "copyright",
+        "design",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
     "VoucherDefinition": {
       "title": "VoucherDefinition",
       "description": "Admin-managed promo code, public claimable voucher, or automatic reward rule.",
@@ -1038,6 +1065,10 @@
     "/businessSettings/deliveryCharges": {
       "schema": { "$ref": "#/entities/DeliveryChargeSettings" },
       "description": "Publicly readable customizable Others option, store pickup toggle, and free delivery threshold; Owner-only write."
+    },
+    "/businessSettings/footer": {
+      "schema": { "$ref": "#/entities/WebsiteFooterSettings" },
+      "description": "Publicly readable customizable website footer settings including shop info, contacts, quick links, policy pages, social links, copyright, and design; Owner-only write."
     },
     "/deliveryDestinations/{destinationId}": {
       "schema": { "$ref": "#/entities/DeliveryDestination" },

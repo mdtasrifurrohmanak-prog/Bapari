@@ -34,9 +34,11 @@ import {
   type ConfirmedOrderSuccessData,
 } from '../components/OrderConfirmationSuccessPage';
 import { OrderRequestModal } from '../components/OrderRequestModal';
+import { PolicyContentRenderer } from '../components/PolicyContentRenderer';
 import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
+import { WebsiteFooter } from '../components/WebsiteFooter';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
 import { subscribeCustomerVouchersByPhone } from '../firebase/voucherStore';
 import type {
@@ -55,11 +57,13 @@ import type {
   PromoBanner,
   VoucherDefinition,
 } from '../types/business';
+import type { FooterPageTarget, WebsiteFooterSettings } from '../types/footer';
 import {
   getCategoryMeta,
   getSubCategories,
   inferMainCategory,
 } from '../utils/categories';
+import { getDefaultFooterSettings } from '../utils/footerSettings';
 import { formatBDT, parsePositivePrice } from '../utils/money';
 import {
   getBannerRelatedHeading,
@@ -80,6 +84,7 @@ interface CustomerPortalViewProps {
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
+  footerSettings?: WebsiteFooterSettings;
   vouchers?: VoucherDefinition[];
   products: CustomerProduct[];
   loadingProducts: boolean;
@@ -153,6 +158,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   deliverySettings,
   deliveryDestinations = [],
   promoBanners = [],
+  footerSettings,
   vouchers = [],
   products,
   loadingProducts,
@@ -173,11 +179,15 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     | 'catalog'
     | 'all-products'
     | 'banner-collection'
+    | 'footer-page'
     | 'orders'
     | 'vouchers'
     | 'wishlist'
     | 'about'
   >('catalog');
+  const [activeFooterPageTarget, setActiveFooterPageTarget] = useState<FooterPageTarget | null>(
+    null
+  );
   const [activeBannerId, setActiveBannerId] = useState<string | null>(null);
   const [activeBannerSkus, setActiveBannerSkus] = useState<string[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -215,6 +225,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       | 'catalog'
       | 'all-products'
       | 'banner-collection'
+      | 'footer-page'
       | 'orders'
       | 'vouchers'
       | 'wishlist'
@@ -232,6 +243,40 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   };
 
   const resolvedPricingSettings = pricingSettings ?? getDefaultPaymentPricingSettings();
+  const resolvedFooterSettings = useMemo(
+    () => footerSettings ?? getDefaultFooterSettings(settings),
+    [footerSettings, settings]
+  );
+
+  const liveFooterPage = useMemo<FooterPageTarget | null>(() => {
+    if (!activeFooterPageTarget) return null;
+    if (activeFooterPageTarget.kind === 'policy') {
+      const live = resolvedFooterSettings.policySection.items.find(
+        (p) => p.id === activeFooterPageTarget.id
+      );
+      if (live) {
+        return {
+          kind: 'policy',
+          id: live.id,
+          title: live.title,
+          content: live.content,
+        };
+      }
+    } else {
+      const live = resolvedFooterSettings.quickLinksSection.items.find(
+        (l) => l.id === activeFooterPageTarget.id
+      );
+      if (live) {
+        return {
+          kind: 'link',
+          id: live.id,
+          title: live.title,
+          content: live.content,
+        };
+      }
+    }
+    return activeFooterPageTarget;
+  }, [activeFooterPageTarget, resolvedFooterSettings]);
 
   React.useEffect(() => {
     if (!customerSession.phone || customerSession.isGuest) {
@@ -1903,6 +1948,35 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               />
             )}
           </div>
+        ) : activeTab === 'footer-page' && liveFooterPage ? (
+          <div className="max-w-3xl mx-auto space-y-5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
+              <button
+                type="button"
+                onClick={() => switchTab('catalog')}
+                className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] hover:border-[#0D3B26] inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>হোমে ফিরুন</span>
+              </button>
+              <span className="text-xs font-semibold text-[#52665C]">
+                {liveFooterPage.kind === 'policy' ? 'নীতিমালা' : 'তথ্য পেজ'}
+              </span>
+            </div>
+
+            <article className="bg-white rounded-2xl border border-[#DCE5DF] p-6 sm:p-8 space-y-5">
+              <header className="pb-4 border-b border-[#EEF2EF] space-y-1">
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0D3B26]">
+                  {liveFooterPage.title}
+                </h1>
+                <p className="text-xs text-[#52665C]">
+                  {resolvedFooterSettings.shopInfo.businessName || settings.shopName}
+                </p>
+              </header>
+
+              <PolicyContentRenderer content={liveFooterPage.content} />
+            </article>
+          </div>
         ) : (
           /* Tab 4: About Our Shop */
           <div className="space-y-6 max-w-4xl mx-auto">
@@ -2485,12 +2559,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         }}
       />
 
-      {/* Clean Footer (padded above mobile bottom nav) */}
-      <footer className="bg-white border-t border-[#E2E8E4] pt-4 pb-24 md:pb-5 px-4 text-center text-xs text-[#52665C]">
-        <p>
-          &copy; {new Date().getFullYear()} <strong className="text-[#0D3B26]">{settings.shopName}</strong> · কাস্টমার পোর্টাল
-        </p>
-      </footer>
+      {/* Fully Customizable Website Footer */}
+      <WebsiteFooter
+        footerSettings={resolvedFooterSettings}
+        fallbackLogoSrc={brandLogoSrc}
+        fallbackShopName={settings.shopName}
+        onNavigateTab={(tab) => switchTab(tab)}
+        onOpenPolicyPage={(target) => {
+          setActiveFooterPageTarget(target);
+          switchTab('footer-page');
+        }}
+      />
 
       {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: হোম | সব পণ্য | অর্ডার | অফার | আমাদের সম্পর্কে) */}
       <nav

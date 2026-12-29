@@ -10,6 +10,7 @@ import {
   FileText,
   Globe,
   Images,
+  LayoutTemplate,
   Lock,
   SlidersHorizontal,
   Store,
@@ -19,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
+import { AdminFooterSettingsManager } from '../components/AdminFooterSettingsManager';
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { AdminPromoBannerCard } from '../components/AdminPromoBannerCard';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
@@ -36,8 +38,10 @@ import type {
   Product,
   PromoBanner,
 } from '../types/business';
+import type { WebsiteFooterSettings } from '../types/footer';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { getDefaultFooterSettings } from '../utils/footerSettings';
 import { getDefaultManualPaymentSettings } from '../utils/paymentSettings';
 import { compressLogoImage, hashPin } from '../utils/security';
 
@@ -48,6 +52,7 @@ type SettingsTabId =
   | 'payment'
   | 'delivery'
   | 'banner'
+  | 'footer'
   | 'business'
   | 'invoice'
   | 'website'
@@ -78,6 +83,12 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
     title: 'Slider Banner',
     description: 'হোমপেজ ব্যানার আপলোড ও SKU লিঙ্ক',
     icon: Images,
+  },
+  {
+    id: 'footer',
+    title: 'Footer Settings',
+    description: 'ফুটার তথ্য, লিংক, পলিসি ও সোশ্যাল',
+    icon: LayoutTemplate,
   },
   {
     id: 'business',
@@ -111,6 +122,7 @@ interface SettingsViewProps {
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
+  footerSettings?: WebsiteFooterSettings;
   products?: Product[];
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
@@ -126,6 +138,9 @@ interface SettingsViewProps {
     patch: Partial<Pick<PromoBannerInput, 'imageDataUrl' | 'linkUrl' | 'sortOrder' | 'active'>>
   ) => Promise<void>;
   onDeletePromoBanner?: (id: string) => Promise<void>;
+  onSaveFooterSettings?: (
+    next: Omit<WebsiteFooterSettings, 'updatedAt' | 'updatedByUid'>
+  ) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -136,6 +151,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   deliverySettings,
   deliveryDestinations = [],
   promoBanners = [],
+  footerSettings,
   products = [],
   onSaveSettings,
   onSavePaymentSettings,
@@ -146,6 +162,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onCreatePromoBanner,
   onUpdatePromoBanner,
   onDeletePromoBanner,
+  onSaveFooterSettings,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -453,6 +470,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
             স্লাইডার ব্যানার সেটিংস বর্তমানে উপলব্ধ নয়।
+          </div>
+        ))}
+
+      {/* 3b. Footer Settings */}
+      {activeTab === 'footer' &&
+        (onSaveFooterSettings ? (
+          <AdminFooterSettingsManager
+            footerSettings={footerSettings ?? getDefaultFooterSettings(settings)}
+            shopSettings={settings}
+            onSaveFooterSettings={onSaveFooterSettings}
+          />
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+            Footer সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
 

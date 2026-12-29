@@ -483,6 +483,73 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid.size() <= 128;
     }
 
+    function isValidFooterSettings(data) {
+      return data.keys().hasAll([
+          'shopInfo', 'contactSection', 'quickLinksSection', 'policySection',
+          'socialSection', 'copyright', 'design', 'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'shopInfo', 'contactSection', 'quickLinksSection', 'policySection',
+          'socialSection', 'copyright', 'design', 'updatedAt', 'updatedByUid'
+        ])
+        && data.shopInfo is map
+        && data.shopInfo.keys().hasAll(['visible', 'showLogo', 'showName', 'showTagline', 'logoDataUrl', 'businessName', 'tagline'])
+        && data.shopInfo.keys().hasOnly(['visible', 'showLogo', 'showName', 'showTagline', 'logoDataUrl', 'businessName', 'tagline'])
+        && data.shopInfo.visible is bool
+        && data.shopInfo.showLogo is bool
+        && data.shopInfo.showName is bool
+        && data.shopInfo.showTagline is bool
+        && data.shopInfo.logoDataUrl is string && data.shopInfo.logoDataUrl.size() <= 250000
+        && (data.shopInfo.logoDataUrl == '' || data.shopInfo.logoDataUrl.matches('^data:image/.*'))
+        && data.shopInfo.businessName is string && data.shopInfo.businessName.size() <= 120
+        && data.shopInfo.tagline is string && data.shopInfo.tagline.size() <= 300
+        && data.contactSection is map
+        && data.contactSection.keys().hasAll(['visible', 'heading', 'items'])
+        && data.contactSection.keys().hasOnly(['visible', 'heading', 'items'])
+        && data.contactSection.visible is bool
+        && data.contactSection.heading is string && data.contactSection.heading.size() <= 80
+        && data.contactSection.items is list && data.contactSection.items.size() <= 20
+        && (data.contactSection.items.size() == 0 || data.contactSection.items[0] is map)
+        && data.quickLinksSection is map
+        && data.quickLinksSection.keys().hasAll(['visible', 'heading', 'items'])
+        && data.quickLinksSection.keys().hasOnly(['visible', 'heading', 'items'])
+        && data.quickLinksSection.visible is bool
+        && data.quickLinksSection.heading is string && data.quickLinksSection.heading.size() <= 80
+        && data.quickLinksSection.items is list && data.quickLinksSection.items.size() <= 25
+        && (data.quickLinksSection.items.size() == 0 || data.quickLinksSection.items[0] is map)
+        && data.policySection is map
+        && data.policySection.keys().hasAll(['visible', 'heading', 'items'])
+        && data.policySection.keys().hasOnly(['visible', 'heading', 'items'])
+        && data.policySection.visible is bool
+        && data.policySection.heading is string && data.policySection.heading.size() <= 80
+        && data.policySection.items is list && data.policySection.items.size() <= 20
+        && (data.policySection.items.size() == 0 || data.policySection.items[0] is map)
+        && data.socialSection is map
+        && data.socialSection.keys().hasAll(['visible', 'heading', 'items'])
+        && data.socialSection.keys().hasOnly(['visible', 'heading', 'items'])
+        && data.socialSection.visible is bool
+        && data.socialSection.heading is string && data.socialSection.heading.size() <= 80
+        && data.socialSection.items is list && data.socialSection.items.size() <= 12
+        && (data.socialSection.items.size() == 0 || data.socialSection.items[0] is map)
+        && data.copyright is map
+        && data.copyright.keys().hasAll(['visible', 'text', 'autoYear', 'manualYear'])
+        && data.copyright.keys().hasOnly(['visible', 'text', 'autoYear', 'manualYear'])
+        && data.copyright.visible is bool
+        && data.copyright.text is string && data.copyright.text.size() <= 240
+        && data.copyright.autoYear is bool
+        && data.copyright.manualYear is string && data.copyright.manualYear.size() <= 12
+        && data.design is map
+        && data.design.keys().hasAll(['bgColor', 'textColor', 'mutedTextColor', 'accentColor', 'layoutDensity'])
+        && data.design.keys().hasOnly(['bgColor', 'textColor', 'mutedTextColor', 'accentColor', 'layoutDensity'])
+        && data.design.bgColor is string && data.design.bgColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.design.textColor is string && data.design.textColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.design.mutedTextColor is string && data.design.mutedTextColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.design.accentColor is string && data.design.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.design.layoutDensity in ['compact', 'comfortable', 'spacious']
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128;
+    }
+
     function isValidDeliveryChargeSettings(data) {
       return data.keys().hasAll([
           'othersEnabled', 'othersName', 'othersCharge', 'othersDescription',
@@ -989,6 +1056,12 @@ service cloud.firestore {
     match /businessSettings/deliveryCharges {
       allow get: if true;
       allow create, update: if isOwner() && isValidDeliveryChargeSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /businessSettings/footer {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidFooterSettings(incoming());
       allow delete: if false;
     }
 
