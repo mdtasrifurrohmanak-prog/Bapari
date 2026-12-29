@@ -42,6 +42,7 @@ import type {
   CustomerProfile,
   CustomerSession,
   CustomerVoucher,
+  DeliveryChargeSettings,
   MainCategory,
   OrderRequest,
   PaymentPricingSettings,
@@ -63,6 +64,7 @@ interface CustomerPortalViewProps {
   settings: BusinessSettings;
   paymentSettings?: import('../types/business').ManualPaymentSettings;
   pricingSettings?: PaymentPricingSettings;
+  deliverySettings?: DeliveryChargeSettings;
   vouchers?: VoucherDefinition[];
   products: CustomerProduct[];
   loadingProducts: boolean;
@@ -133,6 +135,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   settings,
   paymentSettings,
   pricingSettings,
+  deliverySettings,
   vouchers = [],
   products,
   loadingProducts,
@@ -1597,6 +1600,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           shopName={settings.shopName}
           paymentSettings={paymentSettings}
           pricingSettings={resolvedPricingSettings}
+          deliverySettings={deliverySettings}
           vouchers={vouchers}
           customerVouchers={customerVouchers}
           onClose={() => setDirectOrderProduct(null)}

@@ -81,6 +81,10 @@ import {
   subscribeOrders,
 } from './firebase/orderStore';
 import {
+  saveDeliveryChargeSettings,
+  subscribeDeliveryChargeSettings,
+} from './firebase/deliveryChargeStore';
+import {
   saveManualPaymentSettings,
   subscribeManualPaymentSettings,
 } from './firebase/paymentSettingsStore';
@@ -111,6 +115,7 @@ import {
   resolveShopName,
   resolveShopSubtitle,
 } from './utils/categories';
+import { getDefaultDeliveryChargeSettings } from './utils/deliveryCharges';
 import { getDefaultManualPaymentSettings } from './utils/paymentSettings';
 import { getDefaultPaymentPricingSettings } from './utils/vouchers';
 import { refreshCustomerProfileFromCloud } from './firebase/customerProfileStore';
@@ -123,6 +128,7 @@ import type {
   AppSection,
   AuthorizedUserInvite,
   BusinessSettings,
+  DeliveryChargeSettings,
   Customer,
   CustomerOrder,
   CustomerProduct,
@@ -286,6 +292,9 @@ function AppShell() {
   );
   const [pricingSettings, setPricingSettings] = useState<PaymentPricingSettings>(() =>
     getDefaultPaymentPricingSettings()
+  );
+  const [deliverySettings, setDeliverySettings] = useState<DeliveryChargeSettings>(() =>
+    getDefaultDeliveryChargeSettings()
   );
   const [vouchers, setVouchers] = useState<VoucherDefinition[]>([]);
   const [privateSettings, setPrivateSettings] = useState<{
@@ -515,6 +524,7 @@ function AppShell() {
     const unsubPublicSettings = subscribePublicSettings(setPublicSettings, () => {});
     const unsubPaymentSettings = subscribeManualPaymentSettings(setPaymentSettings, () => {});
     const unsubPricingSettings = subscribePaymentPricingSettings(setPricingSettings);
+    const unsubDeliverySettings = subscribeDeliveryChargeSettings(setDeliverySettings, () => {});
     const unsubVouchers = subscribeVouchers(setVouchers);
 
     return () => {
@@ -522,6 +532,7 @@ function AppShell() {
       unsubPublicSettings();
       unsubPaymentSettings();
       unsubPricingSettings();
+      unsubDeliverySettings();
       unsubVouchers();
     };
   }, []);
@@ -1267,6 +1278,7 @@ function AppShell() {
           settings={settings}
           paymentSettings={paymentSettings}
           pricingSettings={pricingSettings}
+          deliverySettings={deliverySettings}
           vouchers={vouchers}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
@@ -1644,9 +1656,13 @@ function AppShell() {
             <SettingsView
               settings={settings}
               paymentSettings={paymentSettings}
+              deliverySettings={deliverySettings}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
                 await saveManualPaymentSettings(next, actor);
+              }}
+              onSaveDeliverySettings={async (next) => {
+                await saveDeliveryChargeSettings(next, actor);
               }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}

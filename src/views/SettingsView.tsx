@@ -10,9 +10,17 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
-import type { AppSection, BusinessSettings, ManualPaymentSettings } from '../types/business';
+import type { SaveDeliveryChargeSettingsInput } from '../firebase/deliveryChargeStore';
+import type {
+  AppSection,
+  BusinessSettings,
+  DeliveryChargeSettings,
+  ManualPaymentSettings,
+} from '../types/business';
+import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { getDefaultManualPaymentSettings } from '../utils/paymentSettings';
 import { compressLogoImage, hashPin } from '../utils/security';
@@ -23,10 +31,12 @@ const SHARED_PUBLIC_ORIGIN =
 interface SettingsViewProps {
   settings: BusinessSettings;
   paymentSettings?: ManualPaymentSettings;
+  deliverySettings?: DeliveryChargeSettings;
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
     next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
   ) => Promise<void>;
+  onSaveDeliverySettings?: (next: SaveDeliveryChargeSettingsInput) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -34,8 +44,10 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   paymentSettings,
+  deliverySettings,
   onSaveSettings,
   onSavePaymentSettings,
+  onSaveDeliverySettings,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -152,6 +164,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <AdminPaymentSettingsCard
           paymentSettings={paymentSettings ?? getDefaultManualPaymentSettings()}
           onSavePaymentSettings={onSavePaymentSettings}
+        />
+      )}
+
+      {/* Owner-Only Dynamic Delivery Charge Management */}
+      {onSaveDeliverySettings && (
+        <AdminDeliverySettingsCard
+          deliverySettings={deliverySettings ?? getDefaultDeliveryChargeSettings()}
+          onSaveDeliverySettings={onSaveDeliverySettings}
         />
       )}
 

@@ -20,6 +20,7 @@ import type {
   CustomerOrder,
   CustomerProduct,
   CustomerVoucher,
+  DeliveryChargeSettings,
   Invoice,
   InvoiceItem,
   ManualPaymentBrandKey,
@@ -40,15 +41,19 @@ import type {
   VoucherUsageLog,
 } from '../types/business';
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
+import {
+  getDefaultDeliveryChargeSettings,
+  normalizeAreaNameKey,
+  normalizeDeliveryChargeSettings,
+  resolveDeliveryChargeForOrder,
+} from '../utils/deliveryCharges';
 import { getDhakaDateString, getDhakaTimeString } from '../utils/dhakaTime';
 import { computeInvoiceFinancials, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
 import {
-  ALLOWED_DIRECT_DELIVERY_CHARGES,
   buildCustomerIdFromPhone,
   calculateOrderTotal,
   calculateRefundableProductAmount,
   canCustomerCancelStatus,
-  DELIVERY_OPTIONS,
   generateShortCode,
   getReturnWindowRemainingMs,
   isOfferExpired,
@@ -637,7 +642,7 @@ export async function submitDirectCodOrder(
   const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
   const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
 
-  const district = sliceUtf8Bytes(input.district.trim(), 80);
+  const district = sliceUtf8Bytes(normalizeAreaNameKey(input.district), 80);
   const upazila = sliceUtf8Bytes(input.upazila.trim(), 80);
   const villageArea = sliceUtf8Bytes(input.villageArea.trim(), 160);
   const fullAddress = input.fullAddress.trim();
@@ -652,13 +657,7 @@ export async function submitDirectCodOrder(
     throw new Error('পণ্যের পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
   }
 
-  const chosenDelivery =
-    DELIVERY_OPTIONS.find((opt) => opt.id === input.deliveryOptionId) ?? DELIVERY_OPTIONS[0];
-  if (
-    !(ALLOWED_DIRECT_DELIVERY_CHARGES as readonly number[]).includes(chosenDelivery.charge)
-  ) {
-    throw new Error('সঠিক ডেলিভারি অপশন নির্বাচন করুন।');
-  }
+  const isPickupRequested = input.deliveryOptionId === 'pickup';
 
   const manualPayment = input.manualPayment;
   const paymentPlan: OrderPaymentPlan = manualPayment
@@ -729,15 +728,17 @@ export async function submitDirectCodOrder(
   }
 
   const pricingRulesRef = doc(db, 'businessSettings', 'pricingRules');
+  const deliveryChargesRef = doc(db, 'businessSettings', 'deliveryCharges');
   const cvRef = input.appliedVoucherId ? doc(db, 'customerVouchers', input.appliedVoucherId) : null;
   const promoRef = input.appliedPromoId ? doc(db, 'vouchers', input.appliedPromoId) : null;
 
   try {
     return await runTransaction(db, async (tx) => {
       // Firestore requires all reads before any writes
-      const [prodSnap, pricingSnap, cvSnap, promoSnap] = await Promise.all([
+      const [prodSnap, pricingSnap, deliverySnap, cvSnap, promoSnap] = await Promise.all([
         tx.get(prodRef),
         tx.get(pricingRulesRef),
+        tx.get(deliveryChargesRef),
         cvRef ? tx.get(cvRef) : Promise.resolve(null),
         promoRef ? tx.get(promoRef) : Promise.resolve(null),
       ]);
@@ -790,8 +791,20 @@ export async function submitDirectCodOrder(
       const targetNewStock = prod.stockQuantity - quantity;
 
       const unitPrice = roundMoney(liveSellingPrice);
-      const deliveryCharge = chosenDelivery.charge;
       const subtotal = mulMoney(unitPrice, quantity);
+      const deliverySettings: DeliveryChargeSettings = deliverySnap.exists()
+        ? normalizeDeliveryChargeSettings(deliverySnap.data() as Partial<DeliveryChargeSettings>)
+        : getDefaultDeliveryChargeSettings();
+      if (isPickupRequested && !deliverySettings.pickupEnabled) {
+        throw new Error('দুঃখিত, দোকান থেকে সংগ্রহ (Pickup) বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে হোম ডেলিভারি নির্বাচন করুন।');
+      }
+      const resolvedDelivery = resolveDeliveryChargeForOrder({
+        settings: deliverySettings,
+        district,
+        productSubtotal: subtotal,
+        isPickup: isPickupRequested,
+      });
+      const deliveryCharge = resolvedDelivery.charge;
       const pricingSettings: PaymentPricingSettings = pricingSnap.exists()
         ? normalizePaymentPricingSettings(pricingSnap.data() as Partial<PaymentPricingSettings>)
         : getDefaultPaymentPricingSettings();
@@ -951,7 +964,7 @@ export async function submitDirectCodOrder(
         status: 'CONFIRMED',
         adminFinalPrice: unitPrice,
         deliveryCharge,
-        deliveryOption: chosenDelivery.labelBn,
+        deliveryOption: resolvedDelivery.labelBn,
         otherCharges: 0,
         discount: calc.totalDiscount,
         finalTotal,
@@ -1005,7 +1018,7 @@ export async function submitDirectCodOrder(
         adminNote: orderAdminNote,
         adminFinalPrice: unitPrice,
         deliveryCharge,
-        deliveryOption: chosenDelivery.labelBn,
+        deliveryOption: resolvedDelivery.labelBn,
         otherCharges: 0,
         discount: calc.totalDiscount,
         finalTotal,

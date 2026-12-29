@@ -791,6 +791,36 @@
         "updatedByUid"
       ]
     },
+    "DeliveryChargeSettings": {
+      "title": "DeliveryChargeSettings",
+      "description": "Publicly readable dynamic delivery charge configuration (inside/outside Dhaka, store pickup toggle, area overrides, and free delivery threshold). Managed exclusively by the Owner.",
+      "type": "object",
+      "properties": {
+        "insideDhakaCharge": { "type": "number" },
+        "outsideDhakaCharge": { "type": "number" },
+        "pickupEnabled": { "type": "boolean" },
+        "areaOverrides": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "areaChargeMap": { "type": "object" },
+        "freeDeliveryEnabled": { "type": "boolean" },
+        "freeDeliveryMinAmount": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "insideDhakaCharge",
+        "outsideDhakaCharge",
+        "pickupEnabled",
+        "areaOverrides",
+        "areaChargeMap",
+        "freeDeliveryEnabled",
+        "freeDeliveryMinAmount",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
     "VoucherDefinition": {
       "title": "VoucherDefinition",
       "description": "Admin-managed promo code, public claimable voucher, or automatic reward rule.",
@@ -955,6 +985,10 @@
     "/businessSettings/pricingRules": {
       "schema": { "$ref": "#/entities/PaymentPricingSettings" },
       "description": "Publicly readable COD extra charge and advance payment discount rules; Owner-only write."
+    },
+    "/businessSettings/deliveryCharges": {
+      "schema": { "$ref": "#/entities/DeliveryChargeSettings" },
+      "description": "Publicly readable delivery charges (inside/outside Dhaka, area overrides, pickup toggle, free delivery threshold); Owner-only write."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },

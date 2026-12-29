@@ -58,6 +58,24 @@ export interface PaymentPricingSettings {
   updatedByUid: string;
 }
 
+export interface DeliveryAreaCharge {
+  id: string;
+  areaName: string;
+  charge: number;
+}
+
+export interface DeliveryChargeSettings {
+  insideDhakaCharge: number;
+  outsideDhakaCharge: number;
+  pickupEnabled: boolean;
+  areaOverrides: DeliveryAreaCharge[];
+  areaChargeMap: Record<string, number>;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryMinAmount: number;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
 export interface VoucherDefinition {
   id: string;
   code: string;

@@ -433,6 +433,29 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid.size() <= 128;
     }
 
+    function isValidDeliveryChargeSettings(data) {
+      return data.keys().hasAll([
+          'insideDhakaCharge', 'outsideDhakaCharge', 'pickupEnabled',
+          'areaOverrides', 'areaChargeMap', 'freeDeliveryEnabled',
+          'freeDeliveryMinAmount', 'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'insideDhakaCharge', 'outsideDhakaCharge', 'pickupEnabled',
+          'areaOverrides', 'areaChargeMap', 'freeDeliveryEnabled',
+          'freeDeliveryMinAmount', 'updatedAt', 'updatedByUid'
+        ])
+        && data.insideDhakaCharge is number && data.insideDhakaCharge >= 0 && data.insideDhakaCharge <= 10000
+        && data.outsideDhakaCharge is number && data.outsideDhakaCharge >= 0 && data.outsideDhakaCharge <= 10000
+        && data.pickupEnabled is bool
+        && data.areaOverrides is list && data.areaOverrides.size() <= 64
+        && (data.areaOverrides.size() == 0 || data.areaOverrides[0] is map)
+        && data.areaChargeMap is map && data.areaChargeMap.size() <= 64
+        && data.freeDeliveryEnabled is bool
+        && data.freeDeliveryMinAmount is number && data.freeDeliveryMinAmount >= 0 && data.freeDeliveryMinAmount <= 1000000
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
     function isValidOrderBenefitFields(data) {
       return data.get('appliedBenefitType', 'none') in ['none', 'voucher', 'promo']
         && data.get('appliedVoucherId', '') is string && data.get('appliedVoucherId', '').size() <= 128
@@ -914,6 +937,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /businessSettings/deliveryCharges {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidDeliveryChargeSettings(incoming());
+      allow delete: if false;
+    }
+
     // 4. Invoice Sequence Counter
     match /counters/invoiceSeq {
       allow get: if isAuthorizedUser();
@@ -1174,6 +1203,25 @@ service cloud.firestore {
       );
     }
 
+    function isValidDirectDeliveryCharge(d) {
+      let dcPath = /databases/$(database)/documents/businessSettings/deliveryCharges;
+      return !exists(dcPath)
+        ? (d.deliveryCharge in [0, 70, 130])
+        : isValidDirectDeliveryChargeWithSettings(d, get(dcPath).data);
+    }
+
+    function isValidDirectDeliveryChargeWithSettings(d, dc) {
+      let subtotal = d.adminFinalPrice * d.quantity;
+      let areaMap = dc.get('areaChargeMap', {});
+      let isPickupOption = d.get('deliveryOption', '').matches('.*Pickup.*');
+      let qualifiesFree = dc.freeDeliveryEnabled == true && (dc.freeDeliveryMinAmount <= 0 || subtotal >= dc.freeDeliveryMinAmount);
+      return (dc.pickupEnabled == true && isPickupOption && d.deliveryCharge == 0)
+        || (qualifiesFree && d.deliveryCharge == 0)
+        || (d.district in areaMap && d.deliveryCharge == areaMap[d.district])
+        || (!(d.district in areaMap) && d.district == 'ঢাকা' && d.deliveryCharge == dc.insideDhakaCharge)
+        || (!(d.district in areaMap) && d.district != 'ঢাকা' && d.deliveryCharge == dc.outsideDhakaCharge);
+    }
+
     function isDirectCodCore(d) {
       let plan = d.get('paymentPlan', 'cod');
       let advAmt = d.get('advancePayAmount', 0);
@@ -1223,7 +1271,7 @@ service cloud.firestore {
         && d.paymentStatus == 'unpaid'
         && d.discount >= 0
         && d.get('otherCharges', 0) == 0
-        && d.deliveryCharge in [0, 70, 130]
+        && isValidDirectDeliveryCharge(d)
         && d.offerVersion == 1
         && d.get('totalPaid', -1) == 0
         && d.get('dueAmount', -1) >= d.finalTotal - 0.01

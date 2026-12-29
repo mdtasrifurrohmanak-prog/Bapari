@@ -22,6 +22,7 @@ import type {
   CustomerProduct,
   CustomerProfile,
   CustomerVoucher,
+  DeliveryChargeSettings,
   ManualPaymentMethodConfig,
   ManualPaymentSettings,
   OrderPaymentPlan,
@@ -29,8 +30,13 @@ import type {
   VoucherDefinition,
 } from '../types/business';
 import { buildOrderFormInitialValues } from '../utils/customerProfile';
+import {
+  getDefaultDeliveryChargeSettings,
+  getFreeDeliveryRemainingAmount,
+  resolveDeliveryChargeForOrder,
+} from '../utils/deliveryCharges';
 import { formatBDT, mulMoney, parsePositivePrice, roundMoney } from '../utils/money';
-import { BD_DISTRICTS, DELIVERY_OPTIONS } from '../utils/orders';
+import { BD_DISTRICTS } from '../utils/orders';
 import {
   getBrandPalette,
   getDefaultManualPaymentSettings,
@@ -60,6 +66,7 @@ interface DirectCheckoutModalProps {
   shopName: string;
   paymentSettings?: ManualPaymentSettings;
   pricingSettings?: PaymentPricingSettings;
+  deliverySettings?: DeliveryChargeSettings;
   vouchers?: VoucherDefinition[];
   customerVouchers?: CustomerVoucher[];
   onClose: () => void;
@@ -73,6 +80,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   shopName,
   paymentSettings,
   pricingSettings,
+  deliverySettings,
   vouchers = [],
   customerVouchers = [],
   onClose,
@@ -80,6 +88,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 }) => {
   const resolvedPaymentSettings = paymentSettings ?? getDefaultManualPaymentSettings();
   const resolvedPricingSettings = pricingSettings ?? getDefaultPaymentPricingSettings();
+  const resolvedDeliverySettings = deliverySettings ?? getDefaultDeliveryChargeSettings();
   const enabledMfsMethods = useMemo<ManualPaymentMethodConfig[]>(
     () => resolvedPaymentSettings.methods.filter((m) => m.enabled),
     [resolvedPaymentSettings.methods]
@@ -101,7 +110,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
   const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
   const [quantity, setQuantity] = useState(1);
-  const [deliveryOptionId, setDeliveryOptionId] = useState(DELIVERY_OPTIONS[0].id);
+  const [deliveryOptionId, setDeliveryOptionId] = useState<'home' | 'pickup'>('home');
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
   const [mfsPlan, setMfsPlan] = useState<'full_advance' | 'delivery_advance'>('full_advance');
   const [trxId, setTrxId] = useState('');
@@ -155,12 +164,37 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     }
   };
 
-  const selectedDelivery = useMemo(
-    () => DELIVERY_OPTIONS.find((opt) => opt.id === deliveryOptionId) ?? DELIVERY_OPTIONS[0],
-    [deliveryOptionId]
+  const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
+
+  const effectiveDeliveryOptionId: 'home' | 'pickup' =
+    deliveryOptionId === 'pickup' && resolvedDeliverySettings.pickupEnabled ? 'pickup' : 'home';
+
+  const homeDeliveryResolved = useMemo(
+    () =>
+      resolveDeliveryChargeForOrder({
+        settings: resolvedDeliverySettings,
+        district,
+        productSubtotal: productTotal,
+        isPickup: false,
+      }),
+    [resolvedDeliverySettings, district, productTotal]
   );
 
-  const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
+  const selectedDelivery = useMemo(
+    () =>
+      resolveDeliveryChargeForOrder({
+        settings: resolvedDeliverySettings,
+        district,
+        productSubtotal: productTotal,
+        isPickup: effectiveDeliveryOptionId === 'pickup',
+      }),
+    [resolvedDeliverySettings, district, productTotal, effectiveDeliveryOptionId]
+  );
+
+  const freeDeliveryRemaining = useMemo(
+    () => getFreeDeliveryRemainingAmount(resolvedDeliverySettings, productTotal),
+    [resolvedDeliverySettings, productTotal]
+  );
 
   const activeCustomerVouchers = useMemo(
     () =>
@@ -343,7 +377,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         selectedSize,
         selectedColor,
         quantity,
-        deliveryOptionId,
+        deliveryOptionId: effectiveDeliveryOptionId,
         customerNote,
         paymentPlan: effectivePaymentPlan,
         appliedVoucherId: activeBenefit?.kind === 'voucher' && selectedVoucher ? selectedVoucher.id : undefined,
@@ -608,33 +642,68 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             <div className="space-y-2">
               <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-[#0D3B26]" />
-                <span>ডেলিভারি অপশন নির্বাচন করুন</span>
+                <span>ডেলিভারি অপশন ও চার্জ</span>
               </div>
               <div className="space-y-2">
-                {DELIVERY_OPTIONS.map((opt) => {
-                  const active = opt.id === deliveryOptionId;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setDeliveryOptionId(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
-                        active
-                          ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
-                          : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0F1F17]">{opt.labelBn}</div>
-                        <div className="text-[11px] text-[#52665C]">{opt.subtitleBn}</div>
+                <button
+                  type="button"
+                  onClick={() => setDeliveryOptionId('home')}
+                  className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
+                    effectiveDeliveryOptionId === 'home'
+                      ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
+                      : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0F1F17]">
+                      {homeDeliveryResolved.labelBn}
+                    </div>
+                    <div className="text-[11px] text-[#52665C]">
+                      {homeDeliveryResolved.subtitleBn}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    {homeDeliveryResolved.isFreeDeliveryApplied && homeDeliveryResolved.baseCharge > 0 && (
+                      <div className="text-[10px] font-mono-num text-[#64748B] line-through">
+                        {formatBDT(homeDeliveryResolved.baseCharge)}
                       </div>
-                      <span className="text-xs font-bold font-mono-num text-[#0D3B26] shrink-0">
-                        {opt.charge === 0 ? 'ফ্রি' : formatBDT(opt.charge)}
-                      </span>
-                    </button>
-                  );
-                })}
+                    )}
+                    <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
+                      {homeDeliveryResolved.charge === 0 ? 'ফ্রি' : formatBDT(homeDeliveryResolved.charge)}
+                    </span>
+                  </div>
+                </button>
+
+                {resolvedDeliverySettings.pickupEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryOptionId('pickup')}
+                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
+                      effectiveDeliveryOptionId === 'pickup'
+                        ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
+                        : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0F1F17]">
+                        দোকান থেকে সংগ্রহ (Pickup)
+                      </div>
+                      <div className="text-[11px] text-[#52665C]">
+                        কোনো ডেলিভারি চার্জ নেই
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold font-mono-num text-[#0D3B26] shrink-0">
+                      ফ্রি
+                    </span>
+                  </button>
+                )}
               </div>
+
+              {effectiveDeliveryOptionId === 'home' && freeDeliveryRemaining > 0 && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-800">
+                  আর {formatBDT(freeDeliveryRemaining)} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!
+                </div>
+              )}
             </div>
 
             {/* Note */}
@@ -1041,7 +1110,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               <div className="flex justify-between text-[#52665C]">
                 <span>ডেলিভারি চার্জ ({selectedDelivery.labelBn})</span>
                 <span className="font-mono-num font-semibold text-[#0F1F17]">
-                  {formatBDT(selectedDelivery.charge)}
+                  {selectedDelivery.charge === 0 ? 'ফ্রি (৳0)' : formatBDT(selectedDelivery.charge)}
                 </span>
               </div>
               {pricingBreakdown.codExtraCharge > 0 && (
