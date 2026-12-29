@@ -121,11 +121,31 @@
   animation: tap-ripple-glow 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes settings-panel-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-settings-in {
+  animation: settings-panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-tap-ring,
   .animate-tap-glow {
     animation: none;
     opacity: 0;
+  }
+  .animate-settings-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
