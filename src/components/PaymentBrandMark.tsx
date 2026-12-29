@@ -14,10 +14,22 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', { box: string; icon: string; word
   lg: { box: 'h-12 w-12 rounded-2xl', icon: 'w-6 h-6', word: 'text-sm' },
 };
 
+const LOGO_ASSETS: Record<'bkash' | 'nagad' | 'rocket', { src: string; alt: string }> = {
+  bkash: { src: '/assets/payment/bkash.png', alt: 'bKash' },
+  nagad: { src: '/assets/payment/nagad.png', alt: 'Nagad' },
+  rocket: { src: '/assets/payment/rocket.png', alt: 'Rocket' },
+};
+
+const LOGO_FRAME_CLASSES: Record<'sm' | 'md' | 'lg', { box: string; wideImg: string; squareImg: string }> = {
+  sm: { box: 'h-7 w-11', wideImg: 'h-7', squareImg: 'h-6' },
+  md: { box: 'h-10 w-[60px]', wideImg: 'h-10', squareImg: 'h-9' },
+  lg: { box: 'h-12 w-[72px]', wideImg: 'h-12', squareImg: 'h-11' },
+};
+
 /**
- * Crisp inline vector brand marks for bKash (magenta), Nagad (orange),
- * Rocket (purple), custom manual MFS methods, and Cash on Delivery.
- * Works 100% offline / Spark Free Plan with zero external network calls.
+ * Official local PNG brand logos for bKash, Nagad, and Rocket (transparent
+ * background, original aspect ratio and colors preserved), plus icons for
+ * custom manual MFS methods and Cash on Delivery.
  */
 export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
   brandKey,
@@ -26,57 +38,22 @@ export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
 }) => {
   const s = SIZE_CLASSES[size];
 
-  if (brandKey === 'bkash') {
+  if (brandKey === 'bkash' || brandKey === 'nagad' || brandKey === 'rocket') {
+    const asset = LOGO_ASSETS[brandKey];
+    const frame = LOGO_FRAME_CLASSES[size];
+    const imgHeightClass = brandKey === 'rocket' ? frame.squareImg : frame.wideImg;
     return (
       <div
-        className={`${s.box} bg-[#E2136E] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(226,19,110,0.28)]`}
-        aria-label="bKash"
+        className={`${frame.box} bg-transparent flex items-center justify-center shrink-0`}
       >
-        <svg viewBox="0 0 40 40" className={size === 'sm' ? 'w-5 h-5' : size === 'lg' ? 'w-8 h-8' : 'w-7 h-7'} fill="none">
-          {/* Stylized bKash origami bird emblem */}
-          <path d="M19.2 6L24.6 17.4L13.5 19.6L19.2 6Z" fill="#FFFFFF" />
-          <path d="M24.6 17.4L33.5 18.8L22.2 26.8L24.6 17.4Z" fill="#FFE0EF" />
-          <path d="M13.5 19.6L24.6 17.4L22.2 26.8L10.4 33.4L13.5 19.6Z" fill="#FFFFFF" fillOpacity="0.92" />
-          <path d="M22.2 26.8L31.4 25.4L25.8 31.6L22.2 26.8Z" fill="#FFC2DE" />
-          <path d="M13.5 19.6L6.5 23.2L10.4 33.4L13.5 19.6Z" fill="#FFD1E6" />
-        </svg>
-      </div>
-    );
-  }
-
-  if (brandKey === 'nagad') {
-    return (
-      <div
-        className={`${s.box} bg-gradient-to-br from-[#F7941D] to-[#ED1C24] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(241,90,36,0.28)]`}
-        aria-label="Nagad"
-      >
-        <svg viewBox="0 0 40 40" className={size === 'sm' ? 'w-5 h-5' : size === 'lg' ? 'w-8 h-8' : 'w-7 h-7'} fill="none">
-          {/* Stylized Nagad radiant swirl emblem */}
-          <circle cx="20" cy="20" r="13.5" stroke="#FFFFFF" strokeWidth="2.4" strokeDasharray="6 3" opacity="0.88" />
-          <path
-            d="M15.5 25.5C14.2 21.6 15.8 16.5 19.8 14.3C22.4 12.9 25.4 13.5 26.6 15.8C23.5 15.6 20.5 17.4 19.5 20.4C18.8 22.6 19.6 25 21.4 26.4C19.2 27.1 16.6 26.8 15.5 25.5Z"
-            fill="#FFFFFF"
-          />
-          <circle cx="23.8" cy="20.6" r="2.4" fill="#FFF3E0" />
-        </svg>
-      </div>
-    );
-  }
-
-  if (brandKey === 'rocket') {
-    return (
-      <div
-        className={`${s.box} bg-gradient-to-br from-[#8C3494] to-[#6B1F74] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(140,52,148,0.28)]`}
-        aria-label="Rocket"
-      >
-        <svg viewBox="0 0 40 40" className={size === 'sm' ? 'w-5 h-5' : size === 'lg' ? 'w-8 h-8' : 'w-7 h-7'} fill="none">
-          {/* Stylized Rocket DBBL mark */}
-          <path d="M27.8 9.2C22.4 9.5 17.2 13.1 14.5 18.6L21.4 25.5C26.9 22.8 30.5 17.6 30.8 12.2C30.8 10.4 29.6 9.2 27.8 9.2Z" fill="#FFFFFF" />
-          <circle cx="23.8" cy="16.2" r="2.5" fill="#8C3494" />
-          <path d="M14.5 18.6L9.4 19.4L12.6 23.6L14.5 18.6Z" fill="#E9D5FF" />
-          <path d="M21.4 25.5L20.6 30.6L16.4 27.4L21.4 25.5Z" fill="#E9D5FF" />
-          <path d="M13.6 24.4L9.2 30.8L15.6 26.4L13.6 24.4Z" fill="#FDE047" />
-        </svg>
+        <img
+          src={asset.src}
+          alt={asset.alt}
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          className={`${imgHeightClass} w-auto max-w-full object-contain select-none`}
+        />
       </div>
     );
   }

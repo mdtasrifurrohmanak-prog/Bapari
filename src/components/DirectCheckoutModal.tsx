@@ -808,7 +808,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           setCopiedNumber(false);
                           setError('');
                         }}
-                        className={`relative p-3 rounded-2xl border-2 text-left transition flex items-center gap-2.5 min-h-[64px] ${
+                        className={`relative p-3 rounded-2xl border-2 text-left transition flex flex-col items-start justify-center gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 min-h-[76px] sm:min-h-[68px] ${
                           selected
                             ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
                             : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
@@ -819,7 +819,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           accentColor={method.accentColor}
                           size="md"
                         />
-                        <div className="min-w-0 flex-1 pr-4">
+                        <div className="min-w-0 w-full sm:flex-1 sm:pr-4">
                           <div
                             className="text-xs font-bold truncate"
                             style={{ color: palette.primary }}
@@ -847,14 +847,14 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         setCopiedNumber(false);
                         setError('');
                       }}
-                      className={`relative p-3 rounded-2xl border-2 text-left transition flex items-center gap-2.5 min-h-[64px] ${
+                      className={`relative p-3 rounded-2xl border-2 text-left transition flex flex-col items-start justify-center gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 min-h-[76px] sm:min-h-[68px] ${
                         effectivePaymentId === 'cod'
                           ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
                           : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
                       }`}
                     >
                       <PaymentBrandMark brandKey="cod" size="md" />
-                      <div className="min-w-0 flex-1 pr-4">
+                      <div className="min-w-0 w-full sm:flex-1 sm:pr-4">
                         <div className="text-xs font-bold text-[#0D3B26] leading-tight">
                           Cash on Delivery
                         </div>
