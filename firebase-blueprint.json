@@ -845,6 +845,31 @@
         "updatedByUid"
       ]
     },
+    "PromoBanner": {
+      "title": "PromoBanner",
+      "description": "Admin-managed image-only promotional slider banner displayed below the customer homepage header with optional safe link URL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "linkUrl": { "type": "string", "maxLength": 400 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "imageDataUrl",
+        "linkUrl",
+        "sortOrder",
+        "active",
+        "createdAt",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
     "VoucherDefinition": {
       "title": "VoucherDefinition",
       "description": "Admin-managed promo code, public claimable voucher, or automatic reward rule.",
@@ -1017,6 +1042,10 @@
     "/deliveryDestinations/{destinationId}": {
       "schema": { "$ref": "#/entities/DeliveryDestination" },
       "description": "Unlimited admin-managed delivery destinations with custom names, charges, and descriptions; publicly readable, Owner-only write/delete."
+    },
+    "/promoBanners/{bannerId}": {
+      "schema": { "$ref": "#/entities/PromoBanner" },
+      "description": "Admin-managed image-only promotional slider banners (active ones readable publicly, Owner-only create/update/delete)."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },

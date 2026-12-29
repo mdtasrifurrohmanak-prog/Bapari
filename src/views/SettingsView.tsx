@@ -12,17 +12,20 @@ import {
 } from 'lucide-react';
 import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
+import { AdminPromoBannerCard } from '../components/AdminPromoBannerCard';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import type {
   DeliveryDestinationInput,
   SaveDeliveryChargeSettingsInput,
 } from '../firebase/deliveryChargeStore';
+import type { PromoBannerInput } from '../firebase/promoBannerStore';
 import type {
   AppSection,
   BusinessSettings,
   DeliveryChargeSettings,
   DeliveryDestination,
   ManualPaymentSettings,
+  PromoBanner,
 } from '../types/business';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
@@ -37,6 +40,7 @@ interface SettingsViewProps {
   paymentSettings?: ManualPaymentSettings;
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
+  promoBanners?: PromoBanner[];
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
     next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
@@ -45,6 +49,12 @@ interface SettingsViewProps {
   onCreateDeliveryDestination?: (input: DeliveryDestinationInput) => Promise<void>;
   onUpdateDeliveryDestination?: (id: string, input: DeliveryDestinationInput) => Promise<void>;
   onDeleteDeliveryDestination?: (id: string) => Promise<void>;
+  onCreatePromoBanner?: (input: PromoBannerInput) => Promise<void>;
+  onUpdatePromoBanner?: (
+    id: string,
+    patch: Partial<Pick<PromoBannerInput, 'imageDataUrl' | 'linkUrl' | 'sortOrder' | 'active'>>
+  ) => Promise<void>;
+  onDeletePromoBanner?: (id: string) => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -54,12 +64,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   paymentSettings,
   deliverySettings,
   deliveryDestinations = [],
+  promoBanners = [],
   onSaveSettings,
   onSavePaymentSettings,
   onSaveDeliverySettings,
   onCreateDeliveryDestination,
   onUpdateDeliveryDestination,
   onDeleteDeliveryDestination,
+  onCreatePromoBanner,
+  onUpdatePromoBanner,
+  onDeletePromoBanner,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -193,6 +207,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onDeleteDestination={onDeleteDeliveryDestination}
           />
         )}
+
+      {/* Owner-Only Homepage Promotional Slider Manager */}
+      {onCreatePromoBanner && onUpdatePromoBanner && onDeletePromoBanner && (
+        <AdminPromoBannerCard
+          banners={promoBanners}
+          onCreateBanner={onCreatePromoBanner}
+          onUpdateBanner={onUpdatePromoBanner}
+          onDeleteBanner={onDeletePromoBanner}
+        />
+      )}
 
       {/* PWA Install Card */}
       <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

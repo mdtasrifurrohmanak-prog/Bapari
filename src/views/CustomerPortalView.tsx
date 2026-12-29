@@ -1,11 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Bell,
   Check,
   CheckCircle2,
   Copy,
   Footprints,
+  Heart,
+  Home,
+  LayoutGrid,
   LogOut,
   MapPin,
   MessageCircle,
@@ -31,6 +35,7 @@ import {
 } from '../components/OrderConfirmationSuccessPage';
 import { OrderRequestModal } from '../components/OrderRequestModal';
 import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
+import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
 import { subscribeCustomerVouchersByPhone } from '../firebase/voucherStore';
@@ -47,6 +52,7 @@ import type {
   MainCategory,
   OrderRequest,
   PaymentPricingSettings,
+  PromoBanner,
   VoucherDefinition,
 } from '../types/business';
 import {
@@ -57,6 +63,7 @@ import {
 import { formatBDT, parsePositivePrice } from '../utils/money';
 import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
 import { getDefaultPaymentPricingSettings, isIsoExpired } from '../utils/vouchers';
+import { loadWishlistIds, saveWishlistIds, toggleWishlistId } from '../utils/wishlist';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
 
 interface CustomerPortalViewProps {
@@ -67,6 +74,7 @@ interface CustomerPortalViewProps {
   pricingSettings?: PaymentPricingSettings;
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
+  promoBanners?: PromoBanner[];
   vouchers?: VoucherDefinition[];
   products: CustomerProduct[];
   loadingProducts: boolean;
@@ -139,6 +147,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   pricingSettings,
   deliverySettings,
   deliveryDestinations = [],
+  promoBanners = [],
   vouchers = [],
   products,
   loadingProducts,
@@ -155,8 +164,52 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   onLogout,
 }) => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'catalog' | 'orders' | 'vouchers' | 'about'>('catalog');
+  const [activeTab, setActiveTab] = useState<
+    'catalog' | 'all-products' | 'orders' | 'vouchers' | 'wishlist' | 'about'
+  >('catalog');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
+
+  const wishlistOwnerKey =
+    !customerSession.isGuest && customerSession.phone ? customerSession.phone : 'guest';
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
+    loadWishlistIds(wishlistOwnerKey)
+  );
+
+  useEffect(() => {
+    setWishlistIds(loadWishlistIds(wishlistOwnerKey));
+  }, [wishlistOwnerKey]);
+
+  const handleToggleWishlist = (productId: string) => {
+    setWishlistIds((prev) => {
+      const next = toggleWishlistId(prev, productId);
+      saveWishlistIds(wishlistOwnerKey, next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (searchOpen) {
+      window.setTimeout(() => {
+        headerSearchInputRef.current?.focus();
+      }, 40);
+    }
+  }, [searchOpen]);
+
+  const switchTab = (
+    tab: 'catalog' | 'all-products' | 'orders' | 'vouchers' | 'wishlist' | 'about'
+  ) => {
+    setActiveTab(tab);
+    if (tab !== 'all-products') {
+      setSearchOpen(false);
+    }
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  };
 
   const resolvedPricingSettings = pricingSettings ?? getDefaultPaymentPricingSettings();
 
@@ -260,6 +313,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     [products]
   );
 
+  const wishlistedProducts = useMemo(() => {
+    if (wishlistIds.length === 0) return [];
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return wishlistIds
+      .map((id) => byId.get(id))
+      .filter((p): p is CustomerProduct => Boolean(p));
+  }, [products, wishlistIds]);
+
   const scopedProducts = useMemo(() => {
     if (mainCategory === 'all') return products;
     return products.filter((p) => inferMainCategory(p) === mainCategory);
@@ -358,13 +419,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
   return (
     <div className="min-h-dvh bg-[#F7F9F8] text-[#0F1F17] flex flex-col">
-      {/* Top Bar Contract: Single Row, 3 Clean Zones */}
+      {/* Top Bar Contract: Single Row, Unchanged Logo & Name, Right-side 3 Icons on Mobile */}
       <header className="sticky top-0 z-30 bg-[#082819] text-white border-b border-[#145335] pt-safe">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Brand Wordmark */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
+          {/* Zone 1: Brand Wordmark (Unchanged) */}
           <button
             type="button"
-            onClick={() => setActiveTab('catalog')}
+            onClick={() => {
+              setMainCategory('all');
+              setCategoryFilter('all');
+              setSearch('');
+              switchTab('catalog');
+            }}
             className="flex items-center gap-2.5 min-w-0 text-left shrink-0"
           >
             <div className="w-9 h-9 rounded-lg bg-white border border-[#C9A227]/40 p-1 flex items-center justify-center shrink-0">
@@ -380,13 +446,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </span>
           </button>
 
-          {/* Zone 2: Primary Navigation Links (Desktop) */}
+          {/* Zone 2: Primary Navigation Links (Desktop — Preserved) */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold">
             <button
               type="button"
-              onClick={() => setActiveTab('catalog')}
+              onClick={() => {
+                setMainCategory('all');
+                setCategoryFilter('all');
+                switchTab('catalog');
+              }}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
-                activeTab === 'catalog'
+                activeTab === 'catalog' || activeTab === 'all-products'
                   ? 'border-[#C9A227] text-[#F2D779]'
                   : 'border-transparent text-[#C8DDD2] hover:text-white'
               }`}
@@ -395,7 +465,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('orders')}
+              onClick={() => switchTab('orders')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'orders'
                   ? 'border-[#C9A227] text-[#F2D779]'
@@ -415,7 +485,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('vouchers')}
+              onClick={() => switchTab('vouchers')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'vouchers'
                   ? 'border-[#C9A227] text-[#F2D779]'
@@ -431,7 +501,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('about')}
+              onClick={() => switchTab('about')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
                 activeTab === 'about'
                   ? 'border-[#C9A227] text-[#F2D779]'
@@ -442,129 +512,150 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </button>
           </nav>
 
-          {/* Zone 3: Customer Actions */}
+          {/* Zone 3: Strictly 3 Icons on Mobile (Search | Wishlist | Profile) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => {
+                setSearchOpen((open) => {
+                  const next = !open;
+                  if (!next) setSearch('');
+                  return next;
+                });
+              }}
+              aria-label={searchOpen ? 'সার্চ বন্ধ করুন' : 'পণ্য খুঁজুন'}
+              aria-expanded={searchOpen}
+              className={`min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
+                searchOpen
+                  ? 'bg-[#42C995] text-[#071A12]'
+                  : 'bg-white/10 hover:bg-white/20 text-white'
+              }`}
+            >
+              {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchTab('wishlist')}
+              aria-label="উইশলিস্ট (পছন্দের পণ্য)"
+              className={`relative min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
+                activeTab === 'wishlist'
+                  ? 'bg-[#42C995] text-[#071A12]'
+                  : 'bg-white/10 hover:bg-white/20 text-white'
+              }`}
+            >
+              <Heart
+                className={`w-4 h-4 ${
+                  activeTab === 'wishlist' ? 'fill-[#071A12]' : wishlistedProducts.length > 0 ? 'fill-[#42C995] text-[#42C995]' : ''
+                }`}
+              />
+              {wishlistedProducts.length > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#42C995] text-[#071A12] text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                  {wishlistedProducts.length > 99 ? '99+' : wishlistedProducts.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setProfileModalOpen(true)}
-              aria-label="আমার প্রোফাইল (Me)"
-              title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'Sign Up / Login (Me)'}
-              className={`min-h-[38px] px-2.5 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0 ${
+              aria-label="আমার প্রোফাইল ও লগইন"
+              title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'প্রোফাইল / লগইন'}
+              className={`min-h-[38px] min-w-[38px] md:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shrink-0 ${
                 customerProfile
                   ? 'bg-[#183528] border border-[#42C995]/50 text-[#42C995] hover:bg-[#1E4433]'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
             >
               <User className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline max-w-[84px] truncate">
+              <span className="hidden md:inline max-w-[84px] truncate">
                 {customerProfile ? customerProfile.name.split(' ')[0] : 'Me'}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label="নোটিফিকেশন"
-              className="relative min-h-[38px] min-w-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition shrink-0"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotificationCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
-                  {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
-                </span>
-              )}
-            </button>
-            <PWAInstallButton variant="compact" />
-            <button
-              type="button"
-              onClick={onLogout}
-              className="min-h-[38px] px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">লগআউট</span>
-            </button>
+
+            {/* Desktop-only utility actions (preserved from previous desktop header) */}
+            <div className="hidden md:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(true)}
+                aria-label="নোটিফিকেশন"
+                className="relative min-h-[38px] min-w-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition shrink-0"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                    {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                  </span>
+                )}
+              </button>
+              <PWAInstallButton variant="compact" />
+              <button
+                type="button"
+                onClick={onLogout}
+                className="min-h-[38px] px-3.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>লগআউট</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Expandable Search Bar (Toggled by Header Search Icon) */}
+        {searchOpen && (
+          <div className="border-t border-[#145335] bg-[#0B3120] px-4 sm:px-6 py-2.5">
+            <div className="max-w-6xl mx-auto flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#8BB3A0] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={headerSearchInputRef}
+                  type="search"
+                  value={search}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSearch(value);
+                    if (value.trim() && activeTab !== 'all-products') {
+                      setMainCategory('all');
+                      setCategoryFilter('all');
+                      setActiveTab('all-products');
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSearchOpen(false);
+                    }
+                  }}
+                  placeholder={searchPlaceholder}
+                  className="w-full min-h-[40px] rounded-xl bg-white text-[#0F1F17] pl-9 pr-8 text-sm placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#42C995]"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="লেখা মুছুন"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#64748B] hover:text-[#0F1F17]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setSearchOpen(false);
+                }}
+                className="min-h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold whitespace-nowrap shrink-0"
+              >
+                বন্ধ
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Customer Showcase Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
-        {/* Mobile/Tablet Section Switcher + Customer Context Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="text-xs text-[#52665C] flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-[#0D3B26]">কাস্টমার প্রদর্শনী</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono-num tabular-nums">
-              {customerSession.isGuest || !customerSession.phone
-                ? 'গেস্ট কাস্টমার (নম্বর ছাড়া)'
-                : `মোবাইল: ${customerSession.phone}`}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 p-1 rounded-xl bg-[#EEF2EF] border border-[#DCE5DF] md:hidden">
-            <button
-              type="button"
-              onClick={() => setActiveTab('catalog')}
-              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
-                activeTab === 'catalog'
-                  ? 'bg-[#0D3B26] text-white'
-                  : 'text-[#52665C] hover:text-[#0F1F17]'
-              }`}
-            >
-              <Package className="w-3.5 h-3.5 shrink-0" />
-              <span>পণ্য</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('orders')}
-              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
-                activeTab === 'orders'
-                  ? 'bg-[#0D3B26] text-white'
-                  : 'text-[#52665C] hover:text-[#0F1F17]'
-              }`}
-            >
-              <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-              <span>অর্ডার</span>
-              {awaitingConfirmationCount > 0 ? (
-                <span className="px-1 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[9px] font-bold font-mono-num leading-none">
-                  {awaitingConfirmationCount}
-                </span>
-              ) : activeTrackingCount > 0 ? (
-                <span className="px-1 py-0.5 rounded-full bg-[#42C995]/20 text-[#0D3B26] text-[9px] font-bold font-mono-num leading-none">
-                  {activeTrackingCount}
-                </span>
-              ) : null}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('vouchers')}
-              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
-                activeTab === 'vouchers'
-                  ? 'bg-[#0D3B26] text-white'
-                  : 'text-[#52665C] hover:text-[#0F1F17]'
-              }`}
-            >
-              <Ticket className="w-3.5 h-3.5 shrink-0" />
-              <span>ভাউচার</span>
-              {activeVoucherCount > 0 && (
-                <span className="px-1 py-0.5 rounded-full bg-[#42C995] text-[#071A12] text-[9px] font-bold font-mono-num leading-none">
-                  {activeVoucherCount}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('about')}
-              className={`min-h-[40px] px-1.5 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition ${
-                activeTab === 'about'
-                  ? 'bg-[#0D3B26] text-white'
-                  : 'text-[#52665C] hover:text-[#0F1F17]'
-              }`}
-            >
-              <Store className="w-3.5 h-3.5 shrink-0" />
-              <span>শপ</span>
-            </button>
-          </div>
-        </div>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 pb-8 sm:py-7 space-y-5 sm:space-y-6">
 
         {/* Non-blocking alert banner if an order awaits customer confirmation */}
         {activeTab === 'catalog' && awaitingConfirmationCount > 0 && (
@@ -627,8 +718,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         )}
 
         {activeTab === 'catalog' ? (
-          <div className="space-y-6">
-            {/* Three Compact One-Line Categories (Shoes | Panjabi | Three Piece) */}
+          <div className="space-y-5 sm:space-y-6">
+            {/* 1. Image-Only Promotional Slider directly beneath Header */}
+            {mainCategory === 'all' && <PromoBannerSlider banners={promoBanners} />}
+
+            {/* 2. Three Compact Side-by-Side Categories (Strictly NO product counts) */}
             <section aria-label="ক্যাটাগরিসমূহ" className="space-y-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs sm:text-sm font-bold text-[#0F1F17]">ক্যাটাগরি</h2>
@@ -649,6 +743,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
               <CategoryStrip
                 counts={mainCounts}
+                showCounts={false}
                 selectedCategory={mainCategory}
                 onSelect={(cat) => {
                   const next = mainCategory === cat ? 'all' : cat;
@@ -659,23 +754,27 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               />
             </section>
 
-            {/* Featured Products (2 Columns, Strictly ONLY Owner-Starred, NO Prices) */}
+            {/* 3. Left-Aligned "সব প্রোডাক্ট দেখুন" + Admin-Starred Featured Products (2-Column Mobile Grid) */}
             {mainCategory === 'all' && (
-              <section aria-label="Featured Products" className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Star className="w-4 h-4 text-[#C9A227] fill-[#C9A227]" />
-                    <h2 className="text-sm font-bold text-[#0F1F17]">
-                      Featured Products{' '}
-                      <span className="font-mono-num text-xs text-[#52665C]">
-                        ({featuredProducts.length})
-                      </span>
-                    </h2>
-                  </div>
+              <section aria-label="পছন্দের পণ্যসমূহ" className="space-y-3">
+                <div className="flex items-center justify-start">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMainCategory('all');
+                      setCategoryFilter('all');
+                      switchTab('all-products');
+                    }}
+                    className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition shadow-xs"
+                  >
+                    <LayoutGrid className="w-4 h-4 text-[#42C995] shrink-0" />
+                    <span>সব প্রোডাক্ট দেখুন</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  </button>
                 </div>
 
                 {loadingProducts ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     {[1, 2, 3, 4].map((idx) => (
                       <div
                         key={idx}
@@ -690,19 +789,28 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     ))}
                   </div>
                 ) : featuredProducts.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-6 text-center space-y-1.5">
+                  <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-6 text-center space-y-2">
                     <Star className="w-6 h-6 text-[#C9A227]/70 mx-auto" />
                     <p className="text-xs font-semibold text-[#0F1F17]">
-                      এখনও কোনো Featured পণ্য নির্বাচন করা হয়নি
+                      এখনও কোনো স্টার (Featured) পণ্য নির্বাচন করা হয়নি
                     </p>
-                    <p className="text-[11px] text-[#52665C]">
-                      উপরের জুতা, পাঞ্জাবি বা থ্রি পিস ক্যাটাগরি নির্বাচন করে সব পণ্য দেখুন।
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMainCategory('all');
+                        setCategoryFilter('all');
+                        switchTab('all-products');
+                      }}
+                      className="text-xs font-bold text-[#0D3B26] hover:underline"
+                    >
+                      সব প্রোডাক্ট দেখুন
+                    </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     {featuredProducts.map((product) => {
                       const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                      const isWishlisted = wishlistIds.includes(product.id);
                       const catMeta = getCategoryMeta(inferMainCategory(product));
                       return (
                         <article
@@ -716,7 +824,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               setSelectedProduct(product);
                             }
                           }}
-                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#C9A227]/80 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
                         >
                           <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
@@ -735,20 +843,28 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                               {catMeta.labelBn}
                             </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleWishlist(product.id);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                isWishlisted
+                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                  : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                              }`}
+                            >
+                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                            </button>
                           </div>
 
-                          <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5">
-                            <div className="space-y-0.5 min-w-0">
-                              <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
-                                {product.name}
-                              </h3>
-                              <div className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                <span className="font-mono-num font-semibold text-[#0D3B26]">
-                                  {product.code}
-                                </span>
-                                {formatProductSizesPreview(product) ? ` · সাইজ: ${formatProductSizesPreview(product)}` : ''}
-                              </div>
-                            </div>
+                          <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                              {product.name}
+                            </h3>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
                               <div className="flex items-center justify-between gap-1">
@@ -774,33 +890,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
                                 </span>
                               </div>
-                              <div className="grid grid-cols-1 gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openOrderFlow(product);
-                                  }}
-                                  onKeyDown={(e) => e.stopPropagation()}
-                                  className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
-                                >
-                                  <ShoppingBag className="w-3 h-3 shrink-0" />
-                                  <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCopiedPhone(false);
-                                    setContactProduct(product);
-                                  }}
-                                  onKeyDown={(e) => e.stopPropagation()}
-                                  className="w-full min-h-[32px] px-2 rounded-xl bg-[#EBF5EF] hover:bg-[#D8EDE1] text-[#0D3B26] border border-[#CBE0D3] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
-                                >
-                                  <Phone className="w-3 h-3 shrink-0" />
-                                  <span>কল / WhatsApp</span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openOrderFlow(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                              >
+                                <ShoppingBag className="w-3 h-3 shrink-0" />
+                                <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                              </button>
                             </div>
                           </div>
                         </article>
@@ -811,28 +912,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </section>
             )}
 
-            {/* Category Search & Product List (Shown when a Category is Selected) */}
+            {/* Category Search & Product List (Shown when a Category is Selected on Home) */}
             {mainCategory !== 'all' && (
               <div className="space-y-4">
                 <section className="bg-white rounded-2xl border border-[#E2E8E4] p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
-                      {getCategoryMeta(mainCategory).fullLabel}{' '}
-                      <span className="font-mono-num text-xs text-[#52665C]">
-                        ({filteredProducts.length})
-                      </span>
+                      {getCategoryMeta(mainCategory).fullLabel}
                     </h2>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="search"
-                      placeholder={searchPlaceholder}
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
-                    />
                   </div>
 
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
@@ -875,13 +962,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   </div>
                 </section>
 
-                {/* Category Product Grid (Strictly NO prices shown) */}
                 {productsError ? (
                   <div className="rounded-2xl bg-rose-50 border border-rose-200 p-6 text-center text-xs font-semibold text-rose-800">
                     {productsError}
                   </div>
                 ) : loadingProducts ? (
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     {[1, 2, 3, 4].map((idx) => (
                       <div
                         key={idx}
@@ -907,6 +993,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     {filteredProducts.map((product) => {
                       const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                      const isWishlisted = wishlistIds.includes(product.id);
                       return (
                         <article
                           key={product.id}
@@ -919,9 +1006,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               setSelectedProduct(product);
                             }
                           }}
-                          className="group bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden flex flex-col hover:border-[#C9A227]/70 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
                         >
-                          <div className="aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
                               <img
                                 src={product.imageDataUrl}
@@ -935,30 +1022,28 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             ) : (
                               <Footprints className="w-8 h-8 text-[#94A3B8]" />
                             )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleWishlist(product.id);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                isWishlisted
+                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                  : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                              }`}
+                            >
+                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                            </button>
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                <span className="font-mono-num font-semibold text-[#0D3B26]">
-                                  {product.code}
-                                </span>
-                                {' · '}
-                                <span>{product.category}</span>
-                              </div>
-
-                              <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
-                                {product.name}
-                              </h3>
-
-                              {(formatProductSizesPreview(product) || formatProductColorsPreview(product)) && (
-                                <p className="text-[10px] sm:text-[11px] text-[#52665C] truncate">
-                                  {formatProductSizesPreview(product) ? `সাইজ: ${formatProductSizesPreview(product)}` : ''}
-                                  {formatProductSizesPreview(product) && formatProductColorsPreview(product) ? ' · ' : ''}
-                                  {formatProductColorsPreview(product) ? `রঙ: ${formatProductColorsPreview(product)}` : ''}
-                                </p>
-                              )}
-                            </div>
+                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                              {product.name}
+                            </h3>
 
                             <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
                               <div className="flex items-center justify-between gap-1">
@@ -984,33 +1069,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
                                 </span>
                               </div>
-                              <div className="grid grid-cols-1 gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openOrderFlow(product);
-                                  }}
-                                  onKeyDown={(e) => e.stopPropagation()}
-                                  className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
-                                >
-                                  <ShoppingBag className="w-3 h-3 shrink-0" />
-                                  <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCopiedPhone(false);
-                                    setContactProduct(product);
-                                  }}
-                                  onKeyDown={(e) => e.stopPropagation()}
-                                  className="w-full min-h-[32px] px-2 rounded-xl bg-[#EBF5EF] hover:bg-[#D8EDE1] text-[#0D3B26] border border-[#CBE0D3] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
-                                >
-                                  <Phone className="w-3 h-3 shrink-0" />
-                                  <span>কল / WhatsApp</span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openOrderFlow(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                              >
+                                <ShoppingBag className="w-3 h-3 shrink-0" />
+                                <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                              </button>
                             </div>
                           </div>
                         </article>
@@ -1021,7 +1091,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
             )}
 
-            {/* Restyled Storefront Intro Card (Moved to Bottom) */}
+            {/* Storefront Intro Card */}
             <section
               aria-label="আমাদের কালেকশন ও যোগাযোগ"
               className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#082819] via-[#0D3B26] to-[#134D32] text-white border border-[#1B5E3E] border-t-2 border-t-[#C9A227] p-5 sm:p-7 shadow-sm"
@@ -1086,6 +1156,335 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 )}
               </div>
             </section>
+          </div>
+        ) : activeTab === 'all-products' ? (
+          <div className="space-y-4">
+            <section className="bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <LayoutGrid className="w-4 h-4 text-[#0D3B26]" />
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">সব পণ্য</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMainCategory('all');
+                    setCategoryFilter('all');
+                    setSearch('');
+                    switchTab('catalog');
+                  }}
+                  className="text-xs font-semibold text-[#0D3B26] inline-flex items-center gap-1 hover:underline"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>হোম</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                {(
+                  [
+                    { id: 'all', label: 'সব' },
+                    { id: 'shoes', label: 'জুতা' },
+                    { id: 'panjabi', label: 'পাঞ্জাবি' },
+                    { id: 'three-piece', label: 'থ্রি পিস' },
+                  ] as Array<{ id: MainCategory | 'all'; label: string }>
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setMainCategory(tab.id);
+                      setCategoryFilter('all');
+                    }}
+                    className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                      mainCategory === tab.id
+                        ? 'bg-[#0D3B26] text-white'
+                        : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setInStockOnly((v) => !v)}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border transition ${
+                    inStockOnly
+                      ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                      : 'bg-white text-[#52665C] border-[#CBD5E1] hover:text-[#0F1F17]'
+                  }`}
+                >
+                  শুধু স্টকে আছে
+                </button>
+              </div>
+            </section>
+
+            {productsError ? (
+              <div className="rounded-2xl bg-rose-50 border border-rose-200 p-6 text-center text-xs font-semibold text-rose-800">
+                {productsError}
+              </div>
+            ) : loadingProducts ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {[1, 2, 3, 4].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl bg-white border border-[#E2E8E4] overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                    <div className="p-3 space-y-2">
+                      <div className="h-3 w-20 bg-[#EEF2EF] rounded" />
+                      <div className="h-4 w-3/4 bg-[#E2E8E4] rounded" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-2">
+                <Package className="w-8 h-8 text-[#94A3B8] mx-auto" />
+                <p className="text-sm font-semibold text-[#0F1F17]">কোনো পণ্য পাওয়া যায়নি</p>
+                <p className="text-xs text-[#52665C]">
+                  অন্য নাম, কোড বা ক্যাটাগরি নির্বাচন করে দেখুন।
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {filteredProducts.map((product) => {
+                  const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                  const isWishlisted = wishlistIds.includes(product.id);
+                  const catMeta = getCategoryMeta(inferMainCategory(product));
+                  return (
+                    <article
+                      key={product.id}
+                      onClick={() => setSelectedProduct(product)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedProduct(product);
+                        }
+                      }}
+                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                    >
+                      <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                        {hasImage ? (
+                          <img
+                            src={product.imageDataUrl}
+                            alt={product.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                            }
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                        )}
+                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                          {catMeta.labelBn}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleWishlist(product.id);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                          className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                            isWishlisted
+                              ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                              : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                        </button>
+                      </div>
+
+                      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                          {product.name}
+                        </h3>
+
+                        <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                          <div className="flex items-center justify-between gap-1">
+                            {hasFixedPrice(product) ? (
+                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                {formatBDT(getSellingPrice(product)!)}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                দাম আলোচনা সাপেক্ষে
+                              </span>
+                            )}
+                            <span
+                              className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                              }`}
+                            >
+                              {product.inStock ? (
+                                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              ) : (
+                                <XCircle className="w-3 h-3 shrink-0" />
+                              )}
+                              <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openOrderFlow(product);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                          >
+                            <ShoppingBag className="w-3 h-3 shrink-0" />
+                            <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : activeTab === 'wishlist' ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#DCE5DF] p-4">
+              <div className="flex items-center gap-2">
+                <Heart className="w-5 h-5 text-[#0D3B26] fill-[#42C995]" />
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                    আমার উইশলিস্ট ({wishlistedProducts.length})
+                  </h2>
+                  <p className="text-[11px] text-[#52665C]">আপনার পছন্দ করে রাখা পণ্যসমূহ</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => switchTab('all-products')}
+                className="min-h-[36px] px-3 rounded-xl bg-[#0D3B26] text-white text-xs font-bold whitespace-nowrap"
+              >
+                সব পণ্য
+              </button>
+            </div>
+
+            {wishlistedProducts.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-10 text-center space-y-3">
+                <Heart className="w-9 h-9 text-[#0D3B26]/30 mx-auto" />
+                <p className="text-sm font-bold text-[#0F1F17]">আপনার উইশলিস্ট খালি রয়েছে</p>
+                <p className="text-xs text-[#52665C]">
+                  যেকোনো পণ্যের ওপর Heart আইকনে চাপ দিয়ে এখানে সেভ করে রাখুন।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => switchTab('all-products')}
+                  className="min-h-[42px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <LayoutGrid className="w-4 h-4 text-[#42C995]" />
+                  <span>সব প্রোডাক্ট দেখুন</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {wishlistedProducts.map((product) => {
+                  const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                  const catMeta = getCategoryMeta(inferMainCategory(product));
+                  return (
+                    <article
+                      key={product.id}
+                      onClick={() => setSelectedProduct(product)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedProduct(product);
+                        }
+                      }}
+                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                    >
+                      <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                        {hasImage ? (
+                          <img
+                            src={product.imageDataUrl}
+                            alt={product.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                            }
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                        )}
+                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                          {catMeta.labelBn}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleWishlist(product.id);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          aria-label="উইশলিস্ট থেকে সরান"
+                          className="absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-[#0D3B26] border-[#42C995] text-[#42C995]"
+                        >
+                          <Heart className="w-4 h-4 fill-[#42C995]" />
+                        </button>
+                      </div>
+
+                      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                          {product.name}
+                        </h3>
+
+                        <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                          <div className="flex items-center justify-between gap-1">
+                            {hasFixedPrice(product) ? (
+                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                {formatBDT(getSellingPrice(product)!)}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                দাম আলোচনা সাপেক্ষে
+                              </span>
+                            )}
+                            <span
+                              className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                              }`}
+                            >
+                              {product.inStock ? (
+                                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              ) : (
+                                <XCircle className="w-3 h-3 shrink-0" />
+                              )}
+                              <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openOrderFlow(product);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                          >
+                            <ShoppingBag className="w-3 h-3 shrink-0" />
+                            <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : activeTab === 'orders' ? (
           <CustomerOrdersSection
@@ -1232,6 +1631,31 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 </div>
                 <PWAInstallButton variant="card" />
               </div>
+            </section>
+
+            {/* Mobile-only account utilities (kept cleanly out of the 3-icon header) */}
+            <section className="md:hidden grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(true)}
+                className="min-h-[44px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-[#0F1F17] text-xs font-bold inline-flex items-center justify-center gap-2"
+              >
+                <Bell className="w-4 h-4 text-[#0D3B26]" />
+                <span>নোটিফিকেশন</span>
+                {unreadNotificationCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                    {unreadNotificationCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="min-h-[44px] px-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-2"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>লগআউট</span>
+              </button>
             </section>
           </div>
         )}
@@ -1684,12 +2108,78 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         }}
       />
 
-      {/* Clean Footer */}
-      <footer className="bg-white border-t border-[#E2E8E4] py-4 px-4 text-center text-xs text-[#52665C]">
+      {/* Clean Footer (padded above mobile bottom nav) */}
+      <footer className="bg-white border-t border-[#E2E8E4] pt-4 pb-24 md:pb-5 px-4 text-center text-xs text-[#52665C]">
         <p>
           &copy; {new Date().getFullYear()} <strong className="text-[#0D3B26]">{settings.shopName}</strong> · কাস্টমার পোর্টাল
         </p>
       </footer>
+
+      {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: হোম | সব পণ্য | অর্ডার | অফার | আমাদের সম্পর্কে) */}
+      <nav
+        aria-label="মোবাইল ন্যাভিগেশন"
+        className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DCE5DF] shadow-[0_-4px_20px_rgba(7,26,18,0.06)] pb-safe md:hidden"
+      >
+        <div className="grid grid-cols-5 h-16 items-stretch">
+          {(
+            [
+              { id: 'catalog', label: 'হোম', icon: Home },
+              { id: 'all-products', label: 'সব পণ্য', icon: LayoutGrid },
+              { id: 'orders', label: 'অর্ডার', icon: ShoppingBag },
+              { id: 'vouchers', label: 'অফার', icon: Ticket },
+              { id: 'about', label: 'আমাদের সম্পর্কে', icon: Store },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.id === 'catalog') {
+                    setMainCategory('all');
+                    setCategoryFilter('all');
+                    setSearch('');
+                  }
+                  switchTab(item.id);
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition ${
+                  isActive ? 'text-[#0D3B26]' : 'text-[#5C7066] hover:text-[#0D3B26]'
+                }`}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#16A34A]"
+                  />
+                )}
+                <Icon className={`w-[19px] h-[19px] shrink-0 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.9]'}`} />
+                {item.id === 'orders' && (awaitingConfirmationCount > 0 || activeTrackingCount > 0) && (
+                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#16A34A] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                    {awaitingConfirmationCount > 0
+                      ? awaitingConfirmationCount > 9 ? '9+' : awaitingConfirmationCount
+                      : activeTrackingCount > 9 ? '9+' : activeTrackingCount}
+                  </span>
+                )}
+                {item.id === 'vouchers' && activeVoucherCount > 0 && (
+                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#16A34A] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                    {activeVoucherCount > 9 ? '9+' : activeVoucherCount}
+                  </span>
+                )}
+                <span
+                  className={`text-[9.5px] leading-tight text-center truncate max-w-full ${
+                    isActive ? 'font-bold text-[#0D3B26]' : 'font-medium'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 };

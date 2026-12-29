@@ -89,6 +89,12 @@ import {
   updateDeliveryDestination,
 } from './firebase/deliveryChargeStore';
 import {
+  createPromoBanner,
+  deletePromoBanner,
+  subscribePromoBanners,
+  updatePromoBanner,
+} from './firebase/promoBannerStore';
+import {
   saveManualPaymentSettings,
   subscribeManualPaymentSettings,
 } from './firebase/paymentSettingsStore';
@@ -146,6 +152,7 @@ import type {
   PaymentPricingSettings,
   Product,
   ProductCost,
+  PromoBanner,
   PurchaseRecord,
   PurchaseReturnRecord,
   SalesProfitLedgerEntry,
@@ -302,6 +309,7 @@ function AppShell() {
     getDefaultDeliveryChargeSettings()
   );
   const [deliveryDestinations, setDeliveryDestinations] = useState<DeliveryDestination[]>([]);
+  const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
   const [vouchers, setVouchers] = useState<VoucherDefinition[]>([]);
   const [privateSettings, setPrivateSettings] = useState<{
     lastBackupAt: string | null;
@@ -543,10 +551,19 @@ function AppShell() {
     };
   }, []);
 
-  // 1a. Subscribe to unlimited delivery destinations (Owner sees active + inactive; customers see active only)
+  // 1a. Subscribe to unlimited delivery destinations & promo banners (Owner sees active + inactive; customers see active only)
   useEffect(() => {
     const isOwnerViewer = actor?.role === 'owner' && actor.active;
-    return subscribeDeliveryDestinations(setDeliveryDestinations, () => {}, isOwnerViewer);
+    const unsubDestinations = subscribeDeliveryDestinations(
+      setDeliveryDestinations,
+      () => {},
+      isOwnerViewer
+    );
+    const unsubBanners = subscribePromoBanners(setPromoBanners, () => {}, isOwnerViewer);
+    return () => {
+      unsubDestinations();
+      unsubBanners();
+    };
   }, [actor?.role, actor?.active]);
 
   // 1b. Sync Schema.org JSON-LD with live public shop details for Google Search crawlers
@@ -1292,6 +1309,7 @@ function AppShell() {
           pricingSettings={pricingSettings}
           deliverySettings={deliverySettings}
           deliveryDestinations={deliveryDestinations}
+          promoBanners={promoBanners}
           vouchers={vouchers}
           products={customerProducts}
           loadingProducts={loadingCustomerProducts}
@@ -1671,6 +1689,7 @@ function AppShell() {
               paymentSettings={paymentSettings}
               deliverySettings={deliverySettings}
               deliveryDestinations={deliveryDestinations}
+              promoBanners={promoBanners}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
                 await saveManualPaymentSettings(next, actor);
@@ -1686,6 +1705,15 @@ function AppShell() {
               }}
               onDeleteDeliveryDestination={async (id) => {
                 await deleteDeliveryDestination(id, actor);
+              }}
+              onCreatePromoBanner={async (input) => {
+                await createPromoBanner(input, actor);
+              }}
+              onUpdatePromoBanner={async (id, patch) => {
+                await updatePromoBanner(id, patch, actor);
+              }}
+              onDeletePromoBanner={async (id) => {
+                await deletePromoBanner(id, actor);
               }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}

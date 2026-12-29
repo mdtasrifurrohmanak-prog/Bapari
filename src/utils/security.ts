@@ -124,6 +124,26 @@ export async function compressProductImage(file: File): Promise<string> {
   return compressImageFile(file, 480, 'image/jpeg', 0.8);
 }
 
+const MAX_BANNER_DATA_URL_LENGTH = 430_000;
+
+export async function compressBannerImage(file: File): Promise<string> {
+  const attempts: Array<{ maxDim: number; quality: number }> = [
+    { maxDim: 1200, quality: 0.82 },
+    { maxDim: 1024, quality: 0.76 },
+    { maxDim: 900, quality: 0.68 },
+    { maxDim: 760, quality: 0.6 },
+    { maxDim: 640, quality: 0.52 },
+  ];
+  let lastResult = '';
+  for (const attempt of attempts) {
+    lastResult = await compressImageFile(file, attempt.maxDim, 'image/jpeg', attempt.quality);
+    if (lastResult.length <= MAX_BANNER_DATA_URL_LENGTH) {
+      return lastResult;
+    }
+  }
+  throw new Error('ব্যানার ছবির সাইজ অনেক বড়। অনুগ্রহ করে আরও ছোট একটি ছবি নির্বাচন করুন।');
+}
+
 async function compressImageFile(
   file: File,
   maxDim: number,

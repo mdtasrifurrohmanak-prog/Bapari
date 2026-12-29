@@ -6,6 +6,7 @@ interface CategoryStripProps {
   counts: Record<MainCategory, number>;
   selectedCategory?: MainCategory | 'all';
   countSuffix?: string;
+  showCounts?: boolean;
   onSelect: (category: MainCategory) => void;
 }
 
@@ -18,6 +19,7 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
   counts,
   selectedCategory = 'all',
   countSuffix = 'টি',
+  showCounts = true,
   onSelect,
 }) => {
   return (
@@ -51,10 +53,12 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                     className={`w-full h-full object-cover ${cat.imagePosition} transition-transform duration-300 group-hover:scale-110`}
                   />
                 </div>
-                <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#F2D779] tabular-nums truncate">
-                  {count}
-                  {countSuffix}
-                </span>
+                {showCounts && (
+                  <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#F2D779] tabular-nums truncate">
+                    {count}
+                    {countSuffix}
+                  </span>
+                )}
               </div>
               <div className="mt-2 min-w-0">
                 <div className="text-[12px] sm:text-sm font-bold text-white leading-tight truncate">
@@ -89,10 +93,12 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                     className={`w-full h-full object-cover ${cat.imagePosition} transition-transform duration-300 group-hover:scale-110`}
                   />
                 </div>
-                <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#0D3B26] tabular-nums truncate">
-                  {count}
-                  {countSuffix}
-                </span>
+                {showCounts && (
+                  <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#0D3B26] tabular-nums truncate">
+                    {count}
+                    {countSuffix}
+                  </span>
+                )}
               </div>
               <div className="mt-2 min-w-0">
                 <div className="text-[12px] sm:text-sm font-bold text-[#0D3B26] leading-tight truncate">
@@ -130,10 +136,12 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                   className={`w-full h-full object-cover ${cat.imagePosition} transition-transform duration-300 group-hover:scale-110`}
                 />
               </div>
-              <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#F2D779] tabular-nums truncate">
-                {count}
-                {countSuffix}
-              </span>
+              {showCounts && (
+                <span className="text-[10px] sm:text-[11px] font-mono-num font-bold text-[#F2D779] tabular-nums truncate">
+                  {count}
+                  {countSuffix}
+                </span>
+              )}
             </div>
             <div className="mt-2 min-w-0">
               <div className="text-[12px] sm:text-sm font-bold text-white leading-tight truncate">

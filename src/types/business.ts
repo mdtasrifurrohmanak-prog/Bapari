@@ -82,6 +82,17 @@ export interface DeliveryChargeSettings {
   updatedByUid: string;
 }
 
+export interface PromoBanner {
+  id: string;
+  imageDataUrl: string;
+  linkUrl: string;
+  sortOrder: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
 export interface VoucherDefinition {
   id: string;
   code: string;
