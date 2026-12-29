@@ -61,6 +61,11 @@ import {
   inferMainCategory,
 } from '../utils/categories';
 import { formatBDT, parsePositivePrice } from '../utils/money';
+import {
+  getBannerRelatedHeading,
+  parseBannerFeaturedSkus,
+  resolveBannerProducts,
+} from '../utils/promoBanners';
 import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
 import { getDefaultPaymentPricingSettings, isIsoExpired } from '../utils/vouchers';
 import { loadWishlistIds, saveWishlistIds, toggleWishlistId } from '../utils/wishlist';
@@ -165,8 +170,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 }) => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'catalog' | 'all-products' | 'orders' | 'vouchers' | 'wishlist' | 'about'
+    | 'catalog'
+    | 'all-products'
+    | 'banner-collection'
+    | 'orders'
+    | 'vouchers'
+    | 'wishlist'
+    | 'about'
   >('catalog');
+  const [activeBannerId, setActiveBannerId] = useState<string | null>(null);
+  const [activeBannerSkus, setActiveBannerSkus] = useState<string[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
@@ -198,7 +211,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   }, [searchOpen]);
 
   const switchTab = (
-    tab: 'catalog' | 'all-products' | 'orders' | 'vouchers' | 'wishlist' | 'about'
+    tab:
+      | 'catalog'
+      | 'all-products'
+      | 'banner-collection'
+      | 'orders'
+      | 'vouchers'
+      | 'wishlist'
+      | 'about'
   ) => {
     setActiveTab(tab);
     if (tab !== 'all-products') {
@@ -320,6 +340,23 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       .map((id) => byId.get(id))
       .filter((p): p is CustomerProduct => Boolean(p));
   }, [products, wishlistIds]);
+
+  const activeBanner = useMemo(
+    () => (activeBannerId ? promoBanners.find((b) => b.id === activeBannerId) ?? null : null),
+    [promoBanners, activeBannerId]
+  );
+
+  const bannerSkus = useMemo(
+    () => (activeBanner ? parseBannerFeaturedSkus(activeBanner.linkUrl) : activeBannerSkus),
+    [activeBanner, activeBannerSkus]
+  );
+
+  const bannerResolved = useMemo(
+    () => resolveBannerProducts(bannerSkus, products),
+    [bannerSkus, products]
+  );
+
+  const bannerRelatedHeading = getBannerRelatedHeading(bannerResolved.relatedCategory);
 
   const scopedProducts = useMemo(() => {
     if (mainCategory === 'all') return products;
@@ -456,7 +493,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 switchTab('catalog');
               }}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
-                activeTab === 'catalog' || activeTab === 'all-products'
+                activeTab === 'catalog' ||
+                activeTab === 'all-products' ||
+                activeTab === 'banner-collection'
                   ? 'border-[#C9A227] text-[#F2D779]'
                   : 'border-transparent text-[#C8DDD2] hover:text-white'
               }`}
@@ -720,7 +759,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         {activeTab === 'catalog' ? (
           <div className="space-y-5 sm:space-y-6">
             {/* 1. Image-Only Promotional Slider directly beneath Header */}
-            {mainCategory === 'all' && <PromoBannerSlider banners={promoBanners} />}
+            {mainCategory === 'all' && (
+              <PromoBannerSlider
+                banners={promoBanners}
+                onBannerClick={(banner, skus) => {
+                  setActiveBannerId(banner.id);
+                  setActiveBannerSkus(skus);
+                  switchTab('banner-collection');
+                }}
+              />
+            )}
 
             {/* 2. Three Compact Side-by-Side Categories (Strictly NO product counts) */}
             <section aria-label="ক্যাটাগরিসমূহ" className="space-y-2">
@@ -1348,6 +1396,335 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   );
                 })}
               </div>
+            )}
+          </div>
+        ) : activeTab === 'banner-collection' ? (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => switchTab('catalog')}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#F3F6F4] hover:bg-[#E7EEEA] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1 shrink-0 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>হোমে ফিরুন</span>
+                </button>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] truncate">
+                    ফিচার্ড কালেকশন
+                  </h2>
+                  <p className="text-[11px] text-[#52665C] truncate">
+                    ব্যানার অনুযায়ী নির্বাচিত পণ্যসমূহ
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => switchTab('all-products')}
+                className="min-h-[36px] px-3 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
+              >
+                সব পণ্য
+              </button>
+            </div>
+
+            {activeBanner?.imageDataUrl && (
+              <div className="w-full overflow-hidden rounded-2xl bg-[#EEF2EF] border border-[#DCE5DF] shadow-xs">
+                <img
+                  src={activeBanner.imageDataUrl}
+                  alt="নির্বাচিত ব্যানার"
+                  className="w-full aspect-[16/7] sm:aspect-[16/5.5] object-cover block"
+                />
+              </div>
+            )}
+
+            {/* Section 1: Featured Products (exact admin SKU order, no substitutions) */}
+            <section aria-label="ফিচার্ড প্রোডাক্টস" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-5 rounded-full bg-[#0D3B26]"
+                  />
+                  <h3 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                    নির্বাচিত পণ্যসমূহ
+                  </h3>
+                </div>
+                {bannerResolved.featuredProducts.length > 0 && (
+                  <span className="text-[11px] font-semibold text-[#52665C] tabular-nums">
+                    {bannerResolved.featuredProducts.length}টি পণ্য
+                  </span>
+                )}
+              </div>
+
+              {loadingProducts ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  {[0, 1, 2, 3].map((slot) => (
+                    <div
+                      key={slot}
+                      className="bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden animate-pulse"
+                    >
+                      <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                      <div className="p-3 space-y-2">
+                        <div className="h-3.5 bg-[#EEF2EF] rounded w-3/4" />
+                        <div className="h-3 bg-[#EEF2EF] rounded w-1/2" />
+                        <div className="h-8 bg-[#EEF2EF] rounded-xl w-full mt-2" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : bannerResolved.featuredProducts.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-8 text-center space-y-2">
+                  <Package className="w-8 h-8 text-[#0D3B26]/35 mx-auto" />
+                  <p className="text-sm font-bold text-[#0F1F17]">
+                    এই ব্যানারের নির্বাচিত পণ্য বর্তমানে উপলব্ধ নেই
+                  </p>
+                  <p className="text-xs text-[#52665C]">
+                    নিচে আমাদের অন্যান্য কালেকশন ঘুরে দেখুন।
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  {bannerResolved.featuredProducts.map((product) => {
+                    const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                    const catMeta = getCategoryMeta(inferMainCategory(product));
+                    const isWishlisted = wishlistIds.includes(product.id);
+                    return (
+                      <article
+                        key={product.id}
+                        onClick={() => setSelectedProduct(product)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedProduct(product);
+                          }
+                        }}
+                        className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                      >
+                        <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          {hasImage ? (
+                            <img
+                              src={product.imageDataUrl}
+                              alt={product.name}
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                              }
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                          )}
+                          <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                            {catMeta.labelBn}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleWishlist(product.id);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                            className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                              isWishlisted
+                                ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                          </button>
+                        </div>
+
+                        <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
+                          <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                            {product.name}
+                          </h3>
+
+                          <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                            <div className="flex items-center justify-between gap-1">
+                              {hasFixedPrice(product) ? (
+                                <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                  {formatBDT(getSellingPrice(product)!)}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                  দাম আলোচনা সাপেক্ষে
+                                </span>
+                              )}
+                              <span
+                                className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                  product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                }`}
+                              >
+                                {product.inStock ? (
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                ) : (
+                                  <XCircle className="w-3 h-3 shrink-0" />
+                                )}
+                                <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openOrderFlow(product);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                            >
+                              <ShoppingBag className="w-3 h-3 shrink-0" />
+                              <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Section 2: Clean Divider + Related Category Products (zero duplicates) */}
+            {bannerResolved.relatedProducts.length > 0 && (
+              <>
+                <div className="flex items-center gap-3 pt-2" role="separator">
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#CBD5CE] to-[#CBD5CE]" />
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0"
+                  />
+                  <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#CBD5CE] to-[#CBD5CE]" />
+                </div>
+
+                <section aria-label={bannerRelatedHeading} className="space-y-3">
+                  <div className="flex items-end justify-between gap-2">
+                    <div>
+                      {bannerResolved.relatedCategory !== null && (
+                        <p className="text-[11px] font-semibold text-[#16A34A]">
+                          অন্যান্য কালেকশন
+                        </p>
+                      )}
+                      <h3 className="text-base sm:text-lg font-bold text-[#0F1F17]">
+                        {bannerRelatedHeading}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => switchTab('all-products')}
+                      className="text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1 hover:underline shrink-0"
+                    >
+                      <span>সব দেখুন</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                    {bannerResolved.relatedProducts.map((product) => {
+                      const hasImage = Boolean(product.imageDataUrl) && !failedImages[product.id];
+                      const catMeta = getCategoryMeta(inferMainCategory(product));
+                      const isWishlisted = wishlistIds.includes(product.id);
+                      return (
+                        <article
+                          key={product.id}
+                          onClick={() => setSelectedProduct(product)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedProduct(product);
+                            }
+                          }}
+                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                        >
+                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                            {hasImage ? (
+                              <img
+                                src={product.imageDataUrl}
+                                alt={product.name}
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                                }
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                            )}
+                            <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                              {catMeta.labelBn}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleWishlist(product.id);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                isWishlisted
+                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                  : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                              }`}
+                            >
+                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                            </button>
+                          </div>
+
+                          <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                              {product.name}
+                            </h3>
+
+                            <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                              <div className="flex items-center justify-between gap-1">
+                                {hasFixedPrice(product) ? (
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                    {formatBDT(getSellingPrice(product)!)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
+                                    দাম আলোচনা সাপেক্ষে
+                                  </span>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                  }`}
+                                >
+                                  {product.inStock ? (
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  ) : (
+                                    <XCircle className="w-3 h-3 shrink-0" />
+                                  )}
+                                  <span>{product.inStock ? 'স্টকে' : 'শেষ'}</span>
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openOrderFlow(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                              >
+                                <ShoppingBag className="w-3 h-3 shrink-0" />
+                                <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              </>
             )}
           </div>
         ) : activeTab === 'wishlist' ? (
@@ -2131,7 +2508,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             ] as const
           ).map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive =
+              activeTab === item.id ||
+              (item.id === 'catalog' && activeTab === 'banner-collection');
             return (
               <button
                 key={item.id}

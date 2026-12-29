@@ -1,9 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PromoBanner } from '../types/business';
-import { getSafeBannerHref, isExternalBannerLink } from '../utils/promoBanners';
+import {
+  getSafeBannerHref,
+  isExternalBannerLink,
+  parseBannerFeaturedSkus,
+} from '../utils/promoBanners';
 
 interface PromoBannerSliderProps {
   banners: PromoBanner[];
+  onBannerClick?: (banner: PromoBanner, skus: string[]) => void;
 }
 
 const AUTO_SLIDE_INTERVAL_MS = 4500;
@@ -12,13 +17,17 @@ const SWIPE_THRESHOLD_PX = 40;
 /**
  * Clean, image-only promotional slider rendered directly beneath the Header.
  * Strictly NO text overlays or action buttons on top of banner images.
- * Supports auto-slide, touch swipe, and subtle bottom dot indicators.
+ * Supports auto-slide, touch swipe, dot indicators, and SKU collection clicks.
  */
-export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({ banners }) => {
+export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({
+  banners,
+  onBannerClick,
+}) => {
   const activeBanners = banners.filter((b) => b.active !== false && Boolean(b.imageDataUrl));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
 
   const count = activeBanners.length;
   const safeIndex = count > 0 ? currentIndex % count : 0;
@@ -41,6 +50,7 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({ banners })
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     setIsPaused(true);
+    didSwipeRef.current = false;
     touchStartXRef.current = e.touches[0]?.clientX ?? null;
   };
 
@@ -52,8 +62,10 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({ banners })
     if (startX === null || endX === null || count <= 1) return;
     const delta = endX - startX;
     if (delta <= -SWIPE_THRESHOLD_PX) {
+      didSwipeRef.current = true;
       setCurrentIndex((prev) => (prev + 1) % count);
     } else if (delta >= SWIPE_THRESHOLD_PX) {
+      didSwipeRef.current = true;
       setCurrentIndex((prev) => (prev - 1 + count) % count);
     }
   };
@@ -75,7 +87,8 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({ banners })
           style={{ transform: `translateX(-${safeIndex * 100}%)` }}
         >
           {activeBanners.map((banner, idx) => {
-            const safeHref = getSafeBannerHref(banner.linkUrl);
+            const skus = parseBannerFeaturedSkus(banner.linkUrl);
+            const safeHref = skus.length === 0 ? getSafeBannerHref(banner.linkUrl) : '';
             const isExternal = isExternalBannerLink(safeHref);
             const imgNode = (
               <img
@@ -89,7 +102,22 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({ banners })
 
             return (
               <div key={banner.id} className="w-full shrink-0">
-                {safeHref ? (
+                {skus.length > 0 && onBannerClick ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (didSwipeRef.current) {
+                        didSwipeRef.current = false;
+                        return;
+                      }
+                      onBannerClick(banner, skus);
+                    }}
+                    aria-label={`ব্যানার ${idx + 1}-এর পণ্যসমূহ দেখুন`}
+                    className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                  >
+                    {imgNode}
+                  </button>
+                ) : safeHref ? (
                   <a
                     href={safeHref}
                     target={isExternal ? '_blank' : undefined}

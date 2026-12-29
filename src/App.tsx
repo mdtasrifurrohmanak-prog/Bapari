@@ -1690,6 +1690,7 @@ function AppShell() {
               deliverySettings={deliverySettings}
               deliveryDestinations={deliveryDestinations}
               promoBanners={promoBanners}
+              products={products}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
                 await saveManualPaymentSettings(next, actor);

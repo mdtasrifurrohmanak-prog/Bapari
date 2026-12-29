@@ -1,24 +1,35 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
   ImagePlus,
-  Link2,
   Pencil,
+  Plus,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
 import type { PromoBannerInput } from '../firebase/promoBannerStore';
-import type { PromoBanner } from '../types/business';
-import { sanitizeBannerLinkUrl } from '../utils/promoBanners';
+import type { Product, PromoBanner } from '../types/business';
+import {
+  encodeBannerFeaturedSkus,
+  isBannerSkuLink,
+  normalizeSkuCode,
+  parseBannerFeaturedSkus,
+  parseSkuInputList,
+} from '../utils/promoBanners';
 import { compressBannerImage } from '../utils/security';
 
 interface AdminPromoBannerCardProps {
   banners: PromoBanner[];
+  products?: Product[];
   onCreateBanner: (input: PromoBannerInput) => Promise<void>;
   onUpdateBanner: (
     id: string,
@@ -27,22 +38,232 @@ interface AdminPromoBannerCardProps {
   onDeleteBanner: (id: string) => Promise<void>;
 }
 
+interface SkuChipEditorProps {
+  label?: string;
+  skus: string[];
+  onChange: (next: string[]) => void;
+  productBySku: Map<string, Product>;
+  compact?: boolean;
+}
+
+const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
+  label = 'Featured Product SKU Codes',
+  skus,
+  onChange,
+  productBySku,
+  compact = false,
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [dupNotice, setDupNotice] = useState('');
+
+  const handleAdd = () => {
+    const parsed = parseSkuInputList(inputValue);
+    if (parsed.length === 0) return;
+
+    const existing = new Set(skus.map((s) => normalizeSkuCode(s)));
+    const added: string[] = [];
+    const duplicates: string[] = [];
+
+    for (const sku of parsed) {
+      if (existing.has(sku)) {
+        duplicates.push(sku);
+      } else {
+        existing.add(sku);
+        added.push(sku);
+      }
+    }
+
+    if (added.length > 0) {
+      onChange([...skus, ...added]);
+    }
+    setInputValue('');
+
+    if (duplicates.length > 0) {
+      setDupNotice(
+        duplicates.length === 1
+          ? `${duplicates[0]} ইতিমধ্যেই যোগ করা আছে।`
+          : `একই SKU বাদ দেওয়া হয়েছে: ${duplicates.join(', ')}`
+      );
+      window.setTimeout(() => setDupNotice(''), 3000);
+    } else {
+      setDupNotice('');
+    }
+  };
+
+  const handleRemove = (skuToRemove: string) => {
+    onChange(skus.filter((s) => s !== skuToRemove));
+  };
+
+  const handleMove = (index: number, delta: -1 | 1) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= skus.length) return;
+    const copy = [...skus];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(nextIdx, 0, moved);
+    onChange(copy);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <label className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+          <Tag className="w-3.5 h-3.5 text-[#0D3B26]" />
+          <span>{label}</span>
+        </label>
+        <span className="text-[11px] font-mono-num text-[#52665C]">
+          মোট: {skus.length}টি SKU
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleAdd();
+            }
+          }}
+          placeholder="যেমন: PAN-0001, PAN-0004, PAN-0007"
+          className={`flex-1 min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs sm:text-sm font-mono-num uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:border-[#0D3B26] ${
+            compact ? 'min-h-[38px]' : 'min-h-[42px]'
+          }`}
+        />
+        <button
+          type="button"
+          onClick={handleAdd}
+          disabled={!inputValue.trim()}
+          className={`px-3.5 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-40 transition ${
+            compact ? 'min-h-[38px]' : 'min-h-[42px]'
+          }`}
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add</span>
+        </button>
+      </div>
+
+      <p className="text-[10.5px] text-[#52665C] leading-snug">
+        একটি বা কমা দিয়ে একাধিক SKU একসঙ্গে লিখে <strong>Add</strong> চাপুন। কাস্টমারের কাছে ঠিক নিচের ক্রম অনুযায়ী পণ্য দেখাবে।
+      </p>
+
+      {dupNotice && (
+        <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{dupNotice}</span>
+        </div>
+      )}
+
+      {skus.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-0.5">
+          {skus.map((sku, idx) => {
+            const matched = productBySku.get(normalizeSkuCode(sku));
+            const status: 'active' | 'inactive' | 'missing' = !matched
+              ? 'missing'
+              : matched.active === false
+                ? 'inactive'
+                : 'active';
+
+            const chipStyle =
+              status === 'active'
+                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                : status === 'inactive'
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-800';
+
+            const statusTitle =
+              status === 'active'
+                ? matched?.name || 'Active Product'
+                : status === 'inactive'
+                  ? 'নিষ্ক্রিয় পণ্য (কাস্টমার দেখবে না)'
+                  : 'এই SKU-তে কোনো পণ্য পাওয়া যায়নি (কাস্টমার দেখবে না)';
+
+            return (
+              <div
+                key={sku}
+                title={statusTitle}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-semibold max-w-full ${chipStyle}`}
+              >
+                <span className="font-mono-num text-[10px] opacity-70">{idx + 1}.</span>
+                <span className="font-mono-num font-bold tracking-tight">{sku}</span>
+                {status === 'active' && matched?.name && (
+                  <span className="hidden sm:inline text-[10px] font-medium opacity-80 max-w-[110px] truncate">
+                    · {matched.name}
+                  </span>
+                )}
+                {status === 'inactive' && (
+                  <span className="text-[9.5px] font-bold">(বন্ধ)</span>
+                )}
+                {status === 'missing' && (
+                  <span className="text-[9.5px] font-bold">(নেই)</span>
+                )}
+
+                <div className="inline-flex items-center gap-0.5 ml-1 pl-1 border-l border-current/20">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => handleMove(idx, -1)}
+                    aria-label={`${sku} আগে নিন`}
+                    className="p-0.5 rounded hover:bg-black/10 disabled:opacity-30"
+                  >
+                    <ArrowLeft className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === skus.length - 1}
+                    onClick={() => handleMove(idx, 1)}
+                    aria-label={`${sku} পরে নিন`}
+                    className="p-0.5 rounded hover:bg-black/10 disabled:opacity-30"
+                  >
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(sku)}
+                    aria-label={`${sku} সরান`}
+                    className="p-0.5 rounded hover:bg-rose-600 hover:text-white transition"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
   banners,
+  products = [],
   onCreateBanner,
   onUpdateBanner,
   onDeleteBanner,
 }) => {
   const [draftImage, setDraftImage] = useState('');
-  const [draftLinkUrl, setDraftLinkUrl] = useState('');
+  const [draftSkus, setDraftSkus] = useState<string[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingLink, setEditingLink] = useState('');
+  const [editingSkus, setEditingSkus] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const productBySku = useMemo(() => {
+    const map = new Map<string, Product>();
+    for (const p of products) {
+      const code = normalizeSkuCode(p.code || '');
+      if (code && !map.has(code)) {
+        map.set(code, p);
+      }
+    }
+    return map;
+  }, [products]);
 
   const showNotice = (text: string) => {
     setMessage(text);
@@ -75,11 +296,11 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
       return;
     }
 
-    let safeLink = '';
+    let encodedSkus = '';
     try {
-      safeLink = sanitizeBannerLinkUrl(draftLinkUrl);
+      encodedSkus = encodeBannerFeaturedSkus(draftSkus);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'সঠিক লিঙ্ক URL লিখুন।');
+      setError(err instanceof Error ? err.message : 'SKU তালিকা সংরক্ষণ করা যায়নি।');
       return;
     }
 
@@ -90,13 +311,13 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
     try {
       await onCreateBanner({
         imageDataUrl: draftImage,
-        linkUrl: safeLink,
+        linkUrl: encodedSkus,
         sortOrder: nextSortOrder,
         active: true,
       });
       setDraftImage('');
-      setDraftLinkUrl('');
-      showNotice('নতুন প্রোমোশনাল ব্যানার সফলভাবে যোগ করা হয়েছে।');
+      setDraftSkus([]);
+      showNotice('নতুন প্রোমোশনাল ব্যানার ও Featured SKU সফলভাবে সংরক্ষিত হয়েছে।');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ব্যানার যোগ করা যায়নি।');
     } finally {
@@ -117,23 +338,23 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
     }
   };
 
-  const handleSaveEditLink = async (banner: PromoBanner) => {
+  const handleSaveEditSkus = async (banner: PromoBanner) => {
     setError('');
-    let safeLink = '';
+    let encodedSkus = '';
     try {
-      safeLink = sanitizeBannerLinkUrl(editingLink);
+      encodedSkus = encodeBannerFeaturedSkus(editingSkus);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'সঠিক লিঙ্ক URL লিখুন।');
+      setError(err instanceof Error ? err.message : 'SKU তালিকা আপডেট করা যায়নি।');
       return;
     }
     setBusyId(banner.id);
     try {
-      await onUpdateBanner(banner.id, { linkUrl: safeLink });
+      await onUpdateBanner(banner.id, { linkUrl: encodedSkus });
       setEditingId(null);
-      setEditingLink('');
-      showNotice('ব্যানারের লিঙ্ক আপডেট হয়েছে।');
+      setEditingSkus([]);
+      showNotice('ব্যানারের Featured SKU তালিকা আপডেট হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'লিঙ্ক আপডেট করা যায়নি।');
+      setError(err instanceof Error ? err.message : 'SKU আপডেট করা যায়নি।');
     } finally {
       setBusyId(null);
     }
@@ -185,7 +406,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
               হোমপেজ প্রোমোশনাল স্লাইডার (Banner Manager)
             </h3>
             <p className="text-[11px] text-[#C8F0DF]/85 mt-0.5 leading-snug">
-              একাধিক ব্যানার ছবি আপলোড করুন — ছবির ওপর কোনো লেখা দেখানো হবে না।
+              ব্যানার ছবি আপলোড করুন এবং প্রতিটি ব্যানারের সঙ্গে আলাদা Featured Product SKU যুক্ত করুন।
             </p>
           </div>
         </div>
@@ -198,7 +419,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
         {/* Upload Form */}
         <form
           onSubmit={handleAddBanner}
-          className="rounded-2xl bg-[#F7F9F8] border border-[#DCE5DF] p-4 space-y-3.5"
+          className="rounded-2xl bg-[#F7F9F8] border border-[#DCE5DF] p-4 space-y-4"
         >
           <div className="text-xs font-bold text-[#0F1F17]">নতুন ব্যানার যোগ করুন</div>
 
@@ -236,7 +457,9 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
             <label className="w-full min-h-[110px] rounded-xl border-2 border-dashed border-[#CBD5E1] hover:border-[#0D3B26] bg-white flex flex-col items-center justify-center gap-1.5 p-4 text-center cursor-pointer transition">
               <ImagePlus className="w-6 h-6 text-[#0D3B26]" />
               <span className="text-xs font-bold text-[#0F1F17]">
-                {compressing ? 'ছবি প্রস্তুত হচ্ছে...' : 'ব্যানার ছবি আপলোড করুন (প্রস্তাবিত: ১৬:৬ / চওড়া ছবি)'}
+                {compressing
+                  ? 'ছবি প্রস্তুত হচ্ছে...'
+                  : 'ব্যানার ছবি আপলোড করুন (প্রস্তাবিত: ১৬:৬ / চওড়া ছবি)'}
               </span>
               <span className="text-[11px] text-[#52665C]">
                 JPG, PNG বা WebP · স্বয়ংক্রিয়ভাবে ফ্রি Spark প্ল্যানের উপযোগী সাইজে কম্প্রেস হবে
@@ -251,20 +474,13 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
             </label>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">
-              ব্যানার লিঙ্ক (ঐচ্ছিক — ক্লিক করলে যে লিঙ্ক খুলবে)
-            </label>
-            <div className="relative">
-              <Link2 className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="https://... বা /... (খালি রাখলেও চলবে)"
-                value={draftLinkUrl}
-                onChange={(e) => setDraftLinkUrl(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white pl-9 pr-3 text-xs sm:text-sm focus:outline-none focus:border-[#0D3B26]"
-              />
-            </div>
+          {/* Featured Product SKU Codes (replaces old URL link input) */}
+          <div className="pt-1 border-t border-[#E2E8E4]">
+            <SkuChipEditor
+              skus={draftSkus}
+              onChange={setDraftSkus}
+              productBySku={productBySku}
+            />
           </div>
 
           <button
@@ -305,17 +521,19 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
               const isBusy = busyId === banner.id;
               const isEditing = editingId === banner.id;
               const isConfirmDelete = confirmDeleteId === banner.id;
+              const bannerSkus = parseBannerFeaturedSkus(banner.linkUrl);
+              const hasLegacyUrl = Boolean(banner.linkUrl) && !isBannerSkuLink(banner.linkUrl);
 
               return (
                 <div
                   key={banner.id}
-                  className={`rounded-2xl border p-3 space-y-2.5 transition ${
+                  className={`rounded-2xl border p-3 sm:p-3.5 space-y-3 transition ${
                     banner.active
                       ? 'bg-white border-[#DCE5DF]'
                       : 'bg-[#F8FAF9] border-[#E2E8E4] opacity-75'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                     <div className="w-full sm:w-44 aspect-[16/6] rounded-xl overflow-hidden border border-[#E2E8E4] bg-[#EEF2EF] shrink-0">
                       <img
                         src={banner.imageDataUrl}
@@ -340,52 +558,54 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                         </span>
                       </div>
 
-                      {isEditing ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="https://... বা খালি রাখুন"
-                            value={editingLink}
-                            onChange={(e) => setEditingLink(e.target.value)}
-                            className="flex-1 min-h-[36px] rounded-lg border border-[#CBD5E1] px-2.5 text-xs focus:outline-none focus:border-[#0D3B26]"
-                          />
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleSaveEditLink(banner)}
-                            className="min-h-[36px] px-2.5 rounded-lg bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1"
-                            aria-label="লিঙ্ক সেভ করুন"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(null);
-                              setEditingLink('');
-                            }}
-                            className="min-h-[36px] px-2.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold inline-flex items-center"
-                            aria-label="বাতিল করুন"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="text-[11px] text-[#52665C] flex items-center gap-1.5 min-w-0">
-                          <Link2 className="w-3.5 h-3.5 shrink-0 text-[#0D3B26]" />
-                          <span className="truncate">
-                            {banner.linkUrl ? banner.linkUrl : 'কোনো লিঙ্ক দেওয়া নেই'}
-                          </span>
+                      {!isEditing && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-semibold text-[#52665C] flex items-center gap-1.5 flex-wrap">
+                            <Tag className="w-3.5 h-3.5 shrink-0 text-[#0D3B26]" />
+                            <span>
+                              {bannerSkus.length > 0
+                                ? `Featured SKU (${bannerSkus.length}টি)`
+                                : hasLegacyUrl
+                                  ? 'পুরনো লিঙ্ক সংরক্ষিত (SKU এডিট করুন)'
+                                  : 'কোনো SKU যুক্ত করা নেই'}
+                            </span>
+                          </div>
+
+                          {bannerSkus.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {bannerSkus.map((sku, sIdx) => {
+                                const matched = productBySku.get(normalizeSkuCode(sku));
+                                const statusClass = !matched
+                                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                                  : matched.active === false
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : 'bg-[#F0F7F3] border-[#CBE0D3] text-[#0D3B26]';
+                                return (
+                                  <span
+                                    key={sku}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-mono-num font-bold ${statusClass}`}
+                                  >
+                                    <span className="opacity-65">{sIdx + 1}.</span>
+                                    <span>{sku}</span>
+                                    {!matched && <span className="font-sans text-[9.5px]">(নেই)</span>}
+                                    {matched && matched.active === false && (
+                                      <span className="font-sans text-[9.5px]">(বন্ধ)</span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       )}
 
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                         <button
                           type="button"
                           disabled={isBusy || idx === 0}
                           onClick={() => void handleMove(idx, -1)}
                           className="min-h-[32px] px-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F1F17] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
-                          title="উপরে নিন"
+                          title="ব্যানার উপরে নিন"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -394,7 +614,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           disabled={isBusy || idx === banners.length - 1}
                           onClick={() => void handleMove(idx, 1)}
                           className="min-h-[32px] px-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F1F17] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
-                          title="নিচে নিন"
+                          title="ব্যানার নিচে নিন"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -403,12 +623,12 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           disabled={isBusy}
                           onClick={() => {
                             setEditingId(banner.id);
-                            setEditingLink(banner.linkUrl || '');
+                            setEditingSkus(parseBannerFeaturedSkus(banner.linkUrl));
                           }}
-                          className="min-h-[32px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F1F17] text-[11px] font-bold inline-flex items-center gap-1"
+                          className="min-h-[32px] px-2.5 rounded-lg border border-[#0D3B26]/30 bg-[#ECFDF5] text-[#0D3B26] text-[11px] font-bold inline-flex items-center gap-1"
                         >
                           <Pencil className="w-3 h-3" />
-                          <span>লিঙ্ক</span>
+                          <span>SKU এডিট</span>
                         </button>
                         <button
                           type="button"
@@ -461,6 +681,45 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {/* Per-Banner Isolated SKU Edit Drawer */}
+                  {isEditing && (
+                    <div className="rounded-xl bg-[#F7F9F8] border border-[#DCE5DF] p-3.5 space-y-3">
+                      {hasLegacyUrl && (
+                        <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                          আগের একটি লিঙ্ক সংরক্ষিত ছিল। নতুন SKU যোগ করে সংরক্ষণ করলে সেটি Featured SKU তালিকা দিয়ে আপডেট হবে।
+                        </div>
+                      )}
+                      <SkuChipEditor
+                        label={`স্লাইড #${idx + 1} — Featured Product SKU Codes`}
+                        skus={editingSkus}
+                        onChange={setEditingSkus}
+                        productBySku={productBySku}
+                        compact
+                      />
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleSaveEditSkus(banner)}
+                          className="min-h-[36px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{isBusy ? 'সংরক্ষণ হচ্ছে...' : 'SKU সংরক্ষণ করুন'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(null);
+                            setEditingSkus([]);
+                          }}
+                          className="min-h-[36px] px-3.5 rounded-xl bg-white border border-[#CBD5E1] text-[#0F1F17] text-xs font-bold"
+                        >
+                          বাতিল
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

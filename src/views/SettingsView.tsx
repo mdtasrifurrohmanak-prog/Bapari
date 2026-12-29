@@ -25,6 +25,7 @@ import type {
   DeliveryChargeSettings,
   DeliveryDestination,
   ManualPaymentSettings,
+  Product,
   PromoBanner,
 } from '../types/business';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
@@ -41,6 +42,7 @@ interface SettingsViewProps {
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
+  products?: Product[];
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
     next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
@@ -65,6 +67,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   deliverySettings,
   deliveryDestinations = [],
   promoBanners = [],
+  products = [],
   onSaveSettings,
   onSavePaymentSettings,
   onSaveDeliverySettings,
@@ -212,6 +215,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {onCreatePromoBanner && onUpdatePromoBanner && onDeletePromoBanner && (
         <AdminPromoBannerCard
           banners={promoBanners}
+          products={products}
           onCreateBanner={onCreatePromoBanner}
           onUpdateBanner={onUpdatePromoBanner}
           onDeleteBanner={onDeletePromoBanner}
