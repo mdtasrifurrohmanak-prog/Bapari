@@ -40,6 +40,28 @@ export const DEFAULT_MANUAL_PAYMENT_METHODS: ManualPaymentMethodConfig[] = [
     enabled: true,
     isCustom: false,
   },
+  {
+    id: 'upay',
+    label: 'Upay',
+    labelBn: 'উপায়',
+    accountNumber: '',
+    paymentType: 'Send Money',
+    brandKey: 'upay',
+    accentColor: '#0056A3',
+    enabled: true,
+    isCustom: false,
+  },
+  {
+    id: 'tap',
+    label: 'Tap',
+    labelBn: 'ট্যাপ',
+    accountNumber: '',
+    paymentType: 'Send Money',
+    brandKey: 'tap',
+    accentColor: '#DC2626',
+    enabled: true,
+    isCustom: false,
+  },
 ];
 
 export function getDefaultManualPaymentSettings(): ManualPaymentSettings {
@@ -64,7 +86,11 @@ export function normalizeManualPaymentSettings(
     if (!m || typeof m.id !== 'string' || !m.id.trim()) continue;
     const id = m.id.trim().slice(0, 48);
     const brandKey: ManualPaymentBrandKey =
-      m.brandKey === 'bkash' || m.brandKey === 'nagad' || m.brandKey === 'rocket'
+      m.brandKey === 'bkash' ||
+      m.brandKey === 'nagad' ||
+      m.brandKey === 'rocket' ||
+      m.brandKey === 'upay' ||
+      m.brandKey === 'tap'
         ? m.brandKey
         : 'custom';
     byId.set(id, {
@@ -92,7 +118,7 @@ export function normalizeManualPaymentSettings(
     });
   }
 
-  // Always preserve core bKash / Nagad / Rocket in order, followed by custom methods
+  // Always preserve core bKash / Nagad / Rocket / Upay / Tap in order, followed by custom methods
   const ordered: ManualPaymentMethodConfig[] = [];
   for (const base of DEFAULT_MANUAL_PAYMENT_METHODS) {
     const saved = byId.get(base.id);
@@ -128,6 +154,28 @@ export function resolveOrderPaymentMethodKey(methodId: string): OrderPaymentMeth
   if (methodId === 'rocket') return 'rocket';
   if (methodId === 'negotiated') return 'negotiated';
   return 'manual';
+}
+
+export function resolveManualPaymentBrandKey(
+  paymentMethod?: string,
+  manualPaymentMethodId?: string,
+  manualPaymentMethodName?: string
+): ManualPaymentBrandKey {
+  const pm = (paymentMethod || '').trim().toLowerCase();
+  if (pm === 'bkash' || pm === 'nagad' || pm === 'rocket' || pm === 'upay' || pm === 'tap') {
+    return pm;
+  }
+  const id = (manualPaymentMethodId || '').trim().toLowerCase();
+  if (id === 'bkash' || id === 'nagad' || id === 'rocket' || id === 'upay' || id === 'tap') {
+    return id;
+  }
+  const name = (manualPaymentMethodName || '').trim().toLowerCase();
+  if (name === 'bkash' || name.includes('বিকাশ')) return 'bkash';
+  if (name === 'nagad' || name.includes('নগদ')) return 'nagad';
+  if (name === 'rocket' || name.includes('রকেট')) return 'rocket';
+  if (name === 'upay' || name.includes('উপায়') || name.includes('উপায়')) return 'upay';
+  if (name === 'tap' || name.includes('ট্যাপ')) return 'tap';
+  return 'custom';
 }
 
 export const MANUAL_PAYMENT_STATUS_META: Record<
@@ -187,6 +235,20 @@ export function getBrandPalette(brandKey: ManualPaymentBrandKey, customAccent?: 
         softBg: '#FAF5FF',
         softBorder: '#D8B4FE',
         text: '#6B21A8',
+      };
+    case 'upay':
+      return {
+        primary: '#0056A3',
+        softBg: '#F0F6FC',
+        softBorder: '#93C5FD',
+        text: '#1E3A8A',
+      };
+    case 'tap':
+      return {
+        primary: '#DC2626',
+        softBg: '#FFF1F2',
+        softBorder: '#FECDD3',
+        text: '#9F1239',
       };
     case 'custom':
     default: {

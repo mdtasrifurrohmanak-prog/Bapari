@@ -73,6 +73,7 @@ import {
   getBrandPalette,
   isManualMfsOrder,
   MANUAL_PAYMENT_STATUS_META,
+  resolveManualPaymentBrandKey,
 } from '../utils/paymentSettings';
 import type { ManualPaymentBrandKey } from '../types/business';
 
@@ -863,10 +864,11 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
               manualPaymentStatus: effManualStatus,
               paymentMethod: effPaymentMethod,
             });
-            const manualBrandKey: ManualPaymentBrandKey =
-              effPaymentMethod === 'bkash' || effPaymentMethod === 'nagad' || effPaymentMethod === 'rocket'
-                ? effPaymentMethod
-                : 'custom';
+            const manualBrandKey: ManualPaymentBrandKey = resolveManualPaymentBrandKey(
+              effPaymentMethod,
+              linkedOrder?.manualPaymentMethodId ?? req.manualPaymentMethodId,
+              effManualMethodName
+            );
             const expired = isAwaiting && isOfferExpired(req.offerExpiry);
             const historyOpen = Boolean(expandedHistoryIds[req.id]);
             const telHref = formatTelLink(req.customerPhone);

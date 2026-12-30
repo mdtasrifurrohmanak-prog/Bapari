@@ -1,6 +1,6 @@
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank' | 'rocket' | 'other';
 
-export type ManualPaymentBrandKey = 'bkash' | 'nagad' | 'rocket' | 'custom';
+export type ManualPaymentBrandKey = 'bkash' | 'nagad' | 'rocket' | 'upay' | 'tap' | 'custom';
 
 export type ManualPaymentStatus = 'none' | 'pending_verification' | 'paid' | 'rejected';
 

@@ -2516,6 +2516,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               status: order.status || 'CONFIRMED',
               updatedAt: order.updatedAt || order.confirmedAt,
               paymentMethod: order.paymentMethod,
+              manualPaymentMethodId: order.manualPaymentMethodId,
               manualPaymentMethodName: order.manualPaymentMethodName,
               manualPaymentAccountNumber: order.manualPaymentAccountNumber,
               manualPaymentTrxId: order.manualPaymentTrxId,

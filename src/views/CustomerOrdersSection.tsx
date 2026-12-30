@@ -64,7 +64,11 @@ import { PaymentBrandMark } from '../components/PaymentBrandMark';
 import { DeliveryConfirmationAndReview } from '../components/DeliveryConfirmationAndReview';
 import { fetchReviewsByOrderIds } from '../firebase/reviewStore';
 import type { ManualPaymentBrandKey, ProductReview } from '../types/business';
-import { isManualMfsOrder, MANUAL_PAYMENT_STATUS_META } from '../utils/paymentSettings';
+import {
+  isManualMfsOrder,
+  MANUAL_PAYMENT_STATUS_META,
+  resolveManualPaymentBrandKey,
+} from '../utils/paymentSettings';
 import { parseCustomerMobileNumber } from '../utils/security';
 
 interface CustomerOrdersSectionProps {
@@ -1122,10 +1126,11 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                       manualPaymentStatus: cManualStatus,
                       paymentMethod: cPayMethod,
                     });
-                    const cBrandKey: ManualPaymentBrandKey =
-                      cPayMethod === 'bkash' || cPayMethod === 'nagad' || cPayMethod === 'rocket'
-                        ? cPayMethod
-                        : 'custom';
+                    const cBrandKey: ManualPaymentBrandKey = resolveManualPaymentBrandKey(
+                      cPayMethod,
+                      linkedOrder?.manualPaymentMethodId ?? req.manualPaymentMethodId,
+                      cManualName
+                    );
                     return (
                     <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#065F46]">

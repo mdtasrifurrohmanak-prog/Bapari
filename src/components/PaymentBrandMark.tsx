@@ -14,22 +14,30 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', { box: string; icon: string; word
   lg: { box: 'h-12 w-12 rounded-2xl', icon: 'w-6 h-6', word: 'text-sm' },
 };
 
-const LOGO_ASSETS: Record<'bkash' | 'nagad' | 'rocket', { src: string; alt: string }> = {
-  bkash: { src: '/assets/payment/bkash.png', alt: 'bKash' },
-  nagad: { src: '/assets/payment/nagad.png', alt: 'Nagad' },
-  rocket: { src: '/assets/payment/rocket.png', alt: 'Rocket' },
+const LOGO_ASSETS: Record<
+  'bkash' | 'nagad' | 'rocket' | 'upay' | 'tap',
+  { src: string; alt: string; scale: 'wide' | 'square' | 'compact' }
+> = {
+  bkash: { src: '/assets/payment/bkash.png', alt: 'bKash', scale: 'wide' },
+  nagad: { src: '/assets/payment/nagad.png', alt: 'Nagad', scale: 'wide' },
+  rocket: { src: '/assets/payment/rocket.png', alt: 'Rocket', scale: 'square' },
+  upay: { src: '/assets/payment/upay.png', alt: 'Upay', scale: 'compact' },
+  tap: { src: '/assets/payment/tap.png', alt: 'Tap', scale: 'compact' },
 };
 
-const LOGO_FRAME_CLASSES: Record<'sm' | 'md' | 'lg', { box: string; wideImg: string; squareImg: string }> = {
-  sm: { box: 'h-7 w-11', wideImg: 'h-7', squareImg: 'h-6' },
-  md: { box: 'h-10 w-[60px]', wideImg: 'h-10', squareImg: 'h-9' },
-  lg: { box: 'h-12 w-[72px]', wideImg: 'h-12', squareImg: 'h-11' },
+const LOGO_FRAME_CLASSES: Record<
+  'sm' | 'md' | 'lg',
+  { box: string; wide: string; square: string; compact: string }
+> = {
+  sm: { box: 'h-7 w-11', wide: 'h-7', square: 'h-6', compact: 'h-5' },
+  md: { box: 'h-10 w-[60px]', wide: 'h-10', square: 'h-9', compact: 'h-7' },
+  lg: { box: 'h-12 w-[72px]', wide: 'h-12', square: 'h-11', compact: 'h-[34px]' },
 };
 
 /**
- * Official local PNG brand logos for bKash, Nagad, and Rocket (transparent
- * background, original aspect ratio and colors preserved), plus icons for
- * custom manual MFS methods and Cash on Delivery.
+ * Official local PNG brand logos for bKash, Nagad, Rocket, Upay, and Tap
+ * (transparent background, original aspect ratio and colors preserved), plus
+ * icons for custom manual MFS methods and Cash on Delivery.
  */
 export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
   brandKey,
@@ -38,10 +46,16 @@ export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
 }) => {
   const s = SIZE_CLASSES[size];
 
-  if (brandKey === 'bkash' || brandKey === 'nagad' || brandKey === 'rocket') {
+  if (
+    brandKey === 'bkash' ||
+    brandKey === 'nagad' ||
+    brandKey === 'rocket' ||
+    brandKey === 'upay' ||
+    brandKey === 'tap'
+  ) {
     const asset = LOGO_ASSETS[brandKey];
     const frame = LOGO_FRAME_CLASSES[size];
-    const imgHeightClass = brandKey === 'rocket' ? frame.squareImg : frame.wideImg;
+    const imgHeightClass = frame[asset.scale];
     return (
       <div
         className={`${frame.box} bg-transparent flex items-center justify-center shrink-0`}

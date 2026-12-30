@@ -14,7 +14,10 @@ import type {
 } from '../types/business';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { formatBDT, mulMoney } from '../utils/money';
-import { MANUAL_PAYMENT_STATUS_META } from '../utils/paymentSettings';
+import {
+  MANUAL_PAYMENT_STATUS_META,
+  resolveManualPaymentBrandKey,
+} from '../utils/paymentSettings';
 
 export interface ConfirmedOrderSuccessData {
   orderId: string;
@@ -33,6 +36,7 @@ export interface ConfirmedOrderSuccessData {
   status: OrderRequestStatus;
   updatedAt?: string;
   paymentMethod?: OrderPaymentMethodKey;
+  manualPaymentMethodId?: string;
   manualPaymentMethodName?: string;
   manualPaymentAccountNumber?: string;
   manualPaymentTrxId?: string;
@@ -108,10 +112,11 @@ export const OrderConfirmationSuccessPage: React.FC<OrderConfirmationSuccessPage
   const resolvedManualStatus: ManualPaymentStatus =
     liveOrder?.manualPaymentStatus ?? order.manualPaymentStatus ?? 'none';
   const isManualMfs = resolvedManualStatus !== 'none' || ['bkash', 'nagad', 'rocket', 'manual'].includes(resolvedPaymentMethod);
-  const brandKey: ManualPaymentBrandKey =
-    resolvedPaymentMethod === 'bkash' || resolvedPaymentMethod === 'nagad' || resolvedPaymentMethod === 'rocket'
-      ? resolvedPaymentMethod
-      : 'custom';
+  const brandKey: ManualPaymentBrandKey = resolveManualPaymentBrandKey(
+    resolvedPaymentMethod,
+    liveOrder?.manualPaymentMethodId ?? order.manualPaymentMethodId,
+    resolvedManualMethodName
+  );
 
   const rawImage =
     liveOrder?.productImageDataUrl || order.productImageDataUrl || fallbackImageUrl || '';

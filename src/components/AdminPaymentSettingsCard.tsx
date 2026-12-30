@@ -144,7 +144,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
               পেমেন্ট সেটিংস (ফ্রি ম্যানুয়াল পেমেন্ট)
             </h2>
             <p className="text-xs text-[#52665C] mt-0.5 leading-relaxed">
-              bKash, Nagad, Rocket ও নতুন পেমেন্ট নম্বর যুক্ত করুন, চালু/বন্ধ করুন। কোনো গেটওয়ে চার্জ বা Transaction ID ঝামেলা নেই।
+              bKash, Nagad, Rocket, Upay, Tap ও নতুন পেমেন্ট নম্বর যুক্ত করুন, চালু/বন্ধ করুন। কোনো গেটওয়ে চার্জ নেই।
             </p>
           </div>
         </div>
