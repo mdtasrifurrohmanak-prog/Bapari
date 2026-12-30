@@ -27,15 +27,17 @@ import type {
   MainCategory,
   Product,
   SalesProfitLedgerEntry,
+  StoreCategory,
   UserRoleProfile,
 } from '../types/business';
-import { getCategoryMeta, inferMainCategory } from '../utils/categories';
+import { getCategoryMeta, inferMainCategory, isValidMainCategory } from '../utils/categories';
 import { formatBanglaDate, getDhakaDateString, getDhakaMonthYear } from '../utils/dhakaTime';
 import { formatBDT, roundMoney } from '../utils/money';
 
 interface DashboardViewProps {
   invoices: Invoice[];
   products: Product[];
+  storeCategories?: StoreCategory[];
   salesProfitLedger: SalesProfitLedgerEntry[] | null;
   settings: BusinessSettings;
   actor: UserRoleProfile;
@@ -58,6 +60,7 @@ interface QuickActionItem {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   invoices,
   products,
+  storeCategories = [],
   salesProfitLedger,
   settings,
   actor,
@@ -353,7 +356,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <h2 className="text-xs sm:text-sm font-bold text-[#0F1F17]">ক্যাটাগরি</h2>
           <span className="text-[11px] font-medium text-[#52665C]">যেকোনোটি নির্বাচন করুন</span>
         </div>
-        <CategoryStrip counts={categoryCounts} onSelect={onOpenCategory} />
+        <CategoryStrip
+          categories={storeCategories}
+          onSelect={(cat) => {
+            if (isValidMainCategory(cat.id)) {
+              onOpenCategory(cat.id);
+            } else {
+              onNavigate('inventory');
+            }
+          }}
+        />
       </section>
 
       {/* 3. FEATURED PRODUCTS (ONLY Owner-Starred Products in 2 Columns) */}

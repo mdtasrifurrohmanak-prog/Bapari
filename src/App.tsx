@@ -105,6 +105,13 @@ import {
   updatePromoBanner,
 } from './firebase/promoBannerStore';
 import {
+  createStoreCategory,
+  deleteStoreCategory,
+  reorderStoreCategories,
+  subscribeStoreCategories,
+  updateStoreCategory,
+} from './firebase/storeCategoryStore';
+import {
   saveFooterSettings,
   subscribeFooterSettings,
 } from './firebase/footerSettingsStore';
@@ -176,6 +183,7 @@ import type {
   Product,
   ProductCost,
   PromoBanner,
+  StoreCategory,
   PurchaseRecord,
   PurchaseReturnRecord,
   QuantityDeliveryConfig,
@@ -339,6 +347,7 @@ function AppShell() {
   );
   const [quantityDeliveryRules, setQuantityDeliveryRules] = useState<QuantityDeliveryRule[]>([]);
   const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
+  const [storeCategories, setStoreCategories] = useState<StoreCategory[]>([]);
   const [cloudFooterSettings, setCloudFooterSettings] = useState<WebsiteFooterSettings | null>(
     null
   );
@@ -601,6 +610,11 @@ function AppShell() {
       isOwnerViewer
     );
     const unsubBanners = subscribePromoBanners(setPromoBanners, () => {}, isOwnerViewer);
+    const unsubCategories = subscribeStoreCategories(
+      setStoreCategories,
+      () => {},
+      isOwnerViewer
+    );
     const unsubQuantityRules = subscribeQuantityDeliveryRules(
       { activeOnly: !isOwnerViewer },
       setQuantityDeliveryRules
@@ -608,6 +622,7 @@ function AppShell() {
     return () => {
       unsubDestinations();
       unsubBanners();
+      unsubCategories();
       unsubQuantityRules();
     };
   }, [actor?.role, actor?.active]);
@@ -1358,6 +1373,7 @@ function AppShell() {
           quantityDeliveryConfig={quantityDeliveryConfig}
           quantityDeliveryRules={quantityDeliveryRules}
           promoBanners={promoBanners}
+          storeCategories={storeCategories}
           footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
           supportSettings={supportSettings}
           vouchers={vouchers}
@@ -1610,6 +1626,7 @@ function AppShell() {
             <DashboardView
               invoices={invoices}
               products={products}
+              storeCategories={storeCategories}
               salesProfitLedger={salesProfitLedger}
               settings={settings}
               actor={actor}
@@ -1741,6 +1758,7 @@ function AppShell() {
               deliverySettings={deliverySettings}
               deliveryDestinations={deliveryDestinations}
               promoBanners={promoBanners}
+              storeCategories={storeCategories}
               footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
               supportSettings={supportSettings}
               products={products}
@@ -1785,6 +1803,18 @@ function AppShell() {
               }}
               onDeletePromoBanner={async (id) => {
                 await deletePromoBanner(id, actor);
+              }}
+              onCreateStoreCategory={async (input) => {
+                await createStoreCategory(input, actor);
+              }}
+              onUpdateStoreCategory={async (id, patch) => {
+                await updateStoreCategory(id, patch, actor);
+              }}
+              onReorderStoreCategories={async (orderedIds) => {
+                await reorderStoreCategories(orderedIds, actor);
+              }}
+              onDeleteStoreCategory={async (id) => {
+                await deleteStoreCategory(id, actor);
               }}
               onSaveFooterSettings={async (next) => {
                 await saveFooterSettings(next, actor, settings);

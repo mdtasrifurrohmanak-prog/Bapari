@@ -1059,4 +1059,20 @@ export interface SharedInvoiceRecord {
   updatedAt: string;
 }
 
+// ---------------------------------------------------------------------------
+// Dynamic Bilingual Storefront Categories (Admin Managed, Spark Free Plan)
+// ---------------------------------------------------------------------------
 
+export interface StoreCategory {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  imageDataUrl: string;
+  sortOrder: number;
+  active: boolean;
+  isBuiltIn?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  updatedByUid: string;
+}

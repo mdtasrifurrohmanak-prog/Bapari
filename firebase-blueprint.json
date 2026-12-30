@@ -1192,6 +1192,25 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "ownerHash", "productId", "selectedSize", "selectedColor", "quantity", "selected", "addedAt", "updatedAt"]
+    },
+    "StoreCategory": {
+      "title": "StoreCategory",
+      "description": "Admin-managed bilingual storefront category with full-bleed image and display ordering. Active categories readable publicly; Owner-only CRUD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "nameBn": { "type": "string", "maxLength": 80 },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "isBuiltIn": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "slug", "nameBn", "nameEn", "imageDataUrl", "sortOrder", "active", "createdAt", "updatedAt", "updatedByUid"]
     }
   },
   "firestore": {
@@ -1242,6 +1261,10 @@
     "/promoBanners/{bannerId}": {
       "schema": { "$ref": "#/entities/PromoBanner" },
       "description": "Admin-managed image-only promotional slider banners (active ones readable publicly, Owner-only create/update/delete)."
+    },
+    "/storeCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/StoreCategory" },
+      "description": "Admin-managed bilingual storefront categories with image and display order (active ones readable publicly, Owner-only create/update/delete)."
     },
     "/counters/invoiceSeq": {
       "schema": { "$ref": "#/entities/InvoiceCounter" },

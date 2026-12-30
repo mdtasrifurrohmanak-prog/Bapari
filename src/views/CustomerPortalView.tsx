@@ -28,6 +28,7 @@ import {
 import { AddToCartVariantModal } from '../components/AddToCartVariantModal';
 import { CartPage } from '../components/CartPage';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { useLanguage } from '../i18n/languageContext';
 import { CustomerProductGallery } from '../components/CustomerProductGallery';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
@@ -74,6 +75,7 @@ import type {
   PromoBanner,
   QuantityDeliveryConfig,
   QuantityDeliveryRule,
+  StoreCategory,
   VoucherDefinition,
 } from '../types/business';
 import type { FooterPageTarget, WebsiteFooterSettings } from '../types/footer';
@@ -82,7 +84,13 @@ import {
   getCategoryMeta,
   getSubCategories,
   inferMainCategory,
+  isValidMainCategory,
 } from '../utils/categories';
+import {
+  getCategoryDisplayName,
+  matchesStoreCategory,
+  resolveActiveStoreCategories,
+} from '../utils/storeCategories';
 import { getDefaultFooterSettings } from '../utils/footerSettings';
 import { formatBDT, parsePositivePrice } from '../utils/money';
 import {
@@ -113,6 +121,7 @@ interface CustomerPortalViewProps {
   quantityDeliveryConfig?: QuantityDeliveryConfig;
   quantityDeliveryRules?: QuantityDeliveryRule[];
   promoBanners?: PromoBanner[];
+  storeCategories?: StoreCategory[];
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
   vouchers?: VoucherDefinition[];
@@ -190,6 +199,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   quantityDeliveryConfig,
   quantityDeliveryRules = [],
   promoBanners = [],
+  storeCategories = [],
   footerSettings,
   supportSettings,
   vouchers = [],
@@ -207,6 +217,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   onCustomerProfileLogout,
   onLogout,
 }) => {
+  const { lang } = useLanguage();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
     | 'catalog'
@@ -451,7 +462,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       customerVouchers.filter((cv) => cv.status === 'active' && !isIsoExpired(cv.expiresAt)).length,
     [customerVouchers]
   );
-  const [mainCategory, setMainCategory] = useState<MainCategory | 'all'>('all');
+  const [mainCategory, setMainCategory] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [inStockOnly, setInStockOnly] = useState(false);
@@ -563,15 +574,34 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
   const bannerRelatedHeading = getBannerRelatedHeading(bannerResolved.relatedCategory);
 
+  const activeStoreCategories = useMemo(
+    () => resolveActiveStoreCategories(storeCategories),
+    [storeCategories]
+  );
+
+  const selectedStoreCategory = useMemo(
+    () =>
+      mainCategory === 'all'
+        ? null
+        : activeStoreCategories.find((c) => c.id === mainCategory) ?? null,
+    [activeStoreCategories, mainCategory]
+  );
+
   const scopedProducts = useMemo(() => {
     if (mainCategory === 'all') return products;
-    return products.filter((p) => inferMainCategory(p) === mainCategory);
-  }, [products, mainCategory]);
+    if (selectedStoreCategory) {
+      return products.filter((p) => matchesStoreCategory(p, selectedStoreCategory));
+    }
+    if (isValidMainCategory(mainCategory)) {
+      return products.filter((p) => inferMainCategory(p) === mainCategory);
+    }
+    return products;
+  }, [products, mainCategory, selectedStoreCategory]);
 
   const availableCategories = useMemo(() => {
     const present = new Set(scopedProducts.map((p) => p.category));
     const allowed =
-      mainCategory === 'all'
+      mainCategory === 'all' || !isValidMainCategory(mainCategory)
         ? Array.from(present)
         : getSubCategories(mainCategory).filter((cat) => present.has(cat));
     return allowed;
@@ -596,14 +626,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     });
   }, [scopedProducts, search, categoryFilter, inStockOnly]);
 
-  const searchPlaceholder =
-    mainCategory === 'shoes'
-      ? 'জুতার নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...'
-      : mainCategory === 'panjabi'
-        ? 'পাঞ্জাবির নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...'
-        : mainCategory === 'three-piece'
-          ? 'থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...'
-          : 'জুতা, পাঞ্জাবি বা থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...';
+  const searchPlaceholder = selectedStoreCategory
+    ? `${getCategoryDisplayName(selectedStoreCategory, lang)}-এর নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...`
+    : 'জুতা, পাঞ্জাবি বা থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...';
 
   const brandLogoSrc = '/assets/aistudio/AK.BD_b07fe4ff.png';
 
@@ -1013,11 +1038,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 )}
               </div>
               <CategoryStrip
-                counts={mainCounts}
-                showCounts={false}
+                categories={storeCategories}
                 selectedCategory={mainCategory}
                 onSelect={(cat) => {
-                  const next = mainCategory === cat ? 'all' : cat;
+                  const next = mainCategory === cat.id ? 'all' : cat.id;
                   setMainCategory(next);
                   setCategoryFilter('all');
                   setSearch('');
@@ -1203,8 +1227,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               <div className="space-y-4">
                 <section className="bg-white rounded-2xl border border-[#E2E8E4] p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
-                      {getCategoryMeta(mainCategory).fullLabel}
+                    <h2
+                      data-no-translate="true"
+                      className="text-sm sm:text-base font-bold text-[#0F1F17]"
+                    >
+                      {selectedStoreCategory
+                        ? getCategoryDisplayName(selectedStoreCategory, lang)
+                        : mainCategory}
                     </h2>
                   </div>
 
@@ -1212,13 +1241,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setCategoryFilter('all')}
+                      data-no-translate="true"
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                         categoryFilter === 'all'
                           ? 'bg-[#0D3B26] text-white'
                           : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
                       }`}
                     >
-                      সব {getCategoryMeta(mainCategory).labelBn}
+                      {lang === 'en' ? 'All ' : 'সব '}
+                      {selectedStoreCategory
+                        ? getCategoryDisplayName(selectedStoreCategory, lang)
+                        : mainCategory}
                     </button>
                     {availableCategories.map((cat) => (
                       <button
@@ -1482,28 +1515,36 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                {(
-                  [
-                    { id: 'all', label: 'সব' },
-                    { id: 'shoes', label: 'জুতা' },
-                    { id: 'panjabi', label: 'পাঞ্জাবি' },
-                    { id: 'three-piece', label: 'থ্রি পিস' },
-                  ] as Array<{ id: MainCategory | 'all'; label: string }>
-                ).map((tab) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMainCategory('all');
+                    setCategoryFilter('all');
+                  }}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                    mainCategory === 'all'
+                      ? 'bg-[#0D3B26] text-white'
+                      : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                  }`}
+                >
+                  {lang === 'en' ? 'All' : 'সব'}
+                </button>
+                {activeStoreCategories.map((cat) => (
                   <button
-                    key={tab.id}
+                    key={cat.id}
                     type="button"
+                    data-no-translate="true"
                     onClick={() => {
-                      setMainCategory(tab.id);
+                      setMainCategory(cat.id);
                       setCategoryFilter('all');
                     }}
                     className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                      mainCategory === tab.id
+                      mainCategory === cat.id
                         ? 'bg-[#0D3B26] text-white'
                         : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
                     }`}
                   >
-                    {tab.label}
+                    {getCategoryDisplayName(cat, lang)}
                   </button>
                 ))}
                 <button

@@ -11,6 +11,7 @@ import {
   Globe,
   Headset,
   Images,
+  Layers,
   LayoutTemplate,
   Lock,
   SlidersHorizontal,
@@ -20,6 +21,7 @@ import {
   Upload,
   Wallet,
 } from 'lucide-react';
+import { AdminCategoryManagerCard } from '../components/AdminCategoryManagerCard';
 import { AdminDeliverySettingsCard } from '../components/AdminDeliverySettingsCard';
 import { AdminFloatingSupportSettings } from '../components/AdminFloatingSupportSettings';
 import { AdminFooterSettingsManager } from '../components/AdminFooterSettingsManager';
@@ -31,6 +33,7 @@ import type {
   SaveDeliveryChargeSettingsInput,
 } from '../firebase/deliveryChargeStore';
 import type { PromoBannerInput } from '../firebase/promoBannerStore';
+import type { StoreCategoryInput } from '../firebase/storeCategoryStore';
 import type {
   AppSection,
   BusinessSettings,
@@ -41,6 +44,7 @@ import type {
   PromoBanner,
   QuantityDeliveryConfig,
   QuantityDeliveryRule,
+  StoreCategory,
 } from '../types/business';
 import type { WebsiteFooterSettings } from '../types/footer';
 import type { FloatingSupportSettings } from '../types/support';
@@ -58,6 +62,7 @@ type SettingsTabId =
   | 'payment'
   | 'delivery'
   | 'banner'
+  | 'categories'
   | 'footer'
   | 'support'
   | 'business'
@@ -90,6 +95,12 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
     title: 'Slider Banner',
     description: 'হোমপেজ ব্যানার আপলোড ও SKU লিঙ্ক',
     icon: Images,
+  },
+  {
+    id: 'categories',
+    title: 'Category Settings',
+    description: 'ক্যাটাগরি যোগ, ছবি, বাংলা-ইংরেজি নাম ও ক্রম',
+    icon: Layers,
   },
   {
     id: 'footer',
@@ -135,6 +146,7 @@ interface SettingsViewProps {
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
+  storeCategories?: StoreCategory[];
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
   products?: Product[];
@@ -168,6 +180,13 @@ interface SettingsViewProps {
     patch: Partial<Pick<PromoBannerInput, 'imageDataUrl' | 'linkUrl' | 'sortOrder' | 'active'>>
   ) => Promise<void>;
   onDeletePromoBanner?: (id: string) => Promise<void>;
+  onCreateStoreCategory?: (input: StoreCategoryInput) => Promise<void>;
+  onUpdateStoreCategory?: (
+    id: string,
+    patch: Partial<Pick<StoreCategoryInput, 'nameBn' | 'nameEn' | 'imageDataUrl' | 'sortOrder' | 'active'>>
+  ) => Promise<void>;
+  onReorderStoreCategories?: (orderedIds: string[]) => Promise<void>;
+  onDeleteStoreCategory?: (id: string) => Promise<void>;
   onSaveFooterSettings?: (
     next: Omit<WebsiteFooterSettings, 'updatedAt' | 'updatedByUid'>
   ) => Promise<void>;
@@ -184,6 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   deliverySettings,
   deliveryDestinations = [],
   promoBanners = [],
+  storeCategories = [],
   footerSettings,
   supportSettings,
   products = [],
@@ -203,6 +223,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onCreatePromoBanner,
   onUpdatePromoBanner,
   onDeletePromoBanner,
+  onCreateStoreCategory,
+  onUpdateStoreCategory,
+  onReorderStoreCategories,
+  onDeleteStoreCategory,
   onSaveFooterSettings,
   onSaveSupportSettings,
   onLockNow,
@@ -519,6 +543,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
             স্লাইডার ব্যানার সেটিংস বর্তমানে উপলব্ধ নয়।
+          </div>
+        ))}
+
+      {/* 3a. Category Management */}
+      {activeTab === 'categories' &&
+        (onCreateStoreCategory &&
+        onUpdateStoreCategory &&
+        onReorderStoreCategories &&
+        onDeleteStoreCategory ? (
+          <AdminCategoryManagerCard
+            categories={storeCategories}
+            onCreateCategory={onCreateStoreCategory}
+            onUpdateCategory={onUpdateStoreCategory}
+            onReorderCategories={onReorderStoreCategories}
+            onDeleteCategory={onDeleteStoreCategory}
+          />
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+            ক্যাটাগরি সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
 
