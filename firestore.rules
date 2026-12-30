@@ -175,6 +175,8 @@ service cloud.firestore {
         && data.supplierName is string && data.supplierName.size() <= 120
         && data.description is string && data.description.size() <= 500
         && data.imageDataUrl is string && data.imageDataUrl.size() <= 450000
+        && (!('additionalImageCount' in data) || (data.additionalImageCount is number && data.additionalImageCount >= 0 && data.additionalImageCount <= 6))
+        && (!('barcodeValue' in data) || (data.barcodeValue is string && data.barcodeValue.size() >= 1 && data.barcodeValue.size() <= 64))
         && (!('isFeatured' in data) || data.isFeatured is bool)
         && data.active is bool
         && data.createdByUid is string && data.createdByUid.size() <= 128
@@ -182,15 +184,28 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    function isValidProductGalleryImage(data, productId, imageId) {
+      return data.keys().hasAll(['id', 'productId', 'imageDataUrl', 'sortOrder', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'productId', 'imageDataUrl', 'sortOrder', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == imageId && isValidId(data.id)
+        && data.productId is string && data.productId == productId && isValidId(data.productId)
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 10 && data.imageDataUrl.size() <= 450000
+        && data.imageDataUrl.matches('^data:image/.*')
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 20
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
         && isValidProductFields(data, productId);
     }
@@ -295,6 +310,56 @@ service cloud.firestore {
         && (!('deliveryAddress' in data) || (data.deliveryAddress is string && data.deliveryAddress.size() <= 400))
         && (!('orderStatus' in data) || data.orderStatus in ['CONFIRMED', 'PROCESSING', 'READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED', 'CUSTOMER_CANCELLED', 'ADMIN_CANCELLED'])
         && isValidCourierMeta(data)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidSharedInvoice(data, tokenId) {
+      return data.keys().hasAll([
+          'token', 'invoiceId', 'invoiceNumber', 'invoiceType', 'invoiceDate', 'invoiceTime',
+          'customerName', 'customerPhone', 'deliveryAddress', 'deliveryOption', 'items',
+          'simpleDescription', 'subtotal', 'discount', 'deliveryCharge', 'otherCharges',
+          'grandTotal', 'totalPaid', 'dueAmount', 'advanceAmount', 'status',
+          'shopName', 'shopSubtitle', 'shopAddress', 'shopPhone', 'shopLogoDataUrl', 'invoiceFooter',
+          'revoked', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'token', 'invoiceId', 'invoiceNumber', 'invoiceType', 'invoiceDate', 'invoiceTime',
+          'customerName', 'customerPhone', 'deliveryAddress', 'deliveryOption', 'items',
+          'simpleDescription', 'subtotal', 'discount', 'deliveryCharge', 'otherCharges',
+          'grandTotal', 'totalPaid', 'dueAmount', 'advanceAmount', 'status',
+          'shopName', 'shopSubtitle', 'shopAddress', 'shopPhone', 'shopLogoDataUrl', 'invoiceFooter',
+          'revoked', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.token is string && data.token == tokenId && isValidSha256Hex(data.token)
+        && data.invoiceId is string && isValidId(data.invoiceId)
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 64
+        && data.invoiceType in ['simple', 'itemized']
+        && data.invoiceDate is string && data.invoiceDate.size() <= 20
+        && data.invoiceTime is string && data.invoiceTime.size() <= 20
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 160
+        && data.customerPhone is string && data.customerPhone.size() <= 40
+        && data.deliveryAddress is string && data.deliveryAddress.size() <= 400
+        && data.deliveryOption is string && data.deliveryOption.size() <= 120
+        && data.items is list && data.items.size() <= 100 && (data.items.size() == 0 || data.items[0] is map)
+        && data.simpleDescription is string && data.simpleDescription.size() <= 300
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discount is number && data.discount >= 0
+        && data.deliveryCharge is number && data.deliveryCharge >= 0
+        && data.otherCharges is number && data.otherCharges >= 0
+        && data.grandTotal is number && data.grandTotal >= 0
+        && data.totalPaid is number && data.totalPaid >= 0
+        && data.dueAmount is number && data.dueAmount >= 0
+        && data.advanceAmount is number && data.advanceAmount >= 0
+        && data.status in ['paid', 'partial', 'unpaid', 'cancelled']
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.shopSubtitle is string && data.shopSubtitle.size() <= 120
+        && data.shopAddress is string && data.shopAddress.size() <= 300
+        && data.shopPhone is string && data.shopPhone.size() <= 40
+        && data.shopLogoDataUrl is string && data.shopLogoDataUrl.size() <= 450000
+        && data.invoiceFooter is string && data.invoiceFooter.size() <= 400
+        && data.revoked is bool
+        && data.createdByUid is string && data.createdByUid.size() <= 128
         && data.createdAt is string && data.createdAt.size() <= 64
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
@@ -1209,6 +1274,44 @@ service cloud.firestore {
         )
       );
       allow delete: if isValidId(productId) && isOwner();
+
+      // 5b. Product Additional Gallery Images (max 6, separate from Main Image)
+      match /gallery/{imageId} {
+        allow get, list: if isValidId(productId)
+          && (
+            isAuthorizedUser()
+            || (
+              exists(/databases/$(database)/documents/products/$(productId))
+              && get(/databases/$(database)/documents/products/$(productId)).data.active == true
+            )
+          );
+        allow create: if isValidId(productId) && isValidId(imageId) && isOwner()
+          && exists(/databases/$(database)/documents/products/$(productId))
+          && isValidProductGalleryImage(incoming(), productId, imageId)
+          && incoming().createdByUid == request.auth.uid;
+        allow update: if isValidId(productId) && isValidId(imageId) && isOwner()
+          && isValidProductGalleryImage(incoming(), productId, imageId)
+          && incoming().id == existing().id
+          && incoming().productId == existing().productId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['imageDataUrl', 'sortOrder', 'updatedAt']);
+        allow delete: if isValidId(productId) && isValidId(imageId) && isOwner();
+      }
+    }
+
+    // 5c. Secure Token-Gated Shareable Customer Invoices (NO public list, zero cost/admin fields)
+    match /sharedInvoices/{token} {
+      allow get: if isValidSha256Hex(token) && (isAuthorizedUser() || (resource != null && resource.data.revoked == false));
+      allow list: if isAuthorizedUser();
+      allow create: if isValidSha256Hex(token) && isAuthorizedUser()
+        && isValidSharedInvoice(incoming(), token)
+        && incoming().createdByUid == request.auth.uid;
+      allow update: if isValidSha256Hex(token) && isAuthorizedUser()
+        && isValidSharedInvoice(incoming(), token)
+        && incoming().token == existing().token
+        && incoming().invoiceId == existing().invoiceId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidSha256Hex(token) && isOwner();
     }
 
     // 6. Product Purchase Costs (Private)

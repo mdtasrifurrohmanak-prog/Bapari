@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Barcode,
   CheckSquare,
   Edit3,
   Eye,
   History,
+  Images,
   Package,
   Plus,
   RotateCw,
@@ -24,7 +26,23 @@ import {
   saveCloudProduct,
   toggleCloudProductFeatured,
 } from '../firebase/cloudStore';
-import type { MainCategory, Product, ProductCost, ProductVariant, StockMovement, UserRoleProfile } from '../types/business';
+import {
+  fetchProductGalleryImages,
+  saveProductGalleryImages,
+  type GalleryDraftItem,
+} from '../firebase/productGalleryStore';
+import type {
+  BusinessSettings,
+  MainCategory,
+  Product,
+  ProductCost,
+  ProductGalleryImage,
+  ProductVariant,
+  StockMovement,
+  UserRoleProfile,
+} from '../types/business';
+import { AdminProductGalleryManager } from '../components/AdminProductGalleryManager';
+import { BarcodePrintModal } from '../components/BarcodePrintModal';
 import { VariantInventoryEditor } from '../components/VariantInventoryEditor';
 import {
   computeTotalVariantStock,
@@ -60,6 +78,7 @@ interface InventoryViewProps {
   products: Product[];
   productCosts: ProductCost[] | null;
   stockMovements: StockMovement[];
+  settings?: Pick<BusinessSettings, 'shopName' | 'logoDataUrl'>;
   actor: UserRoleProfile;
   selectedMainCategory?: MainCategory | 'all';
   onMainCategoryChange?: (cat: MainCategory | 'all') => void;
@@ -69,6 +88,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   products,
   productCosts,
   stockMovements,
+  settings = { shopName: 'BAPARI SHOP', logoDataUrl: '' },
   actor,
   selectedMainCategory = 'all',
   onMainCategoryChange,
@@ -150,6 +170,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  // Additional gallery images state (completely separate from Main Image)
+  const [galleryItems, setGalleryItems] = useState<GalleryDraftItem[]>([]);
+  const [prevGalleryItems, setPrevGalleryItems] = useState<ProductGalleryImage[]>([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryDirty, setGalleryDirty] = useState(false);
+
+  // Barcode print modal state (single or bulk)
+  const [barcodeModalProducts, setBarcodeModalProducts] = useState<Product[] | null>(null);
+
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current !== null) {
@@ -228,6 +257,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       return (
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
+        (p.barcodeValue || '').toLowerCase().includes(q) ||
         p.color.toLowerCase().includes(q) ||
         p.size.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
@@ -343,6 +373,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormImage('');
     setRawUploadedImage('');
     setFormStockNote('');
+    setGalleryItems([]);
+    setPrevGalleryItems([]);
+    setGalleryLoading(false);
+    setGalleryDirty(false);
     setError('');
     setModalOpen(true);
   };
@@ -375,8 +409,32 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormImage(p.imageDataUrl);
     setRawUploadedImage(p.imageDataUrl);
     setFormStockNote('');
+    setGalleryItems([]);
+    setPrevGalleryItems([]);
+    setGalleryDirty(false);
     setError('');
     setModalOpen(true);
+
+    // Load additional gallery images separately (Main Image stays untouched)
+    setGalleryLoading(true);
+    void fetchProductGalleryImages(p.id, { forceRefresh: true })
+      .then((imgs) => {
+        setPrevGalleryItems(imgs);
+        setGalleryItems(
+          imgs.map((it, idx) => ({
+            id: it.id,
+            clientKey: it.id,
+            imageDataUrl: it.imageDataUrl,
+            sortOrder: idx,
+          }))
+        );
+      })
+      .catch(() => {
+        // Non-fatal; Main Image remains intact
+      })
+      .finally(() => {
+        setGalleryLoading(false);
+      });
   };
 
   const handleFormMainCategoryChange = (nextCat: MainCategory) => {
@@ -510,7 +568,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const computedStock = usesVariants
         ? computeTotalVariantStock(formVariants)
         : Math.max(0, parseInt(formStock, 10) || 0);
-      await saveCloudProduct(
+      const savedProductId = await saveCloudProduct(
         {
           id: editingProduct?.id,
           name: formName,
@@ -529,6 +587,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           supplierName: formSupplier,
           description: formDesc,
           imageDataUrl: formImage,
+          additionalImageCount: galleryDirty
+            ? galleryItems.length
+            : editingProduct?.additionalImageCount,
           active: true,
           stockNote: formStockNote,
         },
@@ -536,6 +597,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         products,
         actor
       );
+      // Save additional gallery images independently (NEVER modifies Main Image)
+      if (galleryDirty || (!editingProduct && galleryItems.length > 0)) {
+        await saveProductGalleryImages(savedProductId, galleryItems, prevGalleryItems, actor);
+      }
       setModalOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'পণ্য সংরক্ষণ করা যায়নি।');
@@ -605,6 +670,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </div>
           {isOwner && (
             <div className="flex items-center gap-2 flex-wrap">
+              {tab === 'catalog' && filtered.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targets =
+                      selectionMode && selectedIds.length > 0
+                        ? products.filter((p) => selectedIds.includes(p.id))
+                        : filtered;
+                    setBarcodeModalProducts(targets);
+                  }}
+                  className="min-h-[44px] px-3.5 rounded-xl border border-[#0D3B26]/30 bg-[#F6FAF7] text-[#0D3B26] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#ECFDF5] whitespace-nowrap"
+                >
+                  <Barcode className="w-4 h-4" />
+                  <span>
+                    {selectionMode && selectedIds.length > 0
+                      ? `বারকোড প্রিন্ট (${selectedIds.length})`
+                      : 'বারকোড প্রিন্ট'}
+                  </span>
+                </button>
+              )}
               {tab === 'catalog' && scopedProducts.length > 0 && (
                 <button
                   type="button"
@@ -868,11 +953,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         />
                       </div>
                     )}
-                    <div className="w-20 h-20 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-20 h-20 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center relative">
                       {p.imageDataUrl ? (
                         <img src={p.imageDataUrl} alt={p.name} className="w-full h-full object-cover" />
                       ) : (
                         <Package className="w-7 h-7 text-[#94A3B8]" />
+                      )}
+                      {typeof p.additionalImageCount === 'number' && p.additionalImageCount > 0 && (
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5">
+                          <Images className="w-2.5 h-2.5" />
+                          <span>+{p.additionalImageCount}</span>
+                        </span>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -967,27 +1058,43 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       {isOut ? 'স্টক শেষ (0)' : isLow ? `কম স্টক: ${p.stockQuantity}টি` : `স্টক: ${p.stockQuantity}টি`}
                     </div>
 
-                    {isOwner && !selectionMode && (
+                    {!selectionMode && (
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => openEditModal(p)}
-                          className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1F17] inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>এডিট</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeleteError('');
-                            setDeleteTargetIds([p.id]);
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBarcodeModalProducts([p]);
                           }}
-                          className="min-h-[36px] min-w-[36px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
-                          aria-label="মুছুন"
+                          className="min-h-[36px] px-2.5 rounded-lg border border-[#0D3B26]/30 bg-[#F6FAF7] text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1 hover:bg-[#ECFDF5]"
+                          title="বারকোড দেখুন ও প্রিন্ট করুন"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Barcode className="w-3.5 h-3.5" />
+                          <span>Barcode</span>
                         </button>
+                        {isOwner && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(p)}
+                              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1F17] inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>এডিট</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError('');
+                                setDeleteTargetIds([p.id]);
+                              }}
+                              className="min-h-[36px] min-w-[36px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
+                              aria-label="মুছুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1122,6 +1229,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     </label>
                   </div>
                 </div>
+
+                {/* Main Image permanence badge */}
+                <div className="text-[10.5px] font-bold text-[#0D3B26] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                  <span>মূল ছবি (Main Image) — শুধুমাত্র উপরের বাটন থেকে Main Image বদলাবে</span>
+                </div>
+
+                {/* Additional Gallery Images Manager (Separate from Main Image) */}
+                <AdminProductGalleryManager
+                  items={galleryItems}
+                  loading={galleryLoading}
+                  onChange={(next) => {
+                    setGalleryItems(next);
+                    setGalleryDirty(true);
+                  }}
+                />
 
                 {/* AI Product Assistant Bar */}
                 <div className="pt-2.5 border-t border-[#E2E8E4] space-y-2">
@@ -1612,6 +1734,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Barcode Preview / Generator / Thermal Print Modal */}
+      {barcodeModalProducts && barcodeModalProducts.length > 0 && (
+        <BarcodePrintModal
+          initialProducts={barcodeModalProducts}
+          allProducts={products}
+          settings={settings}
+          actor={actor}
+          onClose={() => setBarcodeModalProducts(null)}
+        />
       )}
     </div>
   );

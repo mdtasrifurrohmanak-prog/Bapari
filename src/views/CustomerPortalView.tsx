@@ -28,6 +28,7 @@ import {
 import { AddToCartVariantModal } from '../components/AddToCartVariantModal';
 import { CartPage } from '../components/CartPage';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { CustomerProductGallery } from '../components/CustomerProductGallery';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
@@ -2445,23 +2446,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </div>
 
             <div className="overflow-y-auto p-5 space-y-4">
-              <div className="aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#E2E8E4] overflow-hidden flex items-center justify-center">
-                {activeSelectedProduct.imageDataUrl && !failedImages[activeSelectedProduct.id] ? (
-                  <img
-                    src={activeSelectedProduct.imageDataUrl}
-                    alt={activeSelectedProduct.name}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 text-[#94A3B8]">
-                    <Footprints className="w-12 h-12" />
-                    <span className="text-xs font-medium text-[#64748B]">
-                      {activeSelectedProduct.name}
-                    </span>
-                  </div>
-                )}
-              </div>
+              <CustomerProductGallery
+                product={activeSelectedProduct}
+                mainImageFailed={Boolean(failedImages[activeSelectedProduct.id])}
+              />
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">

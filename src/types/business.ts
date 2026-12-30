@@ -215,9 +215,21 @@ export interface Product {
   supplierName: string;
   description: string;
   imageDataUrl: string;
+  additionalImageCount?: number;
+  barcodeValue?: string;
   isFeatured?: boolean;
   active: boolean;
   lastStockOrderId?: string;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductGalleryImage {
+  id: string;
+  productId: string;
+  imageDataUrl: string;
+  sortOrder: number;
   createdByUid: string;
   createdAt: string;
   updatedAt: string;
@@ -454,6 +466,8 @@ export interface CustomerProduct {
   inStock: boolean;
   description: string;
   imageDataUrl: string;
+  additionalImageCount?: number;
+  barcodeValue?: string;
   isFeatured?: boolean;
 }
 
@@ -995,4 +1009,54 @@ export interface CartOrderItem {
   unitPrice: number;
   lineTotal: number;
 }
+
+// ---------------------------------------------------------------------------
+// Secure Shareable Customer Invoice Snapshot (Zero Purchase Cost / Admin Data)
+// ---------------------------------------------------------------------------
+
+export interface SharedInvoiceItem {
+  id: string;
+  productCode?: string;
+  description: string;
+  selectedSize?: string;
+  selectedColor?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface SharedInvoiceRecord {
+  token: string; // 64-char crypto-random hex
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceType: InvoiceType;
+  invoiceDate: string;
+  invoiceTime: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  deliveryOption: string;
+  items: SharedInvoiceItem[];
+  simpleDescription: string;
+  subtotal: number;
+  discount: number;
+  deliveryCharge: number;
+  otherCharges: number;
+  grandTotal: number;
+  totalPaid: number;
+  dueAmount: number;
+  advanceAmount: number;
+  status: InvoiceStatus;
+  shopName: string;
+  shopSubtitle: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopLogoDataUrl: string;
+  invoiceFooter: string;
+  revoked: boolean;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 

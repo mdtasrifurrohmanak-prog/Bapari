@@ -2,12 +2,18 @@ import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Ban,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   Edit3,
+  ExternalLink,
   History,
+  Link2,
+  MessageCircle,
   Plus,
   Printer,
+  Send,
   Share2,
   Trash2,
   Truck,
@@ -15,14 +21,31 @@ import {
   X,
 } from 'lucide-react';
 import { saveCourierMeta } from '../firebase/cloudStore';
+import { getOrCreateSharedInvoiceLink } from '../firebase/sharedInvoiceStore';
 import type { BusinessSettings, CustomerOrder, Invoice, UserRoleProfile } from '../types/business';
 import { buildLabelDataFromInvoice } from '../utils/courierLabel';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
-import { downloadBlob, generateElementPdfBlob, sharePdfBlob } from '../utils/exportPdfCsv';
+import { downloadBlob, sharePdfBlob } from '../utils/exportPdfCsv';
+import {
+  DEFAULT_INVOICE_PAPER_CONFIG,
+  INVOICE_PAPER_PRESETS,
+  buildInvoiceShareMessage,
+  buildMessengerShareUrl,
+  buildWhatsAppInvoiceUrl,
+  formatBangladeshWhatsAppPhone,
+  generateSizedInvoicePdfBlob,
+  getEffectiveInvoicePaperSize,
+  getInvoicePdfFilename,
+  printSizedInvoiceElement,
+  type InvoiceOrientation,
+  type InvoicePaperConfig,
+  type InvoicePaperPresetId,
+} from '../utils/invoicePaper';
 import { formatBDT, mulMoney } from '../utils/money';
 import { generateId } from '../utils/security';
 import { CourierLabelModal } from './CourierLabelModal';
 import { InvoicePrintableSheet } from './InvoicePrintableSheet';
+import { InvoiceThermalReceipt } from './InvoiceThermalReceipt';
 import { PaymentModal, type PaymentSubmitEntry } from './PaymentModal';
 
 interface InvoiceDetailModalProps {
@@ -70,7 +93,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 }) => {
   const isOwner = actor.role === 'owner';
   const offscreenPdfRef = useRef<HTMLDivElement>(null);
-  const [busyAction, setBusyAction] = useState<'download' | 'share' | null>(null);
+  const [busyAction, setBusyAction] = useState<'download' | 'print' | 'whatsapp' | 'messenger' | 'attach-pdf' | null>(null);
   const [toast, setToast] = useState('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showLabelModal, setShowLabelModal] = useState(false);
@@ -79,6 +102,28 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [showEditMode, setShowEditMode] = useState(false);
+
+  // Smart Print / PDF Paper Size state
+  const [paperConfig, setPaperConfig] = useState<InvoicePaperConfig>(DEFAULT_INVOICE_PAPER_CONFIG);
+  const effectivePaper = getEffectiveInvoicePaperSize(paperConfig);
+  const activePreset =
+    INVOICE_PAPER_PRESETS.find((p) => p.id === paperConfig.presetId) ?? INVOICE_PAPER_PRESETS[0];
+  const offscreenWidthPx = effectivePaper.isThermal
+    ? effectivePaper.wMm <= 62
+      ? 290
+      : 380
+    : 794;
+
+  // Smart Share Dialog state (official WhatsApp wa.me / Messenger share links + Web Share PDF)
+  const [shareModal, setShareModal] = useState<{
+    mode: 'whatsapp' | 'messenger';
+    shareUrl: string;
+    message: string;
+    waUrl: string;
+    messengerUrl: string;
+    waPhone: string | null;
+  } | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Edit form state (preserve productId/productCode for stock & profit sync!)
   const [editName, setEditName] = useState(invoice.customerName);
@@ -113,36 +158,120 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
   const showToastMessage = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3500);
+    setTimeout(() => setToast(''), 3800);
+  };
+
+  const handleSelectPreset = (presetId: InvoicePaperPresetId) => {
+    const preset = INVOICE_PAPER_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setPaperConfig((prev) => ({
+      presetId: preset.id,
+      widthMm: preset.id === 'custom' ? (prev.presetId === 'custom' ? prev.widthMm : preset.widthMm) : preset.widthMm,
+      heightMm: preset.id === 'custom' ? (prev.presetId === 'custom' ? prev.heightMm : preset.heightMm) : preset.heightMm,
+      orientation: preset.supportsOrientation ? prev.orientation : 'portrait',
+    }));
+  };
+
+  const handleSetOrientation = (orientation: InvoiceOrientation) => {
+    setPaperConfig((prev) => ({ ...prev, orientation }));
   };
 
   const handleDownloadPdf = async () => {
     if (!offscreenPdfRef.current) return;
     setBusyAction('download');
     try {
-      const blob = await generateElementPdfBlob(offscreenPdfRef.current);
-      downloadBlob(blob, `${invoice.invoiceNumber}.pdf`);
-      showToastMessage('PDF ডাউনলোড শুরু হয়েছে।');
+      const blob = await generateSizedInvoicePdfBlob(offscreenPdfRef.current, paperConfig);
+      const filename = getInvoicePdfFilename(invoice.invoiceNumber, paperConfig);
+      downloadBlob(blob, filename);
+      showToastMessage(`${filename} ডাউনলোড শুরু হয়েছে।`);
     } catch {
-      showToastMessage('PDF তৈরি করতে সমস্যা হয়েছে।');
+      showToastMessage('PDF তৈরি করতে সমস্যা হয়েছে।');
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleSharePdf = async () => {
+  const handlePrint = async () => {
     if (!offscreenPdfRef.current) return;
-    setBusyAction('share');
+    setBusyAction('print');
     try {
-      const blob = await generateElementPdfBlob(offscreenPdfRef.current);
+      await printSizedInvoiceElement(
+        offscreenPdfRef.current,
+        paperConfig,
+        `${invoice.invoiceNumber} - ${settings.shopName}`
+      );
+    } catch (err) {
+      showToastMessage(err instanceof Error ? err.message : 'প্রিন্ট করা যায়নি।');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleOpenShare = async (mode: 'whatsapp' | 'messenger') => {
+    setBusyAction(mode);
+    try {
+      const { url: shareUrl } = await getOrCreateSharedInvoiceLink(invoice, settings, actor);
+      const waPhone = formatBangladeshWhatsAppPhone(invoice.customerPhone);
+      const message = buildInvoiceShareMessage(invoice, settings.shopName, shareUrl);
+      const waUrl = buildWhatsAppInvoiceUrl(waPhone, message);
+      const messengerUrl = buildMessengerShareUrl(shareUrl);
+      setCopiedLink(false);
+      setShareModal({
+        mode,
+        shareUrl,
+        message,
+        waUrl,
+        messengerUrl,
+        waPhone,
+      });
+    } catch {
+      // Fallback: even if offline/Firestore write fails, still allow sharing text summary via WhatsApp
+      if (mode === 'whatsapp') {
+        const waPhone = formatBangladeshWhatsAppPhone(invoice.customerPhone);
+        const message = buildInvoiceShareMessage(invoice, settings.shopName);
+        setCopiedLink(false);
+        setShareModal({
+          mode: 'whatsapp',
+          shareUrl: '',
+          message,
+          waUrl: buildWhatsAppInvoiceUrl(waPhone, message),
+          messengerUrl: '',
+          waPhone,
+        });
+        showToastMessage('সিকিউর লিংক তৈরি হয়নি — শুধু ইনভয়েস তথ্যসহ WhatsApp প্রস্তুত হয়েছে।');
+      } else {
+        showToastMessage('সিকিউর শেয়ার লিংক তৈরি করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleCopyShareLink = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLink(true);
+      showToastMessage('সিকিউর ইনভয়েস লিংক কপি হয়েছে।');
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      showToastMessage('লিংক কপি করা যায়নি — অনুগ্রহ করে ম্যানুয়ালি কপি করুন।');
+    }
+  };
+
+  const handleAttachPdfViaWebShare = async () => {
+    if (!offscreenPdfRef.current) return;
+    setBusyAction('attach-pdf');
+    try {
+      const blob = await generateSizedInvoicePdfBlob(offscreenPdfRef.current, paperConfig);
+      const filename = getInvoicePdfFilename(invoice.invoiceNumber, paperConfig);
       const result = await sharePdfBlob(
         blob,
-        `${invoice.invoiceNumber}.pdf`,
+        filename,
         `${settings.shopName} - ${invoice.invoiceNumber}`,
         `${invoice.customerName}-এর ইনভয়েস (${invoice.invoiceNumber}), মোট: ${formatBDT(invoice.grandTotal)}`
       );
       if (result === 'downloaded') {
-        showToastMessage('এই ব্রাউজারে সরাসরি PDF শেয়ার সমর্থিত নয় — ফাইল ডাউনলোড করা হয়েছে।');
+        showToastMessage('এই ব্রাউজারে সরাসরি PDF এটাচ সমর্থিত নয় — ফাইল ডাউনলোড করা হয়েছে, চ্যাটে ম্যানুয়ালি এটাচ করুন।');
       } else if (result === 'shared') {
         showToastMessage('PDF সফলভাবে শেয়ার করা হয়েছে।');
       }
@@ -151,12 +280,6 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
     } finally {
       setBusyAction(null);
     }
-  };
-
-  const handlePrint = () => {
-    delete document.body.dataset.printMode;
-    document.getElementById('bapari-dynamic-label-page-style')?.remove();
-    window.print();
   };
 
   const handleConfirmCancel = async (e?: React.FormEvent) => {
@@ -222,18 +345,42 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
       {typeof document !== 'undefined' &&
         createPortal(
           <div className="hidden print-only-container">
-            <InvoicePrintableSheet invoice={invoice} settings={settings} />
+            {effectivePaper.isThermal ? (
+              <InvoiceThermalReceipt
+                invoice={invoice}
+                settings={settings}
+                widthMm={effectivePaper.wMm}
+              />
+            ) : (
+              <InvoicePrintableSheet invoice={invoice} settings={settings} />
+            )}
           </div>,
           document.body
         )}
 
-      {/* Offscreen 794px Sheet for Pixel-Perfect PDF */}
+      {/* Offscreen Sheet / Thermal Receipt sized to selected paper for crisp PDF & iframe print */}
       <div
         aria-hidden="true"
         className="no-print"
-        style={{ position: 'fixed', left: '-9999px', top: 0, width: '794px', zIndex: -1 }}
+        style={{
+          position: 'fixed',
+          left: '-9999px',
+          top: 0,
+          width: `${offscreenWidthPx}px`,
+          zIndex: -1,
+          backgroundColor: '#ffffff',
+        }}
       >
-        <InvoicePrintableSheet invoice={invoice} settings={settings} sheetRef={offscreenPdfRef} />
+        {effectivePaper.isThermal ? (
+          <InvoiceThermalReceipt
+            invoice={invoice}
+            settings={settings}
+            widthMm={effectivePaper.wMm}
+            sheetRef={offscreenPdfRef}
+          />
+        ) : (
+          <InvoicePrintableSheet invoice={invoice} settings={settings} sheetRef={offscreenPdfRef} />
+        )}
       </div>
 
       <div className="no-print fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4">
@@ -266,43 +413,56 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </button>
           </div>
 
-          {/* Primary Actions Toolbar */}
-          <div className="bg-white border-b border-[#E2E8E4] px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          {/* Primary 4-Button Smart Action Toolbar + Existing Invoice Management Actions */}
+          <div className="bg-white border-b border-[#E2E8E4] px-3 sm:px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
             <button
               type="button"
               onClick={handleDownloadPdf}
               disabled={busyAction !== null}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#145335] disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="min-h-[38px] px-3 rounded-xl bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#145335] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              <span>{busyAction === 'download' ? 'তৈরি হচ্ছে...' : 'PDF ডাউনলোড'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSharePdf}
-              disabled={busyAction !== null}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#C9A227] text-[#082819] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#d8b23b] disabled:opacity-60 whitespace-nowrap shrink-0"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>{busyAction === 'share' ? 'প্রস্তুত হচ্ছে...' : 'PDF শেয়ার'}</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>{busyAction === 'download' ? 'তৈরি হচ্ছে...' : 'Download PDF'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] whitespace-nowrap shrink-0"
+              disabled={busyAction !== null}
+              className="min-h-[38px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Printer className="w-4 h-4" />
-              <span>প্রিন্ট</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>{busyAction === 'print' ? 'প্রস্তুত হচ্ছে...' : 'Print Invoice'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setShowLabelModal(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#0D3B26]/30 bg-[#E7F4EC] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D8EDE1] whitespace-nowrap shrink-0"
+              onClick={() => handleOpenShare('whatsapp')}
+              disabled={busyAction !== null}
+              className="min-h-[38px] px-3 rounded-xl bg-[#16A34A] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#15803D] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Truck className="w-4 h-4" />
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>{busyAction === 'whatsapp' ? 'লিংক তৈরি...' : 'WhatsApp Share'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOpenShare('messenger')}
+              disabled={busyAction !== null}
+              className="min-h-[38px] px-3 rounded-xl bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#1D4ED8] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{busyAction === 'messenger' ? 'লিংক তৈরি...' : 'Messenger Share'}</span>
+            </button>
+
+            <div className="h-5 w-px bg-[#E2E8E4] shrink-0 mx-0.5" />
+
+            <button
+              type="button"
+              onClick={() => setShowLabelModal(true)}
+              className="min-h-[38px] px-3 rounded-xl border border-[#0D3B26]/30 bg-[#E7F4EC] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D8EDE1] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Truck className="w-3.5 h-3.5" />
               <span>Print Label</span>
             </button>
 
@@ -310,9 +470,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(true)}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#15803D] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#166534] whitespace-nowrap shrink-0"
+                className="min-h-[38px] px-3 rounded-xl bg-[#C9A227] text-[#082819] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#d8b23b] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Wallet className="w-4 h-4" />
+                <Wallet className="w-3.5 h-3.5" />
                 <span>Payment Update</span>
               </button>
             )}
@@ -321,7 +481,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowEditMode((v) => !v)}
-                className="min-h-[40px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] whitespace-nowrap shrink-0"
+                className="min-h-[38px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>{showEditMode ? 'প্রিভিউ দেখুন' : 'সংশোধন / ফেরত'}</span>
@@ -336,13 +496,111 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   setCancelReason('');
                   setShowCancelConfirm(true);
                 }}
-                className="min-h-[40px] px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-100 whitespace-nowrap shrink-0"
+                className="min-h-[38px] px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-100 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Ban className="w-3.5 h-3.5" />
                 <span>ইনভয়েস বাতিল</span>
               </button>
             )}
           </div>
+
+          {/* Print Size & Orientation Selector Bar */}
+          {!showEditMode && (
+            <div className="bg-[#F4F8F5] border-b border-[#DCE6DF] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-[11px] font-bold text-[#0D3B26] whitespace-nowrap mr-1">
+                  Print Size:
+                </span>
+                {INVOICE_PAPER_PRESETS.map((preset) => {
+                  const active = paperConfig.presetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSelectPreset(preset.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap shrink-0 cursor-pointer border ${
+                        active
+                          ? 'bg-[#0D3B26] text-white border-[#0D3B26] shadow-xs'
+                          : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {paperConfig.presetId === 'custom' && (
+                  <div className="flex items-center gap-1 text-[11px] text-[#334155]">
+                    <input
+                      type="number"
+                      min={40}
+                      max={420}
+                      aria-label="Custom width mm"
+                      value={paperConfig.widthMm}
+                      onChange={(e) =>
+                        setPaperConfig((prev) => ({
+                          ...prev,
+                          widthMm: Number(e.target.value) || 40,
+                        }))
+                      }
+                      className="w-14 h-7 rounded-md border border-[#CBD5E1] bg-white px-1.5 text-center tabular-nums text-[11px]"
+                    />
+                    <span>×</span>
+                    <input
+                      type="number"
+                      min={60}
+                      max={600}
+                      aria-label="Custom height mm"
+                      value={paperConfig.heightMm}
+                      onChange={(e) =>
+                        setPaperConfig((prev) => ({
+                          ...prev,
+                          heightMm: Number(e.target.value) || 60,
+                        }))
+                      }
+                      className="w-14 h-7 rounded-md border border-[#CBD5E1] bg-white px-1.5 text-center tabular-nums text-[11px]"
+                    />
+                    <span className="text-[#64748B]">mm</span>
+                  </div>
+                )}
+
+                {activePreset.supportsOrientation && !effectivePaper.isThermal && (
+                  <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-white overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleSetOrientation('portrait')}
+                      className={`px-2 py-1 text-[10px] font-semibold cursor-pointer ${
+                        paperConfig.orientation === 'portrait'
+                          ? 'bg-[#0D3B26] text-white'
+                          : 'text-[#475569] hover:bg-[#F1F5F3]'
+                      }`}
+                    >
+                      Portrait
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetOrientation('landscape')}
+                      className={`px-2 py-1 text-[10px] font-semibold cursor-pointer ${
+                        paperConfig.orientation === 'landscape'
+                          ? 'bg-[#0D3B26] text-white'
+                          : 'text-[#475569] hover:bg-[#F1F5F3]'
+                      }`}
+                    >
+                      Landscape
+                    </button>
+                  </div>
+                )}
+
+                <span className="text-[10px] font-semibold text-[#52665C] tabular-nums">
+                  {effectivePaper.isThermal
+                    ? `${effectivePaper.wMm}mm Thermal`
+                    : `${effectivePaper.wMm} × ${effectivePaper.hMm} mm`}
+                </span>
+              </div>
+            </div>
+          )}
 
           {toast && (
             <div className="bg-[#ECFDF5] border-b border-[#A7F3D0] px-4 py-2 text-xs font-medium text-[#065F46] flex items-center gap-2 shrink-0">
@@ -543,11 +801,24 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </form>
             ) : (
               <>
-                {/* Responsive Scrollable Customer-Facing Sheet Preview (NO Purchase Cost / Profit) */}
+                {/* Live Print Preview matching selected paper size (NO Purchase Cost / Profit) */}
                 <div className="overflow-x-auto pb-2">
-                  <div className="mx-auto w-[794px] shadow-md rounded-lg overflow-hidden">
-                    <InvoicePrintableSheet invoice={invoice} settings={settings} />
-                  </div>
+                  {effectivePaper.isThermal ? (
+                    <div
+                      className="mx-auto shadow-md rounded-lg overflow-hidden border border-[#E2E8E4] bg-white"
+                      style={{ width: `${offscreenWidthPx}px` }}
+                    >
+                      <InvoiceThermalReceipt
+                        invoice={invoice}
+                        settings={settings}
+                        widthMm={effectivePaper.wMm}
+                      />
+                    </div>
+                  ) : (
+                    <div className="mx-auto w-[794px] shadow-md rounded-lg overflow-hidden bg-white">
+                      <InvoicePrintableSheet invoice={invoice} settings={settings} />
+                    </div>
+                  )}
                 </div>
 
                 {/* Cancellation Audit Record (Visible when invoice is VOID / Cancelled) */}
@@ -724,6 +995,140 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             });
           }}
         />
+      )}
+      {/* WhatsApp & Messenger Official Share Modal (NO window.open, NO false account verification) */}
+      {shareModal && (
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden">
+            <div className="bg-[#0D3B26] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {shareModal.mode === 'whatsapp' ? (
+                  <MessageCircle className="w-5 h-5 text-[#4ADE80] shrink-0" />
+                ) : (
+                  <Send className="w-5 h-5 text-[#60A5FA] shrink-0" />
+                )}
+                <h3 className="text-sm font-bold truncate">
+                  {shareModal.mode === 'whatsapp' ? 'WhatsApp-এ ইনভয়েস শেয়ার' : 'Messenger-এ ইনভয়েস শেয়ার'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModal(null)}
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="rounded-xl bg-[#F4F8F5] border border-[#DCE6DF] p-3 text-xs text-[#0F1F17] space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#52665C]">ইনভয়েস নং:</span>
+                  <strong className="font-mono-num">{invoice.invoiceNumber}</strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#52665C]">কাস্টমার:</span>
+                  <strong>{invoice.customerName}</strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#52665C]">মোট বিল:</span>
+                  <strong className="tabular-nums text-[#0D3B26]">{formatBDT(invoice.grandTotal)}</strong>
+                </div>
+                {shareModal.mode === 'whatsapp' && (
+                  <div className="flex justify-between gap-2 pt-1 border-t border-[#DCE6DF]">
+                    <span className="text-[#52665C]">মোবাইল নম্বর:</span>
+                    <strong className="font-mono-num">
+                      {shareModal.waPhone ? `+${shareModal.waPhone}` : 'পাওয়া যায়নি / সঠিক নয়'}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              {shareModal.shareUrl && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-[#0F1F17] flex items-center gap-1">
+                    <Link2 className="w-3.5 h-3.5 text-[#0D3B26]" />
+                    <span>সিকিউর কাস্টমার ইনভয়েস লিংক</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={shareModal.shareUrl}
+                      className="flex-1 min-w-0 h-9 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-[11px] text-[#334155] font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareLink(shareModal.shareUrl)}
+                      className="h-9 px-3 rounded-lg bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#145335] shrink-0 cursor-pointer"
+                    >
+                      {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedLink ? 'কপিড' : 'কপি'}</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[#64748B]">
+                    এই লিংকে কোনো ক্রয়মূল্য বা অ্যাডমিন তথ্য নেই। ইনভয়েস বাতিল করলে লিংকটি স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যাবে।
+                  </p>
+                </div>
+              )}
+
+              {shareModal.mode === 'whatsapp' && (
+                <p className="text-[11px] text-[#475569] bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  {shareModal.waPhone
+                    ? 'বাটনে ক্লিক করলে অফিসিয়াল WhatsApp চ্যাট খুলবে — মেসেজটি নিজে যাচাই করে Send করুন। (এই নম্বরে WhatsApp অ্যাকাউন্ট আছে কি না তা স্বয়ংক্রিয়ভাবে যাচাই করা হয় না।)'
+                    : 'কাস্টমারের সঠিক ফোন নম্বর সংরক্ষিত নেই। বাটনে ক্লিক করলে WhatsApp খুলবে, যেখানে আপনি কাস্টমার বেছে নিয়ে মেসেজ পাঠাতে পারবেন।'}
+                </p>
+              )}
+
+              {shareModal.mode === 'messenger' && (
+                <p className="text-[11px] text-[#475569] bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+                  অফিসিয়াল শেয়ার ডায়ালগ খুলবে অথবা উপরের লিংকটি কপি করে কাস্টমারের Messenger ইনবক্সে পেস্ট করুন।
+                </p>
+              )}
+
+              <div className="flex flex-col gap-2">
+                {shareModal.mode === 'whatsapp' ? (
+                  <a
+                    href={shareModal.waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[42px] rounded-xl bg-[#16A34A] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#15803D]"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp চ্যাট খুলুন</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                  </a>
+                ) : (
+                  <a
+                    href={shareModal.messengerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[42px] rounded-xl bg-[#2563EB] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#1D4ED8]"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Messenger / Facebook শেয়ার</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAttachPdfViaWebShare}
+                  disabled={busyAction !== null}
+                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#F7F9F8] disabled:opacity-60 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>
+                    {busyAction === 'attach-pdf'
+                      ? 'PDF তৈরি হচ্ছে...'
+                      : `PDF ফাইল শেয়ার / ডাউনলোড (${activePreset.label})`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

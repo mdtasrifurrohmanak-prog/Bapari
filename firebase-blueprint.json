@@ -110,6 +110,8 @@
         "supplierName": { "type": "string", "maxLength": 120 },
         "description": { "type": "string", "maxLength": 500 },
         "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "additionalImageCount": { "type": "number" },
+        "barcodeValue": { "type": "string", "maxLength": 64 },
         "isFeatured": { "type": "boolean" },
         "active": { "type": "boolean" },
         "createdByUid": { "type": "string", "maxLength": 128 },
@@ -117,6 +119,60 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "name", "code", "category", "size", "color", "stockQuantity", "lowStockThreshold", "supplierName", "description", "imageDataUrl", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "ProductGalleryImage": {
+      "title": "ProductGalleryImage",
+      "description": "Additional gallery image stored separately from the Product main image (max 6 per product).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "sortOrder": { "type": "number" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "productId", "imageDataUrl", "sortOrder", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "SharedInvoice": {
+      "title": "SharedInvoice",
+      "description": "Token-gated customer-safe invoice snapshot for WhatsApp/Messenger sharing. Contains zero purchase cost or admin-only data.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "invoiceType": { "type": "string", "enum": ["simple", "itemized"] },
+        "invoiceDate": { "type": "string", "maxLength": 20 },
+        "invoiceTime": { "type": "string", "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "deliveryOption": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "simpleDescription": { "type": "string", "maxLength": 300 },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "otherCharges": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "advanceAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["paid", "partial", "unpaid", "cancelled"] },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "shopSubtitle": { "type": "string", "maxLength": 120 },
+        "shopAddress": { "type": "string", "maxLength": 300 },
+        "shopPhone": { "type": "string", "maxLength": 40 },
+        "shopLogoDataUrl": { "type": "string", "maxLength": 450000 },
+        "invoiceFooter": { "type": "string", "maxLength": 400 },
+        "revoked": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["token", "invoiceId", "invoiceNumber", "invoiceType", "invoiceDate", "invoiceTime", "customerName", "customerPhone", "items", "subtotal", "discount", "deliveryCharge", "otherCharges", "grandTotal", "totalPaid", "dueAmount", "advanceAmount", "status", "shopName", "revoked", "createdByUid", "createdAt", "updatedAt"]
     },
     "ProductCost": {
       "title": "ProductCost",
@@ -1194,6 +1250,14 @@
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "POS & customer-visible active BAPARI product catalog (shoes, panjabi, three-piece) without private purchase costs."
+    },
+    "/products/{productId}/gallery/{imageId}": {
+      "schema": { "$ref": "#/entities/ProductGalleryImage" },
+      "description": "Additional gallery images for a product (max 6 per product, separate from Main Image)."
+    },
+    "/sharedInvoices/{token}": {
+      "schema": { "$ref": "#/entities/SharedInvoice" },
+      "description": "Unguessable 64-hex token-gated customer invoice links (no public list, no purchase costs)."
     },
     "/productCosts/{productId}": {
       "schema": { "$ref": "#/entities/ProductCost" },

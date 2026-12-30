@@ -14,6 +14,9 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { deleteAllProductGalleryImages } from './productGalleryStore';
+import { revokeSharedInvoicesForInvoice } from './sharedInvoiceStore';
+import { sanitizeBarcodeInput } from '../utils/barcode';
 import {
   getAllCustomers as getLocalCustomers,
   getAllInvoices as getLocalInvoices,
@@ -413,6 +416,14 @@ export function subscribeCustomerProducts(
           }),
           description: raw.description,
           imageDataUrl: raw.imageDataUrl,
+          additionalImageCount:
+            typeof raw.additionalImageCount === 'number' && raw.additionalImageCount > 0
+              ? Math.min(6, Math.floor(raw.additionalImageCount))
+              : undefined,
+          barcodeValue:
+            typeof raw.barcodeValue === 'string' && raw.barcodeValue.trim()
+              ? raw.barcodeValue.trim()
+              : undefined,
           isFeatured: raw.isFeatured === true,
         });
       });
@@ -617,6 +628,8 @@ export interface SaveProductInput {
   supplierName: string;
   description: string;
   imageDataUrl: string;
+  additionalImageCount?: number;
+  barcodeValue?: string;
   active: boolean;
   stockNote?: string;
 }
@@ -626,7 +639,7 @@ export async function saveCloudProduct(
   existingProduct: Product | undefined,
   existingProducts: Product[],
   actor: UserRoleProfile
-): Promise<void> {
+): Promise<string> {
   if (actor.role !== 'owner') {
     throw new Error('পণ্য যোগ বা সম্পাদনার অনুমতি শুধুমাত্র অ্যাডমিনের রয়েছে।');
   }
@@ -711,6 +724,16 @@ export async function saveCloudProduct(
     supplierName: input.supplierName.trim().slice(0, 120),
     description: input.description.trim().slice(0, 500),
     imageDataUrl: input.imageDataUrl.slice(0, 450000),
+    additionalImageCount:
+      typeof input.additionalImageCount === 'number'
+        ? Math.max(0, Math.min(6, Math.floor(input.additionalImageCount)))
+        : existingProduct?.additionalImageCount,
+    barcodeValue: (() => {
+      const cleaned = sanitizeBarcodeInput(
+        input.barcodeValue ?? existingProduct?.barcodeValue ?? code
+      );
+      return cleaned || undefined;
+    })(),
     isFeatured: existingProduct?.isFeatured === true ? true : undefined,
     active: input.active,
     lastStockOrderId: existingProduct?.lastStockOrderId,
@@ -761,8 +784,45 @@ export async function saveCloudProduct(
 
   try {
     await batch.commit();
+    return productId;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `products/${productId}`);
+    throw err;
+  }
+}
+
+export async function regenerateProductBarcode(
+  productId: string,
+  nextBarcodeValue: string,
+  existingProducts: Product[],
+  actor: UserRoleProfile
+): Promise<string> {
+  if (actor.role !== 'owner') {
+    throw new Error('বারকোড পরিবর্তনের অনুমতি শুধুমাত্র অ্যাডমিনের রয়েছে।');
+  }
+  const clean = sanitizeBarcodeInput(nextBarcodeValue);
+  if (!clean) {
+    throw new Error('সঠিক বারকোড কোড লিখুন (ইংরেজি অক্ষর, সংখ্যা, - বা _ )।');
+  }
+  const conflict = existingProducts.find(
+    (p) =>
+      p.id !== productId &&
+      (sanitizeBarcodeInput(p.barcodeValue || '') === clean ||
+        sanitizeBarcodeInput(p.code) === clean)
+  );
+  if (conflict) {
+    throw new Error(`"${clean}" বারকোডটি ইতিমধ্যেই "${conflict.name}" পণ্যে ব্যবহৃত হয়েছে।`);
+  }
+  const nowIso = new Date().toISOString();
+  try {
+    await updateDoc(doc(db, 'products', productId), {
+      barcodeValue: clean,
+      updatedAt: nowIso,
+    });
+    return clean;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `products/${productId}`);
+    throw err;
   }
 }
 
@@ -789,6 +849,8 @@ export async function deleteCloudProduct(productId: string, actor: UserRoleProfi
   if (actor.role !== 'owner') {
     throw new Error('পণ্য মুছে ফেলার অনুমতি শুধুমাত্র অ্যাডমিনের রয়েছে।');
   }
+  // Delete any additional gallery images first while parent doc still exists for security rules
+  await deleteAllProductGalleryImages(productId);
   const batch = writeBatch(db);
   batch.delete(doc(db, 'products', productId));
   batch.delete(doc(db, 'productCosts', productId));
@@ -805,6 +867,10 @@ export async function deleteCloudProductsBulk(productIds: string[], actor: UserR
   }
   const uniqueIds = Array.from(new Set(productIds.filter(Boolean)));
   if (uniqueIds.length === 0) return;
+
+  for (const productId of uniqueIds) {
+    await deleteAllProductGalleryImages(productId);
+  }
 
   try {
     // Each product removes 2 docs (products + productCosts), so chunk by 200 products (400 writes)
@@ -1851,6 +1917,8 @@ export async function cancelCloudInvoice(params: {
         });
       }
     });
+    // Revoke any active public share links for this cancelled invoice
+    void revokeSharedInvoicesForInvoice(invoice.id);
   } catch (err) {
     if (
       err instanceof Error &&

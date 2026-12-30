@@ -39,6 +39,7 @@ import { InvoiceDetailModal } from './components/InvoiceDetailModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import type { PaymentSubmitEntry } from './components/PaymentModal';
 import { PinLockScreen } from './components/PinLockScreen';
+import { PublicSharedInvoiceView } from './components/PublicSharedInvoiceView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { computeCustomersWithStats, getDefaultSettings } from './db/database';
 import {
@@ -1654,6 +1655,7 @@ function AppShell() {
               products={products}
               productCosts={productCosts}
               stockMovements={stockMovements}
+              settings={settings}
               actor={actor}
               selectedMainCategory={selectedInventoryCategory}
               onMainCategoryChange={setSelectedInventoryCategory}
@@ -2005,6 +2007,17 @@ function AppShell() {
 }
 
 export default function App() {
+  const shareToken =
+    typeof window !== 'undefined'
+      ? (new URLSearchParams(window.location.search).get('invoiceShare') || '').trim()
+      : '';
+  if (/^[a-f0-9]{64}$/i.test(shareToken)) {
+    return (
+      <ErrorBoundary>
+        <PublicSharedInvoiceView token={shareToken.toLowerCase()} />
+      </ErrorBoundary>
+    );
+  }
   return (
     <ErrorBoundary>
       <AppShell />

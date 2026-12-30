@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Plus, Trash2, UserCheck } from 'lucide-react';
+import { Barcode, CheckCircle2, Plus, Trash2, UserCheck, Volume2, VolumeX } from 'lucide-react';
 import { InvoiceStamp } from '../components/InvoiceStamp';
 import { ProductSelectorDropdown } from '../components/ProductSelectorDropdown';
 import { createCloudInvoice } from '../firebase/cloudStore';
+import { matchProductByBarcodeOrSku, playScanBeep } from '../utils/barcode';
 import type {
   BusinessSettings,
   Customer,
@@ -98,6 +99,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const submitLockRef = useRef(false);
   const [error, setError] = useState('');
+
+  // Barcode Scanner POS state
+  const [scanInput, setScanInput] = useState('');
+  const [scanFeedback, setScanFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [scanSoundEnabled, setScanSoundEnabled] = useState(true);
+  const scanInputRef = useRef<HTMLInputElement | null>(null);
 
   const isOwner = actor.role === 'owner';
   const showPurchasePrice = canViewPurchasePrice(actor);
@@ -205,6 +212,82 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         unitPrice: prod.sellingPrice && prod.sellingPrice > 0 ? String(prod.sellingPrice) : '',
       },
     ]);
+  };
+
+  const handleBarcodeScanSubmit = (rawValue?: string) => {
+    const queryStr = (rawValue ?? scanInput).trim();
+    if (!queryStr) return;
+
+    setScanFeedback(null);
+    setError('');
+
+    const matched = matchProductByBarcodeOrSku(products, queryStr);
+    if (!matched) {
+      if (scanSoundEnabled) playScanBeep('error');
+      setScanFeedback({
+        type: 'error',
+        text: `"${queryStr}" কোড/বারকোডের কোনো সক্রিয় পণ্য পাওয়া যায়নি।`,
+      });
+      setScanInput('');
+      scanInputRef.current?.focus();
+      return;
+    }
+
+    if (matched.stockQuantity <= 0) {
+      if (scanSoundEnabled) playScanBeep('error');
+      setScanFeedback({
+        type: 'error',
+        text: `"${matched.name}" (${matched.code}) এর স্টক শেষ (0টি)!`,
+      });
+      setScanInput('');
+      scanInputRef.current?.focus();
+      return;
+    }
+
+    const existingRow = items.find((r) => r.productId === matched.id);
+    if (existingRow) {
+      const curQty = parseFloat(existingRow.quantity) || 0;
+      if (curQty + 1 > matched.stockQuantity) {
+        if (scanSoundEnabled) playScanBeep('error');
+        setScanFeedback({
+          type: 'error',
+          text: `"${matched.name}" এর সর্বোচ্চ স্টক ${matched.stockQuantity}টি। আর বাড়ানো যাবে না!`,
+        });
+        setScanInput('');
+        scanInputRef.current?.focus();
+        return;
+      }
+      // Refresh unitPrice from latest live Firestore sellingPrice if product has a fixed price
+      const livePriceStr =
+        matched.sellingPrice && matched.sellingPrice > 0
+          ? String(matched.sellingPrice)
+          : existingRow.unitPrice;
+      setItems((prev) =>
+        prev.map((r) =>
+          r.id === existingRow.id
+            ? { ...r, quantity: String(curQty + 1), maxStock: matched.stockQuantity, unitPrice: livePriceStr }
+            : r
+        )
+      );
+      if (scanSoundEnabled) playScanBeep('success');
+      setScanFeedback({
+        type: 'success',
+        text: `"${matched.name}" পরিমাণ বেড়ে ${curQty + 1}টি হয়েছে${
+          matched.sellingPrice && matched.sellingPrice > 0 ? ` · ${formatBDT(matched.sellingPrice)}` : ''
+        }`,
+      });
+    } else {
+      handleSelectProduct(matched);
+      if (scanSoundEnabled) playScanBeep('success');
+      setScanFeedback({
+        type: 'success',
+        text: `যুক্ত হয়েছে: "${matched.name}" (${matched.code})${
+          matched.sellingPrice && matched.sellingPrice > 0 ? ` · ${formatBDT(matched.sellingPrice)}` : ''
+        }`,
+      });
+    }
+    setScanInput('');
+    scanInputRef.current?.focus();
   };
 
   const handleAddManualItemRow = () => {
@@ -445,6 +528,73 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Barcode Scanner POS Input Bar */}
+          {products.length > 0 && (
+            <div className="bg-gradient-to-r from-[#071A12] to-[#0D3B26] rounded-2xl p-4 text-white space-y-2.5 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#183528] border border-[#42C995]/40 flex items-center justify-center shrink-0">
+                    <Barcode className="w-4 h-4 text-[#42C995]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">Barcode Scanner POS</div>
+                    <div className="text-[10.5px] text-[#B8D4C5] truncate">
+                      বারকোড স্ক্যান করুন অথবা SKU লিখে Enter চাপুন — ডেটাবেস থেকে সর্বশেষ দাম লোড হবে
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScanSoundEnabled((v) => !v)}
+                  title={scanSoundEnabled ? 'স্ক্যান সাউন্ড বন্ধ করুন' : 'স্ক্যান সাউন্ড চালু করুন'}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
+                >
+                  {scanSoundEnabled ? (
+                    <Volume2 className="w-4 h-4 text-[#42C995]" />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-white/60" />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  ref={scanInputRef}
+                  type="text"
+                  value={scanInput}
+                  onChange={(e) => setScanInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleBarcodeScanSubmit();
+                    }
+                  }}
+                  placeholder="স্ক্যান করুন বা SKU লিখুন (যেমন: SH-001)..."
+                  className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-white px-3.5 text-sm font-mono-num font-bold text-[#0F1F17] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#42C995]"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleBarcodeScanSubmit()}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#42C995] hover:bg-[#35B583] text-[#071A12] text-xs font-extrabold whitespace-nowrap shrink-0 transition"
+                >
+                  যোগ করুন
+                </button>
+              </div>
+
+              {scanFeedback && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                    scanFeedback.type === 'success'
+                      ? 'bg-[#42C995]/20 border border-[#42C995]/40 text-[#D1FAE5]'
+                      : 'bg-rose-500/25 border border-rose-400/50 text-rose-100'
+                  }`}
+                >
+                  {scanFeedback.text}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Searchable Product Dropdown Selector */}
           {products.length > 0 && (
             <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-5 space-y-2.5">
