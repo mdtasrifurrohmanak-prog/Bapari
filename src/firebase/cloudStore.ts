@@ -34,7 +34,11 @@ import type {
   PaymentEntry,
   PaymentMethod,
   Product,
+  ProductColorVariant,
   ProductCost,
+  ProductDiscount,
+  ProductImageAsset,
+  ProductSizeStock,
   ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
@@ -42,6 +46,11 @@ import type {
   UserRoleProfile,
   UserRoleType,
 } from '../types/business';
+import {
+  sanitizeProductColorVariants,
+  sanitizeProductDiscount,
+  sanitizeProductSizeStocks,
+} from '../utils/productPricing';
 import {
   DEFAULT_SHOP_NAME,
   DEFAULT_SHOP_SUBTITLE,
@@ -391,6 +400,15 @@ export function subscribeCustomerProducts(
           Array.isArray(raw.colors) && raw.colors.length > 0
             ? dedupeOrderedStrings(raw.colors)
             : undefined;
+        const safeColorVariants =
+          Array.isArray(raw.colorVariants) && raw.colorVariants.length > 0
+            ? sanitizeProductColorVariants(raw.colorVariants)
+            : undefined;
+        const safeSizeStocks =
+          Array.isArray(raw.sizeStocks) && raw.sizeStocks.length > 0
+            ? sanitizeProductSizeStocks(raw.sizeStocks)
+            : undefined;
+        const safeDiscount = sanitizeProductDiscount(raw.discount);
         return stripUndefined({
           id: raw.id,
           name: raw.name,
@@ -402,6 +420,13 @@ export function subscribeCustomerProducts(
           sizes: safeSizes,
           colors: safeColors,
           variants: safeVariants,
+          colorVariants: safeColorVariants,
+          sizeStocks: safeSizeStocks,
+          discount: safeDiscount,
+          galleryImageCount:
+            typeof raw.galleryImageCount === 'number' && raw.galleryImageCount >= 0
+              ? Math.floor(raw.galleryImageCount)
+              : undefined,
           sellingPrice: publicSellingPrice,
           inStock: isProductInStock({
             size: raw.size,
@@ -599,6 +624,23 @@ export async function saveCloudSettings(
   }
 }
 
+export interface SaveProductGalleryImageInput {
+  id: string;
+  imageDataUrl: string;
+  label?: string;
+  isMain: boolean;
+  sortOrder: number;
+  createdAt?: string;
+}
+
+export interface SaveProductColorImageInput {
+  id: string;
+  colorId: string;
+  imageDataUrl: string;
+  label?: string;
+  createdAt?: string;
+}
+
 export interface SaveProductInput {
   id?: string;
   name: string;
@@ -610,6 +652,12 @@ export interface SaveProductInput {
   sizes?: string[];
   colors?: string[];
   variants?: ProductVariant[];
+  colorVariants?: ProductColorVariant[];
+  sizeStocks?: ProductSizeStock[];
+  discount?: ProductDiscount;
+  galleryImages?: SaveProductGalleryImageInput[];
+  colorImages?: SaveProductColorImageInput[];
+  removedImageIds?: string[];
   purchaseCost: number;
   sellingPrice?: number;
   stockQuantity: number;
@@ -617,6 +665,7 @@ export interface SaveProductInput {
   supplierName: string;
   description: string;
   imageDataUrl: string;
+  isFeatured?: boolean;
   active: boolean;
   stockNote?: string;
 }
@@ -682,6 +731,35 @@ export async function saveCloudProduct(
     Array.isArray(input.variants) && input.variants.length > 0
       ? sanitizeProductVariants(input.variants)
       : undefined;
+  const cleanColorVariants =
+    Array.isArray(input.colorVariants) && input.colorVariants.length > 0
+      ? sanitizeProductColorVariants(input.colorVariants)
+      : undefined;
+  const cleanSizeStocks =
+    Array.isArray(input.sizeStocks) && input.sizeStocks.length > 0
+      ? sanitizeProductSizeStocks(input.sizeStocks)
+      : undefined;
+  const cleanDiscount = sanitizeProductDiscount(input.discount);
+
+  const galleryInput = Array.isArray(input.galleryImages)
+    ? input.galleryImages.filter((g) => g && g.id && g.imageDataUrl).slice(0, 15)
+    : undefined;
+  const colorImgInput = Array.isArray(input.colorImages)
+    ? input.colorImages.filter((c) => c && c.id && c.colorId && c.imageDataUrl).slice(0, 30)
+    : undefined;
+
+  const mainGalleryEntry = galleryInput
+    ? galleryInput.find((g) => g.isMain) ?? galleryInput[0]
+    : undefined;
+  const resolvedMainImageUrl = (mainGalleryEntry?.imageDataUrl ?? input.imageDataUrl ?? '').slice(
+    0,
+    450000
+  );
+
+  const resolvedGalleryCount =
+    galleryInput !== undefined
+      ? galleryInput.length
+      : existingProduct?.galleryImageCount;
 
   const hasVariantMatrix = Boolean(cleanVariants && cleanVariants.length > 0);
   const resolvedStock = hasVariantMatrix
@@ -694,6 +772,11 @@ export async function saveCloudProduct(
     ? summarizeColorsForLegacyField(cleanColors, input.color)
     : input.color.trim().slice(0, 48);
 
+  const resolvedFeatured =
+    input.isFeatured !== undefined
+      ? Boolean(input.isFeatured)
+      : existingProduct?.isFeatured === true;
+
   const productDoc: Product = stripUndefined({
     id: productId,
     name: name.slice(0, 160),
@@ -705,13 +788,20 @@ export async function saveCloudProduct(
     sizes: cleanSizes,
     colors: cleanColors,
     variants: cleanVariants,
+    colorVariants: cleanColorVariants,
+    sizeStocks: cleanSizeStocks,
+    discount: cleanDiscount,
+    galleryImageCount:
+      resolvedGalleryCount !== undefined
+        ? Math.min(30, Math.max(0, Math.floor(resolvedGalleryCount)))
+        : undefined,
     sellingPrice: cleanSellingPrice,
     stockQuantity: resolvedStock,
     lowStockThreshold: Math.max(0, Math.floor(input.lowStockThreshold || 3)),
     supplierName: input.supplierName.trim().slice(0, 120),
     description: input.description.trim().slice(0, 500),
-    imageDataUrl: input.imageDataUrl.slice(0, 450000),
-    isFeatured: existingProduct?.isFeatured === true ? true : undefined,
+    imageDataUrl: resolvedMainImageUrl,
+    isFeatured: resolvedFeatured ? true : false,
     active: input.active,
     lastStockOrderId: existingProduct?.lastStockOrderId,
     createdByUid: existingProduct?.createdByUid ?? actor.uid,
@@ -732,6 +822,63 @@ export async function saveCloudProduct(
   const batch = writeBatch(db);
   batch.set(doc(db, 'products', productId), productDoc);
   batch.set(doc(db, 'productCosts', productId), costDoc);
+
+  // Save gallery images in subcollection (keeps parent listing doc lightweight & Spark-Free)
+  if (galleryInput !== undefined) {
+    galleryInput.forEach((g, idx) => {
+      const safeId = g.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+      if (!safeId) return;
+      const imgDoc: ProductImageAsset = stripUndefined({
+        id: safeId,
+        productId,
+        kind: 'gallery' as const,
+        colorId: '',
+        isMain: mainGalleryEntry ? g.id === mainGalleryEntry.id : idx === 0,
+        sortOrder: Math.min(100, Math.max(0, idx)),
+        label: (g.label ?? '').trim().slice(0, 80),
+        imageDataUrl: g.imageDataUrl.slice(0, 450000),
+        createdByUid: actor.uid,
+        createdAt: g.createdAt || nowIso,
+        updatedAt: nowIso,
+      });
+      batch.set(doc(db, 'products', productId, 'images', safeId), imgDoc);
+    });
+  }
+
+  // Save per-color variant images in subcollection
+  if (colorImgInput !== undefined) {
+    colorImgInput.forEach((c, idx) => {
+      const safeId = c.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+      if (!safeId) return;
+      const imgDoc: ProductImageAsset = stripUndefined({
+        id: safeId,
+        productId,
+        kind: 'color' as const,
+        colorId: c.colorId.trim().slice(0, 64),
+        isMain: false,
+        sortOrder: Math.min(100, Math.max(0, idx)),
+        label: (c.label ?? '').trim().slice(0, 80),
+        imageDataUrl: c.imageDataUrl.slice(0, 450000),
+        createdByUid: actor.uid,
+        createdAt: c.createdAt || nowIso,
+        updatedAt: nowIso,
+      });
+      batch.set(doc(db, 'products', productId, 'images', safeId), imgDoc);
+    });
+  }
+
+  // Remove deleted image docs from subcollection
+  if (Array.isArray(input.removedImageIds) && input.removedImageIds.length > 0) {
+    const keepIds = new Set<string>([
+      ...(galleryInput?.map((g) => g.id) ?? []),
+      ...(colorImgInput?.map((c) => c.id) ?? []),
+    ]);
+    for (const rawImgId of new Set(input.removedImageIds)) {
+      const safeId = (rawImgId ?? '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+      if (!safeId || keepIds.has(safeId)) continue;
+      batch.delete(doc(db, 'products', productId, 'images', safeId));
+    }
+  }
 
   const prevStock = existingProduct ? existingProduct.stockQuantity : 0;
   const newStock = productDoc.stockQuantity;
@@ -785,14 +932,37 @@ export async function toggleCloudProductFeatured(
   }
 }
 
+export async function toggleCloudProductActive(
+  productId: string,
+  active: boolean,
+  actor: UserRoleProfile
+): Promise<void> {
+  if (actor.role !== 'owner') {
+    throw new Error('শুধুমাত্র মালিক (Owner) পণ্যের Active/Inactive স্ট্যাটাস পরিবর্তন করতে পারবেন।');
+  }
+  const nowIso = new Date().toISOString();
+  try {
+    await updateDoc(doc(db, 'products', productId), {
+      active: Boolean(active),
+      updatedAt: nowIso,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `products/${productId}`);
+  }
+}
+
 export async function deleteCloudProduct(productId: string, actor: UserRoleProfile): Promise<void> {
   if (actor.role !== 'owner') {
     throw new Error('পণ্য মুছে ফেলার অনুমতি শুধুমাত্র অ্যাডমিনের রয়েছে।');
   }
-  const batch = writeBatch(db);
-  batch.delete(doc(db, 'products', productId));
-  batch.delete(doc(db, 'productCosts', productId));
   try {
+    const imgSnap = await getDocs(collection(db, 'products', productId, 'images'));
+    const batch = writeBatch(db);
+    for (const imgDoc of imgSnap.docs) {
+      batch.delete(imgDoc.ref);
+    }
+    batch.delete(doc(db, 'products', productId));
+    batch.delete(doc(db, 'productCosts', productId));
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `products/${productId}`);
@@ -807,12 +977,19 @@ export async function deleteCloudProductsBulk(productIds: string[], actor: UserR
   if (uniqueIds.length === 0) return;
 
   try {
-    // Each product removes 2 docs (products + productCosts), so chunk by 200 products (400 writes)
-    for (let i = 0; i < uniqueIds.length; i += 200) {
+    const refs: Array<ReturnType<typeof doc>> = [];
+    for (const productId of uniqueIds) {
+      const imgSnap = await getDocs(collection(db, 'products', productId, 'images'));
+      for (const imgDoc of imgSnap.docs) {
+        refs.push(imgDoc.ref);
+      }
+      refs.push(doc(db, 'products', productId));
+      refs.push(doc(db, 'productCosts', productId));
+    }
+    for (let i = 0; i < refs.length; i += 400) {
       const batch = writeBatch(db);
-      for (const productId of uniqueIds.slice(i, i + 200)) {
-        batch.delete(doc(db, 'products', productId));
-        batch.delete(doc(db, 'productCosts', productId));
+      for (const r of refs.slice(i, i + 400)) {
+        batch.delete(r);
       }
       await batch.commit();
     }
