@@ -168,20 +168,6 @@ service cloud.firestore {
         && (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 50 && (data.sizes.size() == 0 || data.sizes[0] is string)))
         && (!('colors' in data) || (data.colors is list && data.colors.size() <= 50 && (data.colors.size() == 0 || data.colors[0] is string)))
         && (!('variants' in data) || (data.variants is list && data.variants.size() <= 200 && (data.variants.size() == 0 || data.variants[0] is map)))
-        && (!('colorVariants' in data) || (data.colorVariants is list && data.colorVariants.size() <= 30 && (data.colorVariants.size() == 0 || data.colorVariants[0] is map)))
-        && (!('sizeStocks' in data) || (data.sizeStocks is list && data.sizeStocks.size() <= 40 && (data.sizeStocks.size() == 0 || data.sizeStocks[0] is map)))
-        && (!('discount' in data) || (
-          data.discount is map
-          && data.discount.keys().hasAll(['enabled', 'type', 'value'])
-          && data.discount.keys().hasOnly(['enabled', 'type', 'value', 'startAt', 'endAt'])
-          && data.discount.enabled is bool
-          && data.discount.type in ['percentage', 'fixed']
-          && data.discount.value is number && data.discount.value >= 0
-          && (data.discount.type != 'percentage' || data.discount.value <= 100)
-          && (!('startAt' in data.discount) || (data.discount.startAt is string && data.discount.startAt.size() <= 64))
-          && (!('endAt' in data.discount) || (data.discount.endAt is string && data.discount.endAt.size() <= 64))
-        ))
-        && (!('galleryImageCount' in data) || (data.galleryImageCount is number && data.galleryImageCount >= 0 && data.galleryImageCount <= 30))
         && (!('lastStockOrderId' in data) || (data.lastStockOrderId is string && data.lastStockOrderId.size() <= 128))
         && (!('sellingPrice' in data) || (data.sellingPrice is number && data.sellingPrice >= 0))
         && data.stockQuantity is number && data.stockQuantity >= 0
@@ -196,31 +182,15 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
-    function isValidProductImage(data, productId, imageId) {
-      return data.keys().hasAll(['id', 'productId', 'kind', 'isMain', 'sortOrder', 'imageDataUrl', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'productId', 'kind', 'colorId', 'isMain', 'sortOrder', 'label', 'imageDataUrl', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.id is string && data.id == imageId && isValidId(data.id)
-        && data.productId is string && data.productId == productId && isValidId(data.productId)
-        && data.kind in ['gallery', 'color']
-        && (!('colorId' in data) || (data.colorId is string && data.colorId.size() <= 64))
-        && data.isMain is bool
-        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100
-        && (!('label' in data) || (data.label is string && data.label.size() <= 80))
-        && data.imageDataUrl is string && data.imageDataUrl.size() >= 1 && data.imageDataUrl.size() <= 450000
-        && data.createdByUid is string && data.createdByUid.size() <= 128
-        && data.createdAt is string && data.createdAt.size() <= 64
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'colorVariants', 'sizeStocks', 'discount', 'galleryImageCount', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'colorVariants', 'sizeStocks', 'discount', 'galleryImageCount', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
         && isValidProductFields(data, productId);
     }
@@ -1239,28 +1209,6 @@ service cloud.firestore {
         )
       );
       allow delete: if isValidId(productId) && isOwner();
-
-      // 5b. Product Gallery & Color Variant Images (Spark Free Plan Subcollection)
-      match /images/{imageId} {
-        allow get: if isValidId(productId) && isValidId(imageId) && (
-          isAuthorizedUser()
-          || (exists(/databases/$(database)/documents/products/$(productId)) && get(/databases/$(database)/documents/products/$(productId)).data.active == true)
-        );
-        allow list: if isValidId(productId) && (
-          isAuthorizedUser()
-          || (exists(/databases/$(database)/documents/products/$(productId)) && get(/databases/$(database)/documents/products/$(productId)).data.active == true)
-        );
-        allow create: if isValidId(productId) && isValidId(imageId) && isOwner()
-          && isValidProductImage(incoming(), productId, imageId)
-          && incoming().createdByUid == request.auth.uid
-          && existsAfter(/databases/$(database)/documents/products/$(productId));
-        allow update: if isValidId(productId) && isValidId(imageId) && isOwner()
-          && isValidProductImage(incoming(), productId, imageId)
-          && incoming().id == existing().id
-          && incoming().productId == existing().productId
-          && incoming().createdAt == existing().createdAt;
-        allow delete: if isValidId(productId) && isValidId(imageId) && isOwner();
-      }
     }
 
     // 6. Product Purchase Costs (Private)

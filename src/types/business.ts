@@ -198,47 +198,6 @@ export interface ProductVariant {
   stock: number;
 }
 
-export type ProductDiscountType = 'percentage' | 'fixed';
-
-export interface ProductDiscount {
-  enabled: boolean;
-  type: ProductDiscountType;
-  value: number;
-  startAt?: string;
-  endAt?: string;
-}
-
-export interface ProductColorVariant {
-  id: string;
-  name: string;
-  hex: string;
-  extraPrice: number;
-  stockQuantity: number;
-  hasImage?: boolean;
-  imageId?: string;
-}
-
-export interface ProductSizeStock {
-  size: string;
-  stockQuantity: number;
-}
-
-export type ProductImageKind = 'gallery' | 'color';
-
-export interface ProductImageAsset {
-  id: string;
-  productId: string;
-  kind: ProductImageKind;
-  colorId?: string;
-  isMain: boolean;
-  sortOrder: number;
-  label?: string;
-  imageDataUrl: string;
-  createdByUid: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface Product {
   id: string;
   name: string;
@@ -250,10 +209,6 @@ export interface Product {
   sizes?: string[];
   colors?: string[];
   variants?: ProductVariant[];
-  colorVariants?: ProductColorVariant[];
-  sizeStocks?: ProductSizeStock[];
-  discount?: ProductDiscount;
-  galleryImageCount?: number;
   sellingPrice?: number;
   stockQuantity: number;
   lowStockThreshold: number;
@@ -495,10 +450,6 @@ export interface CustomerProduct {
   sizes?: string[];
   colors?: string[];
   variants?: ProductVariant[];
-  colorVariants?: ProductColorVariant[];
-  sizeStocks?: ProductSizeStock[];
-  discount?: ProductDiscount;
-  galleryImageCount?: number;
   sellingPrice?: number;
   inStock: boolean;
   description: string;

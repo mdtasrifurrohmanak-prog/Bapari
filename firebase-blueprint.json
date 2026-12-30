@@ -103,10 +103,6 @@
         "sizes": { "type": "array" },
         "colors": { "type": "array" },
         "variants": { "type": "array" },
-        "colorVariants": { "type": "array" },
-        "sizeStocks": { "type": "array" },
-        "discount": { "type": "object" },
-        "galleryImageCount": { "type": "number" },
         "lastStockOrderId": { "type": "string", "maxLength": 128 },
         "sellingPrice": { "type": "number" },
         "stockQuantity": { "type": "number" },
@@ -121,25 +117,6 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "name", "code", "category", "size", "color", "stockQuantity", "lowStockThreshold", "supplierName", "description", "imageDataUrl", "active", "createdByUid", "createdAt", "updatedAt"]
-    },
-    "ProductImage": {
-      "title": "ProductImage",
-      "description": "Gallery or color-variant image stored in a subcollection under a single product document (Spark Free Plan safe).",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "kind": { "type": "string", "enum": ["gallery", "color"] },
-        "colorId": { "type": "string", "maxLength": 64 },
-        "isMain": { "type": "boolean" },
-        "sortOrder": { "type": "number" },
-        "label": { "type": "string", "maxLength": 80 },
-        "imageDataUrl": { "type": "string", "maxLength": 450000 },
-        "createdByUid": { "type": "string", "maxLength": 128 },
-        "createdAt": { "type": "string", "maxLength": 64 },
-        "updatedAt": { "type": "string", "maxLength": 64 }
-      },
-      "required": ["id", "productId", "kind", "isMain", "sortOrder", "imageDataUrl", "createdByUid", "createdAt", "updatedAt"]
     },
     "ProductCost": {
       "title": "ProductCost",
@@ -1165,10 +1142,6 @@
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "POS & customer-visible active BAPARI product catalog (shoes, panjabi, three-piece) without private purchase costs."
-    },
-    "/products/{productId}/images/{imageId}": {
-      "schema": { "$ref": "#/entities/ProductImage" },
-      "description": "Multiple gallery & color-variant images belonging to a single product document."
     },
     "/productCosts/{productId}": {
       "schema": { "$ref": "#/entities/ProductCost" },

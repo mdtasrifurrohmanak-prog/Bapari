@@ -2,15 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckSquare,
-  ChevronDown,
-  ChevronUp,
   Edit3,
   Eye,
   History,
-  Images,
   Package,
   Plus,
-  Power,
   RotateCw,
   Search,
   Sliders,
@@ -26,32 +22,10 @@ import {
   deleteCloudProduct,
   deleteCloudProductsBulk,
   saveCloudProduct,
-  toggleCloudProductActive,
   toggleCloudProductFeatured,
 } from '../firebase/cloudStore';
-import { fetchProductImages, makeProductImageId } from '../firebase/productImagesStore';
-import type {
-  MainCategory,
-  Product,
-  ProductColorVariant,
-  ProductCost,
-  ProductDiscount,
-  ProductSizeStock,
-  ProductVariant,
-  StockMovement,
-  UserRoleProfile,
-} from '../types/business';
+import type { MainCategory, Product, ProductCost, ProductVariant, StockMovement, UserRoleProfile } from '../types/business';
 import { VariantInventoryEditor } from '../components/VariantInventoryEditor';
-import {
-  ProductGalleryManager,
-  type EditableGalleryImage,
-} from '../components/ProductGalleryManager';
-import {
-  ProductColorVariantManager,
-  type EditableColorVariant,
-} from '../components/ProductColorVariantManager';
-import { ProductSizeStockManager } from '../components/ProductSizeStockManager';
-import { ProductDiscountEditor } from '../components/ProductDiscountEditor';
 import {
   computeTotalVariantStock,
   formatProductColorsPreview,
@@ -62,10 +36,6 @@ import {
   summarizeColorsForLegacyField,
   summarizeSizesForLegacyField,
 } from '../utils/variants';
-import {
-  calculateProductPrice,
-  getProductDiscountScheduleStatus,
-} from '../utils/productPricing';
 import {
   generateCategoryProductCode,
   getCategoryMeta,
@@ -85,14 +55,6 @@ import {
   type PhotoEditSettings,
 } from '../utils/productAiStudio';
 import { compressProductImage } from '../utils/security';
-
-const DEFAULT_DISCOUNT: ProductDiscount = {
-  enabled: false,
-  type: 'percentage',
-  value: 0,
-  startAt: '',
-  endAt: '',
-};
 
 interface InventoryViewProps {
   products: Product[];
@@ -136,11 +98,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [starringId, setStarringId] = useState<string | null>(null);
-  const [togglingActiveId, setTogglingActiveId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | undefined>(undefined);
@@ -153,15 +113,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formSizes, setFormSizes] = useState<string[]>([]);
   const [formColors, setFormColors] = useState<string[]>([]);
   const [formVariants, setFormVariants] = useState<ProductVariant[]>([]);
-  const [formColorVariants, setFormColorVariants] = useState<EditableColorVariant[]>([]);
-  const [formSizeStocks, setFormSizeStocks] = useState<ProductSizeStock[]>([]);
-  const [formDiscount, setFormDiscount] = useState<ProductDiscount>({ ...DEFAULT_DISCOUNT });
-  const [formGalleryImages, setFormGalleryImages] = useState<EditableGalleryImage[]>([]);
-  const [formGalleryLoading, setFormGalleryLoading] = useState(false);
-  const [formRemovedImageIds, setFormRemovedImageIds] = useState<string[]>([]);
-  const [formActive, setFormActive] = useState(true);
-  const [formIsFeatured, setFormIsFeatured] = useState(false);
-  const [showAdvancedMatrix, setShowAdvancedMatrix] = useState(false);
   const [formPurchaseCost, setFormPurchaseCost] = useState('');
   const [formSellingPrice, setFormSellingPrice] = useState('');
   const [formStock, setFormStock] = useState('0');
@@ -183,7 +134,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [imageRendering, setImageRendering] = useState(false);
 
   const editJobRef = useRef(0);
-  const galleryFetchGenRef = useRef(0);
   const debounceTimerRef = useRef<number | null>(null);
   const lastAiFillRef = useRef<{ name: string; desc: string; color: string; size: string }>({
     name: '',
@@ -268,22 +218,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     [scopedProducts]
   );
 
-  const activeCount = useMemo(
-    () => scopedProducts.filter((p) => p.active !== false).length,
-    [scopedProducts]
-  );
-
-  const inactiveCount = useMemo(
-    () => scopedProducts.filter((p) => p.active === false).length,
-    [scopedProducts]
-  );
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return scopedProducts.filter((p) => {
       if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
-      if (statusFilter === 'active' && p.active === false) return false;
-      if (statusFilter === 'inactive' && p.active !== false) return false;
       if (lowStockOnly && p.stockQuantity > p.lowStockThreshold) return false;
       if (featuredOnly && p.isFeatured !== true) return false;
       if (!q) return true;
@@ -294,12 +232,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         p.size.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         (p.supplierName || '').toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q) ||
-        (p.colorVariants || []).some((cv) => cv.name.toLowerCase().includes(q)) ||
-        (p.sizeStocks || []).some((ss) => ss.size.toLowerCase().includes(q))
+        (p.description || '').toLowerCase().includes(q)
       );
     });
-  }, [scopedProducts, search, categoryFilter, statusFilter, lowStockOnly, featuredOnly]);
+  }, [scopedProducts, search, categoryFilter, lowStockOnly, featuredOnly]);
 
   const handleToggleFeatured = async (p: Product) => {
     if (!isOwner || starringId === p.id) return;
@@ -314,19 +250,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     }
   };
 
-  const handleToggleActive = async (p: Product) => {
-    if (!isOwner || togglingActiveId === p.id) return;
-    setError('');
-    setTogglingActiveId(p.id);
-    try {
-      await toggleCloudProductActive(p.id, p.active === false, actor);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'স্ট্যাটাস পরিবর্তন করা যায়নি।');
-    } finally {
-      setTogglingActiveId(null);
-    }
-  };
-
   const categorySearchPlaceholder =
     activeMainCategory === 'shoes'
       ? 'জুতার নাম, কোড, ব্র্যান্ড, সাইজ বা রঙ দিয়ে খুঁজুন...'
@@ -336,28 +259,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           ? 'থ্রি পিসের নাম, কোড, ব্র্যান্ড, সাইজ বা রঙ দিয়ে খুঁজুন...'
           : 'পণ্যের নাম, কোড, ব্র্যান্ড, সাইজ বা রঙ দিয়ে খুঁজুন...';
 
-  const syncMainImageIntoGallery = (nextUrl: string) => {
-    if (!nextUrl) return;
-    setFormGalleryImages((prev) => {
-      if (prev.length === 0) {
-        return [
-          {
-            id: makeProductImageId('gal'),
-            imageDataUrl: nextUrl,
-            label: '',
-            isMain: true,
-            createdAt: new Date().toISOString(),
-          },
-        ];
-      }
-      const mainIdx = prev.findIndex((g) => g.isMain);
-      const targetIdx = mainIdx >= 0 ? mainIdx : 0;
-      return prev.map((g, idx) =>
-        idx === targetIdx ? { ...g, imageDataUrl: nextUrl, isMain: true } : { ...g, isMain: false }
-      );
-    });
-  };
-
   const runPhotoRender = async (sourceImg: string, nextSettings: PhotoEditSettings) => {
     if (!sourceImg) return;
     const jobId = ++editJobRef.current;
@@ -366,7 +267,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const processed = await applyStudioPhotoEdits(sourceImg, nextSettings);
       if (editJobRef.current === jobId) {
         setFormImage(processed);
-        syncMainImageIntoGallery(processed);
       }
     } catch (err) {
       if (editJobRef.current === jobId) {
@@ -422,7 +322,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const openAddModal = () => {
     resetStudioPhotoState();
-    galleryFetchGenRef.current += 1;
     const initialCat: MainCategory = activeMainCategory === 'all' ? 'shoes' : activeMainCategory;
     const catMeta = getCategoryMeta(initialCat);
     setEditingProduct(undefined);
@@ -435,15 +334,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormSizes([]);
     setFormColors([]);
     setFormVariants([]);
-    setFormColorVariants([]);
-    setFormSizeStocks([]);
-    setFormDiscount({ ...DEFAULT_DISCOUNT });
-    setFormGalleryImages([]);
-    setFormGalleryLoading(false);
-    setFormRemovedImageIds([]);
-    setFormActive(true);
-    setFormIsFeatured(false);
-    setShowAdvancedMatrix(false);
     setFormPurchaseCost('');
     setFormSellingPrice('');
     setFormStock('0');
@@ -459,7 +349,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const openEditModal = (p: Product) => {
     resetStudioPhotoState();
-    const fetchGen = ++galleryFetchGenRef.current;
     const mainCat = inferMainCategory(p);
     setEditingProduct(p);
     setFormMainCategory(mainCat);
@@ -474,62 +363,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormSizes(existingSizes);
     setFormColors(existingColors);
     setFormVariants(existingVariants);
-
-    // Hydrate Size Stock records (backward compatible with legacy products)
-    const hydratedSizeStocks: ProductSizeStock[] =
-      Array.isArray(p.sizeStocks) && p.sizeStocks.length > 0
-        ? p.sizeStocks.map((s) => ({
-            size: s.size,
-            stockQuantity: Math.max(0, Math.floor(Number(s.stockQuantity) || 0)),
-          }))
-        : existingSizes.map((s) => ({
-            size: s,
-            stockQuantity: existingVariants
-              .filter((v) => v.size.trim().toLowerCase() === s.trim().toLowerCase())
-              .reduce((sum, v) => sum + Math.max(0, Math.floor(Number(v.stock) || 0)), 0),
-          }));
-    setFormSizeStocks(hydratedSizeStocks);
-
-    // Hydrate Color Variant records (backward compatible with legacy products)
-    const hydratedColorVariants: EditableColorVariant[] =
-      Array.isArray(p.colorVariants) && p.colorVariants.length > 0
-        ? p.colorVariants.map((cv) => ({
-            id: cv.id,
-            name: cv.name,
-            hex: cv.hex || '#111827',
-            extraPrice: Math.max(0, Number(cv.extraPrice) || 0),
-            stockQuantity: Math.max(0, Math.floor(Number(cv.stockQuantity) || 0)),
-            imageId: cv.imageId || undefined,
-          }))
-        : existingColors.map((col, idx) => ({
-            id: `clr_leg_${idx}_${col.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'c'}`,
-            name: col,
-            hex: '#111827',
-            extraPrice: 0,
-            stockQuantity: existingVariants
-              .filter((v) => v.color.trim().toLowerCase() === col.trim().toLowerCase())
-              .reduce((sum, v) => sum + Math.max(0, Math.floor(Number(v.stock) || 0)), 0),
-          }));
-    setFormColorVariants(hydratedColorVariants);
-
-    setFormDiscount(
-      p.discount
-        ? {
-            enabled: Boolean(p.discount.enabled),
-            type: p.discount.type === 'fixed' ? 'fixed' : 'percentage',
-            value: Math.max(0, Number(p.discount.value) || 0),
-            startAt: p.discount.startAt || '',
-            endAt: p.discount.endAt || '',
-          }
-        : { ...DEFAULT_DISCOUNT }
-    );
-    setFormActive(p.active !== false);
-    setFormIsFeatured(p.isFeatured === true);
-    setFormRemovedImageIds([]);
-    setShowAdvancedMatrix(
-      existingVariants.length > 0 && existingSizes.length > 0 && existingColors.length > 0
-    );
-
     setFormPurchaseCost(String(costsMap.get(p.id) ?? 0));
     const existingSell = parsePositivePrice(p.sellingPrice);
     setFormSellingPrice(existingSell !== undefined ? String(existingSell) : '');
@@ -543,69 +376,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setRawUploadedImage(p.imageDataUrl);
     setFormStockNote('');
     setError('');
-
-    // Seed gallery immediately with existing Main Image while subcollection hydrates
-    const seedGallery: EditableGalleryImage[] = p.imageDataUrl
-      ? [
-          {
-            id: makeProductImageId('gal'),
-            imageDataUrl: p.imageDataUrl,
-            label: '',
-            isMain: true,
-            createdAt: p.updatedAt || p.createdAt,
-          },
-        ]
-      : [];
-    setFormGalleryImages(seedGallery);
-    setFormGalleryLoading(true);
     setModalOpen(true);
-
-    void fetchProductImages(p.id)
-      .then(({ gallery, byColorId }) => {
-        if (galleryFetchGenRef.current !== fetchGen) return;
-        if (gallery.length > 0) {
-          const mapped: EditableGalleryImage[] = gallery.map((g, idx) => ({
-            id: g.id,
-            imageDataUrl: g.imageDataUrl,
-            label: g.label || '',
-            isMain: g.isMain === true,
-            createdAt: g.createdAt,
-          }));
-          if (!mapped.some((g) => g.isMain)) {
-            mapped[0] = { ...mapped[0], isMain: true };
-          }
-          setFormGalleryImages(mapped);
-          const mainEntry = mapped.find((g) => g.isMain) ?? mapped[0];
-          if (mainEntry?.imageDataUrl) {
-            setFormImage(mainEntry.imageDataUrl);
-            setRawUploadedImage(mainEntry.imageDataUrl);
-          }
-        }
-        if (Object.keys(byColorId).length > 0) {
-          setFormColorVariants((prev) =>
-            prev.map((cv) => {
-              const matched = byColorId[cv.id];
-              return matched
-                ? {
-                    ...cv,
-                    imageId: matched.id,
-                    imageDataUrl: matched.imageDataUrl,
-                    imageCreatedAt: matched.createdAt,
-                  }
-                : cv;
-            })
-          );
-        }
-      })
-      .catch(() => {
-        if (galleryFetchGenRef.current !== fetchGen) return;
-        setError('অতিরিক্ত গ্যালারি ছবি লোড করতে সমস্যা হয়েছে।');
-      })
-      .finally(() => {
-        if (galleryFetchGenRef.current === fetchGen) {
-          setFormGalleryLoading(false);
-        }
-      });
   };
 
   const handleFormMainCategoryChange = (nextCat: MainCategory) => {
@@ -701,7 +472,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const dataUrl = await compressProductImage(file);
       setRawUploadedImage(dataUrl);
       setFormImage(dataUrl);
-      syncMainImageIntoGallery(dataUrl);
       setEditSettings(DEFAULT_PHOTO_EDIT);
       setActivePresetId('original');
       setCompareOriginal(false);
@@ -720,104 +490,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       debounceTimerRef.current = null;
     }
     editJobRef.current += 1;
-    const mainEntry = formGalleryImages.find((g) => g.isMain) ?? formGalleryImages[0];
-    if (mainEntry) {
-      setFormRemovedImageIds((prev) => Array.from(new Set([...prev, mainEntry.id])));
-      const remaining = formGalleryImages.filter((g) => g.id !== mainEntry.id);
-      if (remaining.length > 0) {
-        remaining[0] = { ...remaining[0], isMain: true };
-        setFormGalleryImages(remaining);
-        setRawUploadedImage(remaining[0].imageDataUrl);
-        setFormImage(remaining[0].imageDataUrl);
-      } else {
-        setFormGalleryImages([]);
-        setRawUploadedImage('');
-        setFormImage('');
-      }
-    } else {
-      setRawUploadedImage('');
-      setFormImage('');
-    }
+    setRawUploadedImage('');
+    setFormImage('');
     setEditSettings(DEFAULT_PHOTO_EDIT);
     setActivePresetId('original');
     setShowPhotoEditor(false);
     setCompareOriginal(false);
   };
-
-  const handleColorVariantsChange = (
-    next: EditableColorVariant[],
-    removedImageIds?: string[]
-  ) => {
-    setFormColorVariants(next);
-    setFormColors(next.map((c) => c.name));
-    if (removedImageIds?.length) {
-      setFormRemovedImageIds((prev) => Array.from(new Set([...prev, ...removedImageIds])));
-    }
-    // Keep matrix variants consistent if a color was removed
-    if (formVariants.length > 0) {
-      const allowed = new Set(next.map((c) => c.name.trim().toLowerCase()));
-      setFormVariants((prev) =>
-        next.length === 0 ? prev : prev.filter((v) => !v.color || allowed.has(v.color.trim().toLowerCase()))
-      );
-    }
-  };
-
-  const handleSizeStocksChange = (next: ProductSizeStock[]) => {
-    setFormSizeStocks(next);
-    setFormSizes(next.map((s) => s.size));
-    if (formVariants.length > 0) {
-      const allowed = new Set(next.map((s) => s.size.trim().toLowerCase()));
-      setFormVariants((prev) =>
-        next.length === 0 ? prev : prev.filter((v) => !v.size || allowed.has(v.size.trim().toLowerCase()))
-      );
-    }
-  };
-
-  const resolvedStockSummary = useMemo(() => {
-    const usesMatrix =
-      showAdvancedMatrix &&
-      formVariants.length > 0 &&
-      formSizeStocks.length > 0 &&
-      formColorVariants.length > 0;
-    if (usesMatrix) {
-      return {
-        mode: 'matrix' as const,
-        total: computeTotalVariantStock(formVariants),
-        label: 'মোট ভ্যারিয়েন্ট স্টক (স্বয়ংক্রিয়)',
-        auto: true,
-      };
-    }
-    if (formSizeStocks.length > 0 && formColorVariants.length === 0) {
-      return {
-        mode: 'size' as const,
-        total: formSizeStocks.reduce((sum, s) => sum + Math.max(0, Math.floor(Number(s.stockQuantity) || 0)), 0),
-        label: 'মোট সাইজ স্টক (স্বয়ংক্রিয়)',
-        auto: true,
-      };
-    }
-    if (formColorVariants.length > 0 && formSizeStocks.length === 0) {
-      return {
-        mode: 'color' as const,
-        total: formColorVariants.reduce((sum, c) => sum + Math.max(0, Math.floor(Number(c.stockQuantity) || 0)), 0),
-        label: 'মোট কালার স্টক (স্বয়ংক্রিয়)',
-        auto: true,
-      };
-    }
-    if (formColorVariants.length > 0 && formSizeStocks.length > 0) {
-      return {
-        mode: 'color-plus-size' as const,
-        total: formColorVariants.reduce((sum, c) => sum + Math.max(0, Math.floor(Number(c.stockQuantity) || 0)), 0),
-        label: 'মোট কালার স্টক (স্বয়ংক্রিয়)',
-        auto: true,
-      };
-    }
-    return {
-      mode: 'manual' as const,
-      total: Math.max(0, parseInt(formStock, 10) || 0),
-      label: 'বর্তমান স্টক *',
-      auto: false,
-    };
-  }, [showAdvancedMatrix, formVariants, formSizeStocks, formColorVariants, formStock]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -827,68 +506,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const parsedSellingPrice = formSellingPrice.trim()
         ? parsePositivePrice(formSellingPrice)
         : undefined;
-
-      const effectiveColors =
-        formColorVariants.length > 0 ? formColorVariants.map((c) => c.name) : formColors;
-      const effectiveSizes =
-        formSizeStocks.length > 0 ? formSizeStocks.map((s) => s.size) : formSizes;
-
-      let resolvedVariants: ProductVariant[] | undefined;
-      if (resolvedStockSummary.mode === 'matrix') {
-        resolvedVariants = formVariants;
-      } else if (resolvedStockSummary.mode === 'size') {
-        resolvedVariants = formSizeStocks.map((s) => ({
-          size: s.size,
-          color: '',
-          stock: Math.max(0, Math.floor(Number(s.stockQuantity) || 0)),
-        }));
-      } else if (resolvedStockSummary.mode === 'color') {
-        resolvedVariants = formColorVariants.map((c) => ({
-          size: '',
-          color: c.name,
-          stock: Math.max(0, Math.floor(Number(c.stockQuantity) || 0)),
-        }));
-      } else {
-        resolvedVariants = undefined;
-      }
-
-      const colorVariantsPayload: ProductColorVariant[] | undefined =
-        formColorVariants.length > 0
-          ? formColorVariants.map((c) => ({
-              id: c.id,
-              name: c.name,
-              hex: c.hex,
-              extraPrice: Math.max(0, Number(c.extraPrice) || 0),
-              stockQuantity: Math.max(0, Math.floor(Number(c.stockQuantity) || 0)),
-              hasImage: Boolean(c.imageDataUrl && c.imageId),
-              imageId: c.imageDataUrl && c.imageId ? c.imageId : '',
-            }))
-          : undefined;
-
-      const colorImagesPayload = formColorVariants
-        .filter((c) => Boolean(c.imageDataUrl))
-        .map((c) => ({
-          id: c.imageId || makeProductImageId('clr'),
-          colorId: c.id,
-          imageDataUrl: c.imageDataUrl!,
-          label: c.name,
-          createdAt: c.imageCreatedAt,
-        }));
-
-      const galleryPayload = formGalleryImages.map((g, idx) => ({
-        id: g.id,
-        imageDataUrl: g.imageDataUrl,
-        label: g.label,
-        isMain: g.isMain,
-        sortOrder: idx,
-        createdAt: g.createdAt,
-      }));
-
-      const usesStructured = Boolean(
-        effectiveSizes.length > 0 || effectiveColors.length > 0 || (resolvedVariants && resolvedVariants.length > 0)
-      );
-      const mainGalleryEntry = galleryPayload.find((g) => g.isMain) ?? galleryPayload[0];
-
+      const usesVariants = formVariants.length > 0;
+      const computedStock = usesVariants
+        ? computeTotalVariantStock(formVariants)
+        : Math.max(0, parseInt(formStock, 10) || 0);
       await saveCloudProduct(
         {
           id: editingProduct?.id,
@@ -896,26 +517,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           code: formCode,
           mainCategory: formMainCategory,
           category: formCategory,
-          size: usesStructured ? summarizeSizesForLegacyField(effectiveSizes, formSize) : formSize,
-          color: usesStructured ? summarizeColorsForLegacyField(effectiveColors, formColor) : formColor,
-          sizes: effectiveSizes.length > 0 ? effectiveSizes : undefined,
-          colors: effectiveColors.length > 0 ? effectiveColors : undefined,
-          variants: resolvedVariants,
-          colorVariants: colorVariantsPayload,
-          sizeStocks: formSizeStocks.length > 0 ? formSizeStocks : undefined,
-          discount: formDiscount,
-          galleryImages: galleryPayload,
-          colorImages: colorImagesPayload,
-          removedImageIds: formRemovedImageIds,
+          size: usesVariants ? summarizeSizesForLegacyField(formSizes, formSize) : formSize,
+          color: usesVariants ? summarizeColorsForLegacyField(formColors, formColor) : formColor,
+          sizes: formSizes.length > 0 ? formSizes : undefined,
+          colors: formColors.length > 0 ? formColors : undefined,
+          variants: usesVariants ? formVariants : undefined,
           purchaseCost: parseFloat(formPurchaseCost) || 0,
           sellingPrice: parsedSellingPrice,
-          stockQuantity: resolvedStockSummary.total,
+          stockQuantity: computedStock,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
           description: formDesc,
-          imageDataUrl: mainGalleryEntry?.imageDataUrl ?? formImage,
-          isFeatured: formIsFeatured,
-          active: formActive,
+          imageDataUrl: formImage,
+          active: true,
           stockNote: formStockNote,
         },
         editingProduct,
@@ -1169,30 +783,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 কম স্টক ({lowStockProducts.length})
               </button>
             </div>
-
-            {/* Active / Inactive Status Filter Row */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {([
-                { id: 'all', label: `সব স্ট্যাটাস (${scopedProducts.length})` },
-                { id: 'active', label: `Active (${activeCount})` },
-                { id: 'inactive', label: `Inactive (${inactiveCount})` },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setStatusFilter(opt.id)}
-                  className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap shrink-0 transition ${
-                    statusFilter === opt.id
-                      ? opt.id === 'inactive'
-                        ? 'bg-slate-700 text-white border-slate-700'
-                        : 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                      : 'bg-white text-[#52665C] border-[#DCE5DF] hover:border-[#0D3B26]/40'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </div>
@@ -1251,31 +841,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             {filtered.map((p) => {
               const isLow = p.stockQuantity <= p.lowStockThreshold;
               const isOut = p.stockQuantity === 0;
-              const isInactive = p.active === false;
               const cost = showPurchasePrice ? costsMap.get(p.id) : undefined;
               const isSelected = selectedIds.includes(p.id);
-              const sellBase = parsePositivePrice(p.sellingPrice);
-              const priceCalc =
-                sellBase !== undefined
-                  ? calculateProductPrice({ sellingPrice: sellBase, discount: p.discount })
-                  : null;
-              const schedStatus = getProductDiscountScheduleStatus(p.discount);
-              const galleryCount = Math.max(0, Number(p.galleryImageCount) || 0);
-              const swatches = Array.isArray(p.colorVariants) ? p.colorVariants : [];
               return (
                 <div
                   key={p.id}
                   onClick={() => {
                     if (isOwner && selectionMode) toggleSelectProduct(p.id);
                   }}
-                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                  className={`bg-white rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
                     isOwner && selectionMode ? 'cursor-pointer' : ''
                   } ${
-                    isSelected
-                      ? 'bg-white border-rose-500 ring-2 ring-rose-200'
-                      : isInactive
-                        ? 'bg-slate-50/80 border-slate-300'
-                        : 'bg-white border-[#E2E8E4]'
+                    isSelected ? 'border-rose-500 ring-2 ring-rose-200' : 'border-[#E2E8E4]'
                   }`}
                 >
                   <div className="flex gap-3.5">
@@ -1291,24 +868,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         />
                       </div>
                     )}
-                    <div className="relative w-20 h-20 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-20 h-20 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
                       {p.imageDataUrl ? (
-                        <img
-                          src={p.imageDataUrl}
-                          alt={p.name}
-                          className={`w-full h-full object-cover ${isInactive ? 'opacity-65 grayscale-[30%]' : ''}`}
-                        />
+                        <img src={p.imageDataUrl} alt={p.name} className="w-full h-full object-cover" />
                       ) : (
                         <Package className="w-7 h-7 text-[#94A3B8]" />
-                      )}
-                      {galleryCount > 1 && (
-                        <span
-                          title={`${galleryCount}টি ছবি`}
-                          className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold inline-flex items-center gap-0.5 tabular-nums"
-                        >
-                          <Images className="w-2.5 h-2.5" />
-                          <span>{galleryCount}</span>
-                        </span>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1365,112 +929,50 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         {formatProductSizesPreview(p) && formatProductColorsPreview(p) ? ' · ' : ''}
                         {formatProductColorsPreview(p) ? `রঙ: ${formatProductColorsPreview(p)}` : ''}
                         {hasStructuredVariants(p) && (
-                          <span className="ml-1.5 text-[10.5px] font-semibold text-[#0D3B26]">
-                            ({p.variants!.length} ভ্যারিয়েন্ট)
+                          <span className="ml-1.5 inline-flex items-center rounded bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 text-[10px] font-bold text-[#0D3B26]">
+                            {p.variants!.length}টি ভ্যারিয়েন্ট
                           </span>
                         )}
                       </div>
-
-                      {swatches.length > 0 && (
-                        <div className="mt-1 flex items-center gap-1">
-                          {swatches.slice(0, 6).map((sw) => (
-                            <span
-                              key={sw.id}
-                              title={`${sw.name}${sw.extraPrice > 0 ? ` (+৳${sw.extraPrice})` : ''} · স্টক ${sw.stockQuantity}`}
-                              className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
-                              style={{ backgroundColor: sw.hex }}
-                            />
-                          ))}
-                          {swatches.length > 6 && (
-                            <span className="text-[10px] font-bold text-[#52665C]">
-                              +{swatches.length - 6}
-                            </span>
-                          )}
-                        </div>
-                      )}
-
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-                        {sellBase !== undefined && priceCalc ? (
-                          priceCalc.discountActive ? (
-                            <>
-                              <span className="font-bold text-[#0D3B26]">
-                                {formatBDT(priceCalc.finalPrice)}
-                              </span>
-                              <span className="line-through text-[#64748B] text-[11px]">
-                                {formatBDT(sellBase)}
-                              </span>
-                              <span className="text-[10.5px] font-bold text-rose-700">
-                                {priceCalc.discountType === 'percentage'
-                                  ? `-${priceCalc.discountValue}%`
-                                  : `-${formatBDT(priceCalc.discountAmount)}`}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <span className="font-bold text-[#0D3B26]">
-                                বিক্রয়মূল্য: {formatBDT(sellBase)}
-                              </span>
-                              {schedStatus === 'scheduled' && (
-                                <span className="text-[10.5px] font-semibold text-amber-700">
-                                  অফার নির্ধারিত
-                                </span>
-                              )}
-                            </>
-                          )
+                        {parsePositivePrice(p.sellingPrice) !== undefined ? (
+                          <>
+                            <span className="font-bold text-[#0D3B26]">
+                              বিক্রয়মূল্য: {formatBDT(parsePositivePrice(p.sellingPrice)!)}
+                            </span>
+                            <span className="text-[10.5px] font-bold text-[#15803D] bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 rounded-md">
+                              ডাইরেক্ট অর্ডার চালু
+                            </span>
+                          </>
                         ) : (
-                          <span className="text-[10.5px] font-semibold text-amber-800">
-                            আলোচনা সাপেক্ষে
+                          <span className="text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
+                            আলোচনা সাপেক্ষে (রিকোয়েস্ট)
                           </span>
                         )}
                         {canViewPurchasePrice(actor) && cost !== undefined && (
                           <span className="font-semibold text-[#9A7815]">
-                            ক্রয়: {formatBDT(cost)}
+                            ক্রয়মূল্য: {formatBDT(cost)}
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-[#F1F5F3] flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-bold tabular-nums ${
-                          isOut ? 'text-rose-700' : isLow ? 'text-amber-700' : 'text-[#15803D]'
-                        }`}
-                      >
-                        {isOut ? 'স্টক শেষ (0)' : isLow ? `কম স্টক: ${p.stockQuantity}টি` : `স্টক: ${p.stockQuantity}টি`}
-                      </span>
-                      <span className="text-[#CBD5E1]">·</span>
-                      <span
-                        className={`text-[11px] font-bold ${
-                          isInactive ? 'text-slate-600' : 'text-[#0D3B26]'
-                        }`}
-                      >
-                        {isInactive ? 'Inactive' : 'Active'}
-                      </span>
+                  <div className="pt-2.5 border-t border-[#F1F5F3] flex items-center justify-between gap-2">
+                    <div
+                      className={`text-xs font-bold tabular-nums ${
+                        isOut ? 'text-rose-700' : isLow ? 'text-amber-700' : 'text-[#15803D]'
+                      }`}
+                    >
+                      {isOut ? 'স্টক শেষ (0)' : isLow ? `কম স্টক: ${p.stockQuantity}টি` : `স্টক: ${p.stockQuantity}টি`}
                     </div>
 
                     {isOwner && !selectionMode && (
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={togglingActiveId === p.id}
-                          onClick={() => void handleToggleActive(p)}
-                          title={isInactive ? 'Active করুন' : 'Inactive করুন'}
-                          aria-label={isInactive ? 'Active করুন' : 'Inactive করুন'}
-                          className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50 ${
-                            isInactive
-                              ? 'border-[#0D3B26]/40 bg-[#ECFDF5] text-[#0D3B26] hover:bg-[#D1FAE5]'
-                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <Power className="w-3.5 h-3.5" />
-                          <span>{isInactive ? 'চালু' : 'বন্ধ'}</span>
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => openEditModal(p)}
-                          className="min-h-[34px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1F17] inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
+                          className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1F17] inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>এডিট</span>
@@ -1481,7 +983,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             setDeleteError('');
                             setDeleteTargetIds([p.id]);
                           }}
-                          className="min-h-[34px] min-w-[34px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
+                          className="min-h-[36px] min-w-[36px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
                           aria-label="মুছুন"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1540,7 +1042,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       {/* Owner Add/Edit Product Modal */}
       {modalOpen && isOwner && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4">
-          <div className="w-full max-w-3xl max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden">
+          <div className="w-full max-w-xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-[#E2E8E4] flex items-center justify-between">
               <h3 className="text-base font-bold text-[#0F1F17]">
                 {editingProduct
@@ -1828,25 +1330,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     </div>
                   </div>
                 )}
-
-                {/* Multi-Image Product Gallery Manager */}
-                <ProductGalleryManager
-                  images={formGalleryImages}
-                  loading={formGalleryLoading}
-                  onChange={(next, removedIds) => {
-                    setFormGalleryImages(next);
-                    if (removedIds?.length) {
-                      setFormRemovedImageIds((prev) => Array.from(new Set([...prev, ...removedIds])));
-                    }
-                  }}
-                  onMainImageSelected={(url) => {
-                    setFormImage(url);
-                    setRawUploadedImage(url);
-                    setEditSettings(DEFAULT_PHOTO_EDIT);
-                    setActivePresetId('original');
-                    setCompareOriginal(false);
-                  }}
-                />
               </div>
 
               {/* Main Product Category Selector */}
@@ -1906,57 +1389,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
               </div>
 
-              {/* Status & Featured Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[#DCE5DF] bg-[#F7F9F8] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[#0F1F17]">প্রোডাক্ট স্ট্যাটাস</div>
-                    <div className="text-[11px] text-[#52665C]">
-                      {formActive ? 'Active — কাস্টমার প্যানেলে দৃশ্যমান' : 'Inactive — কাস্টমার প্যানেলে লুকানো'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={formActive}
-                    onClick={() => setFormActive((v) => !v)}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs font-bold border transition ${
-                      formActive
-                        ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                        : 'bg-white border-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {formActive ? 'Active' : 'Inactive'}
-                  </button>
-                </div>
-
-                <div className="rounded-xl border border-[#DCE5DF] bg-[#F7F9F8] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1">
-                      <Star className={`w-3.5 h-3.5 ${formIsFeatured ? 'fill-[#C9A227] text-[#C9A227]' : 'text-[#64748B]'}`} />
-                      <span>Featured Product</span>
-                    </div>
-                    <div className="text-[11px] text-[#52665C]">
-                      {formIsFeatured ? 'হোমপেজ Featured সেকশনে দেখানো হবে' : 'সাধারণ তালিকায় দেখানো হবে'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={formIsFeatured}
-                    onClick={() => setFormIsFeatured((v) => !v)}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs font-bold border transition ${
-                      formIsFeatured
-                        ? 'bg-[#C9A227] border-[#C9A227] text-[#082819]'
-                        : 'bg-white border-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {formIsFeatured ? 'চালু' : 'বন্ধ'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#52665C] mb-1">ধরন (Sub-Category)</label>
                   <select
@@ -1973,94 +1406,47 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#52665C] mb-1">
-                    {formSizeStocks.length > 0 ? 'একক সাইজ (স্বয়ংক্রিয়)' : 'একক সাইজ (ঐচ্ছিক)'}
+                    {formVariants.length > 0 ? 'একক সাইজ (স্বয়ংক্রিয়)' : 'একক সাইজ (ঐচ্ছিক)'}
                   </label>
                   <input
                     type="text"
                     placeholder={getCategoryMeta(formMainCategory).sizePlaceholder}
-                    value={
-                      formSizeStocks.length > 0
-                        ? summarizeSizesForLegacyField(
-                            formSizeStocks.map((s) => s.size),
-                            formSize
-                          )
-                        : formSize
-                    }
+                    value={formVariants.length > 0 ? summarizeSizesForLegacyField(formSizes, formSize) : formSize}
                     onChange={(e) => setFormSize(e.target.value)}
-                    disabled={formSizeStocks.length > 0}
+                    disabled={formVariants.length > 0}
                     className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#52665C] mb-1">
-                    {formColorVariants.length > 0 ? 'একক রঙ (স্বয়ংক্রিয়)' : 'একক রঙ (ঐচ্ছিক)'}
+                    {formVariants.length > 0 ? 'একক রঙ (স্বয়ংক্রিয়)' : 'একক রঙ (ঐচ্ছিক)'}
                   </label>
                   <input
                     type="text"
                     placeholder="যেমন: Black"
-                    value={
-                      formColorVariants.length > 0
-                        ? summarizeColorsForLegacyField(
-                            formColorVariants.map((c) => c.name),
-                            formColor
-                          )
-                        : formColor
-                    }
+                    value={formVariants.length > 0 ? summarizeColorsForLegacyField(formColors, formColor) : formColor}
                     onChange={(e) => setFormColor(e.target.value)}
-                    disabled={formColorVariants.length > 0}
+                    disabled={formVariants.length > 0}
                     className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
               </div>
 
-              {/* Color Variant Manager */}
-              <ProductColorVariantManager
-                colorVariants={formColorVariants}
-                onChange={handleColorVariantsChange}
-              />
-
-              {/* Size & Stock Manager */}
-              <ProductSizeStockManager
-                sizeStocks={formSizeStocks}
+              <VariantInventoryEditor
+                sizes={formSizes}
+                colors={formColors}
+                variants={formVariants}
                 sizePlaceholder={getCategoryMeta(formMainCategory).sizePlaceholder}
-                onChange={handleSizeStocksChange}
+                onChange={({ sizes, colors, variants }) => {
+                  setFormSizes(sizes);
+                  setFormColors(colors);
+                  setFormVariants(variants);
+                  if (variants.length > 0) {
+                    setFormStock(String(computeTotalVariantStock(variants)));
+                  }
+                }}
               />
 
-              {/* Optional Advanced Size x Color Matrix Stock */}
-              {(formColorVariants.length > 0 && formSizeStocks.length > 0) || formVariants.length > 0 ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAdvancedMatrix((v) => !v)}
-                    className="w-full min-h-[40px] px-3.5 rounded-xl border border-dashed border-[#0D3B26]/40 bg-white text-xs font-bold text-[#0D3B26] flex items-center justify-between hover:bg-[#ECFDF5]/40 transition"
-                  >
-                    <span>অ্যাডভান্সড Size × Color কম্বো স্টক ম্যাট্রিক্স (ঐচ্ছিক)</span>
-                    {showAdvancedMatrix ? (
-                      <ChevronUp className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 shrink-0" />
-                    )}
-                  </button>
-                  {showAdvancedMatrix && (
-                    <VariantInventoryEditor
-                      sizes={formSizeStocks.length > 0 ? formSizeStocks.map((s) => s.size) : formSizes}
-                      colors={formColorVariants.length > 0 ? formColorVariants.map((c) => c.name) : formColors}
-                      variants={formVariants}
-                      sizePlaceholder={getCategoryMeta(formMainCategory).sizePlaceholder}
-                      onChange={({ sizes, colors, variants }) => {
-                        setFormSizes(sizes);
-                        setFormColors(colors);
-                        setFormVariants(variants);
-                        if (variants.length > 0) {
-                          setFormStock(String(computeTotalVariantStock(variants)));
-                        }
-                      }}
-                    />
-                  )}
-                </div>
-              ) : null}
-
-              {/* Purchase & Selling Price */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
                   <label className="block text-xs font-bold text-amber-950 mb-1">
@@ -2100,29 +1486,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
               </div>
 
-              {/* Product Discount / Offer & Live Price Calculation Preview */}
-              <ProductDiscountEditor
-                sellingPrice={Math.max(0, Number(formSellingPrice) || 0)}
-                colorVariants={formColorVariants}
-                discount={formDiscount}
-                onChange={setFormDiscount}
-              />
-
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#52665C] mb-1">
-                    {resolvedStockSummary.label}
+                    {formVariants.length > 0 ? 'মোট স্টক (স্বয়ংক্রিয়)' : 'বর্তমান স্টক *'}
                   </label>
                   <input
                     type="number"
                     min="0"
                     required
-                    disabled={resolvedStockSummary.auto}
-                    value={
-                      resolvedStockSummary.auto
-                        ? String(resolvedStockSummary.total)
-                        : formStock
-                    }
+                    disabled={formVariants.length > 0}
+                    value={formVariants.length > 0 ? String(computeTotalVariantStock(formVariants)) : formStock}
                     onChange={(e) => setFormStock(e.target.value)}
                     className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold tabular-nums disabled:bg-[#ECFDF5] disabled:text-[#0D3B26]"
                   />
@@ -2188,16 +1562,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={saving || imageRendering || formGalleryLoading}
+                  disabled={saving || imageRendering}
                   className="flex-1 min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60"
                 >
-                  {saving
-                    ? 'সংরক্ষণ হচ্ছে...'
-                    : formGalleryLoading
-                      ? 'ছবি লোড হচ্ছে...'
-                      : imageRendering
-                        ? 'ছবি প্রস্তুত হচ্ছে...'
-                        : 'সংরক্ষণ করুন'}
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : imageRendering ? 'ছবি প্রস্তুত হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
