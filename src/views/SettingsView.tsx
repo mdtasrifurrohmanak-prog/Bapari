@@ -39,6 +39,8 @@ import type {
   ManualPaymentSettings,
   Product,
   PromoBanner,
+  QuantityDeliveryConfig,
+  QuantityDeliveryRule,
 } from '../types/business';
 import type { WebsiteFooterSettings } from '../types/footer';
 import type { FloatingSupportSettings } from '../types/support';
@@ -144,6 +146,22 @@ interface SettingsViewProps {
   onCreateDeliveryDestination?: (input: DeliveryDestinationInput) => Promise<void>;
   onUpdateDeliveryDestination?: (id: string, input: DeliveryDestinationInput) => Promise<void>;
   onDeleteDeliveryDestination?: (id: string) => Promise<void>;
+  quantityDeliveryConfig?: QuantityDeliveryConfig;
+  quantityDeliveryRules?: QuantityDeliveryRule[];
+  onSaveQuantityDeliveryConfig?: (next: { enabled: boolean; defaultCharge: number }) => Promise<void>;
+  onCreateQuantityDeliveryRule?: (input: {
+    minQuantity: number;
+    maxQuantity: number | null;
+    charge: number;
+    label: string;
+    active: boolean;
+  }) => Promise<void>;
+  onUpdateQuantityDeliveryRule?: (
+    rule: QuantityDeliveryRule,
+    updates: Partial<Pick<QuantityDeliveryRule, 'minQuantity' | 'maxQuantity' | 'charge' | 'label' | 'active'>>
+  ) => Promise<void>;
+  onDeleteQuantityDeliveryRule?: (ruleId: string) => Promise<void>;
+  onApplyDemoQuantityPreset?: () => Promise<void>;
   onCreatePromoBanner?: (input: PromoBannerInput) => Promise<void>;
   onUpdatePromoBanner?: (
     id: string,
@@ -175,6 +193,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onCreateDeliveryDestination,
   onUpdateDeliveryDestination,
   onDeleteDeliveryDestination,
+  quantityDeliveryConfig,
+  quantityDeliveryRules = [],
+  onSaveQuantityDeliveryConfig,
+  onCreateQuantityDeliveryRule,
+  onUpdateQuantityDeliveryRule,
+  onDeleteQuantityDeliveryRule,
+  onApplyDemoQuantityPreset,
   onCreatePromoBanner,
   onUpdatePromoBanner,
   onDeletePromoBanner,
@@ -467,6 +492,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onCreateDestination={onCreateDeliveryDestination}
             onUpdateDestination={onUpdateDeliveryDestination}
             onDeleteDestination={onDeleteDeliveryDestination}
+            quantityDeliveryConfig={quantityDeliveryConfig}
+            quantityDeliveryRules={quantityDeliveryRules}
+            onSaveQuantityDeliveryConfig={onSaveQuantityDeliveryConfig}
+            onCreateQuantityDeliveryRule={onCreateQuantityDeliveryRule}
+            onUpdateQuantityDeliveryRule={onUpdateQuantityDeliveryRule}
+            onDeleteQuantityDeliveryRule={onDeleteQuantityDeliveryRule}
+            onApplyDemoQuantityPreset={onApplyDemoQuantityPreset}
           />
         ) : (
           <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">

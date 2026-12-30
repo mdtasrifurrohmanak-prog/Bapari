@@ -16,6 +16,7 @@ import {
 import type {
   AppNotification,
   BusinessSettings,
+  CartOrderItem,
   Customer,
   CustomerOrder,
   CustomerProduct,
@@ -35,12 +36,15 @@ import type {
   Product,
   ProductCost,
   ProductVariant,
+  QuantityDeliveryConfig,
+  QuantityDeliveryRule,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
   VoucherDefinition,
   VoucherUsageLog,
 } from '../types/business';
+import { calculateQuantityDeliveryCharge } from '../utils/deliveryQuantityRules';
 import { DEFAULT_SHOP_NAME, inferMainCategory } from '../utils/categories';
 import {
   getDefaultDeliveryChargeSettings,
@@ -2977,6 +2981,271 @@ export async function verifyManualOrderPayment(params: {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Shopping Cart Multi-Product Order Request Submission
+// ---------------------------------------------------------------------------
+
+export interface SubmitCartOrderRequestInput {
+  items: Array<{
+    product: CustomerProduct;
+    selectedSize: string;
+    selectedColor: string;
+    quantity: number;
+  }>;
+  customerName: string;
+  customerPhone: string;
+  sessionPhone: string;
+  district: string;
+  upazila: string;
+  villageArea: string;
+  fullAddress: string;
+  customerNote?: string;
+  quantityRules: QuantityDeliveryRule[];
+  quantityConfig: QuantityDeliveryConfig;
+}
+
+export async function submitCartOrderRequest(
+  input: SubmitCartOrderRequestInput
+): Promise<OrderRequest> {
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    throw new Error('অর্ডার করতে কমপক্ষে একটি পণ্য নির্বাচন করুন।');
+  }
+  if (input.items.length > 50) {
+    throw new Error('একবারে সর্বোচ্চ ৫০টি আলাদা আইটেম অর্ডার করা যাবে।');
+  }
+
+  const customerName = sliceUtf8Bytes(input.customerName.trim(), 160);
+  if (!customerName) throw new Error('আপনার পূর্ণ নাম লিখুন।');
+
+  const parsedPhone = parseCustomerMobileNumber(input.customerPhone || input.sessionPhone);
+  if (!parsedPhone.valid) {
+    throw new Error(parsedPhone.error || 'সঠিক মোবাইল নম্বর লিখুন।');
+  }
+  const sessionParsed = parseCustomerMobileNumber(input.sessionPhone);
+  const ownerPhone = sessionParsed.valid ? sessionParsed.normalized : parsedPhone.normalized;
+
+  const district = sliceUtf8Bytes(input.district.trim(), 80);
+  const upazila = sliceUtf8Bytes(input.upazila.trim(), 80);
+  const villageArea = sliceUtf8Bytes(input.villageArea.trim(), 160);
+  if (!district) throw new Error('জেলা নির্বাচন করুন বা লিখুন।');
+  if (!upazila) throw new Error('উপজেলা / থানা লিখুন।');
+  if (!villageArea) throw new Error('গ্রাম / এলাকা লিখুন।');
+
+  const deliveryAddress = buildSafeDeliveryAddress(
+    input.fullAddress.trim(),
+    villageArea,
+    upazila,
+    district
+  );
+
+  // Fetch live product docs for authoritative active check & sellingPrice
+  const uniqueProductIds = Array.from(new Set(input.items.map((it) => it.product.id)));
+  const liveProducts = new Map<string, Product>();
+  await Promise.all(
+    uniqueProductIds.map(async (pid) => {
+      const snap = await getDoc(doc(db, 'products', pid));
+      if (!snap.exists()) {
+        throw new Error('একটি নির্বাচিত পণ্য আর পাওয়া যাচ্ছে না। কার্ট রিফ্রেশ করে আবার চেষ্টা করুন।');
+      }
+      const p = snap.data() as Product;
+      if (!p.active) {
+        throw new Error(`"${p.name}" পণ্যটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে এটি আনসিলেক্ট করে চেষ্টা করুন।`);
+      }
+      liveProducts.set(pid, p);
+    })
+  );
+
+  // Build compact itemized cartItems (avoid duplicating huge base64 images inside array)
+  const cartItems: CartOrderItem[] = [];
+  let totalItemQuantity = 0;
+  let subtotal = 0;
+  let hasNegotiable = false;
+
+  for (const entry of input.items) {
+    const live = liveProducts.get(entry.product.id)!;
+    const qty = Math.floor(Number(entry.quantity));
+    if (!Number.isFinite(qty) || qty < 1 || qty > 100) {
+      throw new Error(`"${live.name}"-এর পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।`);
+    }
+    const fixedPrice = parsePositivePrice(live.sellingPrice);
+    const unitPrice = fixedPrice !== undefined ? roundMoney(fixedPrice) : 0;
+    if (fixedPrice === undefined) hasNegotiable = true;
+    const lineTotal = mulMoney(qty, unitPrice);
+    totalItemQuantity += qty;
+    subtotal = roundMoney(subtotal + lineTotal);
+
+    const safeThumb =
+      live.imageDataUrl && /^https?:\/\//i.test(live.imageDataUrl) && live.imageDataUrl.length <= 400
+        ? live.imageDataUrl
+        : '';
+
+    cartItems.push({
+      productId: live.id,
+      productCode: sliceUtf8Bytes((live.code || 'ITEM').trim(), 64) || 'ITEM',
+      productName: sliceUtf8Bytes((live.name || 'Product').trim(), 160) || 'Product',
+      productImageDataUrl: safeThumb,
+      selectedSize: sliceUtf8Bytes((entry.selectedSize ?? '').trim(), 64),
+      selectedColor: sliceUtf8Bytes((entry.selectedColor ?? '').trim(), 64),
+      quantity: qty,
+      unitPrice,
+      lineTotal,
+    });
+  }
+
+  if (totalItemQuantity < 1 || totalItemQuantity > 500) {
+    throw new Error('মোট পণ্যের পরিমাণ ১ থেকে ৫০০ এর মধ্যে হতে হবে।');
+  }
+
+  // Re-fetch authoritative delivery config & rules from Firestore (fallback to provided state)
+  let effectiveConfig = input.quantityConfig;
+  try {
+    const cfgSnap = await getDoc(doc(db, 'businessSettings', 'quantityDeliveryConfig'));
+    if (cfgSnap.exists()) {
+      const raw = cfgSnap.data() as Partial<QuantityDeliveryConfig>;
+      effectiveConfig = {
+        enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+        defaultCharge: Math.max(0, roundMoney(Number(raw.defaultCharge) || 0)),
+        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+        updatedByUid: typeof raw.updatedByUid === 'string' ? raw.updatedByUid : '',
+      };
+    }
+  } catch {
+    // Use already-subscribed config fallback
+  }
+
+  const deliveryCalc = calculateQuantityDeliveryCharge({
+    selectedQuantity: totalItemQuantity,
+    rules: input.quantityRules,
+    config: effectiveConfig,
+  });
+
+  const deliveryCharge = roundMoney(Math.max(0, deliveryCalc.charge));
+  const finalTotal = roundMoney(subtotal + deliveryCharge);
+  const firstItem = cartItems[0];
+  const firstLive = liveProducts.get(firstItem.productId);
+  const safeFirstImage =
+    firstLive?.imageDataUrl && firstLive.imageDataUrl.length <= 440000
+      ? firstLive.imageDataUrl
+      : '';
+
+  const summaryName =
+    cartItems.length === 1
+      ? firstItem.productName
+      : sliceUtf8Bytes(`${firstItem.productName} (+${cartItems.length - 1}টি পণ্য)`, 160);
+
+  const nowIso = new Date().toISOString();
+  const requestDocId = `req_${generateId()}`;
+  const requestId = generateShortCode('REQ');
+  const customerId = buildCustomerIdFromPhone(ownerPhone);
+  const customerNote = sliceUtf8Bytes((input.customerNote ?? '').trim(), 500);
+  const contactNote =
+    parsedPhone.normalized !== ownerPhone
+      ? sliceUtf8Bytes(
+          `বিকল্প যোগাযোগ: ${parsedPhone.normalized}${customerNote ? ` · ${customerNote}` : ''}`,
+          500
+        )
+      : customerNote;
+
+  const requestDoc: OrderRequest = {
+    id: requestDocId,
+    requestId,
+    customerId,
+    customerPhone: ownerPhone,
+    customerName,
+    district,
+    upazila,
+    villageArea,
+    deliveryAddress,
+    productId: firstItem.productId,
+    productCode: firstItem.productCode,
+    productName: summaryName,
+    productImageDataUrl: safeFirstImage,
+    selectedSize: firstItem.selectedSize,
+    selectedColor: firstItem.selectedColor,
+    quantity: Math.min(100, firstItem.quantity),
+    customerNote: contactNote,
+    requestedAt: nowIso,
+    status: 'PENDING_ADMIN_REVIEW',
+    adminFinalPrice: hasNegotiable ? 0 : subtotal,
+    deliveryCharge,
+    discount: 0,
+    finalTotal,
+    adminNote: '',
+    offerVersion: 0,
+    offerSentAt: '',
+    offerExpiry: '',
+    offerSentByUid: '',
+    offerSentByName: '',
+    confirmedOfferVersion: 0,
+    customerResponseAt: '',
+    cancelReason: '',
+    finalOrderId: '',
+    orderNumber: '',
+    invoiceId: '',
+    invoiceNumber: '',
+    paymentStatus: 'unpaid',
+    orderType: 'request',
+    deliveryOption: sliceUtf8Bytes(`পরিমাণ-ভিত্তিক (${totalItemQuantity}টি)`, 120),
+    deliveryRuleLabel: sliceUtf8Bytes(deliveryCalc.labelBn, 120),
+    isCartOrder: true,
+    cartItems,
+    totalItemQuantity,
+    subtotal,
+    stockDeducted: false,
+    stockShortage: false,
+    updatedAt: nowIso,
+  };
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'orderRequests', requestDocId), stripUndefined({ ...requestDoc }));
+
+  const historyEntry = makeHistory({
+    requestDocId,
+    requestId,
+    customerPhone: ownerPhone,
+    fromStatus: '',
+    toStatus: 'PENDING_ADMIN_REVIEW',
+    actorType: 'customer',
+    actorName: customerName,
+    note: `কার্ট থেকে ${cartItems.length}টি আইটেম (মোট ${totalItemQuantity}টি পণ্য) অর্ডার রিকোয়েস্ট জমা হয়েছে। ডেলিভারি চার্জ: ৳${deliveryCharge}।`,
+    nowIso,
+  });
+  batch.set(doc(db, 'orderStatusHistory', historyEntry.id), stripUndefined({ ...historyEntry }));
+
+  const adminNtf = makeNotification({
+    recipientType: 'admin',
+    customerPhone: ownerPhone,
+    eventType: 'NEW_ORDER_REQUEST',
+    title: `নতুন কার্ট অর্ডার রিকোয়েস্ট (${requestId})`,
+    message: `${customerName} (${ownerPhone}) কার্ট থেকে ${cartItems.length}টি আইটেম (${totalItemQuantity}টি পণ্য) অর্ডার করেছেন। মোট: ৳${finalTotal} (ডেলিভারি: ৳${deliveryCharge})।`,
+    requestDocId,
+    requestId,
+    nowIso,
+  });
+  batch.set(doc(db, 'notifications', adminNtf.id), stripUndefined({ ...adminNtf }));
+
+  const custNtf = makeNotification({
+    recipientType: 'customer',
+    customerPhone: ownerPhone,
+    eventType: 'ORDER_REQUEST_SUBMITTED',
+    title: `অর্ডার রিকোয়েস্ট জমা হয়েছে (${requestId})`,
+    message: `আপনার নির্বাচিত ${cartItems.length}টি আইটেম (${totalItemQuantity}টি পণ্য)-এর অর্ডার রিকোয়েস্ট সফলভাবে জমা হয়েছে। ডেলিভারি চার্জ: ৳${deliveryCharge}, সর্বমোট: ৳${finalTotal}।`,
+    requestDocId,
+    requestId,
+    nowIso,
+  });
+  batch.set(doc(db, 'notifications', custNtf.id), stripUndefined({ ...custNtf }));
+
+  try {
+    await batch.commit();
+    return requestDoc;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `orderRequests/${requestDocId}`);
+    throw err;
+  }
+}
+
 export function getShopFallbackName(settings: BusinessSettings): string {
   return settings.shopName || DEFAULT_SHOP_NAME;
 }
+

@@ -17,6 +17,7 @@ import {
   Phone,
   Search,
   ShoppingBag,
+  ShoppingCart,
   Star,
   Store,
   Ticket,
@@ -24,6 +25,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AddToCartVariantModal } from '../components/AddToCartVariantModal';
+import { CartPage } from '../components/CartPage';
 import { CategoryStrip } from '../components/CategoryStrip';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
@@ -40,11 +43,23 @@ import { ProductReviewsModalSection } from '../components/ProductReviewsModalSec
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { WebsiteFooter } from '../components/WebsiteFooter';
+import {
+  addOrIncrementCartItem,
+  getCartOwnerHash,
+  mergeGuestCartIntoCustomerCart,
+  removeCartItem,
+  removeCartItemsBatch,
+  setAllCartItemsSelected,
+  subscribeCustomerCart,
+  toggleCartItemSelected,
+  updateCartItemQuantity,
+} from '../firebase/cartStore';
 import { recordCustomerInquiryNotification } from '../firebase/orderStore';
 import { subscribeCustomerVouchersByPhone } from '../firebase/voucherStore';
 import type {
   AppNotification,
   BusinessSettings,
+  CartItem,
   CustomerOrder,
   CustomerProduct,
   CustomerProfile,
@@ -56,6 +71,8 @@ import type {
   OrderRequest,
   PaymentPricingSettings,
   PromoBanner,
+  QuantityDeliveryConfig,
+  QuantityDeliveryRule,
   VoucherDefinition,
 } from '../types/business';
 import type { FooterPageTarget, WebsiteFooterSettings } from '../types/footer';
@@ -73,7 +90,13 @@ import {
   resolveBannerProducts,
 } from '../utils/promoBanners';
 import { getDefaultFloatingSupportSettings } from '../utils/supportSettings';
-import { formatProductColorsPreview, formatProductSizesPreview } from '../utils/variants';
+import { readGuestCartItems } from '../utils/cart';
+import { getDefaultQuantityDeliveryConfig } from '../utils/deliveryQuantityRules';
+import {
+  formatProductColorsPreview,
+  formatProductSizesPreview,
+  hasStructuredVariants,
+} from '../utils/variants';
 import { getDefaultPaymentPricingSettings, isIsoExpired } from '../utils/vouchers';
 import { loadWishlistIds, saveWishlistIds, toggleWishlistId } from '../utils/wishlist';
 import { CustomerOrdersSection } from './CustomerOrdersSection';
@@ -86,6 +109,8 @@ interface CustomerPortalViewProps {
   pricingSettings?: PaymentPricingSettings;
   deliverySettings?: DeliveryChargeSettings;
   deliveryDestinations?: DeliveryDestination[];
+  quantityDeliveryConfig?: QuantityDeliveryConfig;
+  quantityDeliveryRules?: QuantityDeliveryRule[];
   promoBanners?: PromoBanner[];
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
@@ -161,6 +186,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   pricingSettings,
   deliverySettings,
   deliveryDestinations = [],
+  quantityDeliveryConfig,
+  quantityDeliveryRules = [],
   promoBanners = [],
   footerSettings,
   supportSettings,
@@ -188,6 +215,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     | 'orders'
     | 'vouchers'
     | 'wishlist'
+    | 'cart'
     | 'about'
   >('catalog');
   const [activeFooterPageTarget, setActiveFooterPageTarget] = useState<FooterPageTarget | null>(
@@ -217,6 +245,127 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     });
   };
 
+  // Shopping Cart state (isolated per customer via SHA-256 phone hash; guest uses localStorage)
+  const cartCustomerPhone =
+    !customerSession.isGuest && customerSession.phone
+      ? customerSession.phone
+      : customerProfile?.phone || '';
+  const [cartOwnerHash, setCartOwnerHash] = useState<string | null>(null);
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => readGuestCartItems());
+  const [loadingCart, setLoadingCart] = useState(false);
+  const [cartVariantProduct, setCartVariantProduct] = useState<CustomerProduct | null>(null);
+  const [cartToast, setCartToast] = useState<{ message: string; productName: string } | null>(
+    null
+  );
+  const cartToastTimerRef = useRef<number | null>(null);
+
+  const showCartToast = (productName: string, message: string) => {
+    if (cartToastTimerRef.current) {
+      window.clearTimeout(cartToastTimerRef.current);
+    }
+    setCartToast({ productName, message });
+    cartToastTimerRef.current = window.setTimeout(() => {
+      setCartToast(null);
+    }, 3200);
+  };
+
+  useEffect(() => {
+    let active = true;
+    let unsub: (() => void) | null = null;
+
+    if (!cartCustomerPhone) {
+      setCartOwnerHash(null);
+      setCartItems(readGuestCartItems());
+      setLoadingCart(false);
+      return;
+    }
+
+    setLoadingCart(true);
+    getCartOwnerHash(cartCustomerPhone)
+      .then(async (hash) => {
+        if (!active) return;
+        setCartOwnerHash(hash);
+        if (!hash) {
+          setCartItems(readGuestCartItems());
+          setLoadingCart(false);
+          return;
+        }
+        await mergeGuestCartIntoCustomerCart(hash);
+        if (!active) return;
+        unsub = subscribeCustomerCart(
+          hash,
+          (rows) => {
+            if (!active) return;
+            setCartItems(rows);
+            setLoadingCart(false);
+          },
+          () => {
+            if (!active) return;
+            setLoadingCart(false);
+          }
+        );
+      })
+      .catch(() => {
+        if (active) setLoadingCart(false);
+      });
+
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, [cartCustomerPhone]);
+
+  const totalCartQuantity = useMemo(
+    () =>
+      cartItems.reduce(
+        (sum, item) => sum + Math.max(1, Math.floor(Number(item.quantity) || 1)),
+        0
+      ),
+    [cartItems]
+  );
+
+  const resolvedQuantityConfig = useMemo(
+    () => quantityDeliveryConfig ?? getDefaultQuantityDeliveryConfig(),
+    [quantityDeliveryConfig]
+  );
+
+  const executeAddToCart = async (params: {
+    product: CustomerProduct;
+    selectedSize: string;
+    selectedColor: string;
+    quantity: number;
+  }) => {
+    const result = await addOrIncrementCartItem({
+      ownerHash: cartOwnerHash,
+      productId: params.product.id,
+      selectedSize: params.selectedSize,
+      selectedColor: params.selectedColor,
+      quantity: params.quantity,
+    });
+    if (!cartOwnerHash) {
+      setCartItems(readGuestCartItems());
+    }
+    showCartToast(
+      params.product.name,
+      result.incremented
+        ? 'পণ্যটির পরিমাণ কার্টে বাড়ানো হয়েছে!'
+        : 'পণ্যটি সফলভাবে কার্টে যুক্ত হয়েছে!'
+    );
+  };
+
+  const handleCardCartClick = (product: CustomerProduct) => {
+    if (hasStructuredVariants(product)) {
+      setCartVariantProduct(product);
+      return;
+    }
+    void executeAddToCart({
+      product,
+      selectedSize: product.size || '',
+      selectedColor: product.color || '',
+      quantity: 1,
+    });
+  };
+
   useEffect(() => {
     if (searchOpen) {
       window.setTimeout(() => {
@@ -234,6 +383,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       | 'orders'
       | 'vouchers'
       | 'wishlist'
+      | 'cart'
       | 'about'
   ) => {
     setActiveTab(tab);
@@ -651,6 +801,24 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
             <button
               type="button"
+              onClick={() => switchTab('cart')}
+              aria-label="শপিং কার্ট"
+              className={`relative min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
+                activeTab === 'cart'
+                  ? 'bg-[#C9A227] text-[#082819]'
+                  : 'bg-white/10 hover:bg-white/20 text-white'
+              }`}
+            >
+              <ShoppingCart className="w-4 h-4" />
+              {totalCartQuantity > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                  {totalCartQuantity > 99 ? '99+' : totalCartQuantity}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setProfileModalOpen(true)}
               aria-label="আমার প্রোফাইল ও লগইন"
               title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'প্রোফাইল / লগইন'}
@@ -945,22 +1113,37 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                               {catMeta.labelBn}
                             </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleWishlist(product.id);
-                              }}
-                              onKeyDown={(e) => e.stopPropagation()}
-                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
-                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
-                                isWishlisted
-                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                  : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
-                              }`}
-                            >
-                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
-                            </button>
+                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleWishlist(product.id);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                                className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                  isWishlisted
+                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                    : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                                }`}
+                              >
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCardCartClick(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label="কার্টে যোগ করুন"
+                                title="কার্টে যোগ করুন"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                              >
+                                <ShoppingCart className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1124,22 +1307,37 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             ) : (
                               <Footprints className="w-8 h-8 text-[#94A3B8]" />
                             )}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleWishlist(product.id);
-                              }}
-                              onKeyDown={(e) => e.stopPropagation()}
-                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
-                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
-                                isWishlisted
-                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                  : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
-                              }`}
-                            >
-                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
-                            </button>
+                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleWishlist(product.id);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                                className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                  isWishlisted
+                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                    : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                                }`}
+                              >
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCardCartClick(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label="কার্টে যোগ করুন"
+                                title="কার্টে যোগ করুন"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                              >
+                                <ShoppingCart className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1385,22 +1583,37 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                           {catMeta.labelBn}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleWishlist(product.id);
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
-                          className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
-                            isWishlisted
-                              ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                              : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
-                          }`}
-                        >
-                          <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
-                        </button>
+                        <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleWishlist(product.id);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                              isWishlisted
+                                ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCardCartClick(product);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label="কার্টে যোগ করুন"
+                            title="কার্টে যোগ করুন"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                          >
+                            <ShoppingCart className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1574,22 +1787,37 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                             {catMeta.labelBn}
                           </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleWishlist(product.id);
-                            }}
-                            onKeyDown={(e) => e.stopPropagation()}
-                            aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
-                            className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
-                              isWishlisted
-                                ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
-                            }`}
-                          >
-                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
-                          </button>
+                          <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleWishlist(product.id);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                isWishlisted
+                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                  : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                              }`}
+                            >
+                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCardCartClick(product);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label="কার্টে যোগ করুন"
+                              title="কার্টে যোগ করুন"
+                              className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                            >
+                              <ShoppingCart className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
 
                         <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1712,22 +1940,37 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                               {catMeta.labelBn}
                             </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleWishlist(product.id);
-                              }}
-                              onKeyDown={(e) => e.stopPropagation()}
-                              aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
-                              className={`absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
-                                isWishlisted
-                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                  : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
-                              }`}
-                            >
-                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
-                            </button>
+                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleWishlist(product.id);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
+                                className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
+                                  isWishlisted
+                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
+                                    : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                                }`}
+                              >
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCardCartClick(product);
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                aria-label="কার্টে যোগ করুন"
+                                title="কার্টে যোগ করুন"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                              >
+                                <ShoppingCart className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1854,18 +2097,33 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
                           {catMeta.labelBn}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleWishlist(product.id);
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          aria-label="উইশলিস্ট থেকে সরান"
-                          className="absolute right-2 top-2 w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-[#0D3B26] border-[#42C995] text-[#42C995]"
-                        >
-                          <Heart className="w-4 h-4 fill-[#42C995]" />
-                        </button>
+                        <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleWishlist(product.id);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label="উইশলিস্ট থেকে সরান"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-[#0D3B26] border-[#42C995] text-[#42C995]"
+                          >
+                            <Heart className="w-4 h-4 fill-[#42C995]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCardCartClick(product);
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label="কার্টে যোগ করুন"
+                            title="কার্টে যোগ করুন"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                          >
+                            <ShoppingCart className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
@@ -1917,6 +2175,39 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
             )}
           </div>
+        ) : activeTab === 'cart' ? (
+          <CartPage
+            cartItems={cartItems}
+            products={products}
+            quantityRules={quantityDeliveryRules}
+            quantityConfig={resolvedQuantityConfig}
+            customerSession={customerSession}
+            customerProfile={customerProfile}
+            loadingCart={loadingCart}
+            onBackToShop={() => switchTab('catalog')}
+            onViewOrders={() => switchTab('orders')}
+            onRequireLogin={() => setProfileModalOpen(true)}
+            onUpdateQuantity={async (itemId, nextQty) => {
+              await updateCartItemQuantity({ ownerHash: cartOwnerHash, itemId, quantity: nextQty });
+              if (!cartOwnerHash) setCartItems(readGuestCartItems());
+            }}
+            onToggleSelected={async (itemId, selected) => {
+              await toggleCartItemSelected({ ownerHash: cartOwnerHash, itemId, selected });
+              if (!cartOwnerHash) setCartItems(readGuestCartItems());
+            }}
+            onSetAllSelected={async (itemIds, selected) => {
+              await setAllCartItemsSelected({ ownerHash: cartOwnerHash, itemIds, selected });
+              if (!cartOwnerHash) setCartItems(readGuestCartItems());
+            }}
+            onRemoveItem={async (itemId) => {
+              await removeCartItem({ ownerHash: cartOwnerHash, itemId });
+              if (!cartOwnerHash) setCartItems(readGuestCartItems());
+            }}
+            onRemoveOrderedItems={async (itemIds) => {
+              await removeCartItemsBatch({ ownerHash: cartOwnerHash, itemIds });
+              if (!cartOwnerHash) setCartItems(readGuestCartItems());
+            }}
+          />
         ) : activeTab === 'orders' ? (
           <CustomerOrdersSection
             customerPhone={customerSession.phone}
@@ -2551,6 +2842,40 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             setProfileModalOpen(false);
           }}
         />
+      )}
+
+      {/* Add-to-Cart Variant Picker Modal (only for products with structured sizes/colors) */}
+      <AddToCartVariantModal
+        product={cartVariantProduct}
+        onClose={() => setCartVariantProduct(null)}
+        onConfirmAdd={executeAddToCart}
+      />
+
+      {/* Non-blocking Add-to-Cart Success Toast Notification */}
+      {cartToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md rounded-2xl bg-[#082819] text-white border border-[#42C995]/60 shadow-2xl px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="w-5 h-5 text-[#42C995] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-[#42C995]">{cartToast.message}</p>
+              <p className="text-[11px] text-[#DCE5DF] truncate">{cartToast.productName}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCartToast(null);
+              switchTab('cart');
+            }}
+            className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#C9A227] hover:bg-[#d6b036] text-[#082819] text-xs font-extrabold transition"
+          >
+            কার্ট দেখুন
+          </button>
+        </div>
       )}
 
       {/* Customer Notification Drawer */}

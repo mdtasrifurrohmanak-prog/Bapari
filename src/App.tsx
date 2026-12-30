@@ -89,6 +89,15 @@ import {
   updateDeliveryDestination,
 } from './firebase/deliveryChargeStore';
 import {
+  applyDemoQuantityDeliveryPreset,
+  createQuantityDeliveryRule,
+  deleteQuantityDeliveryRule,
+  saveQuantityDeliveryConfig,
+  subscribeQuantityDeliveryConfig,
+  subscribeQuantityDeliveryRules,
+  updateQuantityDeliveryRule,
+} from './firebase/deliveryQuantityStore';
+import {
   createPromoBanner,
   deletePromoBanner,
   subscribePromoBanners,
@@ -138,6 +147,7 @@ import {
   resolveShopSubtitle,
 } from './utils/categories';
 import { getDefaultDeliveryChargeSettings } from './utils/deliveryCharges';
+import { getDefaultQuantityDeliveryConfig } from './utils/deliveryQuantityRules';
 import { getDefaultManualPaymentSettings } from './utils/paymentSettings';
 import { getDefaultPaymentPricingSettings } from './utils/vouchers';
 import { refreshCustomerProfileFromCloud } from './firebase/customerProfileStore';
@@ -167,6 +177,8 @@ import type {
   PromoBanner,
   PurchaseRecord,
   PurchaseReturnRecord,
+  QuantityDeliveryConfig,
+  QuantityDeliveryRule,
   SalesProfitLedgerEntry,
   StockMovement,
   UserRoleProfile,
@@ -321,6 +333,10 @@ function AppShell() {
     getDefaultDeliveryChargeSettings()
   );
   const [deliveryDestinations, setDeliveryDestinations] = useState<DeliveryDestination[]>([]);
+  const [quantityDeliveryConfig, setQuantityDeliveryConfig] = useState<QuantityDeliveryConfig>(() =>
+    getDefaultQuantityDeliveryConfig()
+  );
+  const [quantityDeliveryRules, setQuantityDeliveryRules] = useState<QuantityDeliveryRule[]>([]);
   const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
   const [cloudFooterSettings, setCloudFooterSettings] = useState<WebsiteFooterSettings | null>(
     null
@@ -557,6 +573,7 @@ function AppShell() {
     const unsubPaymentSettings = subscribeManualPaymentSettings(setPaymentSettings, () => {});
     const unsubPricingSettings = subscribePaymentPricingSettings(setPricingSettings);
     const unsubDeliverySettings = subscribeDeliveryChargeSettings(setDeliverySettings, () => {});
+    const unsubQuantityDeliveryConfig = subscribeQuantityDeliveryConfig(setQuantityDeliveryConfig);
     const unsubFooterSettings = subscribeFooterSettings(setCloudFooterSettings, undefined, () => {});
     const unsubSupportSettings = subscribeFloatingSupportSettings(setSupportSettings, () => {});
     const unsubVouchers = subscribeVouchers(setVouchers);
@@ -567,6 +584,7 @@ function AppShell() {
       unsubPaymentSettings();
       unsubPricingSettings();
       unsubDeliverySettings();
+      unsubQuantityDeliveryConfig();
       unsubFooterSettings();
       unsubSupportSettings();
       unsubVouchers();
@@ -582,9 +600,14 @@ function AppShell() {
       isOwnerViewer
     );
     const unsubBanners = subscribePromoBanners(setPromoBanners, () => {}, isOwnerViewer);
+    const unsubQuantityRules = subscribeQuantityDeliveryRules(
+      { activeOnly: !isOwnerViewer },
+      setQuantityDeliveryRules
+    );
     return () => {
       unsubDestinations();
       unsubBanners();
+      unsubQuantityRules();
     };
   }, [actor?.role, actor?.active]);
 
@@ -1331,6 +1354,8 @@ function AppShell() {
           pricingSettings={pricingSettings}
           deliverySettings={deliverySettings}
           deliveryDestinations={deliveryDestinations}
+          quantityDeliveryConfig={quantityDeliveryConfig}
+          quantityDeliveryRules={quantityDeliveryRules}
           promoBanners={promoBanners}
           footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
           supportSettings={supportSettings}
@@ -1732,6 +1757,23 @@ function AppShell() {
               }}
               onDeleteDeliveryDestination={async (id) => {
                 await deleteDeliveryDestination(id, actor);
+              }}
+              quantityDeliveryConfig={quantityDeliveryConfig}
+              quantityDeliveryRules={quantityDeliveryRules}
+              onSaveQuantityDeliveryConfig={async (next) => {
+                await saveQuantityDeliveryConfig({ ...next, profile: actor });
+              }}
+              onCreateQuantityDeliveryRule={async (input) => {
+                await createQuantityDeliveryRule({ ...input, profile: actor });
+              }}
+              onUpdateQuantityDeliveryRule={async (rule, updates) => {
+                await updateQuantityDeliveryRule({ rule, updates, profile: actor });
+              }}
+              onDeleteQuantityDeliveryRule={async (ruleId) => {
+                await deleteQuantityDeliveryRule({ ruleId, profile: actor });
+              }}
+              onApplyDemoQuantityPreset={async () => {
+                await applyDemoQuantityDeliveryPreset(actor);
               }}
               onCreatePromoBanner={async (input) => {
                 await createPromoBanner(input, actor);

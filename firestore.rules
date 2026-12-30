@@ -330,7 +330,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'isCartOrder', 'cartItems', 'totalItemQuantity', 'subtotal', 'deliveryRuleLabel', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -1482,14 +1482,65 @@ service cloud.firestore {
         && d.stockShortage == false;
     }
 
+    function isValidCartOrderFields(d) {
+      return !d.get('isCartOrder', false)
+        || (
+          d.cartItems is list
+          && d.cartItems.size() >= 1
+          && d.cartItems.size() <= 50
+          && d.cartItems[0] is map
+          && d.cartItems[0].keys().hasAll(['productId', 'productCode', 'productName', 'selectedSize', 'selectedColor', 'quantity', 'unitPrice', 'lineTotal'])
+          && d.cartItems[0].productId is string && isValidId(d.cartItems[0].productId)
+          && d.cartItems[0].quantity is int && d.cartItems[0].quantity >= 1 && d.cartItems[0].quantity <= 100
+          && d.cartItems[0].unitPrice is number && d.cartItems[0].unitPrice >= 0
+          && d.cartItems[0].lineTotal is number && d.cartItems[0].lineTotal >= 0
+          && d.totalItemQuantity is int && d.totalItemQuantity >= 1 && d.totalItemQuantity <= 500
+          && d.subtotal is number && d.subtotal >= 0 && d.subtotal <= 100000000
+          && (!('deliveryRuleLabel' in d) || (d.deliveryRuleLabel is string && d.deliveryRuleLabel.size() <= 120))
+        );
+    }
+
+    function isValidCartOrderRequestCreate(d) {
+      return d.get('isCartOrder', false) == true
+        && isValidCartOrderFields(d)
+        && d.get('orderType', 'request') == 'request'
+        && d.status == 'PENDING_ADMIN_REVIEW'
+        && d.discount == 0
+        && d.deliveryCharge is number && d.deliveryCharge >= 0 && d.deliveryCharge <= 100000
+        && d.adminFinalPrice is number && d.adminFinalPrice >= 0 && d.adminFinalPrice <= 100000000
+        && d.finalTotal >= d.subtotal + d.deliveryCharge - 0.02
+        && d.finalTotal <= d.subtotal + d.deliveryCharge + 0.02
+        && d.offerVersion == 0
+        && d.offerSentAt == ''
+        && d.offerExpiry == ''
+        && d.offerSentByUid == ''
+        && d.offerSentByName == ''
+        && d.confirmedOfferVersion == 0
+        && d.customerResponseAt == ''
+        && d.cancelReason == ''
+        && d.finalOrderId == ''
+        && d.orderNumber == ''
+        && d.invoiceId == ''
+        && d.invoiceNumber == ''
+        && d.paymentStatus == 'unpaid'
+        && d.stockDeducted == false
+        && d.stockShortage == false
+        && exists(/databases/$(database)/documents/products/$(d.productId))
+        && productDoc(d.productId).active == true;
+    }
+
     function isValidOrderRequestCreate(d, requestId) {
       return isValidOrderRequestBase(d, requestId) && (
         (
-          isZeroedPathARequest(d)
+          !d.get('isCartOrder', false)
+          && isZeroedPathARequest(d)
           && exists(/databases/$(database)/documents/products/$(d.productId))
           && productDoc(d.productId).active == true
         ) || (
-          isDirectCodCore(d)
+          isValidCartOrderRequestCreate(d)
+        ) || (
+          !d.get('isCartOrder', false)
+          && isDirectCodCore(d)
           && d.confirmedOfferVersion == 1
           && d.offerSentAt is string && d.offerSentAt.size() <= 64
           && d.offerExpiry == ''
@@ -2106,6 +2157,72 @@ service cloud.firestore {
       allow create: if isValidId(logId) && isValidVoucherUsageLog(incoming(), logId);
       allow update: if false;
       allow delete: if isValidId(logId) && isOwner();
+    }
+
+    // 22. Quantity-Based Dynamic Delivery Charge Config & Rules (Owner-only writes)
+    function isValidQuantityDeliveryConfig(d) {
+      return d.keys().hasAll(['enabled', 'defaultCharge', 'updatedAt', 'updatedByUid'])
+        && d.keys().hasOnly(['enabled', 'defaultCharge', 'updatedAt', 'updatedByUid'])
+        && d.enabled is bool
+        && d.defaultCharge is number && d.defaultCharge >= 0 && d.defaultCharge <= 100000
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && d.updatedByUid is string && d.updatedByUid.size() <= 128;
+    }
+
+    function isValidQuantityDeliveryRule(d, ruleId) {
+      return d.keys().hasAll(['id', 'minQuantity', 'maxQuantity', 'charge', 'label', 'active', 'sortOrder', 'createdAt', 'updatedAt', 'updatedByUid'])
+        && d.keys().hasOnly(['id', 'minQuantity', 'maxQuantity', 'charge', 'label', 'active', 'sortOrder', 'createdAt', 'updatedAt', 'updatedByUid'])
+        && d.id is string && d.id == ruleId && isValidId(d.id)
+        && d.minQuantity is int && d.minQuantity >= 1 && d.minQuantity <= 10000
+        && (d.maxQuantity == null || (d.maxQuantity is int && d.maxQuantity >= d.minQuantity && d.maxQuantity <= 10000))
+        && d.charge is number && d.charge >= 0 && d.charge <= 100000
+        && d.label is string && d.label.size() <= 80
+        && d.active is bool
+        && d.sortOrder is number && d.sortOrder >= 0 && d.sortOrder <= 10000
+        && d.createdAt is string && d.createdAt.size() <= 64
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && d.updatedByUid is string && d.updatedByUid.size() <= 128;
+    }
+
+    match /businessSettings/quantityDeliveryConfig {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidQuantityDeliveryConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /deliveryQuantityRules/{ruleId} {
+      allow get: if isValidId(ruleId) && (isOwner() || resource == null || resource.data.active == true);
+      allow list: if isOwner() || resource.data.active == true;
+      allow create, update: if isValidId(ruleId) && isOwner() && isValidQuantityDeliveryRule(incoming(), ruleId);
+      allow delete: if isValidId(ruleId) && isOwner();
+    }
+
+    // 23. Isolated Per-Customer Shopping Carts (capability-keyed by SHA-256 phone hash; no parent listing)
+    function isValidCartItem(d, ownerHash, itemId) {
+      return d.keys().hasAll(['id', 'ownerHash', 'productId', 'selectedSize', 'selectedColor', 'quantity', 'selected', 'addedAt', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'ownerHash', 'productId', 'selectedSize', 'selectedColor', 'quantity', 'selected', 'addedAt', 'updatedAt'])
+        && d.id is string && d.id == itemId && isValidId(d.id)
+        && d.ownerHash is string && d.ownerHash == ownerHash && isValidSha256Hex(d.ownerHash)
+        && d.productId is string && isValidId(d.productId)
+        && d.selectedSize is string && d.selectedSize.size() <= 64
+        && d.selectedColor is string && d.selectedColor.size() <= 64
+        && d.quantity is int && d.quantity >= 1 && d.quantity <= 100
+        && d.selected is bool
+        && d.addedAt is string && d.addedAt.size() <= 64
+        && d.updatedAt is string && d.updatedAt.size() <= 64;
+    }
+
+    match /customerCarts/{ownerHash} {
+      allow get, list, create, update, delete: if false;
+
+      match /items/{itemId} {
+        allow get: if isValidSha256Hex(ownerHash) && isValidId(itemId);
+        allow list: if isValidSha256Hex(ownerHash);
+        allow create, update: if isValidSha256Hex(ownerHash)
+          && isValidId(itemId)
+          && isValidCartItem(incoming(), ownerHash, itemId);
+        allow delete: if isValidSha256Hex(ownerHash) && isValidId(itemId);
+      }
     }
   }
 }

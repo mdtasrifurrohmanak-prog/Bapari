@@ -1101,6 +1101,39 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                       </div>
                     </div>
 
+                    {req.isCartOrder && Array.isArray(req.cartItems) && req.cartItems.length > 0 && (
+                      <div className="rounded-xl border border-[#CBE0D3] bg-[#F4F9F6] p-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2 font-bold text-[#0D3B26]">
+                          <span>কার্ট অর্ডারের তালিকা ({req.cartItems.length}টি আইটেম · মোট {req.totalItemQuantity ?? req.quantity}টি পিস)</span>
+                          {req.deliveryRuleLabel && (
+                            <span className="text-[10.5px] font-semibold text-[#52665C]">{req.deliveryRuleLabel}</span>
+                          )}
+                        </div>
+                        <div className="divide-y divide-[#DCE5DF] bg-white rounded-lg border border-[#DCE5DF] px-2.5">
+                          {req.cartItems.map((ci, ciIdx) => (
+                            <div key={`${ci.productId}_${ciIdx}`} className="py-1.5 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-[#0F1F17] truncate">{ci.productName}</p>
+                                <p className="text-[10.5px] text-[#52665C] tabular-nums">
+                                  কোড: {ci.productCode}
+                                  {ci.selectedSize && ` · সাইজ: ${ci.selectedSize}`}
+                                  {ci.selectedColor && ` · রঙ: ${ci.selectedColor}`}
+                                  {` · পরিমাণ: ${ci.quantity}টি`}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0 tabular-nums font-bold text-[#0D3B26]">
+                                {ci.unitPrice > 0 ? formatBDT(ci.lineTotal) : 'আলোচনা সাপেক্ষে'}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#374151] tabular-nums">
+                          <span>পণ্যের মোট: {formatBDT(req.subtotal ?? req.adminFinalPrice)} · ডেলিভারি: {formatBDT(req.deliveryCharge)}</span>
+                          <span className="text-xs font-extrabold text-[#0D3B26]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-3 text-xs space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-[#0F1F17]">{req.customerName}</span>

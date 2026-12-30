@@ -556,6 +556,11 @@ export interface OrderRequest {
   cancelledAt?: string;
   returnStatus?: ReturnStatus;
   refundStatus?: RefundStatus;
+  isCartOrder?: boolean;
+  cartItems?: CartOrderItem[];
+  totalItemQuantity?: number;
+  subtotal?: number;
+  deliveryRuleLabel?: string;
   updatedAt: string;
 }
 
@@ -940,5 +945,54 @@ export interface CustomerProfileDraft {
   upazila: string;
   villageArea: string;
   fullAddress: string;
+}
+
+// ---------------------------------------------------------------------------
+// Shopping Cart & Quantity-Based Dynamic Delivery Rules
+// ---------------------------------------------------------------------------
+
+export interface QuantityDeliveryRule {
+  id: string;
+  minQuantity: number;
+  /** null means open-ended (e.g., 5+ items) */
+  maxQuantity: number | null;
+  charge: number;
+  label: string;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
+export interface QuantityDeliveryConfig {
+  enabled: boolean;
+  defaultCharge: number;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
+export interface CartItem {
+  id: string;
+  ownerHash: string;
+  productId: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+  selected: boolean;
+  addedAt: string;
+  updatedAt: string;
+}
+
+export interface CartOrderItem {
+  productId: string;
+  productCode: string;
+  productName: string;
+  productImageDataUrl: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
 }
 

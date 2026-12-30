@@ -14,7 +14,10 @@ import {
 import type {
   DeliveryChargeSettings,
   DeliveryDestination,
+  QuantityDeliveryConfig,
+  QuantityDeliveryRule,
 } from '../types/business';
+import { AdminQuantityDeliveryRulesCard } from './AdminQuantityDeliveryRulesCard';
 import type {
   DeliveryDestinationInput,
   SaveDeliveryChargeSettingsInput,
@@ -35,6 +38,22 @@ interface AdminDeliverySettingsCardProps {
   onCreateDestination: (input: DeliveryDestinationInput) => Promise<void>;
   onUpdateDestination: (id: string, input: DeliveryDestinationInput) => Promise<void>;
   onDeleteDestination: (id: string) => Promise<void>;
+  quantityDeliveryConfig?: QuantityDeliveryConfig;
+  quantityDeliveryRules?: QuantityDeliveryRule[];
+  onSaveQuantityDeliveryConfig?: (next: { enabled: boolean; defaultCharge: number }) => Promise<void>;
+  onCreateQuantityDeliveryRule?: (input: {
+    minQuantity: number;
+    maxQuantity: number | null;
+    charge: number;
+    label: string;
+    active: boolean;
+  }) => Promise<void>;
+  onUpdateQuantityDeliveryRule?: (
+    rule: QuantityDeliveryRule,
+    updates: Partial<Pick<QuantityDeliveryRule, 'minQuantity' | 'maxQuantity' | 'charge' | 'label' | 'active'>>
+  ) => Promise<void>;
+  onDeleteQuantityDeliveryRule?: (ruleId: string) => Promise<void>;
+  onApplyDemoQuantityPreset?: () => Promise<void>;
 }
 
 export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps> = ({
@@ -44,6 +63,13 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
   onCreateDestination,
   onUpdateDestination,
   onDeleteDestination,
+  quantityDeliveryConfig,
+  quantityDeliveryRules = [],
+  onSaveQuantityDeliveryConfig,
+  onCreateQuantityDeliveryRule,
+  onUpdateQuantityDeliveryRule,
+  onDeleteQuantityDeliveryRule,
+  onApplyDemoQuantityPreset,
 }) => {
   // General settings (Others + Pickup + Free Delivery)
   const [othersEnabled, setOthersEnabled] = useState<boolean>(deliverySettings.othersEnabled);
@@ -863,6 +889,24 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
           </button>
         </div>
       </div>
+
+      {/* Quantity-Based Dynamic Delivery Rules for Shopping Cart */}
+      {quantityDeliveryConfig &&
+        onSaveQuantityDeliveryConfig &&
+        onCreateQuantityDeliveryRule &&
+        onUpdateQuantityDeliveryRule &&
+        onDeleteQuantityDeliveryRule &&
+        onApplyDemoQuantityPreset && (
+          <AdminQuantityDeliveryRulesCard
+            config={quantityDeliveryConfig}
+            rules={quantityDeliveryRules}
+            onSaveConfig={onSaveQuantityDeliveryConfig}
+            onCreateRule={onCreateQuantityDeliveryRule}
+            onUpdateRule={onUpdateQuantityDeliveryRule}
+            onDeleteRule={onDeleteQuantityDeliveryRule}
+            onApplyDemoPreset={onApplyDemoQuantityPreset}
+          />
+        )}
     </div>
   );
 };

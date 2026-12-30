@@ -327,6 +327,11 @@
         "advancePayAmount": { "type": "number" },
         "paymentDiscountAmount": { "type": "number" },
         "codExtraCharge": { "type": "number" },
+        "isCartOrder": { "type": "boolean" },
+        "cartItems": { "type": "array" },
+        "totalItemQuantity": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "deliveryRuleLabel": { "type": "string", "maxLength": 120 },
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "requestId", "customerId", "customerPhone", "customerName", "district", "upazila", "villageArea", "deliveryAddress", "productId", "productCode", "productName", "productImageDataUrl", "selectedSize", "selectedColor", "quantity", "customerNote", "requestedAt", "status", "adminFinalPrice", "deliveryCharge", "discount", "finalTotal", "adminNote", "offerVersion", "offerSentAt", "offerExpiry", "offerSentByUid", "offerSentByName", "confirmedOfferVersion", "customerResponseAt", "cancelReason", "finalOrderId", "orderNumber", "invoiceId", "invoiceNumber", "paymentStatus", "stockDeducted", "stockShortage", "updatedAt"]
@@ -1084,6 +1089,53 @@
         "orderTotal",
         "createdAt"
       ]
+    },
+    "QuantityDeliveryConfig": {
+      "title": "QuantityDeliveryConfig",
+      "description": "Publicly readable quantity-based dynamic delivery charge master config and fallback default charge; Owner-only write.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "defaultCharge": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["enabled", "defaultCharge", "updatedAt", "updatedByUid"]
+    },
+    "QuantityDeliveryRule": {
+      "title": "QuantityDeliveryRule",
+      "description": "Admin-managed quantity-range delivery charge rule (e.g. 1=60, 2=70, 5+=100). Active rules publicly readable; Owner-only CRUD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "minQuantity": { "type": "number" },
+        "maxQuantity": { "type": ["number", "null"] },
+        "charge": { "type": "number" },
+        "label": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "minQuantity", "maxQuantity", "charge", "label", "active", "sortOrder", "createdAt", "updatedAt", "updatedByUid"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Isolated per-customer shopping cart item stored under capability-hashed phone subcollection without PII, prices, or base64 images.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerHash": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "selectedSize": { "type": "string", "maxLength": 64 },
+        "selectedColor": { "type": "string", "maxLength": 64 },
+        "quantity": { "type": "number" },
+        "selected": { "type": "boolean" },
+        "addedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerHash", "productId", "selectedSize", "selectedColor", "quantity", "selected", "addedAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1226,6 +1278,18 @@
     "/voucherUsageLogs/{logId}": {
       "schema": { "$ref": "#/entities/VoucherUsageLog" },
       "description": "Immutable voucher and promo redemption log for Owner reporting."
+    },
+    "/businessSettings/quantityDeliveryConfig": {
+      "schema": { "$ref": "#/entities/QuantityDeliveryConfig" },
+      "description": "Quantity-based dynamic delivery charge configuration and fallback default charge; publicly readable, Owner-only write."
+    },
+    "/deliveryQuantityRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/QuantityDeliveryRule" },
+      "description": "Quantity-range delivery charge rules; active rules publicly readable, Owner-only write/delete."
+    },
+    "/customerCarts/{ownerHash}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Isolated per-customer shopping cart items keyed by SHA-256 phone hash; parent doc listing denied."
     }
   }
 }
