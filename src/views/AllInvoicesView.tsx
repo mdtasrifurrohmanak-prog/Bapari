@@ -234,14 +234,14 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-[#0F1F17]">সব ইনভয়েস ({filtered.length})</h2>
+          <h2 className="text-lg font-bold text-[#F5F0E6]">সব ইনভয়েস ({filtered.length})</h2>
           {(search || statusFilter !== 'all' || dateMode !== 'all') && (
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs font-semibold text-rose-600 inline-flex items-center gap-1"
+              className="text-xs font-semibold text-[#F87171] inline-flex items-center gap-1"
             >
               <X className="w-3.5 h-3.5" />
               <span>ফিল্টার মুছুন</span>
@@ -251,13 +251,13 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
 
         {/* Search Input */}
         <div className="relative">
-          <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#B9B3A7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             placeholder="ইনভয়েস নম্বর, কাস্টমারের নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+            className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#181818] pl-10 pr-4 text-sm text-[#F5F0E6] focus:outline-none focus:border-[#D6B36A]"
           />
         </div>
 
@@ -280,8 +280,8 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               }}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 statusFilter === tab.id
-                  ? 'bg-[#071A12] text-white shadow-xs'
-                  : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'bg-[#181818] text-[#B9B3A7] hover:text-[#F5F0E6]'
               }`}
             >
               <span>{tab.label}</span>
@@ -289,8 +289,8 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                 <span
                   className={`px-1.5 py-0.5 rounded-md font-mono-num text-[10px] leading-none ${
                     statusFilter === tab.id
-                      ? 'bg-[#176B50] text-white'
-                      : 'bg-white text-[#0D3B26] border border-[#D4E0D8]'
+                      ? 'bg-[#241E14] text-white'
+                      : 'bg-[#1C1C1C] text-[#D6B36A] border border-[#D4E0D8]'
                   }`}
                 >
                   {tab.count}
@@ -304,29 +304,29 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
         {canBulkDelete && cancelledFilteredIds.length > 0 && (
           <div className="pt-2 border-t border-[#E8EFEA]">
             {!multiSelectMode ? (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#F4F8F5] border border-[#D4E1D9] px-3.5 py-2.5 text-xs text-[#344A3F]">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#181818] border border-[#D4E1D9] px-3.5 py-2.5 text-xs text-[#344A3F]">
                 <span>
-                  একাধিক বাতিল ইনভয়েস ডিলিট করতে যেকোনোটিতে <strong className="text-[#071A12]">Long Press</strong> করুন অথবা ডানপাশের বাটনে ক্লিক করুন।
+                  একাধিক বাতিল ইনভয়েস ডিলিট করতে যেকোনোটিতে <strong className="text-[#F5F0E6]">Long Press</strong> করুন অথবা ডানপাশের বাটনে ক্লিক করুন।
                 </span>
                 <button
                   type="button"
                   onClick={() => setMultiSelectMode(true)}
-                  className="min-h-[36px] px-3.5 rounded-xl bg-[#071A12] hover:bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
+                  className="min-h-[36px] px-3.5 rounded-xl bg-[#111111] hover:bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
                 >
-                  <CheckSquare className="w-3.5 h-3.5 text-[#42C995]" />
+                  <CheckSquare className="w-3.5 h-3.5 text-[#E8CC8A]" />
                   <span>একাধিক সিলেক্ট</span>
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#071A12] border border-[#1B4232] px-3.5 py-3 text-xs text-white shadow-[0_8px_24px_rgba(7,26,18,0.18)]">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#111111] border border-[#1B4232] px-3.5 py-3 text-xs text-white shadow-[0_8px_24px_rgba(7,26,18,0.18)]">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleToggleSelectAll}
-                    className="min-h-[36px] px-3 rounded-xl bg-[#183528] hover:bg-[#1F4535] border border-[#42C995]/50 text-white font-bold inline-flex items-center gap-1.5 transition"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#221D15] hover:bg-[#1F4535] border border-[#D6B36A]/50 text-white font-bold inline-flex items-center gap-1.5 transition"
                   >
                     {allSelected ? (
-                      <CheckSquare className="w-4 h-4 text-[#42C995]" />
+                      <CheckSquare className="w-4 h-4 text-[#E8CC8A]" />
                     ) : (
                       <Square className="w-4 h-4 text-[#A8E6CB]" />
                     )}
@@ -351,7 +351,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                       setModalError('');
                       setConfirmOpen(true);
                     }}
-                    className="min-h-[36px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-45 transition"
+                    className="min-h-[36px] px-3.5 rounded-xl bg-[#D64545] hover:bg-[#D64545] text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-45 transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Permanent Delete ({validSelectedIds.length})</span>
@@ -366,8 +366,8 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
           <div
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 ${
               deleteFeedback.type === 'ok'
-                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
+                ? 'bg-[#278A57]/15 border-[#278A57]/45 text-[#68D391]'
+                : 'bg-[#D64545]/15 border-[#D64545]/45 text-[#FCA5A5]'
             }`}
           >
             {deleteFeedback.type === 'ok' ? (
@@ -382,13 +382,13 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
         {/* Date Filter Mode */}
         <div className="pt-2 border-t border-[#F1F5F3] space-y-2.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#52665C]">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B9B3A7]">
               <Filter className="w-3.5 h-3.5" /> তারিখ ফিল্টার:
             </span>
             <select
               value={dateMode}
               onChange={(e) => setDateMode(e.target.value as typeof dateMode)}
-              className="min-h-[38px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F1F17]"
+              className="min-h-[38px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs font-semibold text-[#F5F0E6]"
             >
               <option value="all">সকল তারিখ</option>
               <option value="specific">নির্দিষ্ট তারিখ</option>
@@ -403,28 +403,28 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               type="date"
               value={specificDate}
               onChange={(e) => setSpecificDate(e.target.value)}
-              className="w-full sm:w-auto min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+              className="w-full sm:w-auto min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm"
             />
           )}
 
           {dateMode === 'range' && (
             <div className="grid grid-cols-2 gap-2 sm:max-w-md">
               <div>
-                <label className="block text-[11px] text-[#52665C] mb-1">শুরু</label>
+                <label className="block text-[11px] text-[#B9B3A7] mb-1">শুরু</label>
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-xs"
+                  className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#52665C] mb-1">শেষ</label>
+                <label className="block text-[11px] text-[#B9B3A7] mb-1">শেষ</label>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-xs"
+                  className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-xs"
                 />
               </div>
             </div>
@@ -435,7 +435,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
+                className="min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs"
               >
                 <option value="">মাস নির্বাচন করুন</option>
                 {BENGALI_MONTHS.map((m, i) => (
@@ -447,7 +447,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
+                className="min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs"
               >
                 <option value="">সকল বছর</option>
                 {availableYears.map((y) => (
@@ -463,7 +463,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
+              className="min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs"
             >
               <option value="">বছর নির্বাচন করুন</option>
               {availableYears.map((y) => (
@@ -477,9 +477,9 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
       </div>
 
       {/* Invoice List */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#52665C]">
+          <div className="p-8 text-center text-sm text-[#B9B3A7]">
             কোনো ইনভয়েস পাওয়া যায়নি।
           </div>
         ) : (
@@ -495,12 +495,12 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   : 'CANCELLED';
               const statusColor =
                 inv.status === 'paid'
-                  ? 'text-[#15803D]'
+                  ? 'text-[#68D391]'
                   : inv.status === 'partial'
-                  ? 'text-[#B45309]'
+                  ? 'text-[#E8CC8A]'
                   : inv.status === 'unpaid'
-                  ? 'text-[#B91C1C]'
-                  : 'text-slate-500';
+                  ? 'text-[#F87171]'
+                  : 'text-[#B9B3A7]';
               const isSelected = multiSelectMode && validSelectedIds.includes(inv.id);
 
               return (
@@ -518,8 +518,8 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   }}
                   className={`px-4 sm:px-5 py-3.5 transition flex items-center justify-between gap-3 select-none touch-pan-y ${
                     isSelected
-                      ? 'bg-[#ECFDF5] ring-1 ring-inset ring-[#176B50]/30'
-                      : 'hover:bg-[#F7F9F8]'
+                      ? 'bg-[#278A57]/15 ring-1 ring-inset ring-[#278A57]/40'
+                      : 'hover:bg-[#242424]'
                   }`}
                 >
                   {canBulkDelete && multiSelectMode && inv.status === 'cancelled' && (
@@ -530,9 +530,9 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                       className="shrink-0 p-1 rounded-lg hover:bg-[#D1FAE5] transition"
                     >
                       {isSelected ? (
-                        <CheckSquare className="w-5 h-5 text-[#071A12]" />
+                        <CheckSquare className="w-5 h-5 text-[#F5F0E6]" />
                       ) : (
-                        <Square className="w-5 h-5 text-[#64748B]" />
+                        <Square className="w-5 h-5 text-[#B9B3A7]" />
                       )}
                     </button>
                   )}
@@ -554,15 +554,15 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</span>
+                        <span className="text-sm font-bold text-[#F5F0E6] truncate">{inv.customerName}</span>
                         {inv.customerPhone && (
-                          <span className="text-xs text-[#52665C] font-mono-num hidden sm:inline">
+                          <span className="text-xs text-[#B9B3A7] font-mono-num hidden sm:inline">
                             · {inv.customerPhone}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#52665C] mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
+                      <div className="text-xs text-[#B9B3A7] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono-num font-semibold text-[#D6B36A]">{inv.invoiceNumber}</span>
                         <span aria-hidden="true">·</span>
                         <span>{formatBanglaDate(inv.invoiceDate)}</span>
                         <span aria-hidden="true">·</span>
@@ -572,19 +572,19 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                     <div className="text-right shrink-0">
                       <div
                         className={`text-sm font-bold tabular-nums ${
-                          inv.status === 'cancelled' ? 'text-slate-400 line-through' : 'text-[#0F1F17]'
+                          inv.status === 'cancelled' ? 'text-[#948D80] line-through' : 'text-[#F5F0E6]'
                         }`}
                       >
                         {formatBDT(inv.grandTotal)}
                       </div>
-                      <div className="text-[11px] tabular-nums text-[#52665C]">
+                      <div className="text-[11px] tabular-nums text-[#B9B3A7]">
                         {inv.status === 'cancelled' ? (
-                          <span className="text-rose-700 font-semibold">বাতিল (VOID)</span>
+                          <span className="text-[#F87171] font-semibold">বাতিল (VOID)</span>
                         ) : (
                           <>
                             জমা {formatBDT(inv.totalPaid)}
                             {inv.dueAmount > 0 && (
-                              <span className="text-[#B91C1C] font-semibold"> · বাকি {formatBDT(inv.dueAmount)}</span>
+                              <span className="text-[#F87171] font-semibold"> · বাকি {formatBDT(inv.dueAmount)}</span>
                             )}
                           </>
                         )}
@@ -597,7 +597,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                       onClick={() => onPrintLabel(inv)}
                       title="Print Shipping Label"
                       aria-label="Print Shipping Label"
-                      className="min-h-[36px] px-2.5 rounded-lg border border-[#0D3B26]/25 bg-[#E7F4EC] hover:bg-[#D8EDE1] text-[#0D3B26] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                      className="min-h-[36px] px-2.5 rounded-lg border border-[#D6B36A]/25 bg-[#278A57]/15 hover:bg-[#D8EDE1] text-[#D6B36A] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
                     >
                       <Truck className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Label</span>
@@ -617,10 +617,10 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
           onClick={() => !deleting && setConfirmOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#DCE5DF] overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-[#1C1C1C] shadow-2xl border border-[#332A1D] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3 border-b border-[#183528]">
+            <div className="px-5 py-4 bg-[#111111] text-white flex items-center justify-between gap-3 border-b border-[#183528]">
               <div className="min-w-0 flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 flex items-center justify-center shrink-0">
                   <Trash2 className="w-4 h-4" />
@@ -644,15 +644,15 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#0F1F17]">
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#F5F0E6]">
               <p className="leading-relaxed text-[#33463D]">
-                আপনি কি নিশ্চিত যে নির্বাচিত <strong className="text-[#071A12]">{validSelectedIds.length}টি বাতিলকৃত ইনভয়েস</strong> ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
+                আপনি কি নিশ্চিত যে নির্বাচিত <strong className="text-[#F5F0E6]">{validSelectedIds.length}টি বাতিলকৃত ইনভয়েস</strong> ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
               </p>
-              <div className="rounded-xl bg-[#F3F8F5] border border-[#CBE0D3] p-3 text-xs text-[#0D3B26]">
+              <div className="rounded-xl bg-[#F3F8F5] border border-[#4A3A24] p-3 text-xs text-[#D6B36A]">
                 <strong>নিরাপত্তা নিশ্চয়তা:</strong> শুধু ইনভয়েস ডিলিট হবে। মূল অর্ডার রেকর্ড, স্টক, বিক্রয়, পেমেন্ট ও হিসাব সম্পূর্ণ অপরিবর্তিত থাকবে।
               </div>
               {modalError && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800 flex items-start gap-2">
+                <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 p-3 text-xs font-semibold text-[#FCA5A5] flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{modalError}</span>
                 </div>
@@ -662,7 +662,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmOpen(false)}
-                  className="min-h-[44px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4] transition"
+                  className="min-h-[44px] rounded-xl bg-[#181818] text-[#F5F0E6] text-xs font-bold hover:bg-[#2C251B] transition"
                 >
                   ফিরে যান
                 </button>
@@ -670,7 +670,7 @@ export const AllInvoicesView: React.FC<AllInvoicesViewProps> = ({
                   type="button"
                   disabled={deleting}
                   onClick={handleConfirmDelete}
-                  className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition"
+                  className="min-h-[44px] rounded-xl bg-[#D64545] hover:bg-[#D64545] text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{deleting ? 'মুছে ফেলা হচ্ছে...' : 'হ্যাঁ, স্থায়ীভাবে মুছুন'}</span>

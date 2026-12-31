@@ -132,18 +132,18 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-5">
+    <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#071A12] text-[#42C995] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#111111] text-[#E8CC8A] flex items-center justify-center shrink-0">
             <CreditCard className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-[#0F1F17]">
+            <h2 className="text-base sm:text-lg font-bold text-[#F5F0E6]">
               পেমেন্ট সেটিংস (ফ্রি ম্যানুয়াল পেমেন্ট)
             </h2>
-            <p className="text-xs text-[#52665C] mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#B9B3A7] mt-0.5 leading-relaxed">
               bKash, Nagad, Rocket, Upay, Tap ও নতুন পেমেন্ট নম্বর যুক্ত করুন, চালু/বন্ধ করুন। কোনো গেটওয়ে চার্জ নেই।
             </p>
           </div>
@@ -151,7 +151,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
         <button
           type="button"
           onClick={() => setAddingCustom((v) => !v)}
-          className="min-h-[38px] px-3.5 rounded-xl border border-[#0D3B26] text-[#0D3B26] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#0D3B26]/5 shrink-0"
+          className="min-h-[38px] px-3.5 rounded-xl border border-[#D6B36A] text-[#D6B36A] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#D6B36A]/5 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>নতুন মেথড যুক্ত করুন</span>
@@ -160,45 +160,45 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
 
       {/* Add Custom Method Drawer */}
       {addingCustom && (
-        <div className="rounded-2xl bg-[#F4F8F5] border border-[#CBE0D3] p-4 space-y-3">
-          <div className="text-xs font-bold text-[#071A12]">
+        <div className="rounded-2xl bg-[#181818] border border-[#4A3A24] p-4 space-y-3">
+          <div className="text-xs font-bold text-[#F5F0E6]">
             নতুন ম্যানুয়াল পেমেন্ট মেথড
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#52665C]">মেথডের নাম *</span>
+              <span className="font-semibold text-[#B9B3A7]">মেথডের নাম *</span>
               <input
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="যেমন: Upay / CellFin"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+                className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm"
               />
             </label>
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#52665C]">অ্যাকাউন্ট নম্বর</span>
+              <span className="font-semibold text-[#B9B3A7]">অ্যাকাউন্ট নম্বর</span>
               <input
                 type="tel"
                 value={newNumber}
                 onChange={(e) => setNewNumber(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num"
+                className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-mono-num"
               />
             </label>
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#52665C]">পেমেন্ট টাইপ</span>
+              <span className="font-semibold text-[#B9B3A7]">পেমেন্ট টাইপ</span>
               <input
                 type="text"
                 value={newType}
                 onChange={(e) => setNewType(e.target.value)}
                 placeholder="Send Money"
-                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+                className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm"
               />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#52665C]">রং:</span>
+              <span className="text-[11px] font-semibold text-[#B9B3A7]">রং:</span>
               {CUSTOM_COLOR_OPTIONS.map((hex) => (
                 <button
                   key={hex}
@@ -216,14 +216,14 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
               <button
                 type="button"
                 onClick={() => setAddingCustom(false)}
-                className="min-h-[36px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                className="min-h-[36px] px-3 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
               >
                 বাতিল
               </button>
               <button
                 type="button"
                 onClick={handleAddCustom}
-                className="min-h-[36px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335]"
+                className="min-h-[36px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold hover:bg-[#241E14]"
               >
                 তালিকায় যোগ করুন
               </button>
@@ -264,7 +264,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[#52665C]">
+                    <div className="text-[11px] text-[#B9B3A7]">
                       টাইপ: <span className="font-semibold">{method.paymentType || 'Send Money'}</span>
                     </div>
                   </div>
@@ -278,8 +278,8 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
                     onClick={() => updateMethod(method.id, { enabled: !method.enabled })}
                     className={`min-h-[34px] px-3 rounded-xl text-xs font-bold border transition ${
                       method.enabled
-                        ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                        : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                        ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                        : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
                     }`}
                   >
                     {method.enabled ? 'চালু' : 'বন্ধ'}
@@ -288,7 +288,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
                     <button
                       type="button"
                       onClick={() => handleDeleteCustom(method.id)}
-                      className="min-h-[34px] min-w-[34px] rounded-xl border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
+                      className="min-h-[34px] min-w-[34px] rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] flex items-center justify-center hover:bg-[#D64545]/25"
                       aria-label={`${method.label} মুছুন`}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -299,7 +299,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[#52665C]">
+                  <span className="font-semibold text-[#B9B3A7]">
                     {method.label} নম্বর (Personal / Send Money)
                   </span>
                   <input
@@ -309,11 +309,11 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
                       updateMethod(method.id, { accountNumber: e.target.value })
                     }
                     placeholder="আপনার পেমেন্ট নম্বর লিখুন"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num font-bold text-[#0F1F17]"
+                    className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-mono-num font-bold text-[#F5F0E6]"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[#52665C]">পেমেন্ট টাইপ</span>
+                  <span className="font-semibold text-[#B9B3A7]">পেমেন্ট টাইপ</span>
                   <input
                     type="text"
                     value={method.paymentType}
@@ -321,12 +321,12 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
                       updateMethod(method.id, { paymentType: e.target.value })
                     }
                     placeholder="Send Money"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17]"
+                    className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm text-[#F5F0E6]"
                   />
                 </label>
               </div>
               {method.enabled && !method.accountNumber.trim() && (
-                <p className="text-[11px] font-medium text-amber-800">
+                <p className="text-[11px] font-medium text-[#E8CC8A]">
                   নম্বর ফাঁকা থাকলে কাস্টমার চেকআউটে {method.label} দিয়ে টাকা পাঠাতে পারবেন না।
                 </p>
               )}
@@ -335,16 +335,16 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
         })}
 
         {/* Cash on Delivery Toggle */}
-        <div className="rounded-2xl border border-[#DCE5DF] bg-[#F7F9F8] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-[#332A1D] bg-[#111111] p-3.5 sm:p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#0D3B26] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1C1812] text-white flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#0F1F17]">
+              <div className="text-sm font-bold text-[#F5F0E6]">
                 Cash on Delivery (ক্যাশ অন ডেলিভারি)
               </div>
-              <div className="text-[11px] text-[#52665C]">
+              <div className="text-[11px] text-[#B9B3A7]">
                 পণ্য হাতে পেয়ে টাকা পরিশোধের সুবিধা
               </div>
             </div>
@@ -359,8 +359,8 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
             }}
             className={`min-h-[34px] px-3 rounded-xl text-xs font-bold border transition shrink-0 ${
               codEnabled
-                ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
             }`}
           >
             {codEnabled ? 'চালু' : 'বন্ধ'}
@@ -369,13 +369,13 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
       </div>
 
       {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+        <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+        <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
         </div>
@@ -385,7 +385,7 @@ export const AdminPaymentSettingsCard: React.FC<AdminPaymentSettingsCardProps> =
         type="button"
         disabled={saving}
         onClick={handleSave}
-        className="w-full min-h-[46px] rounded-xl bg-[#071A12] hover:bg-[#0D3B26] text-white text-sm font-bold disabled:opacity-60 transition"
+        className="w-full min-h-[46px] rounded-xl bg-[#111111] hover:bg-[#1C1812] text-white text-sm font-bold disabled:opacity-60 transition"
       >
         {saving ? 'পেমেন্ট সেটিংস সংরক্ষণ হচ্ছে...' : 'পেমেন্ট সেটিংস সংরক্ষণ করুন'}
       </button>

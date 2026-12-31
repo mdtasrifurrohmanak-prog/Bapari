@@ -429,10 +429,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return (
       <div className="max-w-5xl mx-auto space-y-5 animate-settings-in">
         <header className="space-y-1">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0F1F17] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#F5F0E6] tracking-tight">
             Settings
           </h2>
-          <p className="text-xs sm:text-sm text-[#52665C]">
+          <p className="text-xs sm:text-sm text-[#B9B3A7]">
             যেকোনো সেটিংস পরিবর্তন করতে সংশ্লিষ্ট কার্ডে ক্লিক করুন
           </p>
         </header>
@@ -445,20 +445,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className="group relative h-full w-full text-left bg-white rounded-2xl border border-[#DCE5DF] p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-[#0D3B26] hover:shadow-sm transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3B26] active:scale-[0.99] cursor-pointer"
+                className="group relative h-full w-full text-left bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-[#D6B36A] hover:shadow-sm transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B36A] active:scale-[0.99] cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-11 h-11 rounded-xl bg-[#EEF4F0] text-[#0D3B26] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#0D3B26] group-hover:text-white">
+                  <div className="w-11 h-11 rounded-xl bg-[#EEF4F0] text-[#D6B36A] flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-[#1C1812] group-hover:text-white">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#8CA096] shrink-0 mt-1 transition-transform duration-200 group-hover:text-[#0D3B26] group-hover:translate-x-0.5" />
+                  <ChevronRight className="w-4 h-4 text-[#8CA096] shrink-0 mt-1 transition-transform duration-200 group-hover:text-[#D6B36A] group-hover:translate-x-0.5" />
                 </div>
 
                 <div className="space-y-1 min-w-0">
-                  <h3 className="text-[13px] sm:text-[15px] font-bold text-[#0F1F17] leading-snug">
+                  <h3 className="text-[13px] sm:text-[15px] font-bold text-[#F5F0E6] leading-snug">
                     {item.title}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-[#52665C] leading-relaxed line-clamp-2">
+                  <p className="text-[11px] sm:text-xs text-[#B9B3A7] leading-relaxed line-clamp-2">
                     {item.description}
                   </p>
                 </div>
@@ -475,25 +475,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div key={activeTab} className="max-w-3xl mx-auto space-y-5 animate-settings-in">
       {/* Sub-page Header with Back Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 pb-4 border-b border-[#DCE5DF]">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 pb-4 border-b border-[#332A1D]">
         <button
           type="button"
           onClick={goBackToMenu}
-          className="self-start min-h-[40px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-[#0F1F17] hover:border-[#0D3B26] hover:text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0 cursor-pointer whitespace-nowrap"
+          className="self-start min-h-[40px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#332A1D] text-[#F5F0E6] hover:border-[#D6B36A] hover:text-[#D6B36A] text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0 cursor-pointer whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Settings-এ ফিরুন</span>
         </button>
 
         <div className="flex items-center gap-2.5 min-w-0 sm:pl-2">
-          <div className="w-9 h-9 rounded-xl bg-[#0D3B26] text-white flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#1C1812] text-white flex items-center justify-center shrink-0">
             <ActiveIcon className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-[#0F1F17] leading-tight truncate">
+            <h2 className="text-base sm:text-lg font-bold text-[#F5F0E6] leading-tight truncate">
               {activeMeta?.title}
             </h2>
-            <p className="text-xs text-[#52665C] truncate">{activeMeta?.description}</p>
+            <p className="text-xs text-[#B9B3A7] truncate">{activeMeta?.description}</p>
           </div>
         </div>
       </div>
@@ -506,7 +506,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onSavePaymentSettings={onSavePaymentSettings}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             পেমেন্ট সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -533,7 +533,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onApplyDemoQuantityPreset={onApplyDemoQuantityPreset}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             ডেলিভারি সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -549,7 +549,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onDeleteBanner={onDeletePromoBanner}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             স্লাইডার ব্যানার সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -570,7 +570,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onDeleteCategory={onDeleteStoreCategory}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             ক্যাটাগরি সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -584,7 +584,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onSaveFooterSettings={onSaveFooterSettings}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             Footer সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -598,7 +598,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onSaveSupportSettings={onSaveSupportSettings}
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-6 text-center text-sm text-[#52665C]">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center text-sm text-[#B9B3A7]">
             Floating Support সেটিংস বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
@@ -607,11 +607,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeTab === 'business' && (
         <form
           onSubmit={handleSaveBusinessInfo}
-          className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-5"
+          className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-5"
         >
           {/* Shop Logo Upload */}
-          <div className="p-4 rounded-xl bg-[#F7F9F8] flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-20 h-20 rounded-xl bg-white border border-[#DCE5DF] flex items-center justify-center overflow-hidden shrink-0">
+          <div className="p-4 rounded-xl bg-[#111111] flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="w-20 h-20 rounded-xl bg-white border border-[#332A1D] flex items-center justify-center overflow-hidden shrink-0">
               {logoDataUrl ? (
                 <img
                   src={logoDataUrl}
@@ -619,13 +619,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   className="w-full h-full object-contain p-1"
                 />
               ) : (
-                <span className="text-xs font-bold text-[#52665C]">লোগো নেই</span>
+                <span className="text-xs font-bold text-[#B9B3A7]">লোগো নেই</span>
               )}
             </div>
             <div className="space-y-2">
-              <div className="text-xs font-bold text-[#0F1F17]">ব্যবসার লোগো আপলোড করুন</div>
+              <div className="text-xs font-bold text-[#F5F0E6]">ব্যবসার লোগো আপলোড করুন</div>
               <div className="flex items-center gap-2 flex-wrap">
-                <label className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#145335] transition whitespace-nowrap">
+                <label className="min-h-[40px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#241E14] transition whitespace-nowrap">
                   <Upload className="w-4 h-4" />
                   <span>লোগো বাছাই করুন</span>
                   <input
@@ -639,7 +639,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setLogoDataUrl('')}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1 hover:bg-rose-100 transition whitespace-nowrap cursor-pointer"
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#D64545]/25 transition whitespace-nowrap cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>মুছুন</span>
@@ -651,29 +651,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#52665C] mb-1">দোকানের নাম</label>
+              <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">দোকানের নাম</label>
               <input
                 type="text"
                 required
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#52665C] mb-1">মালিকের নাম</label>
+              <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">মালিকের নাম</label>
               <input
                 type="text"
                 required
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
               দোকানের মোবাইল নম্বর
             </label>
             <input
@@ -681,29 +681,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               placeholder="আপনার দোকানের নম্বর লিখুন"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-mono-num focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+              className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-mono-num focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">দোকানের ঠিকানা</label>
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">দোকানের ঠিকানা</label>
             <input
               type="text"
               placeholder="আপনার দোকানের পূর্ণ ঠিকানা লিখুন"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+              className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+            <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+            <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{message}</span>
             </div>
@@ -712,7 +712,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60 transition cursor-pointer"
+            className="w-full min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14] disabled:opacity-60 transition cursor-pointer"
           >
             {saving ? 'সংরক্ষণ হচ্ছে...' : 'ব্যবসার তথ্য সংরক্ষণ করুন'}
           </button>
@@ -723,13 +723,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeTab === 'invoice' && (
         <form
           onSubmit={handleSaveInvoiceSettings}
-          className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-5"
+          className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-5"
         >
           {/* Compact Invoice Preview */}
-          <div className="rounded-xl bg-[#F7F9F8] p-4 space-y-3">
-            <div className="text-[11px] font-bold text-[#52665C]">ইনভয়েস প্রিভিউ</div>
-            <div className="flex items-center gap-3 pb-3 border-b border-[#DCE5DF]">
-              <div className="w-12 h-12 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center overflow-hidden shrink-0">
+          <div className="rounded-xl bg-[#111111] p-4 space-y-3">
+            <div className="text-[11px] font-bold text-[#B9B3A7]">ইনভয়েস প্রিভিউ</div>
+            <div className="flex items-center gap-3 pb-3 border-b border-[#332A1D]">
+              <div className="w-12 h-12 rounded-lg bg-white border border-[#332A1D] flex items-center justify-center overflow-hidden shrink-0">
                 {logoDataUrl ? (
                   <img
                     src={logoDataUrl}
@@ -737,19 +737,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full h-full object-contain p-1"
                   />
                 ) : (
-                  <span className="text-[10px] font-bold text-[#52665C]">লোগো</span>
+                  <span className="text-[10px] font-bold text-[#B9B3A7]">লোগো</span>
                 )}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0F1F17] truncate">
+                <div className="text-sm font-bold text-[#F5F0E6] truncate">
                   {shopName || 'দোকানের নাম'}
                 </div>
-                <div className="text-xs font-mono-num text-[#52665C] tabular-nums">
+                <div className="text-xs font-mono-num text-[#B9B3A7] tabular-nums">
                   {`${(invoicePrefix || 'BS-').trim()}0001`}
                 </div>
               </div>
             </div>
-            <p className="text-xs text-[#52665C] leading-relaxed">
+            <p className="text-xs text-[#B9B3A7] leading-relaxed">
               {invoiceFooter || 'ধন্যবাদ! আপনার আবার আসার আমন্ত্রণ রইল।'}
             </p>
           </div>
@@ -757,13 +757,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Invoice Logo Upload (syncs directly with Business Logo — zero duplicate data) */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
             <div>
-              <div className="text-xs font-bold text-[#0F1F17]">ইনভয়েস লোগো</div>
-              <p className="text-[11px] text-[#52665C] mt-0.5">
+              <div className="text-xs font-bold text-[#F5F0E6]">ইনভয়েস লোগো</div>
+              <p className="text-[11px] text-[#B9B3A7] mt-0.5">
                 এখানে পরিবর্তন করলে ওয়েবসাইট ও ইনভয়েস উভয় জায়গায় আপডেট হবে
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <label className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#145335] transition whitespace-nowrap">
+              <label className="min-h-[40px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#241E14] transition whitespace-nowrap">
                 <Upload className="w-4 h-4" />
                 <span>লোগো পরিবর্তন</span>
                 <input
@@ -777,7 +777,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setLogoDataUrl('')}
-                  className="min-h-[40px] px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1 hover:bg-rose-100 transition whitespace-nowrap cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#D64545]/25 transition whitespace-nowrap cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>মুছুন</span>
@@ -788,7 +788,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#52665C] mb-1">
+              <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
                 ইনভয়েসে ব্যবসার নাম
               </label>
               <input
@@ -796,42 +796,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 required
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#52665C] mb-1">
+              <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
                 ইনভয়েস নম্বর প্রিফিক্স
               </label>
               <input
                 type="text"
                 value={invoicePrefix}
                 onChange={(e) => setInvoicePrefix(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-mono-num font-bold focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-mono-num font-bold focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
               ইনভয়েসের নিচের ধন্যবাদ বার্তা (Footer)
             </label>
             <textarea
               rows={3}
               value={invoiceFooter}
               onChange={(e) => setInvoiceFooter(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+              className="w-full rounded-xl border border-[#4A3A24] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+            <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+            <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{message}</span>
             </div>
@@ -840,7 +840,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60 transition cursor-pointer"
+            className="w-full min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14] disabled:opacity-60 transition cursor-pointer"
           >
             {saving ? 'সংরক্ষণ হচ্ছে...' : 'ইনভয়েস সেটিংস সংরক্ষণ করুন'}
           </button>
@@ -851,16 +851,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeTab === 'website' && (
         <div className="space-y-4">
           {/* Free Google Publish & Search Indexing Card */}
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EEF4F0] text-[#0D3B26] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EEF4F0] text-[#D6B36A] flex items-center justify-center shrink-0">
                 <Globe className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#0F1F17]">
+                <h3 className="text-sm font-bold text-[#F5F0E6]">
                   Google-এ ফ্রি পাবলিশ ও সার্চ (Billing ছাড়াই)
                 </h3>
-                <p className="text-xs text-[#52665C] mt-0.5 leading-relaxed">
+                <p className="text-xs text-[#B9B3A7] mt-0.5 leading-relaxed">
                   এই অ্যাপের সব ফিচার (ডেটাবেস, লগইন, ফটো স্টুডিও,{' '}
                   <span className="font-mono-num">robots.txt</span>,{' '}
                   <span className="font-mono-num">sitemap.xml</span>) সম্পূর্ণ ফ্রি — কোনো ক্রেডিট কার্ড বা Cloud Billing চালু করার দরকার নেই।
@@ -868,20 +868,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 rounded-xl bg-[#F7F9F8] p-3.5">
+            <div className="space-y-2 rounded-xl bg-[#111111] p-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold text-[#52665C]">
+                  <div className="text-[11px] font-bold text-[#B9B3A7]">
                     ফ্রি পাবলিক ওয়েবসাইট লিঙ্ক
                   </div>
-                  <div className="text-xs font-mono-num text-[#0F1F17] truncate">
+                  <div className="text-xs font-mono-num text-[#F5F0E6] truncate">
                     {publicSiteUrl}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(publicSiteUrl, 'url')}
-                  className="min-h-[38px] px-3.5 rounded-lg bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#145335] shrink-0 whitespace-nowrap cursor-pointer"
+                  className="min-h-[38px] px-3.5 rounded-lg bg-[#1C1812] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#241E14] shrink-0 whitespace-nowrap cursor-pointer"
                 >
                   {copiedKey === 'url' ? (
                     <Check className="w-3.5 h-3.5" />
@@ -892,18 +892,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </button>
               </div>
 
-              <div className="pt-2.5 border-t border-[#DCE5DF] flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="pt-2.5 border-t border-[#332A1D] flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold text-[#52665C]">Google Sitemap লিঙ্ক</div>
-                  <div className="text-xs font-mono-num text-[#0F1F17] truncate">{sitemapUrl}</div>
+                  <div className="text-[11px] font-bold text-[#B9B3A7]">Google Sitemap লিঙ্ক</div>
+                  <div className="text-xs font-mono-num text-[#F5F0E6] truncate">{sitemapUrl}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(sitemapUrl, 'sitemap')}
-                  className="min-h-[38px] px-3.5 rounded-lg bg-white border border-[#CBD5E1] text-[#0F1F17] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#EEF4F0] shrink-0 whitespace-nowrap cursor-pointer"
+                  className="min-h-[38px] px-3.5 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] text-[#F5F0E6] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#EEF4F0] shrink-0 whitespace-nowrap cursor-pointer"
                 >
                   {copiedKey === 'sitemap' ? (
-                    <Check className="w-3.5 h-3.5 text-[#15803D]" />
+                    <Check className="w-3.5 h-3.5 text-[#68D391]" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
@@ -912,26 +912,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            <ol className="text-xs text-[#475569] space-y-1.5 list-decimal list-inside leading-relaxed">
+            <ol className="text-xs text-[#B9B3A7] space-y-1.5 list-decimal list-inside leading-relaxed">
               <li>
-                <strong className="text-[#0F1F17]">Billing ছাড়াই ফ্রি হোস্টিং:</strong> AI Studio-তে
+                <strong className="text-[#F5F0E6]">Billing ছাড়াই ফ্রি হোস্টিং:</strong> AI Studio-তে
                 Cloud Run Deploy করলে Billing চায় — তাই সেটি বাদ দিয়ে ফ্রি{' '}
-                <strong className="text-[#0F1F17]">Share (Public Link)</strong> ব্যবহার করুন, অথবা{' '}
+                <strong className="text-[#F5F0E6]">Share (Public Link)</strong> ব্যবহার করুন, অথবা{' '}
                 <span className="font-mono-num">dist</span> বিল্ড ফোল্ডারটি সম্পূর্ণ ফ্রি{' '}
-                <strong className="text-[#0F1F17]">Firebase Hosting (Spark Plan)</strong>,{' '}
-                <strong className="text-[#0F1F17]">Cloudflare Pages</strong> বা{' '}
-                <strong className="text-[#0F1F17]">Netlify</strong>-তে কোনো কার্ড ছাড়াই পাবলিশ করুন।
+                <strong className="text-[#F5F0E6]">Firebase Hosting (Spark Plan)</strong>,{' '}
+                <strong className="text-[#F5F0E6]">Cloudflare Pages</strong> বা{' '}
+                <strong className="text-[#F5F0E6]">Netlify</strong>-তে কোনো কার্ড ছাড়াই পাবলিশ করুন।
               </li>
               <li>
-                <strong className="text-[#0F1F17]">Google Search Console (ফ্রি):</strong> আপনার
+                <strong className="text-[#F5F0E6]">Google Search Console (ফ্রি):</strong> আপনার
                 পাবলিক লিঙ্ক ও <span className="font-mono-num">sitemap.xml</span> সাবমিট করে{' '}
-                <strong className="text-[#0F1F17]">Request Indexing</strong> দিন।
+                <strong className="text-[#F5F0E6]">Request Indexing</strong> দিন।
               </li>
               <li>
-                <strong className="text-[#0F1F17]">Google Business Profile (ফ্রি):</strong>{' '}
-                <strong className="text-[#0F1F17]">Bapari Shop</strong> নামে ফ্রি দোকানের প্রোফাইল
+                <strong className="text-[#F5F0E6]">Google Business Profile (ফ্রি):</strong>{' '}
+                <strong className="text-[#F5F0E6]">Bapari Shop</strong> নামে ফ্রি দোকানের প্রোফাইল
                 খুলে ওয়েবসাইট লিঙ্ক বসালে Google-এ{' '}
-                <strong className="text-[#0F1F17]">Bapari Shop</strong> সার্চ দিলেই শো করবে।
+                <strong className="text-[#F5F0E6]">Bapari Shop</strong> সার্চ দিলেই শো করবে।
               </li>
             </ol>
 
@@ -940,7 +940,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 href="https://search.google.com/search-console"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] whitespace-nowrap"
+                className="min-h-[40px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#241E14] whitespace-nowrap"
               >
                 <span>Google Search Console</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -949,7 +949,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 href="https://business.google.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[40px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] whitespace-nowrap"
+                className="min-h-[40px] px-4 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-[#F5F0E6] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#242424] whitespace-nowrap"
               >
                 <span>Google Business Profile</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -958,10 +958,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* PWA Install Card */}
-          <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#0F1F17]">iPhone / মোবাইলে অ্যাপ ইনস্টল</h3>
-              <p className="text-xs text-[#52665C] mt-0.5">
+              <h3 className="text-sm font-bold text-[#F5F0E6]">iPhone / মোবাইলে অ্যাপ ইনস্টল</h3>
+              <p className="text-xs text-[#B9B3A7] mt-0.5">
                 হোম স্ক্রিনে যুক্ত করে দ্রুত অ্যাপের মতো ব্যবহার করুন
               </p>
             </div>
@@ -978,16 +978,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* PIN Security Form */}
           <form
             onSubmit={handleSavePinSettings}
-            className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4"
+            className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#EEF4F0] text-[#0D3B26] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#EEF4F0] text-[#D6B36A] flex items-center justify-center shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F1F17]">অ্যাপ পিন লক (নিরাপত্তা)</h3>
-                  <p className="text-xs text-[#52665C]">৪ সংখ্যার পিন দিয়ে অ্যাডমিন প্যানেল সুরক্ষিত রাখুন</p>
+                  <h3 className="text-sm font-bold text-[#F5F0E6]">অ্যাপ পিন লক (নিরাপত্তা)</h3>
+                  <p className="text-xs text-[#B9B3A7]">৪ সংখ্যার পিন দিয়ে অ্যাডমিন প্যানেল সুরক্ষিত রাখুন</p>
                 </div>
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold shrink-0 whitespace-nowrap">
@@ -995,7 +995,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="checkbox"
                   checked={pinEnabled}
                   onChange={(e) => setPinEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#0D3B26]"
+                  className="h-4 w-4 accent-[#D6B36A]"
                 />
                 <span>{pinEnabled ? 'চালু আছে' : 'বন্ধ আছে'}</span>
               </label>
@@ -1004,7 +1004,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {pinEnabled && (
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 pt-1">
                 <div className="flex-1">
-                  <label className="block text-xs text-[#52665C] mb-1">
+                  <label className="block text-xs text-[#B9B3A7] mb-1">
                     {settings.pinHash
                       ? 'নতুন ৪ সংখ্যার পিন (পরিবর্তন করতে চাইলে)'
                       : '৪ সংখ্যার নতুন পিন সেট করুন'}
@@ -1016,14 +1016,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     placeholder="****"
                     value={newPin}
                     onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-mono-num tracking-widest focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3.5 text-sm font-mono-num tracking-widest focus-visible:outline-2 focus-visible:outline-[#D6B36A]"
                   />
                 </div>
                 {settings.pinEnabled && settings.pinHash && (
                   <button
                     type="button"
                     onClick={onLockNow}
-                    className="min-h-[44px] px-4 rounded-xl border border-[#0D3B26] text-[#0D3B26] text-xs font-bold hover:bg-[#0D3B26]/5 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl border border-[#D6B36A] text-[#D6B36A] text-xs font-bold hover:bg-[#D6B36A]/5 whitespace-nowrap cursor-pointer"
                   >
                     এখনই লক করুন
                   </button>
@@ -1032,13 +1032,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
 
             {error && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+              <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
                 {error}
               </div>
             )}
 
             {message && (
-              <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+              <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{message}</span>
               </div>
@@ -1047,20 +1047,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60 transition cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14] disabled:opacity-60 transition cursor-pointer"
             >
               {saving ? 'সংরক্ষণ হচ্ছে...' : 'নিরাপত্তা সেটিংস সংরক্ষণ করুন'}
             </button>
           </form>
 
           {/* Cloud Sync & Backup Card */}
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="rounded-2xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-950 leading-relaxed">
+              <AlertTriangle className="w-5 h-5 text-[#E8CC8A] shrink-0 mt-0.5" />
+              <div className="text-xs text-[#F5E0A8] leading-relaxed">
                 <strong>ক্লাউড সিঙ্ক ও নিয়মিত ব্যাকআপ:</strong> আপনার সকল হিসাব Firebase Cloud Firestore-এ নিরাপদে সংরক্ষিত ও অফলাইন-ক্যাশড থাকে। বাড়তি নিরাপত্তার জন্য মাঝে মাঝে JSON ব্যাকআপ ডাউনলোড করে রাখুন।
                 {settings.lastBackupAt && (
-                  <div className="mt-1 font-semibold text-amber-800 tabular-nums">
+                  <div className="mt-1 font-semibold text-[#E8CC8A] tabular-nums">
                     সর্বশেষ ব্যাকআপ: {formatBanglaTimestamp(settings.lastBackupAt)}
                   </div>
                 )}

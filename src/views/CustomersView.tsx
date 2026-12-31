@@ -97,11 +97,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
   const deleteModal = isOwner && deleteTargetIds && deleteTargetIds.length > 0 && (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-[#E2E8E4] space-y-4">
-        <h3 className="text-base font-bold text-rose-700">কাস্টমার ডিলিট নিশ্চিত করুন</h3>
-        <p className="text-xs text-[#52665C] leading-relaxed">
+      <div className="w-full max-w-sm rounded-2xl bg-[#1C1C1C] p-5 shadow-2xl border border-[#332A1D] space-y-4">
+        <h3 className="text-base font-bold text-[#F87171]">কাস্টমার ডিলিট নিশ্চিত করুন</h3>
+        <p className="text-xs text-[#B9B3A7] leading-relaxed">
           আপনি কি নিশ্চিতভাবে{' '}
-          <strong className="text-[#0F1F17]">
+          <strong className="text-[#F5F0E6]">
             {deleteTargetIds.length === 1
               ? customers.find((c) => c.id === deleteTargetIds[0])?.name || 'এই কাস্টমারকে'
               : `${deleteTargetIds.length} জন নির্বাচিত কাস্টমারকে`}
@@ -109,7 +109,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
           কাস্টমার তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান? (পূর্ববর্তী ইনভয়েসগুলো হিসাবের নিরাপত্তায় অক্ষত থাকবে।)
         </p>
         {deleteError && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
+          <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
             {deleteError}
           </div>
         )}
@@ -118,7 +118,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
             type="button"
             disabled={deleting}
             onClick={() => setDeleteTargetIds(null)}
-            className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
+            className="flex-1 min-h-[44px] rounded-xl border border-[#4A3A24] text-sm font-semibold"
           >
             বাতিল
           </button>
@@ -126,7 +126,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
             type="button"
             disabled={deleting}
             onClick={handleConfirmDeleteCustomers}
-            className="flex-1 min-h-[44px] rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 disabled:opacity-60"
+            className="flex-1 min-h-[44px] rounded-xl bg-[#D64545] text-white text-sm font-bold hover:bg-[#D64545] disabled:opacity-60"
           >
             {deleting ? 'মুছে ফেলা হচ্ছে...' : 'ডিলিট করুন'}
           </button>
@@ -142,7 +142,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
           <button
             type="button"
             onClick={() => setSelectedCustomerId(null)}
-            className="min-h-[42px] px-3.5 rounded-xl bg-white border border-[#E2E8E4] text-xs font-bold text-[#0F1F17] inline-flex items-center gap-1.5 hover:bg-[#F7F9F8]"
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#332A1D] text-xs font-bold text-[#F5F0E6] inline-flex items-center gap-1.5 hover:bg-[#242424]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>সব কাস্টমারে ফিরে যান</span>
@@ -155,7 +155,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 setDeleteError('');
                 setDeleteTargetIds([selectedCustomer.id]);
               }}
-              className="min-h-[42px] px-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 inline-flex items-center gap-1.5 hover:bg-rose-100"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 text-xs font-bold text-[#F87171] inline-flex items-center gap-1.5 hover:bg-[#D64545]/25"
             >
               <Trash2 className="w-4 h-4" />
               <span>কাস্টমার মুছুন</span>
@@ -164,39 +164,39 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         </div>
 
         {/* Customer Profile Card */}
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-4">
+        <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-[#0F1F17]">{selectedCustomer.name}</h2>
-              <p className="text-xs text-[#52665C] mt-1 inline-flex items-center gap-1.5 font-mono-num">
+              <h2 className="text-lg font-bold text-[#F5F0E6]">{selectedCustomer.name}</h2>
+              <p className="text-xs text-[#B9B3A7] mt-1 inline-flex items-center gap-1.5 font-mono-num">
                 <Phone className="w-3.5 h-3.5" />
                 <span>{selectedCustomer.phone || 'মোবাইল নম্বর দেওয়া হয়নি'}</span>
               </p>
             </div>
             <div className="text-right">
-              <div className="text-xs text-[#52665C]">মোট ইনভয়েস</div>
-              <div className="text-base font-bold text-[#0D3B26] tabular-nums">
+              <div className="text-xs text-[#B9B3A7]">মোট ইনভয়েস</div>
+              <div className="text-base font-bold text-[#D6B36A] tabular-nums">
                 {selectedCustomer.invoiceCount}টি
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-[#F1F5F3]">
-            <div className="p-3 rounded-xl bg-[#F7F9F8]">
-              <div className="text-[11px] text-[#52665C]">মোট কেনাকাটা</div>
-              <div className="text-sm sm:text-base font-bold text-[#0F1F17] tabular-nums mt-0.5">
+            <div className="p-3 rounded-xl bg-[#111111]">
+              <div className="text-[11px] text-[#B9B3A7]">মোট কেনাকাটা</div>
+              <div className="text-sm sm:text-base font-bold text-[#F5F0E6] tabular-nums mt-0.5">
                 {formatBDT(selectedCustomer.totalPurchases)}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#ECFDF5]">
-              <div className="text-[11px] text-[#065F46]">মোট পরিশোধ</div>
-              <div className="text-sm sm:text-base font-bold text-[#15803D] tabular-nums mt-0.5">
+            <div className="p-3 rounded-xl bg-[#278A57]/15">
+              <div className="text-[11px] text-[#68D391]">মোট পরিশোধ</div>
+              <div className="text-sm sm:text-base font-bold text-[#68D391] tabular-nums mt-0.5">
                 {formatBDT(selectedCustomer.totalPaid)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-[#FEF2F2]">
               <div className="text-[11px] text-[#991B1B]">মোট বকেয়া</div>
-              <div className="text-sm sm:text-base font-bold text-[#B91C1C] tabular-nums mt-0.5">
+              <div className="text-sm sm:text-base font-bold text-[#F87171] tabular-nums mt-0.5">
                 {formatBDT(selectedCustomer.outstandingDue)}
               </div>
             </div>
@@ -204,14 +204,14 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         </div>
 
         {/* Invoice History */}
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E2E8E4]">
-            <h3 className="text-sm font-bold text-[#0F1F17]">
+        <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#332A1D]">
+            <h3 className="text-sm font-bold text-[#F5F0E6]">
               ইনভয়েসের ইতিহাস ({customerInvoices.length})
             </h3>
           </div>
           {customerInvoices.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#52665C]">কোনো ইনভয়েস নেই।</div>
+            <div className="p-6 text-center text-xs text-[#B9B3A7]">কোনো ইনভয়েস নেই।</div>
           ) : (
             <div className="divide-y divide-[#F1F5F3]">
               {customerInvoices.map((inv) => (
@@ -219,27 +219,27 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   key={inv.id}
                   type="button"
                   onClick={() => onSelectInvoice(inv)}
-                  className="w-full px-4 py-3 text-left hover:bg-[#F7F9F8] flex items-center justify-between gap-3"
+                  className="w-full px-4 py-3 text-left hover:bg-[#242424] flex items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="font-mono-num text-sm font-bold text-[#0D3B26]">{inv.invoiceNumber}</div>
-                    <div className="text-xs text-[#52665C] mt-0.5">
+                    <div className="font-mono-num text-sm font-bold text-[#D6B36A]">{inv.invoiceNumber}</div>
+                    <div className="text-xs text-[#B9B3A7] mt-0.5">
                       {formatBanglaDate(inv.invoiceDate)} · {inv.status.toUpperCase()}
                     </div>
                   </div>
                   <div className="text-right">
                     <div
                       className={`text-sm font-bold tabular-nums ${
-                        inv.status === 'cancelled' ? 'text-slate-400 line-through' : ''
+                        inv.status === 'cancelled' ? 'text-[#948D80] line-through' : ''
                       }`}
                     >
                       {formatBDT(inv.grandTotal)}
                     </div>
                     {inv.status === 'cancelled' ? (
-                      <div className="text-[11px] font-semibold text-slate-500">বাতিল (VOID)</div>
+                      <div className="text-[11px] font-semibold text-[#B9B3A7]">বাতিল (VOID)</div>
                     ) : (
                       inv.dueAmount > 0 && (
-                        <div className="text-[11px] font-semibold text-[#B91C1C] tabular-nums">
+                        <div className="text-[11px] font-semibold text-[#F87171] tabular-nums">
                           বাকি {formatBDT(inv.dueAmount)}
                         </div>
                       )
@@ -252,14 +252,14 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         </div>
 
         {/* Payment History */}
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E2E8E4]">
-            <h3 className="text-sm font-bold text-[#0F1F17]">
+        <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#332A1D]">
+            <h3 className="text-sm font-bold text-[#F5F0E6]">
               পেমেন্ট জমার ইতিহাস ({customerPayments.length})
             </h3>
           </div>
           {customerPayments.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#52665C]">এখনও কোনো পেমেন্ট জমা হয়নি।</div>
+            <div className="p-6 text-center text-xs text-[#B9B3A7]">এখনও কোনো পেমেন্ট জমা হয়নি।</div>
           ) : (
             <div className="divide-y divide-[#F1F5F3]">
               {customerPayments.map((p) => (
@@ -267,18 +267,18 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   key={p.id}
                   type="button"
                   onClick={() => onSelectInvoice(p.invoice)}
-                  className="w-full px-4 py-3 text-left hover:bg-[#F7F9F8] flex items-center justify-between gap-3"
+                  className="w-full px-4 py-3 text-left hover:bg-[#242424] flex items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="text-xs font-bold text-[#0F1F17]">
+                    <div className="text-xs font-bold text-[#F5F0E6]">
                       {PAYMENT_METHOD_META[p.method].labelBn}
                     </div>
-                    <div className="text-xs text-[#52665C] mt-0.5">
+                    <div className="text-xs text-[#B9B3A7] mt-0.5">
                       <span className="font-mono-num">{p.invoiceNumber}</span> · {formatBanglaDate(p.paymentDate)}
                       {p.reference ? ` · ${p.reference}` : ''}
                     </div>
                   </div>
-                  <div className="text-sm font-bold text-[#15803D] tabular-nums">
+                  <div className="text-sm font-bold text-[#68D391] tabular-nums">
                     +{formatBDT(p.amount)}
                   </div>
                 </button>
@@ -294,9 +294,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-lg font-bold text-[#0F1F17]">কাস্টমার তালিকা ({filtered.length})</h2>
+          <h2 className="text-lg font-bold text-[#F5F0E6]">কাস্টমার তালিকা ({filtered.length})</h2>
           {isOwner && customers.length > 0 && (
             <button
               type="button"
@@ -306,8 +306,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
               }}
               className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
                 selectionMode
-                  ? 'bg-rose-50 border-rose-300 text-rose-700'
-                  : 'bg-white border-[#CBD5E1] text-[#0F1F17] hover:bg-[#F7F9F8]'
+                  ? 'bg-[#D64545]/15 border-[#D64545]/55 text-[#F87171]'
+                  : 'bg-[#1C1C1C] border-[#4A3A24] text-[#F5F0E6] hover:bg-[#242424]'
               }`}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -316,33 +316,33 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
           )}
         </div>
         <div className="relative">
-          <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#B9B3A7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             placeholder="কাস্টমারের নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+            className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#181818] pl-10 pr-4 text-sm text-[#F5F0E6] focus:outline-none focus:border-[#D6B36A]"
           />
         </div>
       </div>
 
       {isOwner && selectionMode && filtered.length > 0 && (
-        <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="rounded-2xl bg-[#D64545]/15 border border-[#D64545]/45 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleSelectAllFiltered}
-              className="min-h-[36px] px-3 rounded-lg bg-white border border-rose-200 text-xs font-bold text-[#0F1F17] inline-flex items-center gap-1.5"
+              className="min-h-[36px] px-3 rounded-lg bg-[#1C1C1C] border border-[#D64545]/45 text-xs font-bold text-[#F5F0E6] inline-flex items-center gap-1.5"
             >
               {allFilteredSelected ? (
-                <CheckSquare className="w-4 h-4 text-rose-600" />
+                <CheckSquare className="w-4 h-4 text-[#F87171]" />
               ) : (
-                <Square className="w-4 h-4 text-[#52665C]" />
+                <Square className="w-4 h-4 text-[#B9B3A7]" />
               )}
               <span>{allFilteredSelected ? 'সব বাছাই সরান' : `সব নির্বাচন (${filtered.length} জন)`}</span>
             </button>
-            <span className="text-xs font-bold text-rose-900">
+            <span className="text-xs font-bold text-[#FCA5A5]">
               নির্বাচিত: {selectedIds.length} জন
             </span>
           </div>
@@ -353,7 +353,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
               setDeleteError('');
               setDeleteTargetIds(selectedIds);
             }}
-            className="min-h-[38px] px-4 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-700 disabled:opacity-40"
+            className="min-h-[38px] px-4 rounded-xl bg-[#D64545] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D64545] disabled:opacity-40"
           >
             <Trash2 className="w-4 h-4" />
             <span>নির্বাচিত ({selectedIds.length}) ডিলিট করুন</span>
@@ -361,9 +361,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#52665C]">
+          <div className="p-8 text-center text-sm text-[#B9B3A7]">
             কোনো কাস্টমার পাওয়া যায়নি। নতুন ইনভয়েস তৈরি করলে কাস্টমার স্বয়ংক্রিয়ভাবে যুক্ত হবে।
           </div>
         ) : (
@@ -374,7 +374,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 <div
                   key={c.id}
                   className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 transition ${
-                    isSelected ? 'bg-rose-50/50' : 'hover:bg-[#F7F9F8]'
+                    isSelected ? 'bg-[#D64545]/15' : 'hover:bg-[#242424]'
                   }`}
                 >
                   {isOwner && selectionMode && (
@@ -398,12 +398,12 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     className="flex-1 min-w-0 text-left flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#0D3B26]/10 text-[#0D3B26] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#D6B36A]/10 text-[#D6B36A] flex items-center justify-center shrink-0">
                         <User className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#0F1F17] truncate">{c.name}</div>
-                        <div className="text-xs text-[#52665C] mt-0.5 truncate">
+                        <div className="text-sm font-bold text-[#F5F0E6] truncate">{c.name}</div>
+                        <div className="text-xs text-[#B9B3A7] mt-0.5 truncate">
                           <span className="font-mono-num">{c.phone || 'মোবাইল নেই'}</span>
                           {' · '}
                           <span>বিল: {c.invoiceCount}টি</span>
@@ -411,13 +411,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-xs text-[#52665C] tabular-nums">ক্রয় {formatBDT(c.totalPurchases)}</div>
+                      <div className="text-xs text-[#B9B3A7] tabular-nums">ক্রয় {formatBDT(c.totalPurchases)}</div>
                       {c.outstandingDue > 0 ? (
-                        <div className="text-sm font-bold text-[#B91C1C] tabular-nums">
+                        <div className="text-sm font-bold text-[#F87171] tabular-nums">
                           বকেয়া {formatBDT(c.outstandingDue)}
                         </div>
                       ) : (
-                        <div className="text-xs font-bold text-[#15803D]">পরিশোধিত</div>
+                        <div className="text-xs font-bold text-[#68D391]">পরিশোধিত</div>
                       )}
                     </div>
                   </button>
@@ -428,7 +428,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                         setDeleteError('');
                         setDeleteTargetIds([c.id]);
                       }}
-                      className="min-h-[36px] min-w-[36px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100 shrink-0"
+                      className="min-h-[36px] min-w-[36px] rounded-lg border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] flex items-center justify-center hover:bg-[#D64545]/25 shrink-0"
                       aria-label={`${c.name} মুছুন`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

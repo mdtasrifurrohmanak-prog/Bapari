@@ -101,16 +101,16 @@ export const AddToCartVariantModal: React.FC<AddToCartVariantModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#082819]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-[#DCE5DF] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full sm:max-w-md bg-[#1C1C1C] rounded-t-3xl sm:rounded-3xl border border-[#332A1D] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3.5 border-b border-[#E5ECE8] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#F1F5F3] border border-[#DCE5DF] shrink-0">
+            <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#181818] border border-[#332A1D] shrink-0">
               {product.imageDataUrl ? (
                 <img
                   src={product.imageDataUrl}
@@ -119,16 +119,16 @@ export const AddToCartVariantModal: React.FC<AddToCartVariantModalProps> = ({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-[#52665C]">
+                <div className="w-full h-full flex items-center justify-center text-[#B9B3A7]">
                   <ShoppingCart className="w-5 h-5" />
                 </div>
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#0F1F17] truncate">
+              <h3 className="text-sm font-bold text-[#F5F0E6] truncate">
                 {product.name}
               </h3>
-              <p className="text-xs font-extrabold text-[#0D3B26] tabular-nums">
+              <p className="text-xs font-extrabold text-[#D6B36A] tabular-nums">
                 {fixedPrice !== undefined ? formatBDT(fixedPrice) : 'দাম আলোচনা সাপেক্ষে'}
               </p>
             </div>
@@ -136,7 +136,7 @@ export const AddToCartVariantModal: React.FC<AddToCartVariantModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full border border-[#DCE5DF] hover:bg-[#F1F5F3] flex items-center justify-center text-[#52665C] shrink-0"
+            className="w-9 h-9 rounded-full border border-[#332A1D] hover:bg-[#262626] flex items-center justify-center text-[#B9B3A7] shrink-0"
             aria-label="বন্ধ করুন"
           >
             <X className="w-4 h-4" />
@@ -156,18 +156,18 @@ export const AddToCartVariantModal: React.FC<AddToCartVariantModalProps> = ({
           />
 
           {error && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+            <p className="rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 px-3 py-2 text-xs font-semibold text-[#F87171]">
               {error}
             </p>
           )}
         </div>
 
-        <div className="p-4 border-t border-[#E5ECE8] bg-[#F7F9F8]">
+        <div className="p-4 border-t border-[#E5ECE8] bg-[#111111]">
           <button
             type="button"
             disabled={submitting || outOfStock}
             onClick={handleSubmit}
-            className="w-full min-h-[46px] rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
+            className="w-full min-h-[46px] rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
           >
             <ShoppingCart className="w-4 h-4" />
             <span>{submitting ? 'যুক্ত হচ্ছে...' : 'কার্টে যুক্ত করুন'}</span>

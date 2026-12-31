@@ -134,7 +134,7 @@ export const WebsiteFooter: React.FC<WebsiteFooterProps> = ({
 
   if (!hasAnyUpperSection && !copyright.visible) {
     return isPreview ? (
-      <div className="rounded-2xl border border-dashed border-[#CBD5E1] p-6 text-center text-xs text-[#52665C]">
+      <div className="rounded-2xl border border-dashed border-[#CBD5E1] p-6 text-center text-xs text-[#B9B3A7]">
         Footer-এর সব সেকশন বর্তমানে বন্ধ (Hidden) রয়েছে।
       </div>
     ) : null;

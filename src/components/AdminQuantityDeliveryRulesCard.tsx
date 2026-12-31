@@ -264,16 +264,16 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 md:p-6 space-y-5">
+    <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[#0D3B26]">
+          <div className="flex items-center gap-2 text-[#D6B36A]">
             <Package className="w-5 h-5" />
             <h3 className="text-base font-bold">
               কার্ট পণ্যের পরিমাণ-ভিত্তিক ডেলিভারি চার্জ (Quantity Rules)
             </h3>
           </div>
-          <p className="text-xs text-[#52665C]">
+          <p className="text-xs text-[#B9B3A7]">
             কাস্টমার শপিং কার্ট থেকে যতগুলো পণ্য নির্বাচন করবে, মোট পরিমাণ অনুযায়ী স্বয়ংক্রিয়ভাবে ডেলিভারি চার্জ হিসাব হবে।
           </p>
         </div>
@@ -285,7 +285,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
             setEditingId(null);
             setError('');
           }}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#082819] text-white text-xs font-bold transition"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#1C1812] hover:bg-[#111111] text-white text-xs font-bold transition"
         >
           {showAddForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           <span>{showAddForm ? 'ফর্ম বন্ধ করুন' : 'নতুন রুল যোগ করুন'}</span>
@@ -294,13 +294,13 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
 
       {/* Inline Feedback */}
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 flex items-start gap-2">
+        <div className="rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F87171] flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
       {success && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+        <div className="rounded-xl border border-[#278A57]/45 bg-[#278A57]/15 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
         </div>
@@ -309,12 +309,12 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
       {/* Master Enable Toggle & Default Fallback Charge */}
       <form
         onSubmit={handleSaveConfig}
-        className="rounded-xl border border-[#DCE5DF] bg-[#F7F9F8] p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+        className="rounded-xl border border-[#332A1D] bg-[#111111] p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
       >
-        <div className="md:col-span-5 flex items-center justify-between gap-3 bg-white border border-[#DCE5DF] rounded-xl px-3.5 min-h-[44px]">
+        <div className="md:col-span-5 flex items-center justify-between gap-3 bg-[#1C1C1C] border border-[#332A1D] rounded-xl px-3.5 min-h-[44px]">
           <div>
-            <p className="text-xs font-bold text-[#0F1F17]">পরিমাণ-ভিত্তিক চার্জ সিস্টেম</p>
-            <p className="text-[11px] text-[#52665C]">
+            <p className="text-xs font-bold text-[#F5F0E6]">পরিমাণ-ভিত্তিক চার্জ সিস্টেম</p>
+            <p className="text-[11px] text-[#B9B3A7]">
               বন্ধ থাকলে ডিফল্ট চার্জ ব্যবহৃত হবে
             </p>
           </div>
@@ -322,7 +322,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
             type="button"
             onClick={() => setEnabled((v) => !v)}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-              enabled ? 'bg-[#0D3B26]' : 'bg-[#CBD5E1]'
+              enabled ? 'bg-[#1C1812]' : 'bg-[#CBD5E1]'
             }`}
             aria-label="পরিমাণ-ভিত্তিক চার্জ চালু/বন্ধ"
           >
@@ -335,7 +335,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
         </div>
 
         <label className="md:col-span-4 space-y-1 text-xs">
-          <span className="font-bold text-[#0F1F17] block">
+          <span className="font-bold text-[#F5F0E6] block">
             ডিফল্ট ডেলিভারি চার্জ (৳) *
           </span>
           <input
@@ -346,9 +346,9 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
             value={defaultCharge}
             onChange={(e) => setDefaultCharge(e.target.value)}
             placeholder="যেমন: 100"
-            className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold tabular-nums focus:outline-none focus:border-[#0D3B26]"
+            className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums focus:outline-none focus:border-[#D6B36A]"
           />
-          <span className="text-[10.5px] text-[#52665C] block">
+          <span className="text-[10.5px] text-[#B9B3A7] block">
             কোনো রুল ম্যাচ না করলে এটি স্বয়ংক্রিয়ভাবে প্রযোজ্য হবে
           </span>
         </label>
@@ -357,7 +357,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
           <button
             type="submit"
             disabled={savingConfig}
-            className="w-full min-h-[44px] rounded-xl bg-[#C9A227] hover:bg-[#b58f1f] text-[#082819] text-xs font-extrabold transition disabled:opacity-60"
+            className="w-full min-h-[44px] rounded-xl bg-[#D6B36A] hover:bg-[#b58f1f] text-[#111111] text-xs font-extrabold transition disabled:opacity-60"
           >
             {savingConfig ? 'সংরক্ষণ হচ্ছে...' : 'ডিফল্ট সেভ করুন'}
           </button>
@@ -368,12 +368,12 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
       {showAddForm && (
         <form
           onSubmit={handleCreateRule}
-          className="rounded-xl border border-[#0D3B26]/25 bg-[#F2F7F4] p-4 space-y-3"
+          className="rounded-xl border border-[#D6B36A]/25 bg-[#F2F7F4] p-4 space-y-3"
         >
-          <p className="text-xs font-bold text-[#0D3B26]">নতুন ডেলিভারি রুল তৈরি করুন</p>
+          <p className="text-xs font-bold text-[#D6B36A]">নতুন ডেলিভারি রুল তৈরি করুন</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#0F1F17]">ন্যূনতম পরিমাণ *</span>
+              <span className="font-semibold text-[#F5F0E6]">ন্যূনতম পরিমাণ *</span>
               <input
                 type="number"
                 min="1"
@@ -387,19 +387,19 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                     setNewMaxQty(e.target.value);
                   }
                 }}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold tabular-nums"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums"
               />
             </label>
 
             <div className="space-y-1 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#0F1F17]">সর্বোচ্চ পরিমাণ</span>
-                <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D3B26] cursor-pointer">
+                <span className="font-semibold text-[#F5F0E6]">সর্বোচ্চ পরিমাণ</span>
+                <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D6B36A] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newIsOpenEnded}
                     onChange={(e) => setNewIsOpenEnded(e.target.checked)}
-                    className="rounded accent-[#0D3B26]"
+                    className="rounded accent-[#D6B36A]"
                   />
                   <span>সীমাহীন (+)</span>
                 </label>
@@ -413,12 +413,12 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                 value={newIsOpenEnded ? '' : newMaxQty}
                 placeholder={newIsOpenEnded ? `${newMinQty || 5}+ পণ্য` : 'যেমন: 1'}
                 onChange={(e) => setNewMaxQty(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold tabular-nums disabled:bg-[#E8EEEA] disabled:text-[#52665C]"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums disabled:bg-[#E8EEEA] disabled:text-[#B9B3A7]"
               />
             </div>
 
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#0F1F17]">ডেলিভারি চার্জ (৳) *</span>
+              <span className="font-semibold text-[#F5F0E6]">ডেলিভারি চার্জ (৳) *</span>
               <input
                 type="number"
                 min="0"
@@ -428,25 +428,25 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                 value={newCharge}
                 onChange={(e) => setNewCharge(e.target.value)}
                 placeholder="যেমন: 60"
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold tabular-nums"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums"
               />
             </label>
 
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#0F1F17]">রুলের নাম (ঐচ্ছিক)</span>
+              <span className="font-semibold text-[#F5F0E6]">রুলের নাম (ঐচ্ছিক)</span>
               <input
                 type="text"
                 maxLength={80}
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
                 placeholder="যেমন: ৫টি বা বেশি পণ্য"
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm"
               />
             </label>
           </div>
 
           {overlapWarning && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 flex items-center gap-1.5">
+            <div className="rounded-lg border border-[#D6B36A]/55 bg-[#D6B36A]/12 px-3 py-2 text-[11px] font-semibold text-[#E8CC8A] flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>
                 সতর্কতা: এই পরিমাণের সাথে বিদ্যমান রুল "{formatRuleRangeBn(overlapWarning)}" (৳{overlapWarning.charge}) মিলে যাচ্ছে। সংরক্ষণের আগে সীমা যাচাই করে নিন।
@@ -455,12 +455,12 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F1F17] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#F5F0E6] cursor-pointer">
               <input
                 type="checkbox"
                 checked={newActive}
                 onChange={(e) => setNewActive(e.target.checked)}
-                className="w-4 h-4 accent-[#0D3B26]"
+                className="w-4 h-4 accent-[#D6B36A]"
               />
               <span>সাথে সাথে সক্রিয় (Active) রাখুন</span>
             </label>
@@ -469,14 +469,14 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="min-h-[40px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                className="min-h-[40px] px-4 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
               >
                 বাতিল
               </button>
               <button
                 type="submit"
                 disabled={creatingRule}
-                className="min-h-[40px] px-5 rounded-xl bg-[#0D3B26] hover:bg-[#082819] text-white text-xs font-bold disabled:opacity-60"
+                className="min-h-[40px] px-5 rounded-xl bg-[#1C1812] hover:bg-[#111111] text-white text-xs font-bold disabled:opacity-60"
               >
                 {creatingRule ? 'যোগ হচ্ছে...' : 'রুল সংরক্ষণ করুন'}
               </button>
@@ -487,18 +487,18 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
 
       {/* Rules List */}
       {rules.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9F8] p-6 text-center space-y-3">
-          <p className="text-sm font-bold text-[#0F1F17]">
+        <div className="rounded-xl border border-dashed border-[#4A3A24] bg-[#111111] p-6 text-center space-y-3">
+          <p className="text-sm font-bold text-[#F5F0E6]">
             এখনো কোনো পরিমাণ-ভিত্তিক ডেলিভারি রুল তৈরি করা হয়নি
           </p>
-          <p className="text-xs text-[#52665C] max-w-md mx-auto">
+          <p className="text-xs text-[#B9B3A7] max-w-md mx-auto">
             উপরে "নতুন রুল যোগ করুন" বাটনে ক্লিক করে নিজের মতো চার্জ সেট করুন, অথবা এক ক্লিকে উদাহরণ রুল লোড করে পরে এডিট করুন।
           </p>
           <button
             type="button"
             disabled={applyingPreset}
             onClick={handleLoadDemoPreset}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl border border-[#0D3B26] bg-white hover:bg-[#0D3B26] hover:text-white text-[#0D3B26] text-xs font-bold transition disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl border border-[#D6B36A] bg-[#1C1C1C] hover:bg-[#1C1812] hover:text-white text-[#D6B36A] text-xs font-bold transition disabled:opacity-60"
           >
             <Sparkles className="w-4 h-4" />
             <span>
@@ -518,29 +518,29 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
               return (
                 <div
                   key={rule.id}
-                  className="rounded-xl border-2 border-[#0D3B26]/30 bg-[#F2F7F4] p-3.5 space-y-3"
+                  className="rounded-xl border-2 border-[#D6B36A]/30 bg-[#F2F7F4] p-3.5 space-y-3"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <label className="space-y-1 text-[11px]">
-                      <span className="font-bold text-[#0F1F17]">ন্যূনতম পরিমাণ</span>
+                      <span className="font-bold text-[#F5F0E6]">ন্যূনতম পরিমাণ</span>
                       <input
                         type="number"
                         min="1"
                         max="10000"
                         value={editMinQty}
                         onChange={(e) => setEditMinQty(e.target.value)}
-                        className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-sm font-bold tabular-nums"
+                        className="w-full min-h-[38px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm font-bold tabular-nums"
                       />
                     </label>
                     <div className="space-y-1 text-[11px]">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#0F1F17]">সর্বোচ্চ পরিমাণ</span>
-                        <label className="inline-flex items-center gap-1 cursor-pointer text-[#0D3B26]">
+                        <span className="font-bold text-[#F5F0E6]">সর্বোচ্চ পরিমাণ</span>
+                        <label className="inline-flex items-center gap-1 cursor-pointer text-[#D6B36A]">
                           <input
                             type="checkbox"
                             checked={editIsOpenEnded}
                             onChange={(e) => setEditIsOpenEnded(e.target.checked)}
-                            className="accent-[#0D3B26]"
+                            className="accent-[#D6B36A]"
                           />
                           <span>সীমাহীন (+)</span>
                         </label>
@@ -553,38 +553,38 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                         value={editIsOpenEnded ? '' : editMaxQty}
                         placeholder={editIsOpenEnded ? `${editMinQty}+` : ''}
                         onChange={(e) => setEditMaxQty(e.target.value)}
-                        className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-sm font-bold tabular-nums disabled:bg-[#E8EEEA]"
+                        className="w-full min-h-[38px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm font-bold tabular-nums disabled:bg-[#E8EEEA]"
                       />
                     </div>
                     <label className="space-y-1 text-[11px]">
-                      <span className="font-bold text-[#0F1F17]">চার্জ (৳)</span>
+                      <span className="font-bold text-[#F5F0E6]">চার্জ (৳)</span>
                       <input
                         type="number"
                         min="0"
                         max="100000"
                         value={editCharge}
                         onChange={(e) => setEditCharge(e.target.value)}
-                        className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-sm font-bold tabular-nums"
+                        className="w-full min-h-[38px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm font-bold tabular-nums"
                       />
                     </label>
                     <label className="space-y-1 text-[11px]">
-                      <span className="font-bold text-[#0F1F17]">রুলের নাম</span>
+                      <span className="font-bold text-[#F5F0E6]">রুলের নাম</span>
                       <input
                         type="text"
                         maxLength={80}
                         value={editLabel}
                         onChange={(e) => setEditLabel(e.target.value)}
-                        className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-sm"
+                        className="w-full min-h-[38px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm"
                       />
                     </label>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F1F17] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#F5F0E6] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={editActive}
                         onChange={(e) => setEditActive(e.target.checked)}
-                        className="accent-[#0D3B26]"
+                        className="accent-[#D6B36A]"
                       />
                       <span>সক্রিয় (Active)</span>
                     </label>
@@ -592,7 +592,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                        className="min-h-[36px] px-3 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
                       >
                         বাতিল
                       </button>
@@ -600,7 +600,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                         type="button"
                         disabled={savingEdit}
                         onClick={() => handleSaveEdit(rule)}
-                        className="min-h-[36px] px-4 rounded-lg bg-[#0D3B26] text-white text-xs font-bold disabled:opacity-60"
+                        className="min-h-[36px] px-4 rounded-lg bg-[#1C1812] text-white text-xs font-bold disabled:opacity-60"
                       >
                         {savingEdit ? 'সেভ হচ্ছে...' : 'আপডেট করুন'}
                       </button>
@@ -615,21 +615,21 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                 key={rule.id}
                 className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition ${
                   rule.active
-                    ? 'border-[#DCE5DF] bg-white'
-                    : 'border-dashed border-[#CBD5E1] bg-[#F7F9F8] opacity-75'
+                    ? 'border-[#332A1D] bg-[#1C1C1C]'
+                    : 'border-dashed border-[#4A3A24] bg-[#111111] opacity-75'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="min-w-[84px] rounded-lg bg-[#0D3B26]/10 text-[#0D3B26] px-2.5 py-1.5 text-center">
+                  <div className="min-w-[84px] rounded-lg bg-[#D6B36A]/10 text-[#D6B36A] px-2.5 py-1.5 text-center">
                     <p className="text-xs font-extrabold tabular-nums">
                       {formatRuleRangeBn(rule)}
                     </p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-[#0F1F17] tabular-nums">
+                    <p className="text-sm font-extrabold text-[#F5F0E6] tabular-nums">
                       {formatBDT(rule.charge)}
                     </p>
-                    <p className="text-[11px] text-[#52665C] truncate">
+                    <p className="text-[11px] text-[#B9B3A7] truncate">
                       {rule.label || (rule.active ? 'সক্রিয় রুল' : 'নিষ্ক্রিয় রুল')}
                     </p>
                   </div>
@@ -642,8 +642,8 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                     onClick={() => handleToggleActive(rule)}
                     className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold transition ${
                       rule.active
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                        : 'border-[#CBD5E1] bg-white text-[#52665C] hover:bg-[#F1F5F3]'
+                        ? 'border-[#278A57]/45 bg-[#278A57]/15 text-[#68D391] hover:bg-[#278A57]/20'
+                        : 'border-[#4A3A24] bg-[#1C1C1C] text-[#B9B3A7] hover:bg-[#262626]'
                     }`}
                   >
                     {rule.active ? 'Active' : 'Inactive'}
@@ -652,7 +652,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                   <button
                     type="button"
                     onClick={() => startEdit(rule)}
-                    className="w-9 h-9 rounded-lg border border-[#DCE5DF] bg-white hover:border-[#0D3B26] text-[#0D3B26] flex items-center justify-center transition"
+                    className="w-9 h-9 rounded-lg border border-[#332A1D] bg-[#1C1C1C] hover:border-[#D6B36A] text-[#D6B36A] flex items-center justify-center transition"
                     aria-label="সম্পাদনা"
                     title="সম্পাদনা"
                   >
@@ -665,14 +665,14 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                         type="button"
                         disabled={deletingId === rule.id}
                         onClick={() => handleConfirmDelete(rule.id)}
-                        className="min-h-[34px] px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold"
+                        className="min-h-[34px] px-2.5 rounded-lg bg-[#D64545] text-white text-[11px] font-bold"
                       >
                         {deletingId === rule.id ? '...' : 'মুছুন'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[34px] px-2 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#52665C]"
+                        className="min-h-[34px] px-2 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] text-[11px] font-semibold text-[#B9B3A7]"
                       >
                         না
                       </button>
@@ -681,7 +681,7 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(rule.id)}
-                      className="w-9 h-9 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center transition"
+                      className="w-9 h-9 rounded-lg border border-[#D64545]/45 bg-[#D64545]/15 hover:bg-[#D64545]/25 text-[#F87171] flex items-center justify-center transition"
                       aria-label="মুছে ফেলুন"
                       title="মুছে ফেলুন"
                     >
@@ -696,24 +696,24 @@ export const AdminQuantityDeliveryRulesCard: React.FC<AdminQuantityDeliveryRules
       )}
 
       {/* Live Preview Simulator */}
-      <div className="rounded-xl border border-[#DCE5DF] bg-[#F7F9F8] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-[#332A1D] bg-[#111111] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-bold text-[#0F1F17]">লাইভ হিসাব পরীক্ষা:</span>
+          <span className="font-bold text-[#F5F0E6]">লাইভ হিসাব পরীক্ষা:</span>
           <input
             type="number"
             min="1"
             max="500"
             value={previewQty}
             onChange={(e) => setPreviewQty(Math.max(1, Math.min(500, Math.floor(Number(e.target.value) || 1))))}
-            className="w-16 h-8 rounded-lg border border-[#CBD5E1] bg-white px-2 text-center font-bold tabular-nums"
+            className="w-16 h-8 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-2 text-center font-bold tabular-nums"
           />
-          <span className="text-[#52665C]">টি পণ্য নির্বাচিত হলে →</span>
+          <span className="text-[#B9B3A7]">টি পণ্য নির্বাচিত হলে →</span>
         </div>
         <div className="text-right">
-          <span className="text-sm font-extrabold text-[#0D3B26] tabular-nums">
+          <span className="text-sm font-extrabold text-[#D6B36A] tabular-nums">
             ডেলিভারি চার্জ: {formatBDT(previewResult.charge)}
           </span>
-          <p className="text-[10.5px] text-[#52665C]">
+          <p className="text-[10.5px] text-[#B9B3A7]">
             {previewResult.usedDefault
               ? 'ডিফল্ট চার্জ প্রযোজ্য (কোনো সক্রিয় রুল ম্যাচ করেনি)'
               : `ম্যাচকৃত রুল: ${previewResult.labelBn}`}

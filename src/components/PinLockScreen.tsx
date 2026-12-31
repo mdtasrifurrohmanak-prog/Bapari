@@ -44,10 +44,10 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   };
 
   return (
-    <div className="min-h-dvh bg-[#082819] text-white flex flex-col items-center justify-center p-6">
+    <div className="min-h-dvh bg-[#111111] text-white flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-xs flex flex-col items-center text-center">
-        <div className="w-16 h-16 rounded-2xl bg-[#0D3B26] border border-[#C9A227]/50 flex items-center justify-center mb-4">
-          <Lock className="w-7 h-7 text-[#E5C158]" />
+        <div className="w-16 h-16 rounded-2xl bg-[#1C1812] border border-[#D6B36A]/50 flex items-center justify-center mb-4">
+          <Lock className="w-7 h-7 text-[#D6B36A]" />
         </div>
         <h1 className="font-display text-xl font-bold tracking-wide text-white">{shopName}</h1>
         <p className="text-xs text-[#A7C4B5] mt-1">{ownerName}</p>
@@ -60,7 +60,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
               key={idx}
               className={`w-4 h-4 rounded-full border transition-all ${
                 idx < pin.length
-                  ? 'bg-[#C9A227] border-[#C9A227] scale-110'
+                  ? 'bg-[#D6B36A] border-[#D6B36A] scale-110'
                   : 'border-white/35 bg-transparent'
               }`}
             />
@@ -78,18 +78,18 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
               key={digit}
               type="button"
               onClick={() => handleDigit(digit)}
-              className="h-14 rounded-2xl bg-[#0D3B26] border border-white/10 text-xl font-semibold text-white hover:bg-[#145335] active:scale-95 transition flex items-center justify-center font-mono-num"
+              className="h-14 rounded-2xl bg-[#1C1812] border border-white/10 text-xl font-semibold text-white hover:bg-[#241E14] active:scale-95 transition flex items-center justify-center font-mono-num"
             >
               {digit}
             </button>
           ))}
           <div className="h-14 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-[#C9A227]/60" />
+            <ShieldCheck className="w-5 h-5 text-[#D6B36A]/60" />
           </div>
           <button
             type="button"
             onClick={() => handleDigit('0')}
-            className="h-14 rounded-2xl bg-[#0D3B26] border border-white/10 text-xl font-semibold text-white hover:bg-[#145335] active:scale-95 transition flex items-center justify-center font-mono-num"
+            className="h-14 rounded-2xl bg-[#1C1812] border border-white/10 text-xl font-semibold text-white hover:bg-[#241E14] active:scale-95 transition flex items-center justify-center font-mono-num"
           >
             0
           </button>
@@ -97,7 +97,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             type="button"
             onClick={handleBackspace}
             aria-label="মুছুন"
-            className="h-14 rounded-2xl bg-[#0D3B26]/60 border border-white/10 text-white/80 hover:bg-[#145335] active:scale-95 transition flex items-center justify-center"
+            className="h-14 rounded-2xl bg-[#1C1C1C] border border-[#4A3A24] text-[#F5F0E6] hover:border-[#D6B36A] active:scale-95 transition flex items-center justify-center"
           >
             <Delete className="w-5 h-5" />
           </button>

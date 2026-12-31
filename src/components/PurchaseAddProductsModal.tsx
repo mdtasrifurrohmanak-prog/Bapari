@@ -325,11 +325,11 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-xl max-h-[92vh] bg-white rounded-3xl border border-[#E5E9F0] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-xl max-h-[92vh] bg-[#1C1C1C] rounded-3xl border border-[#332A1D] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#071A12] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0 border-b border-[#42C995]/30">
+        <div className="bg-[#111111] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0 border-b border-[#D6B36A]/30">
           <div className="min-w-0">
             <h3 className="text-base font-bold truncate">
               {step === 'select'
@@ -358,7 +358,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
         {step === 'select' ? (
           <>
             {/* Search & Multi-select Toolbar */}
-            <div className="px-4 py-3 bg-[#F7F8FB] border-b border-[#E5E9F0] shrink-0 space-y-2">
+            <div className="px-4 py-3 bg-[#111111] border-b border-[#332A1D] shrink-0 space-y-2">
               <div className="relative">
                 <Search className="w-4 h-4 text-[#5B6B82] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -366,7 +366,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                   placeholder={`${catMeta.labelBn} প্রোডাক্ট খুঁজুন...`}
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white pl-10 pr-3 text-sm text-[#071A12] focus:outline-none focus:border-[#0F1F3A]"
+                  className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] pl-10 pr-3 text-sm text-[#F5F0E6] focus:outline-none focus:border-[#0F1F3A]"
                 />
               </div>
 
@@ -379,7 +379,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                     <button
                       type="button"
                       onClick={clearSelection}
-                      className="font-bold text-rose-700 hover:underline"
+                      className="font-bold text-[#F87171] hover:underline"
                     >
                       মুছুন
                     </button>
@@ -388,7 +388,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                     <button
                       type="button"
                       onClick={selectAllVisible}
-                      className="font-bold text-[#071A12] hover:underline"
+                      className="font-bold text-[#F5F0E6] hover:underline"
                     >
                       সব সিলেক্ট
                     </button>
@@ -397,7 +397,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
               </div>
 
               {errorMsg && (
-                <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
+                <div className="rounded-lg bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                   {errorMsg}
                 </div>
               )}
@@ -427,11 +427,11 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                       onClick={() => handleRowClick(prod)}
                       className={`w-full px-4 py-3 text-left flex items-center gap-3 transition ${
                         isSelected
-                          ? 'bg-[#E9F7F0] ring-1 ring-inset ring-[#176B50]/40'
-                          : 'bg-white hover:bg-[#F7F8FB]'
+                          ? 'bg-[#D6B36A]/14 ring-1 ring-inset ring-[#D6B36A]/45'
+                          : 'bg-[#1C1C1C] hover:bg-[#111111]'
                       }`}
                     >
-                      <div className="w-11 h-11 rounded-xl border border-[#E5E9F0] bg-[#F7F8FB] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-xl border border-[#332A1D] bg-[#111111] overflow-hidden shrink-0 flex items-center justify-center">
                         {prod.imageDataUrl ? (
                           <img
                             src={prod.imageDataUrl}
@@ -439,17 +439,17 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                             className="w-full h-full object-cover pointer-events-none"
                           />
                         ) : (
-                          <Package className="w-5 h-5 text-[#94A3B8]" />
+                          <Package className="w-5 h-5 text-[#948D80]" />
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs sm:text-sm font-bold text-[#071A12] truncate">
+                          <span className="text-xs sm:text-sm font-bold text-[#F5F0E6] truncate">
                             {prod.name}
                           </span>
                           {alreadyLinked && !isSelected && (
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded bg-[#222222] text-[#B9B3A7] text-[9px] font-bold shrink-0">
                               আগে যুক্ত
                             </span>
                           )}
@@ -465,8 +465,8 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center transition shrink-0 ${
                           isSelected
-                            ? 'bg-[#071A12] text-[#42C995] border border-[#0F1F3A] shadow-xs'
-                            : 'bg-white border-2 border-[#CBD5E1] text-transparent'
+                            ? 'bg-[#111111] text-[#E8CC8A] border border-[#0F1F3A] shadow-xs'
+                            : 'bg-[#1C1C1C] border-2 border-[#4A3A24] text-transparent'
                         }`}
                       >
                         <Check className="w-4 h-4 stroke-[3]" />
@@ -478,10 +478,10 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
             </div>
 
             {/* Footer with Next Button */}
-            <div className="px-4 py-3.5 bg-[#071A12] text-white flex items-center justify-between gap-2 shrink-0 border-t border-[#42C995]/30">
+            <div className="px-4 py-3.5 bg-[#111111] text-white flex items-center justify-between gap-2 shrink-0 border-t border-[#D6B36A]/30">
               <div className="text-xs text-[#C6D1E2]">
                 সিলেক্ট:{' '}
-                <strong className="text-[#42C995] font-mono-num">
+                <strong className="text-[#E8CC8A] font-mono-num">
                   {toBengaliDigits(selectedList.length)}
                 </strong>
                 টি
@@ -498,7 +498,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                   type="button"
                   disabled={selectedList.length === 0}
                   onClick={handleNext}
-                  className="min-h-[40px] px-5 rounded-xl bg-[#42C995] hover:bg-[#52D4A2] disabled:opacity-45 text-[#071A12] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  className="min-h-[40px] px-5 rounded-xl bg-[#D6B36A] hover:bg-[#52D4A2] disabled:opacity-45 text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 transition"
                 >
                   <span>Next</span>
                   <ArrowRight className="w-4 h-4" />
@@ -509,9 +509,9 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
         ) : (
           <>
             {/* Step 2: Review Auto-Detected Stock Qty × Unit Cost & Edit if Needed */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#F7F8FB]">
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#111111]">
               {errorMsg && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
                   {errorMsg}
                 </div>
               )}
@@ -523,19 +523,19 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                 return (
                   <div
                     key={sel.prod.id}
-                    className="rounded-2xl bg-white border border-[#E5E9F0] p-3.5 space-y-2.5"
+                    className="rounded-2xl bg-[#1C1C1C] border border-[#332A1D] p-3.5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-[#071A12] truncate">
+                        <div className="text-xs sm:text-sm font-bold text-[#F5F0E6] truncate">
                           {sel.prod.name}
                         </div>
-                        <div className="text-[10px] text-[#64748B] font-mono-num">
+                        <div className="text-[10px] text-[#B9B3A7] font-mono-num">
                           {sel.prod.code} • বর্তমান স্টক: {sel.snapshotStock} পিস
                         </div>
                       </div>
                       <div className="text-right font-mono-num shrink-0">
-                        <div className="text-xs sm:text-sm font-bold text-[#071A12]">
+                        <div className="text-xs sm:text-sm font-bold text-[#F5F0E6]">
                           {formatBDT(lineTotal)}
                         </div>
                         <div className="text-[10px] text-[#8C6D14] font-semibold">
@@ -555,7 +555,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                           step={1}
                           value={sel.quantity || ''}
                           onChange={(e) => updateSelected(sel.prod.id, 'quantity', e.target.value)}
-                          className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-xs font-mono-num font-bold text-[#071A12] focus:outline-none focus:border-[#0F1F3A]"
+                          className="w-full min-h-[38px] rounded-xl border border-[#4A3A24] bg-[#111111] px-3 text-xs font-mono-num font-bold text-[#F5F0E6] focus:outline-none focus:border-[#0F1F3A]"
                         />
                       </div>
                       <div>
@@ -569,7 +569,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                           value={sel.unitCost || ''}
                           onChange={(e) => updateSelected(sel.prod.id, 'unitCost', e.target.value)}
                           placeholder="0"
-                          className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-xs font-mono-num font-bold text-[#071A12] focus:outline-none focus:border-[#0F1F3A]"
+                          className="w-full min-h-[38px] rounded-xl border border-[#4A3A24] bg-[#111111] px-3 text-xs font-mono-num font-bold text-[#F5F0E6] focus:outline-none focus:border-[#0F1F3A]"
                         />
                       </div>
                     </div>
@@ -579,7 +579,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
             </div>
 
             {/* Grand Total Summary & Confirm */}
-            <div className="px-4 py-4 bg-[#071A12] text-white shrink-0 border-t border-[#42C995]/30 space-y-3">
+            <div className="px-4 py-4 bg-[#111111] text-white shrink-0 border-t border-[#D6B36A]/30 space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-[#C6D1E2]">
                   {toBengaliDigits(selectedList.length)}টি প্রোডাক্ট • মোট{' '}
@@ -589,10 +589,10 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                   পিস
                 </span>
                 <div className="text-right">
-                  <span className="text-[10px] text-[#42C995] uppercase tracking-wider font-semibold mr-2">
+                  <span className="text-[10px] text-[#E8CC8A] uppercase tracking-wider font-semibold mr-2">
                     মোট ক্রয়মূল্য:
                   </span>
-                  <strong className="text-base font-bold font-mono-num text-[#42C995]">
+                  <strong className="text-base font-bold font-mono-num text-[#E8CC8A]">
                     {formatBDT(reviewTotalPurchaseCost)}
                   </strong>
                 </div>
@@ -612,7 +612,7 @@ export const PurchaseAddProductsModal: React.FC<PurchaseAddProductsModalProps> =
                   type="button"
                   disabled={saving}
                   onClick={handleSave}
-                  className="min-h-[42px] px-5 rounded-xl bg-[#42C995] hover:bg-[#52D4A2] disabled:opacity-55 text-[#071A12] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  className="min-h-[42px] px-5 rounded-xl bg-[#D6B36A] hover:bg-[#52D4A2] disabled:opacity-55 text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 transition"
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>যুক্ত ও সংরক্ষণ করুন</span>

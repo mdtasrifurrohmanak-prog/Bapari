@@ -112,16 +112,16 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
       onClick={() => !busyId && onClose()}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#1C1C1C] shadow-2xl border border-[#332A1D] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[#111111] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-[#42C995] shrink-0" />
+              <Trash2 className="w-4 h-4 text-[#E8CC8A] shrink-0" />
               <span>মুছে ফেলা ইনভয়েস (Recycle Bin)</span>
             </h3>
-            <p className="text-[11px] text-[#B8D4C5]">
+            <p className="text-[11px] text-[#B9B3A7]">
               কনফার্মড ইনভয়েস ৭ দিন পর্যন্ত পুনরুদ্ধার করা যাবে
             </p>
           </div>
@@ -141,8 +141,8 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
             <div
               className={`rounded-xl border px-3.5 py-2.5 font-semibold ${
                 feedback.type === 'ok'
-                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                  : 'bg-rose-50 border-rose-200 text-rose-800'
+                  ? 'bg-[#278A57]/15 border-[#278A57]/45 text-[#68D391]'
+                  : 'bg-[#D64545]/15 border-[#D64545]/45 text-[#FCA5A5]'
               }`}
             >
               {feedback.msg}
@@ -152,16 +152,16 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
           {/* Recoverable 7-Day Confirmed Invoices */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-bold text-[#0F1F17]">
+              <h4 className="font-bold text-[#F5F0E6]">
                 পুনরুদ্ধারযোগ্য ইনভয়েস ({recoverableEntries.length})
               </h4>
-              <span className="text-[10.5px] font-semibold text-[#0D3B26]">
+              <span className="text-[10.5px] font-semibold text-[#D6B36A]">
                 ৭ দিনের সময়সীমা
               </span>
             </div>
 
             {recoverableEntries.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] p-4 text-center text-[#52665C]">
+              <div className="rounded-xl border border-[#332A1D] bg-[#181818] p-4 text-center text-[#B9B3A7]">
                 রিসাইকেল বিনে কোনো কনফার্মড ইনভয়েস নেই।
               </div>
             ) : (
@@ -173,29 +173,29 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                   return (
                     <div
                       key={entry.id}
-                      className="rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] p-3.5 space-y-2.5"
+                      className="rounded-xl border border-[#332A1D] bg-[#181818] p-3.5 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
-                          <div className="font-mono-num font-bold text-[#0D3B26] text-xs">
+                          <div className="font-mono-num font-bold text-[#D6B36A] text-xs">
                             {entry.invoiceNumber}
                           </div>
-                          <div className="font-bold text-[#0F1F17] truncate">
+                          <div className="font-bold text-[#F5F0E6] truncate">
                             {entry.productName}
                           </div>
                           {entry.totalAmount > 0 && (
-                            <div className="text-[11px] font-mono-num text-[#52665C]">
+                            <div className="text-[11px] font-mono-num text-[#B9B3A7]">
                               মূল্য: {formatBDT(entry.totalAmount)}
                             </div>
                           )}
                         </div>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-md bg-[#D6B36A]/12 border border-[#D6B36A]/40 text-[#F5E0A8] text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {formatTrashRemainingBn(remMs)}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px] text-[#52665C]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px] text-[#B9B3A7]">
                         <div>মুছে ফেলার তারিখ: {formatBanglaTimestamp(entry.deletedAt)}</div>
                         {deadlineMs !== null && (
                           <div>
@@ -209,7 +209,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                           type="button"
                           disabled={Boolean(busyId)}
                           onClick={() => handleRecoverClick(entry)}
-                          className="min-h-[38px] px-3 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="min-h-[38px] px-3 rounded-xl bg-[#1C1812] hover:bg-[#241E14] text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>{isBusy ? 'হচ্ছে...' : 'Recover করুন'}</span>
@@ -218,7 +218,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                           type="button"
                           disabled={Boolean(busyId)}
                           onClick={() => setConfirmPermanent(entry)}
-                          className="min-h-[38px] px-3 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="min-h-[38px] px-3 rounded-xl bg-[#1C1C1C] border border-[#D64545]/45 hover:bg-[#D64545]/20 text-[#F87171] font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>স্থায়ীভাবে মুছুন</span>
@@ -233,31 +233,31 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
 
           {/* Minimal Permanently Deleted History */}
           {deletedHistoryEntries.length > 0 && (
-            <section className="pt-3 border-t border-[#E2E8E4] space-y-2">
-              <h4 className="font-bold text-[#52665C]">
+            <section className="pt-3 border-t border-[#332A1D] space-y-2">
+              <h4 className="font-bold text-[#B9B3A7]">
                 স্থায়ীভাবে মুছে ফেলা ইতিহাস ({deletedHistoryEntries.length})
               </h4>
-              <p className="text-[10.5px] text-[#64748B]">
+              <p className="text-[10.5px] text-[#B9B3A7]">
                 নিরাপত্তার স্বার্থে ৭ দিন পর বা স্থায়ীভাবে মুছে ফেলার পর শুধু ন্যূনতম তথ্য (ইনভয়েস নম্বর, পণ্যের নাম ও তারিখ) রাখা হয়।
               </p>
-              <div className="divide-y divide-[#EEF2EF] rounded-xl border border-[#E2E8E4] overflow-hidden">
+              <div className="divide-y divide-[#EEF2EF] rounded-xl border border-[#332A1D] overflow-hidden">
                 {deletedHistoryEntries.map((entry) => (
                   <div
                     key={entry.id}
-                    className="px-3.5 py-2.5 bg-white flex items-center justify-between gap-2"
+                    className="px-3.5 py-2.5 bg-[#1C1C1C] flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="font-mono-num font-bold text-[#374151] text-[11px]">
+                      <div className="font-mono-num font-bold text-[#D6CFC2] text-[11px]">
                         {entry.invoiceNumber}
                       </div>
-                      <div className="text-[11px] text-[#0F1F17] truncate">
+                      <div className="text-[11px] text-[#F5F0E6] truncate">
                         {entry.productName}
                       </div>
-                      <div className="text-[10px] text-[#64748B]">
+                      <div className="text-[10px] text-[#B9B3A7]">
                         মুছে ফেলা: {formatBanglaTimestamp(entry.deletedAt)}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold shrink-0">
+                    <span className="px-2 py-0.5 rounded-md bg-[#222222] border border-[#332A1D] text-[#B9B3A7] text-[10px] font-bold shrink-0">
                       স্থায়ীভাবে মুছে ফেলা
                     </span>
                   </div>
@@ -269,9 +269,9 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
 
         {/* Inline Permanent Delete Confirmation */}
         {confirmPermanent && (
-          <div className="border-t border-rose-200 bg-rose-50 p-4 space-y-3 shrink-0">
-            <div className="flex items-start gap-2 text-xs text-rose-900">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="border-t border-[#D64545]/45 bg-[#D64545]/15 p-4 space-y-3 shrink-0">
+            <div className="flex items-start gap-2 text-xs text-[#FCA5A5]">
+              <AlertTriangle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
               <div>
                 <strong>{confirmPermanent.invoiceNumber}</strong> স্থায়ীভাবে মুছে ফেললে এটি আর ফিরিয়ে আনা যাবে না।
               </div>
@@ -281,7 +281,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={() => setConfirmPermanent(null)}
-                className="min-h-[38px] rounded-xl bg-white border border-[#CBD5E1] text-[#0F1F17] font-bold text-xs"
+                className="min-h-[38px] rounded-xl bg-[#1C1C1C] border border-[#4A3A24] text-[#F5F0E6] font-bold text-xs"
               >
                 বাতিল
               </button>
@@ -289,7 +289,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={handleConfirmPermanentDelete}
-                className="min-h-[38px] rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs disabled:opacity-60"
+                className="min-h-[38px] rounded-xl bg-[#D64545] hover:bg-[#B83232] text-white font-bold text-xs disabled:opacity-60"
               >
                 {busyId === confirmPermanent.id ? 'মুছে ফেলা হচ্ছে...' : 'হ্যাঁ, স্থায়ীভাবে মুছুন'}
               </button>

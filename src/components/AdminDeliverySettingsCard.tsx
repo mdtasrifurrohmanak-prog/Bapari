@@ -338,18 +338,18 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
   const othersChargePreview = Math.max(0, Number(othersCharge) || 0);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden shadow-xs">
+    <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden shadow-xs">
       {/* Premium Header */}
-      <div className="bg-[#071A12] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-[#111111] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#0D3B26] border border-[#42C995]/30 text-[#42C995] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#1C1812] border border-[#D6B36A]/30 text-[#E8CC8A] flex items-center justify-center shrink-0">
             <Truck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-bold tracking-tight">
               Dynamic Delivery Charge Management
             </h2>
-            <p className="text-xs text-[#B8D4C5] mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#B9B3A7] mt-0.5 leading-relaxed">
               যেকোনো শহর বা এলাকা নিজের মতো যোগ করুন, এডিট করুন বা মুছে ফেলুন। কোনো এলাকার নাম আগে থেকে ফিক্সড করা নেই।
             </p>
           </div>
@@ -360,7 +360,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
             clearFeedback();
             setShowAddForm((v) => !v);
           }}
-          className="min-h-[40px] px-4 rounded-xl bg-[#42C995] text-[#071A12] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[#5AD6A6] transition shrink-0"
+          className="min-h-[40px] px-4 rounded-xl bg-[#D6B36A] text-[#111111] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[#5AD6A6] transition shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>নতুন এলাকা যোগ করুন</span>
@@ -370,12 +370,12 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
       <div className="p-5 space-y-6">
         {/* Inline Feedback */}
         {error && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+          <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
             {error}
           </div>
         )}
         {success && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+          <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{success}</span>
           </div>
@@ -383,23 +383,23 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
 
         {/* Add New Destination Drawer */}
         {showAddForm && (
-          <div className="rounded-2xl bg-[#F4F8F5] border-2 border-[#0D3B26]/25 p-4 space-y-3.5">
+          <div className="rounded-2xl bg-[#181818] border-2 border-[#D6B36A]/25 p-4 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-bold text-[#071A12]">
+              <div className="text-sm font-bold text-[#F5F0E6]">
                 নতুন ডেলিভারি এলাকা যোগ করুন
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
                 aria-label="বন্ধ করুন"
-                className="w-8 h-8 rounded-lg bg-white border border-[#CBD5E1] text-[#52665C] flex items-center justify-center hover:bg-[#EDF2EE]"
+                className="w-8 h-8 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] text-[#B9B3A7] flex items-center justify-center hover:bg-[#EDF2EE]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1 text-xs">
-                <span className="font-bold text-[#0F1F17]">
+                <span className="font-bold text-[#F5F0E6]">
                   Destination Name (এলাকার নাম) *
                 </span>
                 <input
@@ -408,15 +408,15 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="এলাকা বা জেলার নাম লিখুন"
-                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F1F17]"
+                  className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-medium text-[#F5F0E6]"
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-bold text-[#0F1F17]">
+                <span className="font-bold text-[#F5F0E6]">
                   Delivery Charge (টাকা) *
                 </span>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#52665C]">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#B9B3A7]">
                     ৳
                   </span>
                   <input
@@ -427,13 +427,13 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                     value={newCharge}
                     onChange={(e) => setNewCharge(e.target.value)}
                     placeholder="0"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 text-sm font-mono-num font-bold text-[#0F1F17]"
+                    className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] pl-8 pr-3 text-sm font-mono-num font-bold text-[#F5F0E6]"
                   />
                 </div>
               </label>
             </div>
             <label className="space-y-1 text-xs block">
-              <span className="font-semibold text-[#52665C]">
+              <span className="font-semibold text-[#B9B3A7]">
                 Description / বিস্তারিত (ঐচ্ছিক)
               </span>
               <input
@@ -442,14 +442,14 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder="যেমন: ডেলিভারির সম্ভাব্য সময় বা কুরিয়ার নির্দেশনা"
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17]"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm text-[#F5F0E6]"
               />
             </label>
             <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="min-h-[38px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                className="min-h-[38px] px-4 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
               >
                 বাতিল
               </button>
@@ -457,7 +457,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                 type="button"
                 onClick={handleCreate}
                 disabled={creatingDest}
-                className="min-h-[38px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335] disabled:opacity-60"
+                className="min-h-[38px] px-5 rounded-xl bg-[#1C1812] text-white text-xs font-bold hover:bg-[#241E14] disabled:opacity-60"
               >
                 {creatingDest ? 'সেভ হচ্ছে...' : 'Save Area'}
               </button>
@@ -469,37 +469,37 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#0D3B26]" />
-              <h3 className="text-sm font-bold text-[#0F1F17]">
+              <MapPin className="w-4 h-4 text-[#D6B36A]" />
+              <h3 className="text-sm font-bold text-[#F5F0E6]">
                 সংরক্ষিত ডেলিভারি এলাকা ({deliveryDestinations.length})
               </h3>
             </div>
             {deliveryDestinations.length > 4 && (
               <div className="relative sm:w-64">
-                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#B9B3A7] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="এলাকা খুঁজুন..."
-                  className="w-full min-h-[36px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] pl-8 pr-3 text-xs"
+                  className="w-full min-h-[36px] rounded-xl border border-[#4A3A24] bg-[#F8FAFC] pl-8 pr-3 text-xs"
                 />
               </div>
             )}
           </div>
 
           {deliveryDestinations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-6 text-center space-y-2">
-              <MapPin className="w-6 h-6 text-[#94A3B8] mx-auto" />
-              <div className="text-xs font-bold text-[#334155]">
+            <div className="rounded-2xl border border-dashed border-[#4A3A24] bg-[#F8FAFC] px-4 py-6 text-center space-y-2">
+              <MapPin className="w-6 h-6 text-[#948D80] mx-auto" />
+              <div className="text-xs font-bold text-[#D6CFC2]">
                 এখনো কোনো নির্দিষ্ট ডেলিভারি এলাকা যোগ করা হয়নি
               </div>
-              <p className="text-[11px] text-[#64748B] max-w-md mx-auto leading-relaxed">
+              <p className="text-[11px] text-[#B9B3A7] max-w-md mx-auto leading-relaxed">
                 উপরের <strong>&ldquo;নতুন এলাকা যোগ করুন&rdquo;</strong> বাটনে চাপ দিয়ে আপনার ব্যবসার প্রধান শহর এবং অন্যান্য এলাকার নাম ও চার্জ যোগ করুন।
               </p>
             </div>
           ) : filteredDestinations.length === 0 ? (
-            <div className="rounded-xl border border-[#E2E8E4] bg-[#F8FAFC] px-4 py-4 text-center text-xs text-[#64748B]">
+            <div className="rounded-xl border border-[#332A1D] bg-[#F8FAFC] px-4 py-4 text-center text-xs text-[#B9B3A7]">
               &ldquo;{searchTerm}&rdquo; নামে কোনো এলাকা পাওয়া যায়নি।
             </div>
           ) : (
@@ -512,25 +512,25 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                     key={dest.id}
                     className={`rounded-2xl border p-3.5 sm:p-4 transition ${
                       dest.active
-                        ? 'bg-white border-[#DCE5DF]'
-                        : 'bg-[#F8FAFC] border-[#E2E8E4] opacity-80'
+                        ? 'bg-[#1C1C1C] border-[#332A1D]'
+                        : 'bg-[#F8FAFC] border-[#332A1D] opacity-80'
                     }`}
                   >
                     {isEditing ? (
                       <div className="space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           <label className="space-y-1 text-xs">
-                            <span className="font-bold text-[#0F1F17]">Destination Name *</span>
+                            <span className="font-bold text-[#F5F0E6]">Destination Name *</span>
                             <input
                               type="text"
                               maxLength={MAX_DESTINATION_NAME_LEN}
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
-                              className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold"
+                              className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-semibold"
                             />
                           </label>
                           <label className="space-y-1 text-xs">
-                            <span className="font-bold text-[#0F1F17]">Delivery Charge (৳) *</span>
+                            <span className="font-bold text-[#F5F0E6]">Delivery Charge (৳) *</span>
                             <input
                               type="number"
                               min={0}
@@ -538,19 +538,19 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                               step="1"
                               value={editCharge}
                               onChange={(e) => setEditCharge(e.target.value)}
-                              className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num font-bold"
+                              className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-mono-num font-bold"
                             />
                           </label>
                         </div>
                         <label className="space-y-1 text-xs block">
-                          <span className="font-semibold text-[#52665C]">Description</span>
+                          <span className="font-semibold text-[#B9B3A7]">Description</span>
                           <input
                             type="text"
                             maxLength={MAX_DESTINATION_DESC_LEN}
                             value={editDescription}
                             onChange={(e) => setEditDescription(e.target.value)}
                             placeholder="বিস্তারিত / নোট (ঐচ্ছিক)"
-                            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+                            className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm"
                           />
                         </label>
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -561,8 +561,8 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                             onClick={() => setEditActive((v) => !v)}
                             className={`min-h-[34px] px-3 rounded-xl text-xs font-bold border ${
                               editActive
-                                ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                                : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                                ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                                : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
                             }`}
                           >
                             {editActive ? 'অবস্থা: চালু' : 'অবস্থা: বন্ধ'}
@@ -571,7 +571,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                             <button
                               type="button"
                               onClick={cancelEdit}
-                              className="min-h-[36px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                              className="min-h-[36px] px-3.5 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
                             >
                               বাতিল
                             </button>
@@ -579,7 +579,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                               type="button"
                               disabled={savingEdit}
                               onClick={() => handleSaveEdit(dest)}
-                              className="min-h-[36px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335] disabled:opacity-60"
+                              className="min-h-[36px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold hover:bg-[#241E14] disabled:opacity-60"
                             >
                               {savingEdit ? 'সেভ হচ্ছে...' : 'Save'}
                             </button>
@@ -591,20 +591,20 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-[#0F1F17] break-words">
+                              <span className="text-sm font-bold text-[#F5F0E6] break-words">
                                 {dest.name}
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-lg bg-[#E7F4EC] text-[#0D3B26] text-xs font-mono-num font-bold border border-[#CBE0D3]">
+                              <span className="px-2.5 py-0.5 rounded-lg bg-[#278A57]/15 text-[#D6B36A] text-xs font-mono-num font-bold border border-[#4A3A24]">
                                 {dest.charge === 0 ? 'ফ্রি (৳0)' : formatBDT(dest.charge)}
                               </span>
                               {!dest.active && (
-                                <span className="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-bold">
+                                <span className="px-2 py-0.5 rounded-lg bg-slate-200 text-[#D6CFC2] text-[10px] font-bold">
                                   বন্ধ
                                 </span>
                               )}
                             </div>
                             {dest.description && (
-                              <p className="text-xs text-[#52665C] leading-relaxed">
+                              <p className="text-xs text-[#B9B3A7] leading-relaxed">
                                 {dest.description}
                               </p>
                             )}
@@ -619,8 +619,8 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                               onClick={() => handleToggleActive(dest)}
                               className={`min-h-[34px] px-3 rounded-xl text-xs font-bold border transition ${
                                 dest.active
-                                  ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                                  : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                                  ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                                  : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
                               }`}
                             >
                               {dest.active ? 'চালু' : 'বন্ধ'}
@@ -628,7 +628,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                             <button
                               type="button"
                               onClick={() => startEdit(dest)}
-                              className="min-h-[34px] px-3 rounded-xl border border-[#CBE0D3] bg-[#F4F8F5] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#E7F4EC]"
+                              className="min-h-[34px] px-3 rounded-xl border border-[#4A3A24] bg-[#181818] text-[#D6B36A] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#278A57]/20"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               <span>Edit</span>
@@ -640,7 +640,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                                 setConfirmDeleteId(isConfirmDelete ? null : dest.id);
                               }}
                               aria-label={`${dest.name} মুছুন`}
-                              className="min-h-[34px] min-w-[34px] rounded-xl border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
+                              className="min-h-[34px] min-w-[34px] rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] flex items-center justify-center hover:bg-[#D64545]/25"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -648,15 +648,15 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                         </div>
 
                         {isConfirmDelete && (
-                          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-rose-900">
+                          <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#FCA5A5]">
                               &ldquo;{dest.name}&rdquo; এলাকাটি ডিলিট করতে চান? (পুরোনো অর্ডার অপরিবর্তিত থাকবে)
                             </span>
                             <div className="flex items-center gap-2 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="min-h-[30px] px-3 rounded-lg bg-white border border-[#CBD5E1] font-semibold text-[#52665C]"
+                                className="min-h-[30px] px-3 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] font-semibold text-[#B9B3A7]"
                               >
                                 বাতিল
                               </button>
@@ -664,7 +664,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                                 type="button"
                                 disabled={deletingId === dest.id}
                                 onClick={() => handleConfirmDelete(dest)}
-                                className="min-h-[30px] px-3 rounded-lg bg-rose-700 text-white font-bold hover:bg-rose-800 disabled:opacity-60"
+                                className="min-h-[30px] px-3 rounded-lg bg-[#D64545] text-white font-bold hover:bg-[#B83232] disabled:opacity-60"
                               >
                                 {deletingId === dest.id ? 'মুছছে...' : 'Delete'}
                               </button>
@@ -681,17 +681,17 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
         </div>
 
         {/* Section 2: Customizable Others Option */}
-        <div className="rounded-2xl border border-[#CBE0D3] bg-[#F4F8F5] p-4 space-y-3.5">
+        <div className="rounded-2xl border border-[#4A3A24] bg-[#181818] p-4 space-y-3.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white border border-[#CBE0D3] text-[#0D3B26] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#1C1C1C] border border-[#4A3A24] text-[#D6B36A] flex items-center justify-center shrink-0">
                 <Globe className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#071A12]">
+                <div className="text-sm font-bold text-[#F5F0E6]">
                   Others অপশন (তালিকার বাইরের এলাকা)
                 </div>
-                <p className="text-[11px] text-[#52665C] mt-0.5 leading-relaxed">
+                <p className="text-[11px] text-[#B9B3A7] mt-0.5 leading-relaxed">
                   কাস্টমারের এলাকা উপরের তালিকায় না থাকলে এই অপশনটি নির্বাচন করবেন। আপনি নিজেই এর নাম, চার্জ ও বিবরণ পরিবর্তন করতে পারবেন।
                 </p>
               </div>
@@ -706,8 +706,8 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
               }}
               className={`min-h-[34px] px-3.5 rounded-xl text-xs font-bold border transition shrink-0 ${
                 othersEnabled
-                  ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                  : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                  ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                  : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
               }`}
             >
               {othersEnabled ? 'চালু' : 'বন্ধ'}
@@ -716,7 +716,7 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <label className="space-y-1 text-xs">
-              <span className="font-bold text-[#0F1F17]">
+              <span className="font-bold text-[#F5F0E6]">
                 Others Option Name (কাস্টমার যে নাম দেখবে)
               </span>
               <input
@@ -728,18 +728,18 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                   setOthersName(e.target.value);
                 }}
                 placeholder="যেমন: শহরের বাইরে / অন্যান্য এলাকা"
-                className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F1F17]"
+                className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-semibold text-[#F5F0E6]"
               />
             </label>
             <label className="space-y-1 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#0F1F17]">Others Delivery Charge (৳)</span>
-                <span className="font-mono-num font-bold text-[#0D3B26]">
+                <span className="font-bold text-[#F5F0E6]">Others Delivery Charge (৳)</span>
+                <span className="font-mono-num font-bold text-[#D6B36A]">
                   {formatBDT(othersChargePreview)}
                 </span>
               </div>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#52665C]">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#B9B3A7]">
                   ৳
                 </span>
                 <input
@@ -753,13 +753,13 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                     setOthersCharge(e.target.value);
                   }}
                   placeholder="0"
-                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 text-sm font-mono-num font-bold text-[#0F1F17]"
+                  className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] pl-8 pr-3 text-sm font-mono-num font-bold text-[#F5F0E6]"
                 />
               </div>
             </label>
           </div>
           <label className="space-y-1 text-xs block">
-            <span className="font-semibold text-[#52665C]">
+            <span className="font-semibold text-[#B9B3A7]">
               Others Description / বিবরণ (ঐচ্ছিক)
             </span>
             <input
@@ -771,23 +771,23 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                 setOthersDescription(e.target.value);
               }}
               placeholder="যেমন: কুরিয়ারের মাধ্যমে সারা দেশে ডেলিভারি"
-              className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17]"
+              className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm text-[#F5F0E6]"
             />
           </label>
         </div>
 
         {/* Section 3: Store Pickup & Free Delivery */}
         <div className="space-y-3">
-          <div className="rounded-2xl border border-[#E2E8E4] bg-white p-4 flex items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[#332A1D] bg-[#1C1C1C] p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#F4F8F5] border border-[#CBE0D3] text-[#0D3B26] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#181818] border border-[#4A3A24] text-[#D6B36A] flex items-center justify-center shrink-0">
                 <Store className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold text-[#0F1F17]">
+                <div className="text-xs sm:text-sm font-bold text-[#F5F0E6]">
                   দোকান থেকে সংগ্রহ (Pickup) — ৳0
                 </div>
-                <p className="text-[11px] text-[#52665C]">
+                <p className="text-[11px] text-[#B9B3A7]">
                   চালু থাকলে কাস্টমার সরাসরি দোকান থেকে পণ্য নেওয়ার ফ্রি অপশন দেখতে পাবেন।
                 </p>
               </div>
@@ -802,21 +802,21 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
               }}
               className={`min-h-[34px] px-3.5 rounded-xl text-xs font-bold border transition shrink-0 ${
                 pickupEnabled
-                  ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                  : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                  ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                  : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
               }`}
             >
               {pickupEnabled ? 'চালু' : 'বন্ধ'}
             </button>
           </div>
 
-          <div className="rounded-2xl border border-[#E2E8E4] bg-[#F8FAFC] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#332A1D] bg-[#F8FAFC] p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold text-[#0F1F17]">
+                <div className="text-xs sm:text-sm font-bold text-[#F5F0E6]">
                   ফ্রি ডেলিভারি অফার (Free Delivery)
                 </div>
-                <p className="text-[11px] text-[#52665C] mt-0.5">
+                <p className="text-[11px] text-[#B9B3A7] mt-0.5">
                   নির্দিষ্ট পরিমাণ টাকার অর্ডার করলে ডেলিভারি চার্জ স্বয়ংক্রিয়ভাবে ৳0 হবে।
                 </p>
               </div>
@@ -830,21 +830,21 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                 }}
                 className={`min-h-[34px] px-3.5 rounded-xl text-xs font-bold border transition shrink-0 ${
                   freeDeliveryEnabled
-                    ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
-                    : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                    ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                    : 'bg-[#1C1C1C] border-[#4A3A24] text-[#B9B3A7]'
                 }`}
               >
                 {freeDeliveryEnabled ? 'চালু' : 'বন্ধ'}
               </button>
             </div>
             {freeDeliveryEnabled && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8E4]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#332A1D]">
                 <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[#0F1F17]">
+                  <span className="font-semibold text-[#F5F0E6]">
                     ন্যূনতম অর্ডার মূল্য (৳)
                   </span>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#52665C]">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#B9B3A7]">
                       ৳
                     </span>
                     <input
@@ -858,12 +858,12 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
                         setFreeDeliveryMinAmount(e.target.value);
                       }}
                       placeholder="0"
-                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 text-sm font-mono-num font-bold text-[#0F1F17]"
+                      className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] pl-8 pr-3 text-sm font-mono-num font-bold text-[#F5F0E6]"
                     />
                   </div>
                 </label>
                 <div className="flex items-end">
-                  <p className="text-[11px] text-[#0D3B26] bg-white border border-[#CBE0D3] rounded-xl px-3 py-2.5 w-full leading-relaxed">
+                  <p className="text-[11px] text-[#D6B36A] bg-[#1C1C1C] border border-[#4A3A24] rounded-xl px-3 py-2.5 w-full leading-relaxed">
                     {freeMinPreview > 0
                       ? `${formatBDT(freeMinPreview)} বা তার বেশি মূল্যের অর্ডারে ডেলিভারি ফ্রি হবে।`
                       : '০ দেওয়া থাকায় সব অর্ডারেই ডেলিভারি চার্জ ফ্রি থাকবে।'}
@@ -876,14 +876,14 @@ export const AdminDeliverySettingsCard: React.FC<AdminDeliverySettingsCardProps>
 
         {/* Save Button Footer */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-[#EDF2EE]">
-          <p className="text-[11px] text-[#64748B] leading-relaxed">
+          <p className="text-[11px] text-[#B9B3A7] leading-relaxed">
             শুধুমাত্র অ্যাডমিন (Owner) পরিবর্তন করতে পারবেন। পুরোনো অর্ডারের চার্জ কখনো পরিবর্তন হবে না এবং Firestore Security Rules-এ নতুন অর্ডারের চার্জ স্বয়ংক্রিয়ভাবে যাচাই হবে।
           </p>
           <button
             type="button"
             onClick={handleSaveGeneralSettings}
             disabled={savingSettings}
-            className="min-h-[44px] px-6 rounded-xl bg-[#071A12] text-[#42C995] text-sm font-bold hover:bg-[#0D3B26] hover:text-white transition disabled:opacity-60 shrink-0"
+            className="min-h-[44px] px-6 rounded-xl bg-[#111111] text-[#E8CC8A] text-sm font-bold hover:bg-[#1C1812] hover:text-white transition disabled:opacity-60 shrink-0"
           >
             {savingSettings ? 'সংরক্ষণ হচ্ছে...' : 'Save Settings'}
           </button>

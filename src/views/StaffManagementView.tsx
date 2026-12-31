@@ -245,70 +245,70 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
       {/* Header & Explanation Card */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-4">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="flex items-center gap-2.5 text-[#0D3B26]">
-            <div className="w-10 h-10 rounded-xl bg-[#0D3B26]/10 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-2.5 text-[#D6B36A]">
+            <div className="w-10 h-10 rounded-xl bg-[#D6B36A]/10 flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-[#0F1F17]">
+              <h2 className="text-lg font-bold text-[#F5F0E6]">
                 Staff &amp; Access Management
               </h2>
-              <p className="text-xs text-[#52665C]">স্টাফ ও অনুমোদিত Gmail অ্যাক্সেস ব্যবস্থাপনা</p>
+              <p className="text-xs text-[#B9B3A7]">স্টাফ ও অনুমোদিত Gmail অ্যাক্সেস ব্যবস্থাপনা</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1 rounded-lg self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#68D391] bg-[#278A57]/15 border border-[#278A57]/45 px-2.5 py-1 rounded-lg self-start sm:self-auto">
             <Lock className="w-3.5 h-3.5" />
             <span>সার্ভার-সাইড সুরক্ষা সক্রিয়</span>
           </span>
         </div>
 
-        <p className="text-xs text-[#52665C] leading-relaxed">
+        <p className="text-xs text-[#B9B3A7] leading-relaxed">
           শুধু মূল মালিক (Owner/Admin) এখানে নতুন Gmail যুক্ত, পরিবর্তন, Role নির্ধারণ, বন্ধ বা মুছে ফেলতে পারবেন। অনুমোদিত ব্যবহারকারী লগইন পেজে শুধু তার Gmail লিখবেন — সিস্টেম ইনবক্সে একটি নিরাপদ যাচাই লিংক (Magic Link) পাঠাবে এবং মালিকানা নিশ্চিত হওয়ার পরই ড্যাশবোর্ডে প্রবেশ করা যাবে।
         </p>
 
         {/* Access Summary Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#F7F9F8] border border-[#DCE5DF]">
-            <div className="text-[11px] text-[#52665C] font-semibold">মোট অনুমোদিত</div>
-            <div className="text-xl font-mono-num font-bold text-[#0F1F17] mt-0.5">
+          <div className="p-3 rounded-xl bg-[#111111] border border-[#332A1D]">
+            <div className="text-[11px] text-[#B9B3A7] font-semibold">মোট অনুমোদিত</div>
+            <div className="text-xl font-mono-num font-bold text-[#F5F0E6] mt-0.5">
               {stats.total}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]">
-            <div className="text-[11px] text-[#065F46] font-semibold">মালিক (Owner)</div>
-            <div className="text-xl font-mono-num font-bold text-[#065F46] mt-0.5">
+          <div className="p-3 rounded-xl bg-[#278A57]/15 border border-[#278A57]/45">
+            <div className="text-[11px] text-[#68D391] font-semibold">মালিক (Owner)</div>
+            <div className="text-xl font-mono-num font-bold text-[#68D391] mt-0.5">
               {stats.owners}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-white border border-[#DCE5DF]">
-            <div className="text-[11px] text-[#0D3B26] font-semibold">সক্রিয় Staff</div>
-            <div className="text-xl font-mono-num font-bold text-[#0D3B26] mt-0.5">
+          <div className="p-3 rounded-xl bg-[#1C1C1C] border border-[#332A1D]">
+            <div className="text-[11px] text-[#D6B36A] font-semibold">সক্রিয় Staff</div>
+            <div className="text-xl font-mono-num font-bold text-[#D6B36A] mt-0.5">
               {stats.activeStaff}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
-            <div className="text-[11px] text-rose-800 font-semibold">বন্ধ Access</div>
-            <div className="text-xl font-mono-num font-bold text-rose-700 mt-0.5">
+          <div className="p-3 rounded-xl bg-[#D64545]/15 border border-[#D64545]/45">
+            <div className="text-[11px] text-[#FCA5A5] font-semibold">বন্ধ Access</div>
+            <div className="text-xl font-mono-num font-bold text-[#F87171] mt-0.5">
               {stats.disabled}
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-[#ECFDF5]/70 border border-[#A7F3D0]">
-            <div className="font-bold text-[#065F46] mb-1">মালিক / মেইন অ্যাডমিন (Owner)</div>
-            <ul className="space-y-1 text-[#065F46]">
+          <div className="p-3.5 rounded-xl bg-[#278A57]/15 border border-[#278A57]/45">
+            <div className="font-bold text-[#68D391] mb-1">মালিক / মেইন অ্যাডমিন (Owner)</div>
+            <ul className="space-y-1 text-[#68D391]">
               <li>• পণ্যের ক্রয়মূল্য ও লাভ-ক্ষতির হিসাব দেখা</li>
               <li>• জুতা, পাঞ্জাবি ও থ্রি পিস পণ্য যোগ, এডিট ও ডিলিট</li>
               <li>• স্টাফদের Gmail অনুমোদন, পরিবর্তন ও বন্ধ করা</li>
               <li>• ইনভয়েস বাতিল, রিপোর্ট ও ব্যাকআপ নিয়ন্ত্রণ</li>
             </ul>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#F7F9F8] border border-[#DCE5DF]">
-            <div className="font-bold text-[#0F1F17] mb-1">স্টাফ / ক্যাশিয়ার (Staff)</div>
-            <ul className="space-y-1 text-[#52665C]">
+          <div className="p-3.5 rounded-xl bg-[#111111] border border-[#332A1D]">
+            <div className="font-bold text-[#F5F0E6] mb-1">স্টাফ / ক্যাশিয়ার (Staff)</div>
+            <ul className="space-y-1 text-[#B9B3A7]">
               <li>• নতুন ইনভয়েস তৈরি ও কাস্টমার পেমেন্ট গ্রহণ</li>
               <li>• নিজে নিজের অ্যাক্সেস তৈরি করতে পারবে না</li>
               <li>• মালিকের Permission পরিবর্তন বা বন্ধ করতে পারবে না</li>
@@ -321,28 +321,28 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
       {/* Add New Gmail Form */}
       <form
         onSubmit={handleInvite}
-        className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-4"
+        className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-5 space-y-4"
         noValidate
       >
-        <div className="flex items-center gap-2 text-sm font-bold text-[#0F1F17]">
-          <UserPlus className="w-4 h-4 text-[#0D3B26]" />
+        <div className="flex items-center gap-2 text-sm font-bold text-[#F5F0E6]">
+          <UserPlus className="w-4 h-4 text-[#D6B36A]" />
           <span>নতুন Gmail অনুমোদন করুন</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">ইউজারের নাম *</label>
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">ইউজারের নাম *</label>
             <input
               type="text"
               required
               placeholder="যেমন: সোহেল (ক্যাশিয়ার)"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26] focus:ring-2 focus:ring-[#C9A227]/25"
+              className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/25"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
               Gmail Address *
             </label>
             <input
@@ -358,15 +358,15 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                 setEmail(e.target.value);
                 if (error) setError('');
               }}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26] focus:ring-2 focus:ring-[#C9A227]/25"
+              className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm font-mono-num focus:outline-none focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/25"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#52665C] mb-1">ভূমিকা (Role)</label>
+            <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">ভূমিকা (Role)</label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRoleType)}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold focus:outline-none focus:border-[#0D3B26]"
+              className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-sm font-semibold focus:outline-none focus:border-[#D6B36A]"
             >
               <option value="staff">স্টাফ (Staff / POS)</option>
               <option value="owner">সহ-মালিক (Owner)</option>
@@ -375,12 +375,12 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
         </div>
 
         {role === 'staff' && (
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 text-xs text-[#F5E0A8] cursor-pointer">
             <input
               type="checkbox"
               checked={allowPurchasePrice}
               onChange={(e) => setAllowPurchasePrice(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#0D3B26]"
+              className="mt-0.5 h-4 w-4 accent-[#D6B36A]"
             />
             <span>
               <strong>ক্রয়মূল্য দেখার বিশেষ অনুমতি দিন:</strong> এই স্টাফ পণ্যের ক্রয়মূল্য দেখতে পারবে, তবে ক্রয়মূল্য পরিবর্তন বা লাভ-ক্ষতির হিসাব দেখতে পারবে না।
@@ -389,13 +389,13 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
         )}
 
         {error && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+          <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
             {error}
           </div>
         )}
 
         {message && (
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+          <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3.5 py-2.5 text-xs font-semibold text-[#68D391] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{message}</span>
           </div>
@@ -404,7 +404,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-[46px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335] disabled:opacity-60 inline-flex items-center gap-2"
+          className="min-h-[46px] px-5 rounded-xl bg-[#1C1812] text-white text-xs font-bold hover:bg-[#241E14] disabled:opacity-60 inline-flex items-center gap-2"
         >
           <UserPlus className="w-4 h-4" />
           <span>{submitting ? 'যুক্ত হচ্ছে...' : 'Gmail অনুমোদন দিন'}</span>
@@ -412,9 +412,9 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
       </form>
 
       {/* Authorized Gmail List */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#E2E8E4] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <h3 className="text-sm font-bold text-[#0F1F17]">
+      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-[#332A1D] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <h3 className="text-sm font-bold text-[#F5F0E6]">
             অনুমোদিত Gmail তালিকা ({filteredInvites.length})
           </h3>
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -432,8 +432,8 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                 onClick={() => setFilter(tab.id)}
                 className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-bold transition ${
                   filter === tab.id
-                    ? 'bg-[#0D3B26] text-white'
-                    : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                    ? 'bg-[#1C1812] text-white'
+                    : 'bg-[#181818] text-[#B9B3A7] hover:text-[#F5F0E6]'
                 }`}
               >
                 {tab.label}
@@ -443,7 +443,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
         </div>
 
         {filteredInvites.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#52665C]">
+          <div className="p-6 text-center text-xs text-[#B9B3A7]">
             এই ফিল্টারে কোনো অনুমোদিত Gmail পাওয়া যায়নি।
           </div>
         ) : (
@@ -462,15 +462,15 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
               return (
                 <div key={inv.email} className="px-4 py-3.5 space-y-3">
                   {isEditing ? (
-                    <div className="p-3.5 rounded-xl bg-[#F7F9F8] border border-[#BFD8C8] space-y-3">
+                    <div className="p-3.5 rounded-xl bg-[#111111] border border-[#BFD8C8] space-y-3">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-[#0D3B26]">
+                        <div className="text-xs font-bold text-[#D6B36A]">
                           তথ্য / Gmail / Role পরিবর্তন করুন
                         </div>
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="p-1 rounded-lg text-[#52665C] hover:bg-white"
+                          className="p-1 rounded-lg text-[#B9B3A7] hover:bg-[#1C1C1C]"
                           aria-label="বন্ধ করুন"
                         >
                           <X className="w-4 h-4" />
@@ -479,35 +479,35 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#B9B3A7] mb-1">
                             নাম
                           </label>
                           <input
                             type="text"
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
-                            className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold"
+                            className="w-full min-h-[40px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs font-semibold"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#B9B3A7] mb-1">
                             Gmail Address
                           </label>
                           <input
                             type="email"
                             value={editGmail}
                             onChange={(e) => setEditGmail(e.target.value)}
-                            className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-mono-num"
+                            className="w-full min-h-[40px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs font-mono-num"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#B9B3A7] mb-1">
                             Role
                           </label>
                           <select
                             value={editRole}
                             onChange={(e) => setEditRole(e.target.value as UserRoleType)}
-                            className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold"
+                            className="w-full min-h-[40px] rounded-lg border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs font-semibold"
                           >
                             <option value="staff">স্টাফ (Staff)</option>
                             <option value="owner">সহ-মালিক (Owner)</option>
@@ -516,12 +516,12 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                       </div>
 
                       {editRole === 'staff' && (
-                        <label className="flex items-center gap-2 text-xs text-[#0F1F17] cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs text-[#F5F0E6] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={editAllowPurchase}
                             onChange={(e) => setEditAllowPurchase(e.target.checked)}
-                            className="h-4 w-4 accent-[#0D3B26]"
+                            className="h-4 w-4 accent-[#D6B36A]"
                           />
                           <span>ক্রয়মূল্য দেখার অনুমতি চালু রাখুন</span>
                         </label>
@@ -532,7 +532,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                           type="button"
                           onClick={() => handleSaveEdit(inv)}
                           disabled={savingEdit}
-                          className="min-h-[38px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] disabled:opacity-60"
+                          className="min-h-[38px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#241E14] disabled:opacity-60"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>{savingEdit ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}</span>
@@ -540,7 +540,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="min-h-[38px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                          className="min-h-[38px] px-3 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
                         >
                           বাতিল
                         </button>
@@ -550,8 +550,8 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-[#0F1F17]">{inv.displayName}</span>
-                          <span className="text-xs font-bold text-[#0D3B26]">
+                          <span className="text-sm font-bold text-[#F5F0E6]">{inv.displayName}</span>
+                          <span className="text-xs font-bold text-[#D6B36A]">
                             {isRoot
                               ? '· প্রধান OWNER'
                               : inv.role === 'owner'
@@ -560,7 +560,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                           </span>
                           <span
                             className={`text-xs font-bold ${
-                              inv.active ? 'text-[#15803D]' : 'text-rose-700'
+                              inv.active ? 'text-[#68D391]' : 'text-[#F87171]'
                             }`}
                           >
                             {inv.active ? '· সক্রিয়' : '· Access বন্ধ'}
@@ -569,45 +569,45 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                             <span
                               className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
                                 canViewCost
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-[#F0F4F1] text-[#52665C]'
+                                  ? 'bg-[#D6B36A]/20 text-[#F5E0A8]'
+                                  : 'bg-[#181818] text-[#B9B3A7]'
                               }`}
                             >
                               {canViewCost ? 'ক্রয়মূল্য: দৃশ্যমান' : 'ক্রয়মূল্য: গোপন'}
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#52665C] mt-0.5 font-mono-num break-all">
+                        <div className="text-xs text-[#B9B3A7] mt-0.5 font-mono-num break-all">
                           {inv.email}{' '}
                           {claimed ? '· ভেরিফায়েড ও লগইন সম্পন্ন' : '· প্রথম লগইন যাচাইয়ের অপেক্ষায়'}
                         </div>
                       </div>
 
                       {isRoot ? (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1.5 rounded-lg shrink-0 self-start sm:self-auto">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#68D391] bg-[#278A57]/15 border border-[#278A57]/45 px-2.5 py-1.5 rounded-lg shrink-0 self-start sm:self-auto">
                           <Lock className="w-3.5 h-3.5" />
                           <span>সুরক্ষিত মূল মালিক</span>
                         </span>
                       ) : !manageable ? (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#52665C] bg-[#F0F4F1] px-2.5 py-1.5 rounded-lg shrink-0 self-start sm:self-auto">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B9B3A7] bg-[#181818] px-2.5 py-1.5 rounded-lg shrink-0 self-start sm:self-auto">
                           <Lock className="w-3.5 h-3.5" />
                           <span>মূল মালিক নিয়ন্ত্রিত</span>
                         </span>
                       ) : isConfirmingDelete ? (
                         <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                          <span className="text-xs font-bold text-rose-800">মুছে ফেলবেন?</span>
+                          <span className="text-xs font-bold text-[#FCA5A5]">মুছে ফেলবেন?</span>
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleRemove(inv)}
-                            className="min-h-[36px] px-3 rounded-lg bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-60"
+                            className="min-h-[36px] px-3 rounded-lg bg-[#D64545] text-white text-xs font-bold hover:bg-[#B83232] disabled:opacity-60"
                           >
                             {isBusy ? 'মুছছে...' : 'হ্যাঁ, মুছুন'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteEmail(null)}
-                            className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#52665C]"
+                            className="min-h-[36px] px-3 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] text-xs font-semibold text-[#B9B3A7]"
                           >
                             না
                           </button>
@@ -618,9 +618,9 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={() => startEdit(inv)}
-                            className="min-h-[36px] px-2.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
+                            className="min-h-[36px] px-2.5 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-[#F5F0E6] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#242424]"
                           >
-                            <Pencil className="w-3.5 h-3.5 text-[#0D3B26]" />
+                            <Pencil className="w-3.5 h-3.5 text-[#D6B36A]" />
                             <span>এডিট</span>
                           </button>
                           {inv.role === 'staff' && (
@@ -630,14 +630,14 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                               onClick={() => handleTogglePurchasePrice(inv)}
                               className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 ${
                                 canViewCost
-                                  ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                  : 'border-[#CBD5E1] bg-white text-[#0F1F17] hover:bg-[#F7F9F8]'
+                                  ? 'border-[#D6B36A]/55 bg-[#D6B36A]/12 text-[#F5E0A8] hover:bg-[#D6B36A]/25'
+                                  : 'border-[#4A3A24] bg-[#1C1C1C] text-[#F5F0E6] hover:bg-[#242424]'
                               }`}
                             >
                               {canViewCost ? (
                                 <EyeOff className="w-3.5 h-3.5" />
                               ) : (
-                                <Eye className="w-3.5 h-3.5 text-[#0D3B26]" />
+                                <Eye className="w-3.5 h-3.5 text-[#D6B36A]" />
                               )}
                               <span>{canViewCost ? 'ক্রয়মূল্য বন্ধ' : 'ক্রয়মূল্য দিন'}</span>
                             </button>
@@ -648,8 +648,8 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                             onClick={() => handleToggleActive(inv)}
                             className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 ${
                               inv.active
-                                ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
-                                : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                                ? 'border-[#D6B36A]/40 bg-[#D6B36A]/12 text-[#F5E0A8] hover:bg-[#D6B36A]/25'
+                                : 'border-[#278A57]/45 bg-[#278A57]/15 text-[#68D391] hover:bg-[#D1FAE5]'
                             }`}
                           >
                             {inv.active ? (
@@ -663,7 +663,7 @@ export const StaffManagementView: React.FC<StaffManagementViewProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmDeleteEmail(inv.email)}
-                            className="min-h-[36px] min-w-[36px] rounded-xl border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
+                            className="min-h-[36px] min-w-[36px] rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] flex items-center justify-center hover:bg-[#D64545]/25"
                             aria-label="মুছুন"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

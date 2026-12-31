@@ -109,9 +109,9 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="rounded-3xl bg-[#071A12] text-white p-5 flex items-start justify-between gap-3 border border-[#0D3B26]">
+      <div className="rounded-3xl bg-[#111111] text-white p-5 flex items-start justify-between gap-3 border border-[#D6B36A]">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0D3B26] text-[#42C995] text-xs font-bold mb-1.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1C1812] text-[#E8CC8A] text-xs font-bold mb-1.5">
             <Ticket className="w-3.5 h-3.5" />
             ভাউচার সেন্টার
           </div>
@@ -136,8 +136,8 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
         <div
           className={`rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-[#278A57]/15 border-[#278A57]/45 text-[#68D391]'
+              : 'bg-[#D64545]/15 border-[#D64545]/45 text-[#FCA5A5]'
           }`}
         >
           <span>{feedback.text}</span>
@@ -149,28 +149,28 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
 
       {/* Reward progress */}
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-2xl bg-white border border-slate-200 p-3 text-center">
-          <div className="text-[11px] font-bold text-slate-500">৭ দিনে ডেলিভারি</div>
-          <div className="text-lg font-black text-[#071A12] mt-0.5">{stats.last7DaysCount}টি</div>
+        <div className="rounded-2xl bg-[#1C1C1C] border border-[#332A1D] p-3 text-center">
+          <div className="text-[11px] font-bold text-[#B9B3A7]">৭ দিনে ডেলিভারি</div>
+          <div className="text-lg font-black text-[#F5F0E6] mt-0.5">{stats.last7DaysCount}টি</div>
         </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-3 text-center">
-          <div className="text-[11px] font-bold text-slate-500">৩০ দিনে ডেলিভারি</div>
-          <div className="text-lg font-black text-[#071A12] mt-0.5">{stats.last30DaysCount}টি</div>
+        <div className="rounded-2xl bg-[#1C1C1C] border border-[#332A1D] p-3 text-center">
+          <div className="text-[11px] font-bold text-[#B9B3A7]">৩০ দিনে ডেলিভারি</div>
+          <div className="text-lg font-black text-[#F5F0E6] mt-0.5">{stats.last30DaysCount}টি</div>
         </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-3 text-center">
-          <div className="text-[11px] font-bold text-slate-500">৩০ দিনে কেনাকাটা</div>
-          <div className="text-lg font-black text-emerald-700 mt-0.5">৳{Math.round(stats.last30DaysSpend)}</div>
+        <div className="rounded-2xl bg-[#1C1C1C] border border-[#332A1D] p-3 text-center">
+          <div className="text-[11px] font-bold text-[#B9B3A7]">৩০ দিনে কেনাকাটা</div>
+          <div className="text-lg font-black text-[#68D391] mt-0.5">৳{Math.round(stats.last30DaysSpend)}</div>
         </div>
       </div>
 
       {/* Customer's own vouchers */}
       <div className="space-y-2.5">
-        <h3 className="font-black text-slate-900 flex items-center gap-2 text-sm sm:text-base">
+        <h3 className="font-black text-[#F5F0E6] flex items-center gap-2 text-sm sm:text-base">
           <Gift className="w-4 h-4 text-emerald-600" />
           আমার ভাউচারসমূহ ({customerVouchers.length})
         </h3>
         {customerVouchers.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
+          <div className="bg-[#1C1C1C] rounded-2xl border border-dashed border-[#4A3A24] p-5 text-center text-xs text-[#B9B3A7]">
             আপনার অ্যাকাউন্টে এখনো কোনো ভাউচার নেই। নিচে থেকে সংগ্রহ করুন বা সফল অর্ডার সম্পন্ন করে রিওয়ার্ড জিতে নিন।
           </div>
         ) : (
@@ -182,42 +182,42 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
                 <div
                   key={cv.id}
                   className={`rounded-2xl border p-4 bg-white ${
-                    isActive ? 'border-emerald-300 shadow-sm' : 'border-slate-200 opacity-70'
+                    isActive ? 'border-[#278A57]/55 shadow-sm' : 'border-[#332A1D] opacity-70'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#278A57]/15 text-[#68D391] border border-[#278A57]/45">
                         {VOUCHER_SOURCE_LABEL_BN[cv.source]}
                       </span>
-                      <div className="font-black text-slate-900 mt-1.5">{cv.title}</div>
-                      {cv.description && <p className="text-xs text-slate-500 mt-0.5">{cv.description}</p>}
+                      <div className="font-black text-[#F5F0E6] mt-1.5">{cv.title}</div>
+                      {cv.description && <p className="text-xs text-[#B9B3A7] mt-0.5">{cv.description}</p>}
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-black text-emerald-700">
+                      <div className="text-sm font-black text-[#68D391]">
                         {formatDiscountLabel(cv.discountType, cv.discountValue, cv.maxDiscountAmount)}
                       </div>
                       <span
                         className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           cv.status === 'used'
-                            ? 'bg-slate-100 text-slate-600'
+                            ? 'bg-[#222222] text-[#B9B3A7]'
                             : expired
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-[#D64545]/15 text-[#F87171]'
+                              : 'bg-[#278A57]/20 text-[#68D391]'
                         }`}
                       >
                         {cv.status === 'used' ? 'ব্যবহৃত' : expired ? 'মেয়াদোত্তীর্ণ' : 'সক্রিয়'}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
+                  <div className="mt-3 pt-2.5 border-t border-[#2B241A] flex items-center justify-between text-[11px] text-[#B9B3A7]">
                     <div>
                       মিনিমাম ৳{cv.minOrderAmount || 0} · মেয়াদ {formatShortDateBn(cv.expiresAt)}
                     </div>
                     <button
                       type="button"
                       onClick={() => copyText(cv.code)}
-                      className="inline-flex items-center gap-1 font-mono font-bold text-[#071A12] px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100"
+                      className="inline-flex items-center gap-1 font-mono font-bold text-[#F5F0E6] px-2 py-1 rounded-lg bg-[#222222] hover:bg-[#278A57]/20"
                     >
                       {copiedCode === cv.code ? (
                         <>
@@ -242,19 +242,19 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
       {/* Claimable Vouchers */}
       {claimableVouchers.length > 0 && (
         <div className="space-y-2.5">
-          <h3 className="font-black text-slate-900 flex items-center gap-2 text-sm sm:text-base">
+          <h3 className="font-black text-[#F5F0E6] flex items-center gap-2 text-sm sm:text-base">
             <Sparkles className="w-4 h-4 text-amber-500" />
             সংগ্রহযোগ্য ভাউচার
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {claimableVouchers.map((v) => (
-              <div key={v.id} className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 flex items-center justify-between gap-3">
+              <div key={v.id} className="rounded-2xl border border-[#D6B36A]/40 bg-[#D6B36A]/12 p-4 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-black text-slate-900 text-sm">{v.title}</div>
-                  <div className="text-xs font-bold text-emerald-700 mt-0.5">
+                  <div className="font-black text-[#F5F0E6] text-sm">{v.title}</div>
+                  <div className="text-xs font-bold text-[#68D391] mt-0.5">
                     {formatDiscountLabel(v.discountType, v.discountValue, v.maxDiscountAmount)}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-[#B9B3A7] mt-0.5">
                     মিনিমাম অর্ডার ৳{v.minOrderAmount || 0} · মেয়াদ {formatShortDateBn(v.expiresAt)}
                   </div>
                 </div>
@@ -262,7 +262,7 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
                   type="button"
                   disabled={busyId === v.id}
                   onClick={() => handleClaim(v)}
-                  className="shrink-0 px-3.5 py-2 rounded-xl bg-[#071A12] text-[#42C995] text-xs font-extrabold disabled:opacity-60"
+                  className="shrink-0 px-3.5 py-2 rounded-xl bg-[#111111] text-[#E8CC8A] text-xs font-extrabold disabled:opacity-60"
                 >
                   {busyId === v.id ? 'হচ্ছে...' : 'সংগ্রহ করুন'}
                 </button>
@@ -275,26 +275,26 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
       {/* Active Promo Codes */}
       {activePromos.length > 0 && (
         <div className="space-y-2.5">
-          <h3 className="font-black text-slate-900 flex items-center gap-2 text-sm sm:text-base">
+          <h3 className="font-black text-[#F5F0E6] flex items-center gap-2 text-sm sm:text-base">
             <Tag className="w-4 h-4 text-emerald-600" />
             চলমান প্রোমো কোড
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {activePromos.map((p) => (
-              <div key={p.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3">
+              <div key={p.id} className="rounded-2xl border border-[#332A1D] bg-[#1C1C1C] p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-bold text-sm text-slate-900">{p.title}</div>
-                  <div className="text-xs font-bold text-emerald-700">
+                  <div className="font-bold text-sm text-[#F5F0E6]">{p.title}</div>
+                  <div className="text-xs font-bold text-[#68D391]">
                     {formatDiscountLabel(p.discountType, p.discountValue, p.maxDiscountAmount)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-[#B9B3A7]">
                     মিনিমাম ৳{p.minOrderAmount || 0} · মেয়াদ {formatShortDateBn(p.expiresAt)}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyText(p.code)}
-                  className="inline-flex items-center gap-1 font-mono font-black text-xs px-3 py-2 rounded-xl bg-[#071A12] text-[#42C995]"
+                  className="inline-flex items-center gap-1 font-mono font-black text-xs px-3 py-2 rounded-xl bg-[#111111] text-[#E8CC8A]"
                 >
                   {copiedCode === p.code ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {p.code}
@@ -308,7 +308,7 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
       {/* Active Reward Rules */}
       {pricingSettings.rewardRulesEnabled && rewardRules.length > 0 && (
         <div className="space-y-2">
-          <h3 className="font-black text-slate-900 text-sm">চলমান অটো রিওয়ার্ড অফার</h3>
+          <h3 className="font-black text-[#F5F0E6] text-sm">চলমান অটো রিওয়ার্ড অফার</h3>
           <div className="space-y-2">
             {rewardRules.map((r) => (
               <div key={r.id} className="rounded-2xl border border-sky-200 bg-sky-50/50 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -322,7 +322,7 @@ export const CustomerVoucherCenter: React.FC<CustomerVoucherCenterProps> = ({
                     )
                   </span>
                 </div>
-                <span className="font-black text-emerald-700">
+                <span className="font-black text-[#68D391]">
                   {formatDiscountLabel(r.discountType, r.discountValue, r.maxDiscountAmount)}
                 </span>
               </div>

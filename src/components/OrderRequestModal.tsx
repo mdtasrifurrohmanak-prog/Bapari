@@ -152,12 +152,12 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden"
+        className="w-full max-w-lg max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-[#1C1C1C] shadow-2xl border border-[#332A1D] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-[#1C1812] text-white flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold text-[#F2D779] flex items-center gap-1.5">
+            <div className="text-[11px] font-semibold text-[#E8CC8A] flex items-center gap-1.5">
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>অর্ডার রিকোয়েস্ট (চূড়ান্ত দাম দোকান থেকে জানানো হবে)</span>
             </div>
@@ -176,21 +176,21 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {step === 'success' && createdRequest ? (
             <div className="text-center space-y-4 py-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#15803D] flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-[#278A57]/15 border border-[#278A57]/45 text-[#68D391] flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div className="space-y-1.5">
-                <div className="text-xs font-mono-num font-bold text-[#0D3B26]">
+                <div className="text-xs font-mono-num font-bold text-[#D6B36A]">
                   রিকোয়েস্ট আইডি: {createdRequest.requestId}
                 </div>
-                <h4 className="text-base font-bold text-[#0F1F17]">
+                <h4 className="text-base font-bold text-[#F5F0E6]">
                   আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে।
                 </h4>
-                <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#D6CFC2] leading-relaxed">
                   আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ নির্ধারণ করে পাঠানো হবে।
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#F4F8F5] border border-[#DCE5DF] text-xs text-[#374151] space-y-1 text-left">
+              <div className="p-3 rounded-xl bg-[#181818] border border-[#332A1D] text-xs text-[#D6CFC2] space-y-1 text-left">
                 <div><strong>পণ্য:</strong> {createdRequest.productName} ({createdRequest.productCode})</div>
                 {(createdRequest.selectedSize || createdRequest.selectedColor) && (
                   <div>
@@ -207,25 +207,25 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                 <div><strong>ঠিকানা:</strong> {createdRequest.deliveryAddress}</div>
                 <div><strong>স্ট্যাটাস:</strong> অ্যাডমিন যাচাইয়ের অপেক্ষায়</div>
               </div>
-              <p className="text-[11px] text-[#52665C]">
+              <p className="text-[11px] text-[#B9B3A7]">
                 এই মুহূর্তে কোনো চূড়ান্ত অর্ডার বা ইনভয়েস তৈরি হয়নি। দোকান থেকে দাম পাঠানোর পর আপনি <strong>“আমার অর্ডার”</strong> পাতায় গিয়ে কনফার্ম বা বাতিল করতে পারবেন।
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold transition"
+                className="w-full min-h-[44px] rounded-xl bg-[#1C1812] hover:bg-[#241E14] text-white text-sm font-bold transition"
               >
                 ঠিক আছে
               </button>
             </div>
           ) : step === 'review' ? (
             <div className="space-y-4">
-              <div className="text-xs font-bold text-[#0D3B26]">
+              <div className="text-xs font-bold text-[#D6B36A]">
                 রিকোয়েস্ট জমা দেওয়ার আগে তথ্যগুলো মিলিয়ে নিন
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
-                <div className="w-14 h-14 rounded-lg bg-[#F0F4F1] border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#181818] border border-[#332A1D]">
+                <div className="w-14 h-14 rounded-lg bg-[#181818] border border-[#332A1D] overflow-hidden flex items-center justify-center shrink-0">
                   {product.imageDataUrl ? (
                     <img
                       src={product.imageDataUrl}
@@ -233,17 +233,17 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Footprints className="w-6 h-6 text-[#94A3B8]" />
+                    <Footprints className="w-6 h-6 text-[#948D80]" />
                   )}
                 </div>
                 <div className="min-w-0 text-xs space-y-0.5">
-                  <div className="font-bold text-[#0F1F17]">{product.name}</div>
-                  <div className="text-[#52665C]">
-                    কোড: <span className="font-mono-num font-semibold text-[#0D3B26]">{product.code}</span>
+                  <div className="font-bold text-[#F5F0E6]">{product.name}</div>
+                  <div className="text-[#B9B3A7]">
+                    কোড: <span className="font-mono-num font-semibold text-[#D6B36A]">{product.code}</span>
                     {' · '}পরিমাণ: <strong>{parsedQty}টি</strong>
                   </div>
                   {(selectedSize || selectedColor) && (
-                    <div className="text-[#52665C]">
+                    <div className="text-[#B9B3A7]">
                       {selectedSize ? `সাইজ: ${selectedSize}` : ''}
                       {selectedSize && selectedColor ? ' · ' : ''}
                       {selectedColor ? `রঙ: ${selectedColor}` : ''}
@@ -252,7 +252,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs space-y-1.5 text-[#374151]">
+              <div className="p-3.5 rounded-xl bg-[#181818] border border-[#332A1D] text-xs space-y-1.5 text-[#D6CFC2]">
                 <div><strong>নাম:</strong> {customerName.trim()}</div>
                 <div><strong>মোবাইল:</strong> <span className="font-mono-num">{phone.trim()}</span></div>
                 <div><strong>জেলা / উপজেলা / এলাকা:</strong> {district.trim()}, {upazila.trim()}, {villageArea.trim()}</div>
@@ -262,12 +262,12 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                 )}
               </div>
 
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+              <div className="p-3 rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 text-[11px] text-[#F5E0A8] leading-relaxed">
                 <strong>গুরুত্বপূর্ণ:</strong> এটি শুধুমাত্র একটি অর্ডার রিকোয়েস্ট। WhatsApp-এ নির্ধারিত দাম ও ডেলিভারি চার্জ দোকান থেকে পাঠানোর পর আপনার কনফার্মেশন ছাড়া চূড়ান্ত অর্ডার বা ইনভয়েস হবে না।
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                <div className="p-3 rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 text-xs font-semibold text-[#FCA5A5]">
                   {error}
                 </div>
               )}
@@ -277,7 +277,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                   type="button"
                   onClick={() => setStep('form')}
                   disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-[#EEF2EF] text-[#0F1F17] text-xs font-bold hover:bg-[#E2E8E4] transition"
+                  className="min-h-[44px] rounded-xl bg-[#181818] text-[#F5F0E6] text-xs font-bold hover:bg-[#2C251B] transition"
                 >
                   তথ্য পরিবর্তন
                 </button>
@@ -285,7 +285,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                   type="button"
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-[#1C1812] hover:bg-[#241E14] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-60"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{submitting ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট জমা দিন'}</span>
@@ -295,8 +295,8 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
           ) : (
             <form onSubmit={handleContinueReview} className="space-y-3.5">
               {/* Auto-fetched Product Preview */}
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#F4F8F5] border border-[#DCE5DF]">
-                <div className="w-14 h-14 rounded-lg bg-white border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#181818] border border-[#332A1D]">
+                <div className="w-14 h-14 rounded-lg bg-[#1C1C1C] border border-[#332A1D] overflow-hidden flex items-center justify-center shrink-0">
                   {product.imageDataUrl ? (
                     <img
                       src={product.imageDataUrl}
@@ -304,16 +304,16 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Footprints className="w-6 h-6 text-[#94A3B8]" />
+                    <Footprints className="w-6 h-6 text-[#948D80]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5 text-xs">
-                  <div className="font-bold text-[#0F1F17] truncate">{product.name}</div>
-                  <div className="text-[#52665C]">
-                    কোড: <span className="font-mono-num font-bold text-[#0D3B26]">{product.code}</span>
+                  <div className="font-bold text-[#F5F0E6] truncate">{product.name}</div>
+                  <div className="text-[#B9B3A7]">
+                    কোড: <span className="font-mono-num font-bold text-[#D6B36A]">{product.code}</span>
                     {' · '}{product.category}
                   </div>
-                  <div className="text-[11px] text-[#15803D] font-semibold">
+                  <div className="text-[11px] text-[#68D391] font-semibold">
                     {product.inStock ? 'স্টকে আছে' : 'বর্তমানে স্টক শেষ'}
                   </div>
                 </div>
@@ -324,40 +324,40 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                   href={whatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[38px] px-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#D1FAE5] transition"
+                  className="w-full min-h-[38px] px-3 rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 text-[#68D391] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#D1FAE5] transition"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[#68D391]" />
                   <span>আগে WhatsApp-এ দাম আলোচনা করে নিন</span>
                 </a>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">আপনার পূর্ণ নাম *</span>
+                  <span className="font-bold text-[#F5F0E6]">আপনার পূর্ণ নাম *</span>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="যেমন: মোঃ রহিম উদ্দিন"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                    className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                   />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">মোবাইল নম্বর *</span>
+                  <span className="font-bold text-[#F5F0E6]">মোবাইল নম্বর *</span>
                   <input
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="017XXXXXXXX"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num focus:outline-none focus:border-[#0D3B26]"
+                    className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm font-mono-num focus:outline-none focus:border-[#D6B36A]"
                   />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">জেলা *</span>
+                  <span className="font-bold text-[#F5F0E6]">জেলা *</span>
                   <input
                     type="text"
                     required
@@ -365,7 +365,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="জেলা নির্বাচন করুন"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                    className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                   />
                   <datalist id="bapari-bd-districts">
                     {BD_DISTRICTS.map((d) => (
@@ -375,38 +375,38 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="font-bold text-[#0F1F17]">উপজেলা / থানা *</span>
+                  <span className="font-bold text-[#F5F0E6]">উপজেলা / থানা *</span>
                   <input
                     type="text"
                     required
                     value={upazila}
                     onChange={(e) => setUpazila(e.target.value)}
                     placeholder="যেমন: সাভার"
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                    className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[#0F1F17]">গ্রাম / এলাকা / বাজার *</span>
+                <span className="font-bold text-[#F5F0E6]">গ্রাম / এলাকা / বাজার *</span>
                 <input
                   type="text"
                   required
                   value={villageArea}
                   onChange={(e) => setVillageArea(e.target.value)}
                   placeholder="গ্রাম, মহল্লা বা বাজারের নাম"
-                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                  className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                 />
               </label>
 
               <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[#0F1F17]">সম্পূর্ণ ডেলিভারি ঠিকানা *</span>
+                <span className="font-bold text-[#F5F0E6]">সম্পূর্ণ ডেলিভারি ঠিকানা *</span>
                 <textarea
                   rows={2}
                   value={fullAddress}
                   onChange={(e) => setFullAddress(e.target.value)}
                   placeholder="বাড়ি নং, রোড নং, ল্যান্ডমার্ক ইত্যাদি (খালি রাখলে উপরের ঠিকানা ব্যবহৃত হবে)"
-                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                  className="checkout-input w-full rounded-xl border border-[#4A3A24] p-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                 />
               </label>
 
@@ -422,25 +422,25 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
               />
 
               <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[#0F1F17]">কাস্টমার নোট (ঐচ্ছিক)</span>
+                <span className="font-bold text-[#F5F0E6]">কাস্টমার নোট (ঐচ্ছিক)</span>
                 <textarea
                   rows={2}
                   value={customerNote}
                   onChange={(e) => setCustomerNote(e.target.value)}
                   placeholder="যেমন: WhatsApp-এ আলোচিত দাম বা ডেলিভারি সংক্রান্ত কোনো নির্দেশনা"
-                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm focus:outline-none focus:border-[#0D3B26]"
+                  className="checkout-input w-full rounded-xl border border-[#4A3A24] p-3 text-sm focus:outline-none focus:border-[#D6B36A]"
                 />
               </label>
 
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                <div className="p-3 rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 text-xs font-semibold text-[#FCA5A5]">
                   {error}
                 </div>
               )}
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold transition"
+                className="w-full min-h-[46px] rounded-xl bg-[#1C1812] hover:bg-[#241E14] text-white text-sm font-bold transition"
               >
                 পরবর্তী ধাপ: তথ্য পর্যালোচনা করুন
               </button>

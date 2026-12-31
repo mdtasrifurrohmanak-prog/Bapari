@@ -365,14 +365,14 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
         onClick={onClose}
       >
         <div
-          className="w-full max-w-4xl max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-[#F7F9F8] shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden"
+          className="w-full max-w-4xl max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-[#111111] shadow-2xl border border-[#332A1D] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="bg-[#0D3B26] text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-[#141414] text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold flex items-center gap-2 truncate">
-                <Truck className="w-4 h-4 text-[#E5C158] shrink-0" />
+                <Truck className="w-4 h-4 text-[#D6B36A] shrink-0" />
                 <span>কুরিয়ার শিপিং লেবেল (Print Label)</span>
               </h3>
               <p className="text-[11px] text-[#C8DDD2] truncate font-mono-num">
@@ -392,8 +392,8 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Controls Column */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
-                <div className="text-xs font-bold text-[#0F1F17]">প্রিন্ট পেপার সাইজ নির্বাচন করুন</div>
+              <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-3">
+                <div className="text-xs font-bold text-[#F5F0E6]">প্রিন্ট পেপার সাইজ নির্বাচন করুন</div>
                 <div className="space-y-2">
                   {(Object.keys(SIZE_META) as LabelPrintSize[]).map((key) => {
                     const meta = SIZE_META[key];
@@ -405,27 +405,27 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
                         onClick={() => setSizeMode(key)}
                         className={`w-full p-2.5 rounded-xl border text-left transition ${
                           active
-                            ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
-                            : 'bg-[#FAFBFB] border-[#DCE5DF] hover:border-[#0D3B26]/50'
+                            ? 'bg-[#D6B36A]/15 border-[#D6B36A] ring-1 ring-[#0D3B26]/20'
+                            : 'bg-[#181818] border-[#332A1D] hover:border-[#D6B36A]/50'
                         }`}
                       >
-                        <div className="text-xs font-bold text-[#0F1F17]">{meta.label}</div>
-                        <div className="text-[11px] text-[#52665C]">{meta.desc}</div>
+                        <div className="text-xs font-bold text-[#F5F0E6]">{meta.label}</div>
+                        <div className="text-[11px] text-[#B9B3A7]">{meta.desc}</div>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3 text-xs">
-                <div className="font-bold text-[#0F1F17]">কুরিয়ার ও ডেলিভারি তথ্য (প্রিন্টের আগে সম্পাদনাযোগ্য)</div>
+              <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-3 text-xs">
+                <div className="font-bold text-[#F5F0E6]">কুরিয়ার ও ডেলিভারি তথ্য (প্রিন্টের আগে সম্পাদনাযোগ্য)</div>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-[#52665C]">কুরিয়ার সার্ভিস</span>
+                  <span className="font-semibold text-[#B9B3A7]">কুরিয়ার সার্ভিস</span>
                   <select
                     value={provider}
                     onChange={(e) => setProvider(e.target.value as CourierProvider)}
-                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-sm font-medium"
+                    className="w-full min-h-[40px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm font-medium"
                   >
                     {(Object.keys(COURIER_PROVIDER_LABELS) as CourierProvider[]).map((p) => (
                       <option key={p} value={p}>
@@ -437,48 +437,48 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block space-y-1">
-                    <span className="font-semibold text-[#52665C]">Consignment ID</span>
+                    <span className="font-semibold text-[#B9B3A7]">Consignment ID</span>
                     <input
                       type="text"
                       placeholder="ঐচ্ছিক"
                       value={consignmentId}
                       onChange={(e) => setConsignmentId(e.target.value)}
-                      className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-2.5 text-xs font-mono-num"
+                      className="w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-2.5 text-xs font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-semibold text-[#52665C]">Tracking Code</span>
+                    <span className="font-semibold text-[#B9B3A7]">Tracking Code</span>
                     <input
                       type="text"
                       placeholder="ঐচ্ছিক"
                       value={trackingCode}
                       onChange={(e) => setTrackingCode(e.target.value)}
-                      className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-2.5 text-xs font-mono-num"
+                      className="w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-2.5 text-xs font-mono-num"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-[#52665C]">ডেলিভারি নির্দেশনা</span>
+                  <span className="font-semibold text-[#B9B3A7]">ডেলিভারি নির্দেশনা</span>
                   <textarea
                     rows={2}
                     maxLength={300}
                     value={instructions}
                     onChange={(e) => setInstructions(e.target.value)}
                     placeholder="যেমন: ডেলিভারির আগে কল দিন / সাবধানে বহন করুন"
-                    className="w-full rounded-xl border border-[#CBD5E1] p-2.5 text-xs"
+                    className="w-full rounded-xl border border-[#4A3A24] p-2.5 text-xs"
                   />
                 </label>
 
                 {savedMsg && (
-                  <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 text-[11px] font-semibold text-[#065F46] flex items-center gap-1.5">
+                  <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3 py-2 text-[11px] font-semibold text-[#68D391] flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>{savedMsg}</span>
                   </div>
                 )}
 
                 {saveError && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-semibold text-rose-800">
+                  <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-[11px] font-semibold text-[#FCA5A5]">
                     {saveError}
                   </div>
                 )}
@@ -489,7 +489,7 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
                       type="button"
                       disabled={saving}
                       onClick={handleSaveMeta}
-                      className="min-h-[42px] px-3 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F7F9F8] text-[#0F1F17] font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+                      className="min-h-[42px] px-3 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] hover:bg-[#242424] text-[#F5F0E6] font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? 'সেভ হচ্ছে...' : 'তথ্য সেভ'}</span>
@@ -498,9 +498,9 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
                   <button
                     type="button"
                     onClick={handlePrintLabel}
-                    className="flex-1 min-h-[42px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white font-bold inline-flex items-center justify-center gap-2"
+                    className="flex-1 min-h-[42px] px-4 rounded-xl bg-[#141414] hover:bg-[#221D14] text-white font-bold inline-flex items-center justify-center gap-2"
                   >
-                    <Printer className="w-4 h-4 text-[#E5C158]" />
+                    <Printer className="w-4 h-4 text-[#D6B36A]" />
                     <span>Print Label</span>
                   </button>
                 </div>
@@ -508,8 +508,8 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
             </div>
 
             {/* Live Preview Column */}
-            <div className="lg:col-span-7 flex flex-col items-center justify-start bg-[#EAEFEA] rounded-2xl border border-[#DCE5DF] p-4 overflow-x-auto">
-              <div className="text-[11px] font-bold text-[#52665C] mb-3">
+            <div className="lg:col-span-7 flex flex-col items-center justify-start bg-[#EAEFEA] rounded-2xl border border-[#332A1D] p-4 overflow-x-auto">
+              <div className="text-[11px] font-bold text-[#B9B3A7] mb-3">
                 প্রিন্ট প্রিভিউ — {SIZE_META[sizeMode].label}
               </div>
               <div className="shadow-lg bg-white">

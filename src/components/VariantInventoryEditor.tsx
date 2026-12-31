@@ -89,24 +89,24 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
   const outOfStockCount = variants.filter((v) => v.stock <= 0).length;
 
   return (
-    <div className="rounded-2xl border border-[#D4DFD9] bg-[#F7F9F8] p-3.5 space-y-4">
+    <div className="rounded-2xl border border-[#D4DFD9] bg-[#111111] p-3.5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#0D3B26] text-white flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-[#1C1812] text-white flex items-center justify-center">
             <Layers className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-xs font-extrabold text-[#0F1F17]">
+            <h4 className="text-xs font-extrabold text-[#F5F0E6]">
               একাধিক সাইজ, রঙ ও ভ্যারিয়েন্ট স্টক ব্যবস্থাপনা
             </h4>
-            <p className="text-[11px] text-[#52665C]">
+            <p className="text-[11px] text-[#B9B3A7]">
               যে ক্রমে সাইজ ও রঙ যুক্ত করবেন, কাস্টমার ওয়েবসাইটে ঠিক সেই ক্রমেই দেখাবে।
             </p>
           </div>
         </div>
         {variants.length > 0 && (
           <div className="text-right tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1 text-[11px] font-extrabold text-[#0D3B26]">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#278A57]/15 border border-[#278A57]/45 px-2.5 py-1 text-[11px] font-extrabold text-[#D6B36A]">
               মোট স্টক: {totalStock}টি
             </span>
           </div>
@@ -115,9 +115,9 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
 
       {/* Dynamic Sizes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-3 space-y-2.5">
-          <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F1F17]">
-            <Ruler className="w-3.5 h-3.5 text-[#0D3B26]" />
+        <div className="rounded-xl bg-[#1C1C1C] border border-[#E2E8F0] p-3 space-y-2.5">
+          <label className="flex items-center gap-1.5 text-xs font-bold text-[#F5F0E6]">
+            <Ruler className="w-3.5 h-3.5 text-[#D6B36A]" />
             <span>সাইজ তালিকা ({sizes.length})</span>
           </label>
           <div className="flex gap-1.5">
@@ -135,12 +135,12 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
                   addSize();
                 }
               }}
-              className="flex-1 min-w-0 min-h-[40px] rounded-lg border border-[#CBD5E1] px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0D3B26]/20"
+              className="flex-1 min-w-0 min-h-[40px] rounded-lg border border-[#4A3A24] px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#D6B36A]/35"
             />
             <button
               type="button"
               onClick={addSize}
-              className="min-h-[40px] px-3 rounded-lg bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1 hover:bg-[#145335] shrink-0"
+              className="min-h-[40px] px-3 rounded-lg bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1 hover:bg-[#241E14] shrink-0"
               aria-label="নতুন সাইজ যুক্ত করুন"
             >
               <Plus className="w-4 h-4" />
@@ -148,7 +148,7 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
             </button>
           </div>
           {sizeWarn && (
-            <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+            <p className="text-[11px] font-semibold text-[#E8CC8A] bg-[#D6B36A]/12 border border-[#D6B36A]/40 rounded-lg px-2 py-1">
               {sizeWarn}
             </p>
           )}
@@ -157,18 +157,18 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
               {sizes.map((size, idx) => (
                 <div
                   key={size}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-[#F1F5F3] border border-[#D4DFD9] px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-[#181818] border border-[#D4DFD9] px-2.5 py-1.5 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-bold text-[#52665C] tabular-nums w-4">
+                    <span className="text-[10px] font-bold text-[#B9B3A7] tabular-nums w-4">
                       {idx + 1}.
                     </span>
-                    <span className="font-bold text-[#0F1F17] truncate">{size}</span>
+                    <span className="font-bold text-[#F5F0E6] truncate">{size}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeSize(size)}
-                    className="p-1 rounded-md text-rose-600 hover:bg-rose-100 shrink-0"
+                    className="p-1 rounded-md text-[#F87171] hover:bg-[#D64545]/25 shrink-0"
                     aria-label={`${size} মুছে ফেলুন`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -177,14 +177,14 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-[#64748B]">এখনো কোনো সাইজ যুক্ত করা হয়নি।</p>
+            <p className="text-[11px] text-[#B9B3A7]">এখনো কোনো সাইজ যুক্ত করা হয়নি।</p>
           )}
         </div>
 
         {/* Dynamic Colors */}
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-3 space-y-2.5">
-          <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F1F17]">
-            <Palette className="w-3.5 h-3.5 text-[#0D3B26]" />
+        <div className="rounded-xl bg-[#1C1C1C] border border-[#E2E8F0] p-3 space-y-2.5">
+          <label className="flex items-center gap-1.5 text-xs font-bold text-[#F5F0E6]">
+            <Palette className="w-3.5 h-3.5 text-[#D6B36A]" />
             <span>রঙের তালিকা ({colors.length})</span>
           </label>
           <div className="flex gap-1.5">
@@ -202,12 +202,12 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
                   addColor();
                 }
               }}
-              className="flex-1 min-w-0 min-h-[40px] rounded-lg border border-[#CBD5E1] px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0D3B26]/20"
+              className="flex-1 min-w-0 min-h-[40px] rounded-lg border border-[#4A3A24] px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#D6B36A]/35"
             />
             <button
               type="button"
               onClick={addColor}
-              className="min-h-[40px] px-3 rounded-lg bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1 hover:bg-[#145335] shrink-0"
+              className="min-h-[40px] px-3 rounded-lg bg-[#1C1812] text-white text-xs font-bold inline-flex items-center gap-1 hover:bg-[#241E14] shrink-0"
               aria-label="নতুন রঙ যুক্ত করুন"
             >
               <Plus className="w-4 h-4" />
@@ -215,7 +215,7 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
             </button>
           </div>
           {colorWarn && (
-            <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+            <p className="text-[11px] font-semibold text-[#E8CC8A] bg-[#D6B36A]/12 border border-[#D6B36A]/40 rounded-lg px-2 py-1">
               {colorWarn}
             </p>
           )}
@@ -224,18 +224,18 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
               {colors.map((color, idx) => (
                 <div
                   key={color}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-[#F1F5F3] border border-[#D4DFD9] px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-[#181818] border border-[#D4DFD9] px-2.5 py-1.5 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-bold text-[#52665C] tabular-nums w-4">
+                    <span className="text-[10px] font-bold text-[#B9B3A7] tabular-nums w-4">
                       {idx + 1}.
                     </span>
-                    <span className="font-bold text-[#0F1F17] truncate">{color}</span>
+                    <span className="font-bold text-[#F5F0E6] truncate">{color}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeColor(color)}
-                    className="p-1 rounded-md text-rose-600 hover:bg-rose-100 shrink-0"
+                    className="p-1 rounded-md text-[#F87171] hover:bg-[#D64545]/25 shrink-0"
                     aria-label={`${color} মুছে ফেলুন`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -244,20 +244,20 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-[#64748B]">এখনো কোনো রঙ যুক্ত করা হয়নি।</p>
+            <p className="text-[11px] text-[#B9B3A7]">এখনো কোনো রঙ যুক্ত করা হয়নি।</p>
           )}
         </div>
       </div>
 
       {/* Size × Color Stock Matrix */}
       {variants.length > 0 && (
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-3 space-y-2.5">
+        <div className="rounded-xl bg-[#1C1C1C] border border-[#E2E8F0] p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-[#0F1F17]">
+            <span className="text-xs font-extrabold text-[#F5F0E6]">
               ভ্যারিয়েন্ট ভিত্তিক স্টক ({variants.length}টি কম্বিনেশন)
             </span>
             {outOfStockCount > 0 && (
-              <span className="text-[10.5px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+              <span className="text-[10.5px] font-bold text-[#F87171] bg-[#D64545]/15 border border-[#D64545]/45 px-2 py-0.5 rounded-md">
                 {outOfStockCount}টি স্টক শেষ (Out of Stock)
               </span>
             )}
@@ -273,17 +273,17 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
                 >
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     {v.size && (
-                      <span className="rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-xs font-bold text-[#0F1F17]">
+                      <span className="rounded-md bg-[#181818] border border-[#4A3A24] px-2 py-0.5 text-xs font-bold text-[#F5F0E6]">
                         সাইজ: {v.size}
                       </span>
                     )}
                     {v.color && (
-                      <span className="rounded-md bg-[#F1F5F3] border border-[#CBD5E1] px-2 py-0.5 text-xs font-bold text-[#0F1F17]">
+                      <span className="rounded-md bg-[#181818] border border-[#4A3A24] px-2 py-0.5 text-xs font-bold text-[#F5F0E6]">
                         রঙ: {v.color}
                       </span>
                     )}
                     {isOut && (
-                      <span className="rounded-md bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                      <span className="rounded-md bg-[#D64545]/15 border border-[#D64545]/45 px-1.5 py-0.5 text-[10px] font-bold text-[#F87171]">
                         Out of Stock
                       </span>
                     )}
@@ -294,7 +294,7 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
                       type="button"
                       onClick={() => updateVariantStock(v.size, v.color, v.stock - 1)}
                       disabled={v.stock <= 0}
-                      className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white flex items-center justify-center text-[#0F1F17] hover:bg-[#F7F9F8] disabled:opacity-40"
+                      className="w-8 h-8 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] flex items-center justify-center text-[#F5F0E6] hover:bg-[#242424] disabled:opacity-40"
                       aria-label="স্টক কমান"
                     >
                       <Minus className="w-3.5 h-3.5" />
@@ -308,14 +308,14 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
                       }
                       className={`w-16 h-8 rounded-lg border px-2 text-center text-xs font-extrabold tabular-nums ${
                         isOut
-                          ? 'border-rose-300 bg-rose-50 text-rose-700'
-                          : 'border-[#CBD5E1] bg-white text-[#0D3B26]'
+                          ? 'border-[#D64545]/55 bg-[#D64545]/15 text-[#F87171]'
+                          : 'border-[#4A3A24] bg-[#1C1C1C] text-[#D6B36A]'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => updateVariantStock(v.size, v.color, v.stock + 1)}
-                      className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white flex items-center justify-center text-[#0F1F17] hover:bg-[#F7F9F8]"
+                      className="w-8 h-8 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] flex items-center justify-center text-[#F5F0E6] hover:bg-[#242424]"
                       aria-label="স্টক বাড়ান"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export const VariantInventoryEditor: React.FC<VariantInventoryEditorProps> = ({
               );
             })}
           </div>
-          <p className="text-[11px] text-[#52665C]">
+          <p className="text-[11px] text-[#B9B3A7]">
             কোনো ভ্যারিয়েন্টের স্টক <strong>0</strong> হলে সেটি কাস্টমারের জন্য স্বয়ংক্রিয়ভাবে{' '}
             <strong>স্টক শেষ</strong> হিসেবে বন্ধ থাকবে। মোট স্টক ({totalStock}টি) স্বয়ংক্রিয়ভাবে হিসাব করা হচ্ছে।
           </p>

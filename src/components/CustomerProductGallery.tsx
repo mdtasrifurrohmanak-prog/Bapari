@@ -129,10 +129,10 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
 
   if (slides.length === 0) {
     return (
-      <div className="aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#E2E8E4] overflow-hidden flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2 text-[#94A3B8]">
+      <div className="aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#332A1D] overflow-hidden flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2 text-[#948D80]">
           <Footprints className="w-12 h-12" />
-          <span className="text-xs font-medium text-[#64748B]">{product.name}</span>
+          <span className="text-xs font-medium text-[#B9B3A7]">{product.name}</span>
         </div>
       </div>
     );
@@ -142,7 +142,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
     <div className="space-y-2.5">
       {/* Main Display Area */}
       <div
-        className="relative aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#E2E8E4] overflow-hidden flex items-center justify-center select-none group"
+        className="relative aspect-[4/3] w-full rounded-xl bg-[#F3F5F4] border border-[#332A1D] overflow-hidden flex items-center justify-center select-none group"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -203,7 +203,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                 goPrev();
               }}
               aria-label="আগের ছবি"
-              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-[#DCE5DF] text-[#0F1F17] flex items-center justify-center shadow-sm transition"
+              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#1C1C1C]/90 hover:bg-[#1C1C1C] border border-[#332A1D] text-[#F5F0E6] flex items-center justify-center shadow-sm transition"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -214,7 +214,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                 goNext();
               }}
               aria-label="পরের ছবি"
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-[#DCE5DF] text-[#0F1F17] flex items-center justify-center shadow-sm transition"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#1C1C1C]/90 hover:bg-[#1C1C1C] border border-[#332A1D] text-[#F5F0E6] flex items-center justify-center shadow-sm transition"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -238,8 +238,8 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                 aria-label={slide.label}
                 className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 shrink-0 bg-[#F3F5F4] transition ${
                   active
-                    ? 'border-[#0D3B26] ring-2 ring-[#42C995]/30'
-                    : 'border-[#E2E8E4] hover:border-[#0D3B26]/50'
+                    ? 'border-[#D6B36A] ring-2 ring-[#D6B36A]/30'
+                    : 'border-[#332A1D] hover:border-[#D6B36A]/50'
                 }`}
               >
                 <img
@@ -249,7 +249,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                   className="w-full h-full object-cover"
                 />
                 {slide.isMain && (
-                  <span className="absolute bottom-0 inset-x-0 bg-[#0D3B26]/85 text-white text-[8.5px] font-bold text-center leading-tight py-0.5">
+                  <span className="absolute bottom-0 inset-x-0 bg-[#D6B36A]/92 text-[#111111] text-[8.5px] font-bold text-center leading-tight py-0.5">
                     Main
                   </span>
                 )}
@@ -257,8 +257,8 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
             );
           })}
           {loadingGallery && slides.length === 1 && (
-            <div className="w-14 h-14 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9F8] flex items-center justify-center shrink-0">
-              <span className="w-4 h-4 rounded-full border-2 border-[#0D3B26] border-t-transparent animate-spin" />
+            <div className="w-14 h-14 rounded-xl border border-dashed border-[#4A3A24] bg-[#111111] flex items-center justify-center shrink-0">
+              <span className="w-4 h-4 rounded-full border-2 border-[#D6B36A] border-t-transparent animate-spin" />
             </div>
           )}
         </div>
@@ -320,7 +320,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                   type="button"
                   onClick={goPrev}
                   aria-label="আগের ছবি"
-                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center"
+                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-[#1C1C1C]/35 text-white flex items-center justify-center"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
@@ -328,7 +328,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                   type="button"
                   onClick={goNext}
                   aria-label="পরের ছবি"
-                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center"
+                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-[#1C1C1C]/35 text-white flex items-center justify-center"
                 >
                   <ChevronRight className="w-6 h-6" />
                 </button>
@@ -350,7 +350,7 @@ export const CustomerProductGallery: React.FC<CustomerProductGalleryProps> = ({
                     setActiveIndex(idx);
                   }}
                   className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 ${
-                    idx === safeIndex ? 'border-[#42C995]' : 'border-white/30 opacity-70 hover:opacity-100'
+                    idx === safeIndex ? 'border-[#D6B36A]' : 'border-white/30 opacity-70 hover:opacity-100'
                   }`}
                 >
                   <img src={slide.src} alt={slide.label} className="w-full h-full object-cover" />
