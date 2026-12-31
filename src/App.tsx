@@ -698,22 +698,65 @@ function AppShell() {
       const schemaEl = document.getElementById('bapari-schema-jsonld');
       if (!schemaEl) return;
 
+      const orgId = `${originUrl}#organization`;
+      const websiteId = `${originUrl}#website`;
+      const storeId = `${originUrl}#store`;
+      const webappId = `${originUrl}#webapp`;
+      const brandName = 'ব্যাপারী শপ';
+      const brandAlternateNames = ['BAPARI SHOP', 'ব্যাপারী'];
+      const logoUrl = `${liveOrigin}/pwa-512x512.png?v=3`;
+      const imageUrl = `${liveOrigin}/og-image.png?v=3`;
+      const descriptionText =
+        settings.shopSubtitle ||
+        DEFAULT_SHOP_SUBTITLE + ' — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান।';
+
+      const organizationNode: Record<string, unknown> = {
+        '@type': 'Organization',
+        '@id': orgId,
+        name: brandName,
+        alternateName: brandAlternateNames,
+        url: originUrl,
+        logo: logoUrl,
+        image: imageUrl,
+        description: descriptionText,
+      };
+      if (settings.phone?.trim()) {
+        organizationNode.telephone = settings.phone.trim();
+      }
+      if (settings.address?.trim()) {
+        organizationNode.address = {
+          '@type': 'PostalAddress',
+          streetAddress: settings.address.trim(),
+          addressCountry: 'BD',
+        };
+      }
+
+      const websiteNode: Record<string, unknown> = {
+        '@type': 'WebSite',
+        '@id': websiteId,
+        name: brandName,
+        alternateName: brandAlternateNames,
+        url: originUrl,
+        inLanguage: ['bn', 'en'],
+        publisher: {
+          '@id': orgId,
+        },
+      };
+
       const storeNode: Record<string, unknown> = {
         '@type': 'ClothingStore',
-        name: settings.shopName || DEFAULT_SHOP_NAME,
-        alternateName: [
-          'Bapari Shop',
-          'Bapari',
-          'BAPARI',
-        ],
+        '@id': storeId,
+        name: brandName,
+        alternateName: brandAlternateNames,
         url: originUrl,
-        logo: `${liveOrigin}/pwa-512x512.png?v=3`,
-        image: `${liveOrigin}/og-image.png?v=3`,
-        description:
-          settings.shopSubtitle ||
-          DEFAULT_SHOP_SUBTITLE + ' — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান।',
+        logo: logoUrl,
+        image: imageUrl,
+        description: descriptionText,
         currenciesAccepted: 'BDT',
         priceRange: '৳৳',
+        parentOrganization: {
+          '@id': orgId,
+        },
       };
       if (settings.phone?.trim()) {
         storeNode.telephone = settings.phone.trim();
@@ -729,16 +772,23 @@ function AppShell() {
       const payload = {
         '@context': 'https://schema.org',
         '@graph': [
+          organizationNode,
+          websiteNode,
           storeNode,
           {
             '@type': 'WebApplication',
+            '@id': webappId,
             name: settings.shopName || DEFAULT_SHOP_NAME,
+            alternateName: 'Bapari Shop',
             url: originUrl,
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web, iOS, Android',
             inLanguage: ['bn', 'en'],
             description:
               'Bapari Shop-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।',
+            publisher: {
+              '@id': orgId,
+            },
             offers: {
               '@type': 'Offer',
               price: '0',

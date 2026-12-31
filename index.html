@@ -69,18 +69,44 @@
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "ClothingStore",
-            "name": "Bapari Shop",
-            "alternateName": ["Bapari Shop", "Bapari", "BAPARI"],
+            "@type": "Organization",
+            "@id": "https://baparishop.vercel.app/#organization",
+            "name": "ব্যাপারী শপ",
+            "alternateName": ["BAPARI SHOP", "ব্যাপারী"],
             "url": "https://baparishop.vercel.app/",
             "logo": "https://baparishop.vercel.app/pwa-512x512.png?v=3",
             "image": "https://baparishop.vercel.app/og-image.png?v=3",
-            "description": "Bapari Shop — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান এবং ডিজিটাল ক্যাটালগ ও ক্যাশ মেমো পোর্টাল।",
+            "description": "ব্যাপারী শপ (BAPARI SHOP) — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান এবং ডিজিটাল ক্যাটালগ ও ক্যাশ মেমো পোর্টাল।"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://baparishop.vercel.app/#website",
+            "name": "ব্যাপারী শপ",
+            "alternateName": ["BAPARI SHOP", "ব্যাপারী"],
+            "url": "https://baparishop.vercel.app/",
+            "inLanguage": ["bn", "en"],
+            "publisher": {
+              "@id": "https://baparishop.vercel.app/#organization"
+            }
+          },
+          {
+            "@type": "ClothingStore",
+            "@id": "https://baparishop.vercel.app/#store",
+            "name": "ব্যাপারী শপ",
+            "alternateName": ["BAPARI SHOP", "ব্যাপারী"],
+            "url": "https://baparishop.vercel.app/",
+            "logo": "https://baparishop.vercel.app/pwa-512x512.png?v=3",
+            "image": "https://baparishop.vercel.app/og-image.png?v=3",
+            "description": "ব্যাপারী শপ (BAPARI SHOP) — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান এবং ডিজিটাল ক্যাটালগ ও ক্যাশ মেমো পোর্টাল।",
             "currenciesAccepted": "BDT",
-            "priceRange": "৳৳"
+            "priceRange": "৳৳",
+            "parentOrganization": {
+              "@id": "https://baparishop.vercel.app/#organization"
+            }
           },
           {
             "@type": "WebApplication",
+            "@id": "https://baparishop.vercel.app/#webapp",
             "name": "Bapari Shop",
             "alternateName": "Bapari Shop",
             "url": "https://baparishop.vercel.app/",
@@ -88,6 +114,9 @@
             "operatingSystem": "Web, iOS, Android",
             "inLanguage": ["bn", "en"],
             "description": "Bapari Shop-এর পূর্ণাঙ্গ বাংলা ডিজিটাল ইনভয়েস, স্টক ও বকেয়া ব্যবস্থাপনা ওয়েব অ্যাপ — জুতা, পাঞ্জাবি ও থ্রি পিস।",
+            "publisher": {
+              "@id": "https://baparishop.vercel.app/#organization"
+            },
             "offers": {
               "@type": "Offer",
               "price": "0",
