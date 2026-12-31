@@ -621,6 +621,49 @@ service cloud.firestore {
         && data.updatedByUid.size() <= 128;
     }
 
+    function isValidWelcomePopupSettings(data) {
+      return data.keys().hasAll([
+          'enabled', 'imageDataUrl', 'widthPx', 'heightPx',
+          'destinationType', 'destinationTargetId', 'customUrl',
+          'delaySeconds', 'repeatAfterDays', 'altText', 'revision',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'enabled', 'imageDataUrl', 'widthPx', 'heightPx',
+          'destinationType', 'destinationTargetId', 'customUrl',
+          'delaySeconds', 'repeatAfterDays', 'altText', 'revision',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.enabled is bool
+        && data.imageDataUrl is string
+        && data.imageDataUrl.size() >= 10
+        && data.imageDataUrl.size() <= 450000
+        && (
+          data.imageDataUrl.matches('^data:image/.*')
+          || data.imageDataUrl.matches('^https://.*')
+          || data.imageDataUrl.matches('^/[^/].*')
+        )
+        && data.widthPx is number && data.widthPx >= 240 && data.widthPx <= 820
+        && data.heightPx is number && data.heightPx >= 180 && data.heightPx <= 780
+        && data.destinationType in ['none', 'combo', 'product', 'category', 'custom_url']
+        && data.destinationTargetId is string && data.destinationTargetId.size() <= 128
+        && data.customUrl is string && data.customUrl.size() <= 400
+        && (
+          data.customUrl == ''
+          || data.customUrl.matches('^https://.*')
+          || data.customUrl.matches('^http://.*')
+          || data.customUrl.matches('^/[^/].*')
+          || data.customUrl == '/'
+        )
+        && data.delaySeconds is number && data.delaySeconds >= 0 && data.delaySeconds <= 60
+        && data.repeatAfterDays is number && data.repeatAfterDays >= 0 && data.repeatAfterDays <= 365
+        && data.altText is string && data.altText.size() <= 160
+        && data.revision is number && data.revision >= 1 && data.revision <= 1000000
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128;
+    }
+
     function isValidFooterSettings(data) {
       return data.keys().hasAll([
           'shopInfo', 'contactSection', 'quickLinksSection', 'policySection',
@@ -1243,6 +1286,12 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if isOwner() && isValidFooterSettings(incoming());
       allow delete: if false;
+    }
+
+    match /businessSettings/welcomePopup {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidWelcomePopupSettings(incoming());
+      allow delete: if isOwner();
     }
 
     match /businessSettings/support {

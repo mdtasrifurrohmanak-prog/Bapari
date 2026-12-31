@@ -52,15 +52,15 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md h-full bg-[#1C1C1C] shadow-2xl border-l border-[#332A1D] flex flex-col"
+        className="w-full max-w-md h-full bg-white shadow-2xl border-l border-[#E2E8E4] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#1C1812] text-white flex items-center justify-between gap-3 pt-safe">
+        <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3 pt-safe">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Bell className="w-5 h-5 text-[#E8CC8A] shrink-0" />
+            <Bell className="w-5 h-5 text-[#F2D779] shrink-0" />
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold truncate">{title}</h2>
-              <p className="text-[11px] text-[#B9B3A7]">
+              <p className="text-[11px] text-[#C8DDD2]">
                 {unreadCount > 0 ? `${unreadCount}টি অপঠিত নোটিফিকেশন` : 'সব পড়া হয়েছে'}
               </p>
             </div>
@@ -88,9 +88,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         </div>
 
         {/* Optional Browser Push Permission Strip */}
-        <div className="px-4 py-2.5 bg-[#181818] border-b border-[#332A1D] flex items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-1.5 text-[#D6CFC2] min-w-0">
-            <BellRing className="w-3.5 h-3.5 text-[#D6B36A] shrink-0" />
+        <div className="px-4 py-2.5 bg-[#F4F8F5] border-b border-[#DCE5DF] flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5 text-[#374151] min-w-0">
+            <BellRing className="w-3.5 h-3.5 text-[#0D3B26] shrink-0" />
             <span className="truncate">
               {pushStatus === 'granted'
                 ? 'ব্রাউজার অ্যালার্ট চালু আছে'
@@ -105,7 +105,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             <button
               type="button"
               onClick={handleEnableBrowserAlerts}
-              className="px-2.5 py-1 rounded-lg bg-[#1C1812] text-white font-bold whitespace-nowrap shrink-0 hover:bg-[#241E14]"
+              className="px-2.5 py-1 rounded-lg bg-[#0D3B26] text-white font-bold whitespace-nowrap shrink-0 hover:bg-[#145335]"
             >
               চালু করুন
             </button>
@@ -114,9 +114,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
 
         <div className="flex-1 overflow-y-auto divide-y divide-[#EEF2EF]">
           {notifications.length === 0 ? (
-            <div className="p-10 text-center space-y-2 text-[#B9B3A7]">
+            <div className="p-10 text-center space-y-2 text-[#52665C]">
               <Bell className="w-8 h-8 mx-auto text-[#CBD5E1]" />
-              <p className="text-sm font-semibold text-[#F5F0E6]">কোনো নোটিফিকেশন নেই</p>
+              <p className="text-sm font-semibold text-[#0F1F17]">কোনো নোটিফিকেশন নেই</p>
               <p className="text-xs">নতুন অর্ডার বা আপডেট এলে এখানে সাথে সাথে দেখতে পাবেন।</p>
             </div>
           ) : (
@@ -139,7 +139,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                     onSelectNotification?.(ntf);
                   }}
                   className={`w-full text-left px-4 py-3.5 transition space-y-1 ${
-                    ntf.read ? 'bg-[#1C1C1C] hover:bg-[#181818]' : 'bg-[#F0F8F3] hover:bg-[#278A57]/20'
+                    ntf.read ? 'bg-white hover:bg-[#FAFBFB]' : 'bg-[#F0F8F3] hover:bg-[#E7F4EC]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -150,26 +150,26 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                             isAlert
                               ? 'bg-rose-500'
                               : isHighlight
-                                ? 'bg-[#D6B36A]'
-                                : 'bg-[#1C1812]'
+                                ? 'bg-[#C9A227]'
+                                : 'bg-[#0D3B26]'
                           }`}
                         />
                       )}
                       <span
                         className={`text-xs font-bold leading-snug ${
-                          isAlert ? 'text-[#FCA5A5]' : 'text-[#F5F0E6]'
+                          isAlert ? 'text-rose-800' : 'text-[#0F1F17]'
                         }`}
                       >
                         {ntf.title}
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-[#D6CFC2] leading-relaxed pl-0.5">{ntf.message}</p>
-                  <div className="flex items-center gap-2 text-[10.5px] text-[#B9B3A7] pt-0.5">
+                  <p className="text-xs text-[#374151] leading-relaxed pl-0.5">{ntf.message}</p>
+                  <div className="flex items-center gap-2 text-[10.5px] text-[#64748B] pt-0.5">
                     <Clock className="w-3 h-3 shrink-0" />
                     <span>{formatBanglaTimestamp(ntf.createdAt)}</span>
                     {ntf.requestId && (
-                      <span className="font-mono-num font-semibold text-[#D6B36A]">
+                      <span className="font-mono-num font-semibold text-[#0D3B26]">
                         · {ntf.requestId}
                       </span>
                     )}

@@ -1128,3 +1128,29 @@ export interface ComboOrderItem {
   quantity: number;
 }
 
+// ---------------------------------------------------------------------------
+// Welcome Popup Banner System (Admin Managed, Single Firestore Config Doc)
+// ---------------------------------------------------------------------------
+
+export type WelcomePopupDestinationType =
+  | 'none'
+  | 'combo'
+  | 'product'
+  | 'category'
+  | 'custom_url';
+
+export interface WelcomePopupSettings {
+  enabled: boolean;
+  imageDataUrl: string;
+  widthPx: number;
+  heightPx: number;
+  destinationType: WelcomePopupDestinationType;
+  destinationTargetId: string;
+  customUrl: string;
+  delaySeconds: number;
+  repeatAfterDays: number;
+  altText: string;
+  revision: number;
+  updatedAt: string;
+  updatedByUid: string;
+}

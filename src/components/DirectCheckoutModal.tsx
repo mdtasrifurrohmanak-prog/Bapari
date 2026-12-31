@@ -429,17 +429,17 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#1C1C1C] shadow-2xl border border-[#332A1D] max-h-[92dvh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl border border-[#E2E8E4] max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-[#1C1812] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-base font-bold truncate flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#D6B36A] shrink-0" />
+              <ShoppingBag className="w-4 h-4 text-[#E5C158] shrink-0" />
               <span>{confirmedOrder ? 'অর্ডার কনফার্ম হয়েছে' : 'ডাইরেক্ট অর্ডার ও পেমেন্ট'}</span>
             </h3>
-            <p className="text-[11px] text-[#B9B3A7] truncate">{shopName}</p>
+            <p className="text-[11px] text-[#C8DDD2] truncate">{shopName}</p>
           </div>
           <button
             type="button"
@@ -455,31 +455,31 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         {/* Body */}
         {confirmedOrder ? (
           <div className="p-6 overflow-y-auto space-y-4 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#278A57]/15 border border-[#278A57]/45 text-[#059669] flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div>
-              <h4 className="text-lg font-bold text-[#F5F0E6]">ধন্যবাদ! আপনার অর্ডার কনফার্ম হয়েছে</h4>
-              <p className="text-xs text-[#B9B3A7] mt-1">
+              <h4 className="text-lg font-bold text-[#0F1F17]">ধন্যবাদ! আপনার অর্ডার কনফার্ম হয়েছে</h4>
+              <p className="text-xs text-[#52665C] mt-1">
                 পণ্য হাতে পেয়ে টাকা পরিশোধ করবেন (Cash on Delivery)।
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#111111] border border-[#332A1D] p-4 text-left space-y-2 text-xs">
+            <div className="rounded-2xl bg-[#F7F9F8] border border-[#E2E8E4] p-4 text-left space-y-2 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="text-[#B9B3A7]">অর্ডার আইডি (Order ID)</span>
-                <span className="font-mono-num font-bold text-[#D6B36A]">{confirmedOrder.orderNumber}</span>
+                <span className="text-[#52665C]">অর্ডার আইডি (Order ID)</span>
+                <span className="font-mono-num font-bold text-[#0D3B26]">{confirmedOrder.orderNumber}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#B9B3A7]">পণ্য</span>
-                <span className="font-semibold text-[#F5F0E6] text-right">
+                <span className="text-[#52665C]">পণ্য</span>
+                <span className="font-semibold text-[#0F1F17] text-right">
                   {confirmedOrder.productName} × {confirmedOrder.quantity}
                 </span>
               </div>
               {(confirmedOrder.selectedSize || confirmedOrder.selectedColor) && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#B9B3A7]">সাইজ / রঙ</span>
-                  <span className="font-semibold text-[#D6B36A] text-right">
+                  <span className="text-[#52665C]">সাইজ / রঙ</span>
+                  <span className="font-semibold text-[#0D3B26] text-right">
                     {[
                       confirmedOrder.selectedSize ? `সাইজ: ${confirmedOrder.selectedSize}` : '',
                       confirmedOrder.selectedColor ? `রঙ: ${confirmedOrder.selectedColor}` : '',
@@ -490,30 +490,30 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </div>
               )}
               <div className="flex justify-between gap-2">
-                <span className="text-[#B9B3A7]">পণ্যের দাম</span>
-                <span className="font-mono-num font-semibold text-[#F5F0E6]">
+                <span className="text-[#52665C]">পণ্যের দাম</span>
+                <span className="font-mono-num font-semibold text-[#0F1F17]">
                   {formatBDT(mulMoney(confirmedOrder.quantity, confirmedOrder.adminFinalPrice))}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#B9B3A7]">ডেলিভারি চার্জ</span>
-                <span className="font-mono-num font-semibold text-[#F5F0E6]">
+                <span className="text-[#52665C]">ডেলিভারি চার্জ</span>
+                <span className="font-mono-num font-semibold text-[#0F1F17]">
                   {formatBDT(confirmedOrder.deliveryCharge)}
                 </span>
               </div>
-              <div className="flex justify-between gap-2 pt-2 border-t border-[#332A1D] text-sm">
-                <span className="font-bold text-[#F5F0E6]">
+              <div className="flex justify-between gap-2 pt-2 border-t border-[#E2E8E4] text-sm">
+                <span className="font-bold text-[#0F1F17]">
                   {confirmedOrder.manualPaymentStatus === 'pending_verification'
                     ? 'মোট পাঠানো টাকা'
                     : 'মোট প্রদেয় (COD)'}
                 </span>
-                <span className="font-mono-num font-bold text-[#D6B36A]">
+                <span className="font-mono-num font-bold text-[#0D3B26]">
                   {formatBDT(confirmedOrder.finalTotal)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#B9B3A7]">পেমেন্ট স্ট্যাটাস</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#D6B36A]/12 border border-[#D6B36A]/40 text-[#E8CC8A] text-[11px] font-bold">
+                <span className="text-[#52665C]">পেমেন্ট স্ট্যাটাস</span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
                   {confirmedOrder.manualPaymentStatus === 'pending_verification'
                     ? `${confirmedOrder.manualPaymentMethodName || 'Manual'} · Pending Verification`
                     : 'অপরিশোধিত (Cash on Delivery)'}
@@ -521,22 +521,22 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               </div>
               {confirmedOrder.manualPaymentTrxId && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#B9B3A7]">Transaction ID</span>
-                  <span className="font-mono-num font-bold text-[#F5F0E6]">
+                  <span className="text-[#52665C]">Transaction ID</span>
+                  <span className="font-mono-num font-bold text-[#0F1F17]">
                     {confirmedOrder.manualPaymentTrxId}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 p-3 text-[11px] text-[#68D391] leading-relaxed">
+            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-[11px] text-[#065F46] leading-relaxed">
               আপনার ইনভয়েস ও অর্ডার স্ট্যাটাস <strong>"আমার অর্ডার"</strong> ট্যাব থেকে যেকোনো সময় দেখতে পারবেন।
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14]"
+              className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335]"
             >
               আমার অর্ডারে যান
             </button>
@@ -544,19 +544,19 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
             {/* Product Summary */}
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#111111] border border-[#332A1D]">
-              <div className="w-16 h-16 rounded-xl bg-[#1C1C1C] border border-[#332A1D] overflow-hidden shrink-0 flex items-center justify-center">
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F9F8] border border-[#E2E8E4]">
+              <div className="w-16 h-16 rounded-xl bg-white border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center">
                 {product.imageDataUrl ? (
                   <img src={product.imageDataUrl} alt={product.name} className="w-full h-full object-cover" />
                 ) : (
-                  <Package className="w-6 h-6 text-[#948D80]" />
+                  <Package className="w-6 h-6 text-[#94A3B8]" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-[#F5F0E6] truncate">{product.name}</div>
-                <div className="text-[11px] text-[#B9B3A7] font-mono-num">কোড: {product.code}</div>
-                <div className="text-sm font-bold text-[#D6B36A] mt-0.5 tabular-nums">
-                  {formatBDT(unitPrice)} <span className="text-[10px] font-medium text-[#B9B3A7]">/ প্রতিটি</span>
+                <div className="text-sm font-bold text-[#0F1F17] truncate">{product.name}</div>
+                <div className="text-[11px] text-[#52665C] font-mono-num">কোড: {product.code}</div>
+                <div className="text-sm font-bold text-[#0D3B26] mt-0.5 tabular-nums">
+                  {formatBDT(unitPrice)} <span className="text-[10px] font-medium text-[#52665C]">/ প্রতিটি</span>
                 </div>
               </div>
             </div>
@@ -576,43 +576,43 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             {/* Customer Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1 text-xs">
-                <span className="font-semibold text-[#B9B3A7]">আপনার পূর্ণ নাম *</span>
+                <span className="font-semibold text-[#52665C]">আপনার পূর্ণ নাম *</span>
                 <input
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="যেমন: মোঃ রহিম উদ্দিন"
-                  className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-semibold text-[#B9B3A7]">মোবাইল নম্বর *</span>
+                <span className="font-semibold text-[#52665C]">মোবাইল নম্বর *</span>
                 <input
                   type="tel"
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
-                  className="checkout-input w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-sm font-mono-num"
+                  className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num"
                 />
               </label>
             </div>
 
             {/* Address */}
-            <div className="space-y-2.5 p-3.5 rounded-2xl bg-[#111111] border border-[#332A1D]">
-              <div className="text-xs font-bold text-[#F5F0E6] flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#D6B36A]" />
+            <div className="space-y-2.5 p-3.5 rounded-2xl bg-[#F7F9F8] border border-[#E2E8E4]">
+              <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0D3B26]" />
                 <span>ডেলিভারি ঠিকানা</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[#B9B3A7]">জেলা *</span>
+                  <span className="font-semibold text-[#52665C]">জেলা *</span>
                   <select
                     required
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-2.5 text-sm"
+                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-sm"
                   >
                     {BD_DISTRICTS.map((d) => (
                       <option key={d} value={d}>
@@ -622,49 +622,49 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   </select>
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-[#B9B3A7]">উপজেলা / থানা *</span>
+                  <span className="font-semibold text-[#52665C]">উপজেলা / থানা *</span>
                   <input
                     type="text"
                     required
                     value={upazila}
                     onChange={(e) => setUpazila(e.target.value)}
                     placeholder="যেমন: মিরপুর / সদর"
-                    className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
                   />
                 </label>
               </div>
               <label className="block space-y-1 text-xs">
-                <span className="font-semibold text-[#B9B3A7]">গ্রাম / এলাকা / বাজার *</span>
+                <span className="font-semibold text-[#52665C]">গ্রাম / এলাকা / বাজার *</span>
                 <input
                   type="text"
                   required
                   value={villageArea}
                   onChange={(e) => setVillageArea(e.target.value)}
                   placeholder="যেমন: কাজীপাড়া, রোড ৪"
-                  className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
                 />
               </label>
               <label className="block space-y-1 text-xs">
-                <span className="font-semibold text-[#B9B3A7]">সম্পূর্ণ ঠিকানা (বাসা/হোল্ডিং নম্বর)</span>
+                <span className="font-semibold text-[#52665C]">সম্পূর্ণ ঠিকানা (বাসা/হোল্ডিং নম্বর)</span>
                 <textarea
                   rows={2}
                   value={fullAddress}
                   onChange={(e) => setFullAddress(e.target.value)}
                   placeholder="বাসা নং, ফ্লোর, কাছের পরিচিত জায়গা..."
-                  className="checkout-input w-full rounded-xl border border-[#4A3A24] p-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-white p-2.5 text-sm"
                 />
               </label>
             </div>
 
             {/* Delivery Destination */}
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-[#F5F0E6] flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-[#D6B36A]" />
+              <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-[#0D3B26]" />
                 <span>Delivery Destination (ডেলিভারি এলাকা নির্বাচন করুন) *</span>
               </div>
 
               {destinationChoices.length === 0 ? (
-                <div className="rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 px-3.5 py-2.5 text-xs font-semibold text-[#F5E0A8]">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
                   বর্তমানে কোনো ডেলিভারি এলাকা চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
                 </div>
               ) : destinationChoices.length > 6 ? (
@@ -672,7 +672,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   <select
                     value={effectiveDestinationId}
                     onChange={(e) => setSelectedDestinationId(e.target.value)}
-                    className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm font-semibold"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F1F17]"
                   >
                     {destinationChoices.map((choice) => {
                       const resolved = resolveSelectedDestinationCharge({
@@ -690,24 +690,24 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                     })}
                   </select>
                   {selectedDelivery && (
-                    <div className="rounded-xl bg-[#278A57]/15 border border-[#D6B36A]/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="rounded-xl bg-[#E7F4EC] border border-[#0D3B26]/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#F5F0E6]">
+                        <div className="text-xs font-bold text-[#071A12]">
                           {selectedDelivery.destinationName}
                         </div>
                         {selectedDelivery.description && (
-                          <div className="text-[11px] text-[#B9B3A7]">
+                          <div className="text-[11px] text-[#52665C]">
                             {selectedDelivery.description}
                           </div>
                         )}
                       </div>
                       <div className="text-right shrink-0">
                         {selectedDelivery.isFreeDeliveryApplied && selectedDelivery.baseCharge > 0 && (
-                          <div className="text-[10px] font-mono-num text-[#B9B3A7] line-through">
+                          <div className="text-[10px] font-mono-num text-[#64748B] line-through">
                             {formatBDT(selectedDelivery.baseCharge)}
                           </div>
                         )}
-                        <span className="text-xs font-bold font-mono-num text-[#D6B36A]">
+                        <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
                           {selectedDelivery.charge === 0 ? 'ফ্রি' : formatBDT(selectedDelivery.charge)}
                         </span>
                       </div>
@@ -733,28 +733,28 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         onClick={() => setSelectedDestinationId(choice.id)}
                         className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
                           active
-                            ? 'bg-[#278A57]/15 border-[#D6B36A] ring-1 ring-[#D6B36A]/20'
-                            : 'bg-[#1C1C1C] border-[#4A3A24] hover:border-[#D6B36A]/50'
+                            ? 'bg-[#E7F4EC] border-[#0D3B26] ring-1 ring-[#0D3B26]/20'
+                            : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]/50'
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#F5F0E6] flex items-center gap-1.5">
+                          <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
                             <span>{choice.name}</span>
-                            {active && <Check className="w-3.5 h-3.5 text-[#D6B36A] shrink-0" />}
+                            {active && <Check className="w-3.5 h-3.5 text-[#0D3B26] shrink-0" />}
                           </div>
                           {choice.description && (
-                            <div className="text-[11px] text-[#B9B3A7]">
+                            <div className="text-[11px] text-[#52665C]">
                               {choice.description}
                             </div>
                           )}
                         </div>
                         <div className="text-right shrink-0">
                           {isFreeApplied && (resolved?.baseCharge ?? 0) > 0 && (
-                            <div className="text-[10px] font-mono-num text-[#B9B3A7] line-through">
+                            <div className="text-[10px] font-mono-num text-[#64748B] line-through">
                               {formatBDT(resolved?.baseCharge ?? 0)}
                             </div>
                           )}
-                          <span className="text-xs font-bold font-mono-num text-[#D6B36A]">
+                          <span className="text-xs font-bold font-mono-num text-[#0D3B26]">
                             {displayCharge === 0 ? 'ফ্রি' : formatBDT(displayCharge)}
                           </span>
                         </div>
@@ -765,7 +765,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               )}
 
               {selectedDelivery && selectedDelivery.kind !== 'pickup' && freeDeliveryRemaining > 0 && (
-                <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3 py-2 text-[11px] font-semibold text-[#68D391]">
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-800">
                   আর {formatBDT(freeDeliveryRemaining)} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!
                 </div>
               )}
@@ -773,25 +773,25 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
             {/* Note */}
             <label className="block space-y-1 text-xs">
-              <span className="font-semibold text-[#B9B3A7]">ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)</span>
+              <span className="font-semibold text-[#52665C]">ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)</span>
               <input
                 type="text"
                 value={customerNote}
                 onChange={(e) => setCustomerNote(e.target.value)}
                 placeholder="যেমন: সন্ধ্যার পর ডেলিভারি দিলে ভালো হয়"
-                className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
               />
             </label>
 
             {/* Payment Methods Cards */}
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-[#F5F0E6] flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#D6B36A]" />
+              <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0D3B26]" />
                 <span>পেমেন্ট মেথড নির্বাচন করুন</span>
               </div>
 
               {noPaymentMethodsAvailable ? (
-                <div className="rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 p-3 text-xs font-semibold text-[#F5E0A8]">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs font-semibold text-amber-900">
                   বর্তমানে কোনো পেমেন্ট মেথড চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
                 </div>
               ) : (
@@ -810,8 +810,8 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         }}
                         className={`relative p-3 rounded-2xl border-2 text-left transition flex flex-col items-start justify-center gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 min-h-[76px] sm:min-h-[68px] ${
                           selected
-                            ? 'border-[#059669] bg-[#278A57]/15 ring-2 ring-[#059669]/20 shadow-xs'
-                            : 'border-[#332A1D] bg-[#1C1C1C] hover:border-[#94A3B8]'
+                            ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
+                            : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
                         }`}
                       >
                         <PaymentBrandMark
@@ -826,7 +826,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           >
                             {method.label}
                           </div>
-                          <div className="text-[10px] text-[#B9B3A7] truncate">
+                          <div className="text-[10px] text-[#52665C] truncate">
                             {method.paymentType || 'Send Money'}
                           </div>
                         </div>
@@ -849,16 +849,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                       }}
                       className={`relative p-3 rounded-2xl border-2 text-left transition flex flex-col items-start justify-center gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 min-h-[76px] sm:min-h-[68px] ${
                         effectivePaymentId === 'cod'
-                          ? 'border-[#059669] bg-[#278A57]/15 ring-2 ring-[#059669]/20 shadow-xs'
-                          : 'border-[#332A1D] bg-[#1C1C1C] hover:border-[#94A3B8]'
+                          ? 'border-[#059669] bg-[#ECFDF5]/60 ring-2 ring-[#059669]/20 shadow-xs'
+                          : 'border-[#E2E8E4] bg-white hover:border-[#94A3B8]'
                       }`}
                     >
                       <PaymentBrandMark brandKey="cod" size="md" />
                       <div className="min-w-0 w-full sm:flex-1 sm:pr-4">
-                        <div className="text-xs font-bold text-[#D6B36A] leading-tight">
+                        <div className="text-xs font-bold text-[#0D3B26] leading-tight">
                           Cash on Delivery
                         </div>
-                        <div className="text-[10px] text-[#B9B3A7] truncate">
+                        <div className="text-[10px] text-[#52665C] truncate">
                           {resolvedPricingSettings.codExtraCharge > 0
                             ? `+${formatBDT(resolvedPricingSettings.codExtraCharge)} চার্জ`
                             : 'হাতে পেয়ে পেমেন্ট'}
@@ -903,16 +903,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           >
                             {effectiveMfsMethod.label} পেমেন্ট নির্দেশনা
                           </div>
-                          <div className="text-[11px] text-[#B9B3A7]">
+                          <div className="text-[11px] text-[#52665C]">
                             পেমেন্ট টাইপ:{' '}
-                            <strong className="text-[#F5F0E6]">
+                            <strong className="text-[#0F1F17]">
                               {effectiveMfsMethod.paymentType || 'Send Money'}
                             </strong>
                           </div>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-[10px] font-semibold text-[#B9B3A7]">
+                        <div className="text-[10px] font-semibold text-[#52665C]">
                           {mfsPlan === 'delivery_advance' ? 'এখন পাঠাবেন (ডেলিভারি)' : 'মোট পাঠাবেন'}
                         </div>
                         <div
@@ -931,20 +931,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         onClick={() => setMfsPlan('full_advance')}
                         className={`rounded-xl border-2 p-2.5 text-left transition ${
                           mfsPlan === 'full_advance'
-                            ? 'bg-[#1C1C1C] border-[#059669] shadow-xs'
-                            : 'bg-[#1C1C1C]/60 border-black/10 hover:bg-[#1C1C1C]'
+                            ? 'bg-white border-[#059669] shadow-xs'
+                            : 'bg-white/60 border-black/10 hover:bg-white'
                         }`}
                       >
-                        <div className="text-[11px] font-bold text-[#F5F0E6]">সম্পূর্ণ অগ্রিম</div>
+                        <div className="text-[11px] font-bold text-[#0F1F17]">সম্পূর্ণ অগ্রিম</div>
                         {resolvedPricingSettings.fullAdvanceDiscountValue > 0 ? (
-                          <div className="text-[10px] font-bold text-[#68D391]">
+                          <div className="text-[10px] font-bold text-emerald-700">
                             {formatDiscountLabel(
                               resolvedPricingSettings.fullAdvanceDiscountType,
                               resolvedPricingSettings.fullAdvanceDiscountValue
                             )}
                           </div>
                         ) : (
-                          <div className="text-[10px] text-[#B9B3A7]">পুরো টাকা এখন</div>
+                          <div className="text-[10px] text-[#52665C]">পুরো টাকা এখন</div>
                         )}
                       </button>
                       <button
@@ -952,32 +952,32 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         onClick={() => setMfsPlan('delivery_advance')}
                         className={`rounded-xl border-2 p-2.5 text-left transition ${
                           mfsPlan === 'delivery_advance'
-                            ? 'bg-[#1C1C1C] border-[#059669] shadow-xs'
-                            : 'bg-[#1C1C1C]/60 border-black/10 hover:bg-[#1C1C1C]'
+                            ? 'bg-white border-[#059669] shadow-xs'
+                            : 'bg-white/60 border-black/10 hover:bg-white'
                         }`}
                       >
-                        <div className="text-[11px] font-bold text-[#F5F0E6]">ডেলিভারি চার্জ অগ্রিম</div>
+                        <div className="text-[11px] font-bold text-[#0F1F17]">ডেলিভারি চার্জ অগ্রিম</div>
                         {resolvedPricingSettings.deliveryAdvanceDiscountValue > 0 ? (
-                          <div className="text-[10px] font-bold text-[#68D391]">
+                          <div className="text-[10px] font-bold text-emerald-700">
                             {formatDiscountLabel(
                               resolvedPricingSettings.deliveryAdvanceDiscountType,
                               resolvedPricingSettings.deliveryAdvanceDiscountValue
                             )}
                           </div>
                         ) : (
-                          <div className="text-[10px] text-[#B9B3A7]">বাকি হাতে পেয়ে</div>
+                          <div className="text-[10px] text-[#52665C]">বাকি হাতে পেয়ে</div>
                         )}
                       </button>
                     </div>
 
                     {cleanNum ? (
                       <>
-                        <div className="rounded-xl bg-[#1C1C1C] border border-black/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div className="rounded-xl bg-white border border-black/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-[10px] font-semibold text-[#B9B3A7]">
+                            <div className="text-[10px] font-semibold text-[#52665C]">
                               {effectiveMfsMethod.label} নম্বর ({effectiveMfsMethod.paymentType || 'Send Money'})
                             </div>
-                            <div className="font-mono-num text-base font-bold tracking-wide text-[#F5F0E6] truncate">
+                            <div className="font-mono-num text-base font-bold tracking-wide text-[#0F1F17] truncate">
                               {cleanNum}
                             </div>
                           </div>
@@ -996,7 +996,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           </button>
                         </div>
 
-                        <p className="text-[11px] text-[#D6CFC2] leading-relaxed">
+                        <p className="text-[11px] text-[#334155] leading-relaxed">
                           উপরের নম্বরে <strong className="font-mono-num">{formatBDT(payNowAmount)}</strong>{' '}
                           <strong>{effectiveMfsMethod.paymentType || 'Send Money'}</strong> করার পর SMS বা অ্যাপ থেকে পাওয়া{' '}
                           <strong>Transaction ID (TrxID)</strong> নিচে লিখুন এবং{' '}
@@ -1009,7 +1009,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         </p>
 
                         <label className="block space-y-1.5 text-xs pt-1">
-                          <span className="font-bold text-[#F5F0E6]">
+                          <span className="font-bold text-[#0F1F17]">
                             Transaction ID (TrxID) *
                           </span>
                           <input
@@ -1025,13 +1025,13 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                               if (error) setError('');
                             }}
                             placeholder="যেমন: BKA1234XYZ"
-                            className="checkout-input w-full min-h-[44px] rounded-xl border-2 px-3.5 text-sm font-mono-num font-bold tracking-wider placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-black/10"
+                            className="w-full min-h-[44px] rounded-xl border-2 bg-white px-3.5 text-sm font-mono-num font-bold tracking-wider text-[#0F1F17] placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-black/10"
                             style={{ borderColor: palette.softBorder }}
                           />
                         </label>
                       </>
                     ) : (
-                      <div className="rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/55 px-3 py-2.5 text-xs font-semibold text-[#F5E0A8]">
+                      <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs font-semibold text-amber-900">
                         অ্যাডমিন এখনো {effectiveMfsMethod.label} নম্বর সেট করেননি। অনুগ্রহ করে{' '}
                         <strong>Cash on Delivery</strong> বেছে নিন অথবা দোকানের সাথে যোগাযোগ করুন।
                       </div>
@@ -1042,20 +1042,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             </div>
 
             {/* Voucher OR Promo Code Section (Strict Mutual Exclusion) */}
-            <div className="rounded-2xl border border-[#332A1D] bg-[#111111] p-3.5 space-y-3">
+            <div className="rounded-2xl border border-[#E2E8E4] bg-[#F7F9F8] p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[#F5F0E6] flex items-center gap-1.5">
-                  <Ticket className="w-3.5 h-3.5 text-[#D6B36A]" />
+                <div className="text-xs font-bold text-[#0F1F17] flex items-center gap-1.5">
+                  <Ticket className="w-3.5 h-3.5 text-[#0D3B26]" />
                   <span>ভাউচার অথবা প্রোমো কোড</span>
                 </div>
-                <span className="text-[10px] font-bold text-[#B9B3A7]">যেকোনো ১টি প্রযোজ্য</span>
+                <span className="text-[10px] font-bold text-[#52665C]">যেকোনো ১টি প্রযোজ্য</span>
               </div>
 
               {/* Promo Code Input */}
               <div className="space-y-1.5">
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Tag className="w-3.5 h-3.5 text-[#B9B3A7] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Tag className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       disabled={Boolean(selectedVoucher) || Boolean(appliedPromo)}
@@ -1066,7 +1066,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           ? 'ভাউচার নির্বাচিত (প্রোমো বন্ধ)'
                           : 'প্রোমো কোড লিখুন (যেমন BAPARI10)'
                       }
-                      className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] pl-8 pr-3 text-xs font-mono-num font-bold uppercase disabled:bg-[#222222] disabled:text-[#948D80]"
+                      className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 text-xs font-mono-num font-bold uppercase disabled:bg-slate-100 disabled:text-slate-400"
                     />
                   </div>
                   {appliedPromo ? (
@@ -1077,7 +1077,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                         setPromoInput('');
                         setPromoMsg(null);
                       }}
-                      className="px-3.5 min-h-[40px] rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] text-xs font-bold shrink-0"
+                      className="px-3.5 min-h-[40px] rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold shrink-0"
                     >
                       সরিয়ে ফেলুন
                     </button>
@@ -1086,14 +1086,14 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                       type="button"
                       disabled={Boolean(selectedVoucher) || checkingPromo || !promoInput.trim()}
                       onClick={handleApplyPromo}
-                      className="px-3.5 min-h-[40px] rounded-xl bg-[#1C1812] text-white text-xs font-bold shrink-0 disabled:opacity-45"
+                      className="px-3.5 min-h-[40px] rounded-xl bg-[#0D3B26] text-white text-xs font-bold shrink-0 disabled:opacity-45"
                     >
                       {checkingPromo ? 'যাচাই...' : 'প্রয়োগ'}
                     </button>
                   )}
                 </div>
                 {selectedVoucher && (
-                  <div className="text-[10px] font-semibold text-[#E8CC8A]">
+                  <div className="text-[10px] font-semibold text-amber-800">
                     একটি অর্ডারে ভাউচার এবং প্রোমো কোড একসাথে ব্যবহার করা যাবে না। প্রোমো দিতে আগে ভাউচার সরিয়ে ফেলুন।
                   </div>
                 )}
@@ -1101,11 +1101,11 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
               {/* Customer Active Vouchers Picker */}
               {activeCustomerVouchers.length > 0 && (
-                <div className="space-y-1.5 pt-1 border-t border-[#332A1D]">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#B9B3A7]">
+                <div className="space-y-1.5 pt-1 border-t border-[#E2E8E4]">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#52665C]">
                     <span>আপনার সক্রিয় ভাউচার ({activeCustomerVouchers.length})</span>
                     {appliedPromo && (
-                      <span className="text-[10px] text-[#E8CC8A] font-bold">প্রোমো চালু (ভাউচার বন্ধ)</span>
+                      <span className="text-[10px] text-amber-800 font-bold">প্রোমো চালু (ভাউচার বন্ধ)</span>
                     )}
                   </div>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
@@ -1121,18 +1121,18 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                           onClick={() => handleSelectVoucher(cv)}
                           className={`w-full rounded-xl border p-2.5 text-left flex items-center justify-between gap-2 transition ${
                             isSelected
-                              ? 'bg-[#278A57]/15 border-[#059669] ring-1 ring-[#059669]/20'
+                              ? 'bg-[#ECFDF5] border-[#059669] ring-1 ring-[#059669]/20'
                               : disabled
-                                ? 'bg-[#222222] border-[#332A1D] opacity-55 cursor-not-allowed'
-                                : 'bg-[#1C1C1C] border-[#4A3A24] hover:border-[#D6B36A]'
+                                ? 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+                                : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#F5F0E6] truncate">
+                            <div className="text-xs font-bold text-[#0F1F17] truncate">
                               {cv.title}{' '}
-                              <span className="font-mono-num text-[10px] text-[#68D391]">({cv.code})</span>
+                              <span className="font-mono-num text-[10px] text-emerald-700">({cv.code})</span>
                             </div>
-                            <div className="text-[10px] text-[#B9B3A7]">
+                            <div className="text-[10px] text-[#52665C]">
                               {formatDiscountLabel(cv.discountType, cv.discountValue, cv.maxDiscountAmount)}
                               {cv.minOrderAmount > 0 ? ` · মিনিমাম ৳${cv.minOrderAmount}` : ''}
                             </div>
@@ -1141,7 +1141,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                             className={`text-[10px] font-bold px-2 py-1 rounded-lg shrink-0 ${
                               isSelected
                                 ? 'bg-[#059669] text-white'
-                                : 'bg-[#222222] text-[#D6B36A]'
+                                : 'bg-slate-100 text-[#0D3B26]'
                             }`}
                           >
                             {isSelected ? 'নির্বাচিত' : 'ব্যবহার'}
@@ -1157,8 +1157,8 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 <div
                   className={`rounded-xl px-3 py-2 text-[11px] font-bold ${
                     promoMsg.type === 'ok'
-                      ? 'bg-[#278A57]/15 border border-[#278A57]/45 text-[#68D391]'
-                      : 'bg-[#D64545]/15 border border-[#D64545]/45 text-[#F87171]'
+                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border border-rose-200 text-rose-700'
                   }`}
                 >
                   {promoMsg.text}
@@ -1167,16 +1167,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             </div>
 
             {/* Total Summary */}
-            <div className="rounded-2xl bg-[#FFFDF7] border border-[#D6B36A]/60 p-3.5 space-y-2 text-xs">
-              <div className="flex justify-between text-[#B9B3A7]">
+            <div className="rounded-2xl bg-[#FFFDF7] border border-[#E5C158]/60 p-3.5 space-y-2 text-xs">
+              <div className="flex justify-between text-[#52665C]">
                 <span>পণ্যের মূল্য ({formatBDT(unitPrice)} × {quantity})</span>
-                <span className="font-mono-num font-semibold text-[#F5F0E6]">{formatBDT(productTotal)}</span>
+                <span className="font-mono-num font-semibold text-[#0F1F17]">{formatBDT(productTotal)}</span>
               </div>
-              <div className="flex justify-between text-[#B9B3A7]">
+              <div className="flex justify-between text-[#52665C]">
                 <span>
                   ডেলিভারি চার্জ{selectedDelivery ? ` (${selectedDelivery.destinationName})` : ''}
                 </span>
-                <span className="font-mono-num font-semibold text-[#F5F0E6]">
+                <span className="font-mono-num font-semibold text-[#0F1F17]">
                   {!selectedDelivery
                     ? '—'
                     : selectedDelivery.charge === 0
@@ -1185,7 +1185,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </span>
               </div>
               {pricingBreakdown.codExtraCharge > 0 && (
-                <div className="flex justify-between text-[#E8CC8A]">
+                <div className="flex justify-between text-amber-800">
                   <span>COD অতিরিক্ত চার্জ</span>
                   <span className="font-mono-num font-semibold">
                     +{formatBDT(pricingBreakdown.codExtraCharge)}
@@ -1193,7 +1193,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </div>
               )}
               {pricingBreakdown.benefitDiscount > 0 && activeBenefit && (
-                <div className="flex justify-between text-[#68D391] font-semibold">
+                <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>
                     {activeBenefit.kind === 'voucher' ? 'ভাউচার ছাড়' : 'প্রোমো ছাড়'} ({activeBenefit.code})
                   </span>
@@ -1201,7 +1201,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </div>
               )}
               {pricingBreakdown.paymentDiscount > 0 && (
-                <div className="flex justify-between text-[#68D391] font-semibold">
+                <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>
                     {mfsPlan === 'delivery_advance'
                       ? 'ডেলিভারি অগ্রিম পেমেন্ট ছাড়'
@@ -1210,17 +1210,17 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   <span className="font-mono-num">-{formatBDT(pricingBreakdown.paymentDiscount)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center pt-2 border-t border-[#D6B36A]/40 text-sm">
-                <span className="font-bold text-[#F5F0E6]">সর্বমোট মূল্য</span>
-                <span className="font-mono-num font-bold text-[#D6B36A] text-base">{formatBDT(grandTotal)}</span>
+              <div className="flex justify-between items-center pt-2 border-t border-[#E5C158]/40 text-sm">
+                <span className="font-bold text-[#0F1F17]">সর্বমোট মূল্য</span>
+                <span className="font-mono-num font-bold text-[#0D3B26] text-base">{formatBDT(grandTotal)}</span>
               </div>
               {effectiveMfsMethod && mfsPlan === 'delivery_advance' && (
-                <div className="pt-1.5 border-t border-dashed border-[#D6B36A]/60 space-y-1 text-[11px]">
-                  <div className="flex justify-between font-bold text-[#D6B36A]">
+                <div className="pt-1.5 border-t border-dashed border-[#E5C158]/60 space-y-1 text-[11px]">
+                  <div className="flex justify-between font-bold text-[#0D3B26]">
                     <span>এখন পাঠাবেন (ডেলিভারি চার্জ)</span>
                     <span className="font-mono-num">{formatBDT(payNowAmount)}</span>
                   </div>
-                  <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                  <div className="flex justify-between font-semibold text-[#52665C]">
                     <span>পণ্য হাতে পেয়ে দিবেন</span>
                     <span className="font-mono-num">{formatBDT(pricingBreakdown.dueOnDeliveryAmount)}</span>
                   </div>
@@ -1229,7 +1229,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
             </div>
 
             {error && (
-              <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
                 {error}
               </div>
             )}
@@ -1244,12 +1244,12 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 missingTrxId ||
                 noPaymentMethodsAvailable
               }
-              className="w-full min-h-[50px] rounded-xl bg-[#1C1812] hover:bg-[#241E14] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 shadow-sm transition"
+              className="w-full min-h-[50px] rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 shadow-sm transition"
             >
               {effectiveMfsMethod ? (
-                <CheckCircle2 className="w-4 h-4 text-[#E8CC8A]" />
+                <CheckCircle2 className="w-4 h-4 text-[#42C995]" />
               ) : (
-                <ShoppingBag className="w-4 h-4 text-[#D6B36A]" />
+                <ShoppingBag className="w-4 h-4 text-[#E5C158]" />
               )}
               <span>
                 {submitting

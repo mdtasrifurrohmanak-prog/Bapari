@@ -287,7 +287,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
       ? 'rounded-lg shadow-lg border border-black/15'
       : supportSettings.panelStyle === 'elevated'
       ? 'rounded-2xl shadow-2xl border border-black/10'
-      : 'rounded-2xl shadow-xl border border-[#332A1D]';
+      : 'rounded-2xl shadow-xl border border-[#DCE5DF]';
 
   return (
     <div ref={rootRef} className="no-print">
@@ -355,7 +355,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                       className="w-full px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-black/[0.04] transition cursor-pointer text-left"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-9 h-9 rounded-lg bg-[#1C1812] text-white flex items-center justify-center shrink-0">
+                        <span className="w-9 h-9 rounded-lg bg-[#0D3B26] text-white flex items-center justify-center shrink-0">
                           <Phone className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
@@ -382,11 +382,11 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                             <a
                               key={item.id}
                               href={href || undefined}
-                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#1C1C1C] border border-[#332A1D] hover:border-[#D6B36A] text-[#F5F0E6] transition"
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white border border-[#DCE5DF] hover:border-[#0D3B26] text-[#0F1F17] transition"
                             >
                               <div className="min-w-0">
                                 {item.label && (
-                                  <div className="text-[10px] font-semibold text-[#B9B3A7] truncate">
+                                  <div className="text-[10px] font-semibold text-[#52665C] truncate">
                                     {item.label}
                                   </div>
                                 )}
@@ -394,7 +394,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                                   {item.value}
                                 </div>
                               </div>
-                              <span className="text-[11px] font-bold text-[#D6B36A] shrink-0">
+                              <span className="text-[11px] font-bold text-[#0D3B26] shrink-0">
                                 Call
                               </span>
                             </a>
@@ -415,9 +415,9 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full px-3 py-2.5 rounded-xl border border-black/10 bg-black/[0.02] hover:bg-[#278A57]/10 hover:border-[#16A34A]/40 flex items-center gap-2.5 transition"
+                      className="w-full px-3 py-2.5 rounded-xl border border-black/10 bg-black/[0.02] hover:bg-[#16A34A]/10 hover:border-[#16A34A]/40 flex items-center gap-2.5 transition"
                     >
-                      <span className="w-9 h-9 rounded-lg bg-[#278A57] text-white flex items-center justify-center shrink-0">
+                      <span className="w-9 h-9 rounded-lg bg-[#16A34A] text-white flex items-center justify-center shrink-0">
                         <WhatsAppBrandLogo className="w-5 h-5" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -437,7 +437,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                         className="w-full px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-black/[0.04] transition cursor-pointer text-left"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-9 h-9 rounded-lg bg-[#278A57] text-white flex items-center justify-center shrink-0">
+                          <span className="w-9 h-9 rounded-lg bg-[#16A34A] text-white flex items-center justify-center shrink-0">
                             <WhatsAppBrandLogo className="w-5 h-5" />
                           </span>
                           <div className="min-w-0">
@@ -465,11 +465,11 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#1C1C1C] border border-[#332A1D] hover:border-[#16A34A] text-[#F5F0E6] transition"
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white border border-[#DCE5DF] hover:border-[#16A34A] text-[#0F1F17] transition"
                             >
                               <div className="min-w-0">
                                 {item.label && (
-                                  <div className="text-[10px] font-semibold text-[#B9B3A7] truncate">
+                                  <div className="text-[10px] font-semibold text-[#52665C] truncate">
                                     {item.label}
                                   </div>
                                 )}
@@ -477,7 +477,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                                   {item.value}
                                 </div>
                               </div>
-                              <span className="text-[11px] font-bold text-[#68D391] shrink-0">
+                              <span className="text-[11px] font-bold text-[#15803D] shrink-0">
                                 Chat
                               </span>
                             </a>
@@ -514,7 +514,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                       href={buildSupportEmailHref(emails[0].value)}
                       className="w-full px-3 py-2.5 rounded-xl border border-black/10 bg-black/[0.02] hover:bg-black/[0.05] flex items-center gap-2.5 transition"
                     >
-                      <span className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] text-[#D6B36A] flex items-center justify-center shrink-0">
+                      <span className="w-9 h-9 rounded-lg bg-[#0F1F17] text-white flex items-center justify-center shrink-0">
                         <Mail className="w-4 h-4" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -532,7 +532,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                         className="w-full px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-black/[0.04] transition cursor-pointer text-left"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] text-[#D6B36A] flex items-center justify-center shrink-0">
+                          <span className="w-9 h-9 rounded-lg bg-[#0F1F17] text-white flex items-center justify-center shrink-0">
                             <Mail className="w-4 h-4" />
                           </span>
                           <div className="min-w-0">
@@ -555,17 +555,17 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
                             <a
                               key={item.id}
                               href={buildSupportEmailHref(item.value)}
-                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#1C1C1C] border border-[#332A1D] hover:border-[#D6B36A] text-[#F5F0E6] transition"
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white border border-[#DCE5DF] hover:border-[#0D3B26] text-[#0F1F17] transition"
                             >
                               <div className="min-w-0">
                                 {item.label && (
-                                  <div className="text-[10px] font-semibold text-[#B9B3A7] truncate">
+                                  <div className="text-[10px] font-semibold text-[#52665C] truncate">
                                     {item.label}
                                   </div>
                                 )}
                                 <div className="text-xs font-bold truncate">{item.value}</div>
                               </div>
-                              <span className="text-[11px] font-bold text-[#D6B36A] shrink-0">
+                              <span className="text-[11px] font-bold text-[#0D3B26] shrink-0">
                                 Mail
                               </span>
                             </a>
@@ -601,7 +601,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({
           color: supportSettings.buttonIconColor,
           zIndex: 38,
         }}
-        className="rounded-full shadow-[0_8px_24px_rgba(7,26,18,0.28)] border-2 border-white/25 flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B36A]"
+        className="rounded-full shadow-[0_8px_24px_rgba(7,26,18,0.28)] border-2 border-white/25 flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3B26]"
       >
         {open ? (
           <X className="w-6 h-6 pointer-events-none" />

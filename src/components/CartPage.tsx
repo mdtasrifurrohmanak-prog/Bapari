@@ -237,51 +237,51 @@ export const CartPage: React.FC<CartPageProps> = ({
     const remainingCount = cartItems.length;
     return (
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-5">
-        <div className="bg-[#1C1C1C] rounded-3xl border border-[#332A1D] p-6 sm:p-8 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-[#278A57]/15 text-[#D6B36A] mx-auto flex items-center justify-center">
+        <div className="bg-white rounded-3xl border border-[#DCE5DF] p-6 sm:p-8 text-center space-y-4">
+          <div className="w-16 h-16 rounded-full bg-[#E7F4EC] text-[#0D3B26] mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-9 h-9" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-xl font-extrabold text-[#F5F0E6]">
+            <h2 className="text-xl font-extrabold text-[#082819]">
               অর্ডার রিকোয়েস্ট সফলভাবে জমা হয়েছে!
             </h2>
-            <p className="text-sm text-[#B9B3A7]">
+            <p className="text-sm text-[#52665C]">
               রিকোয়েস্ট আইডি:{' '}
-              <span className="font-extrabold text-[#D6B36A] tabular-nums">
+              <span className="font-extrabold text-[#0D3B26] tabular-nums">
                 {submittedOrder.requestId}
               </span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#332A1D] bg-[#111111] p-4 text-left space-y-2 text-xs">
+          <div className="rounded-2xl border border-[#DCE5DF] bg-[#F7F9F8] p-4 text-left space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-[#B9B3A7]">মোট নির্বাচিত পণ্য</span>
-              <span className="font-bold text-[#F5F0E6] tabular-nums">
+              <span className="text-[#52665C]">মোট নির্বাচিত পণ্য</span>
+              <span className="font-bold text-[#0F1F17] tabular-nums">
                 {submittedOrder.cartItems?.length ?? 1}টি আইটেম ({submittedOrder.totalItemQuantity ?? submittedOrder.quantity}টি পিস)
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#B9B3A7]">পণ্যের মোট মূল্য</span>
-              <span className="font-bold text-[#F5F0E6] tabular-nums">
+              <span className="text-[#52665C]">পণ্যের মোট মূল্য</span>
+              <span className="font-bold text-[#0F1F17] tabular-nums">
                 {formatBDT(submittedOrder.subtotal ?? submittedOrder.adminFinalPrice)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#B9B3A7]">ডেলিভারি চার্জ</span>
-              <span className="font-bold text-[#D6B36A] tabular-nums">
+              <span className="text-[#52665C]">ডেলিভারি চার্জ</span>
+              <span className="font-bold text-[#0D3B26] tabular-nums">
                 {formatBDT(submittedOrder.deliveryCharge)}
               </span>
             </div>
-            <div className="pt-2 border-t border-[#332A1D] flex justify-between text-sm">
-              <span className="font-bold text-[#F5F0E6]">সর্বমোট</span>
-              <span className="font-extrabold text-[#D6B36A] tabular-nums">
+            <div className="pt-2 border-t border-[#DCE5DF] flex justify-between text-sm">
+              <span className="font-bold text-[#082819]">সর্বমোট</span>
+              <span className="font-extrabold text-[#0D3B26] tabular-nums">
                 {formatBDT(submittedOrder.finalTotal)}
               </span>
             </div>
           </div>
 
           {remainingCount > 0 && (
-            <p className="text-xs font-semibold text-[#D6B36A] bg-[#278A57]/15 border border-[#B6D7C2] rounded-xl px-3.5 py-2">
+            <p className="text-xs font-semibold text-[#0D3B26] bg-[#E7F4EC] border border-[#B6D7C2] rounded-xl px-3.5 py-2">
               আপনার আনসিলেক্ট করা {remainingCount}টি পণ্য কার্টে নিরাপদে সংরক্ষিত আছে।
             </p>
           )}
@@ -294,7 +294,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                   setSubmittedOrder(null);
                   onViewOrders();
                 }}
-                className="flex-1 min-h-[46px] rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-bold transition"
+                className="flex-1 min-h-[46px] rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-bold transition"
               >
                 আমার অর্ডার দেখুন
               </button>
@@ -305,7 +305,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                   setSubmittedOrder(null);
                   onRequireLogin();
                 }}
-                className="flex-1 min-h-[46px] rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-bold transition"
+                className="flex-1 min-h-[46px] rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-bold transition"
               >
                 অর্ডার ট্র্যাক করতে লগইন করুন
               </button>
@@ -313,7 +313,7 @@ export const CartPage: React.FC<CartPageProps> = ({
             <button
               type="button"
               onClick={() => setSubmittedOrder(null)}
-              className="flex-1 min-h-[46px] rounded-2xl border border-[#332A1D] bg-[#1C1C1C] hover:bg-[#242424] text-[#F5F0E6] text-sm font-bold transition"
+              className="flex-1 min-h-[46px] rounded-2xl border border-[#DCE5DF] bg-white hover:bg-[#F7F9F8] text-[#082819] text-sm font-bold transition"
             >
               {remainingCount > 0 ? 'কার্টে ফিরে যান' : 'শপিং চালিয়ে যান'}
             </button>
@@ -331,17 +331,17 @@ export const CartPage: React.FC<CartPageProps> = ({
           <button
             type="button"
             onClick={onBackToShop}
-            className="w-10 h-10 rounded-full border border-[#332A1D] bg-[#1C1C1C] hover:border-[#D6B36A] text-[#F5F0E6] flex items-center justify-center transition"
+            className="w-10 h-10 rounded-full border border-[#DCE5DF] bg-white hover:border-[#0D3B26] text-[#082819] flex items-center justify-center transition"
             aria-label="শপে ফিরে যান"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#F5F0E6] flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-[#D6B36A]" />
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#082819] flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5 text-[#0D3B26]" />
               <span>শপিং কার্ট</span>
             </h1>
-            <p className="text-xs text-[#B9B3A7] tabular-nums">
+            <p className="text-xs text-[#52665C] tabular-nums">
               মোট {summary.totalCartItems}টি আইটেম ({summary.totalCartQuantity}টি পণ্য)
               {summary.selectedCount > 0 && ` · নির্বাচিত ${summary.selectedQuantity}টি পণ্য`}
             </p>
@@ -352,7 +352,7 @@ export const CartPage: React.FC<CartPageProps> = ({
           <button
             type="button"
             onClick={onRequireLogin}
-            className="text-xs font-bold text-[#D6B36A] bg-[#278A57]/15 border border-[#B6D7C2] rounded-xl px-3.5 min-h-[38px] hover:bg-[#d8eee0] transition"
+            className="text-xs font-bold text-[#0D3B26] bg-[#E7F4EC] border border-[#B6D7C2] rounded-xl px-3.5 min-h-[38px] hover:bg-[#d8eee0] transition"
           >
             অন্য ডিভাইসে কার্ট সিঙ্ক করতে লগইন করুন
           </button>
@@ -361,26 +361,26 @@ export const CartPage: React.FC<CartPageProps> = ({
 
       {/* Empty State */}
       {loadingCart && cartItems.length === 0 ? (
-        <div className="bg-[#1C1C1C] rounded-3xl border border-[#332A1D] p-12 text-center">
-          <p className="text-sm font-semibold text-[#B9B3A7]">কার্ট লোড হচ্ছে...</p>
+        <div className="bg-white rounded-3xl border border-[#DCE5DF] p-12 text-center">
+          <p className="text-sm font-semibold text-[#52665C]">কার্ট লোড হচ্ছে...</p>
         </div>
       ) : resolvedItems.length === 0 ? (
-        <div className="bg-[#1C1C1C] rounded-3xl border border-[#332A1D] p-10 sm:p-14 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-[#181818] text-[#D6B36A] mx-auto flex items-center justify-center">
+        <div className="bg-white rounded-3xl border border-[#DCE5DF] p-10 sm:p-14 text-center space-y-4">
+          <div className="w-16 h-16 rounded-full bg-[#F1F5F3] text-[#0D3B26] mx-auto flex items-center justify-center">
             <ShoppingBag className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-extrabold text-[#F5F0E6]">
+            <h2 className="text-lg font-extrabold text-[#082819]">
               আপনার শপিং কার্ট খালি
             </h2>
-            <p className="text-sm text-[#B9B3A7] max-w-sm mx-auto">
+            <p className="text-sm text-[#52665C] max-w-sm mx-auto">
               পছন্দের পণ্যগুলোর কার্ট আইকনে ক্লিক করে এখানে যুক্ত করুন এবং একসাথে নির্বাচিত পণ্য অর্ডার করুন।
             </p>
           </div>
           <button
             type="button"
             onClick={onBackToShop}
-            className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-bold transition"
+            className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-bold transition"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>পণ্য দেখুন</span>
@@ -391,19 +391,19 @@ export const CartPage: React.FC<CartPageProps> = ({
           {/* Left Column: Selection Bar + Cart Item Cards */}
           <div className="lg:col-span-8 space-y-3">
             {/* Select All / Deselect All Bar */}
-            <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white rounded-2xl border border-[#DCE5DF] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleToggleAll}
-                className="inline-flex items-center gap-2.5 text-sm font-bold text-[#F5F0E6]"
+                className="inline-flex items-center gap-2.5 text-sm font-bold text-[#082819]"
               >
                 <span
                   className={`w-5 h-5 rounded-md border flex items-center justify-center transition ${
                     summary.allSelected
-                      ? 'bg-[#1C1812] border-[#D6B36A] text-white'
+                      ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
                       : summary.someSelected
-                        ? 'bg-[#D6B36A]/15 border-[#D6B36A] text-[#D6B36A]'
-                        : 'bg-[#1C1C1C] border-[#4A3A24]'
+                        ? 'bg-[#0D3B26]/15 border-[#0D3B26] text-[#0D3B26]'
+                        : 'bg-white border-[#CBD5E1]'
                   }`}
                 >
                   {(summary.allSelected || summary.someSelected) && (
@@ -415,8 +415,8 @@ export const CartPage: React.FC<CartPageProps> = ({
                 </span>
               </button>
 
-              <span className="text-xs font-semibold text-[#B9B3A7] tabular-nums">
-                নির্বাচিত: <strong className="text-[#D6B36A]">{summary.selectedCount}</strong> / {availableItemIds.length} আইটেম ({summary.selectedQuantity}টি পিস)
+              <span className="text-xs font-semibold text-[#52665C] tabular-nums">
+                নির্বাচিত: <strong className="text-[#0D3B26]">{summary.selectedCount}</strong> / {availableItemIds.length} আইটেম ({summary.selectedQuantity}টি পিস)
               </span>
             </div>
 
@@ -436,10 +436,10 @@ export const CartPage: React.FC<CartPageProps> = ({
                   key={item.id}
                   className={`bg-white rounded-2xl border p-3.5 sm:p-4 transition ${
                     !isAvailable
-                      ? 'border-dashed border-[#D64545]/45 bg-[#D64545]/15 opacity-80'
+                      ? 'border-dashed border-rose-200 bg-rose-50/40 opacity-80'
                       : isSelected
-                        ? 'border-[#D6B36A]/50 ring-1 ring-[#D6B36A]/15'
-                        : 'border-[#332A1D]'
+                        ? 'border-[#0D3B26]/50 ring-1 ring-[#0D3B26]/15'
+                        : 'border-[#DCE5DF]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -450,10 +450,10 @@ export const CartPage: React.FC<CartPageProps> = ({
                       onClick={() => onToggleSelected(item.id, !item.selected)}
                       className={`mt-1 w-6 h-6 rounded-lg border shrink-0 flex items-center justify-center transition ${
                         !isAvailable
-                          ? 'border-[#4A3A24] bg-[#E8EEEA] cursor-not-allowed'
+                          ? 'border-[#CBD5E1] bg-[#E8EEEA] cursor-not-allowed'
                           : isSelected
-                            ? 'bg-[#1C1812] border-[#D6B36A] text-white'
-                            : 'bg-[#1C1C1C] border-[#4A3A24] hover:border-[#D6B36A]'
+                            ? 'bg-[#0D3B26] border-[#0D3B26] text-white'
+                            : 'bg-white border-[#CBD5E1] hover:border-[#0D3B26]'
                       }`}
                       aria-label={isSelected ? 'আনসিলেক্ট করুন' : 'সিলেক্ট করুন'}
                     >
@@ -461,7 +461,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                     </button>
 
                     {/* Thumbnail */}
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#181818] border border-[#E5ECE8] shrink-0">
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#F1F5F3] border border-[#E5ECE8] shrink-0">
                       {product?.imageDataUrl ? (
                         <img
                           src={product.imageDataUrl}
@@ -470,7 +470,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#B9B3A7]">
+                        <div className="w-full h-full flex items-center justify-center text-[#52665C]">
                           <Package className="w-7 h-7" />
                         </div>
                       )}
@@ -480,15 +480,15 @@ export const CartPage: React.FC<CartPageProps> = ({
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="text-sm sm:text-base font-bold text-[#F5F0E6] line-clamp-2 leading-snug">
+                          <h3 className="text-sm sm:text-base font-bold text-[#0F1F17] line-clamp-2 leading-snug">
                             {product?.name || 'পণ্যটি আর উপলব্ধ নেই'}
                           </h3>
-                          <p className="text-[11px] font-medium text-[#B9B3A7] mt-0.5 tabular-nums">
+                          <p className="text-[11px] font-medium text-[#52665C] mt-0.5 tabular-nums">
                             কোড: {product?.code || item.productId}
                             {variantText && ` · ${variantText}`}
                           </p>
                           {!isAvailable && (
-                            <p className="text-[11px] font-bold text-[#F87171] mt-0.5">
+                            <p className="text-[11px] font-bold text-rose-600 mt-0.5">
                               বর্তমানে স্টক/বিক্রি বন্ধ রয়েছে
                             </p>
                           )}
@@ -502,14 +502,14 @@ export const CartPage: React.FC<CartPageProps> = ({
                                 setConfirmRemoveId(null);
                                 onRemoveItem(item.id);
                               }}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-[#D64545] text-white text-[11px] font-bold"
+                              className="min-h-[32px] px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold"
                             >
                               মুছুন
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmRemoveId(null)}
-                              className="min-h-[32px] px-2 rounded-lg border border-[#4A3A24] bg-[#1C1C1C] text-[11px] font-semibold text-[#B9B3A7]"
+                              className="min-h-[32px] px-2 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#52665C]"
                             >
                               না
                             </button>
@@ -518,7 +518,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmRemoveId(item.id)}
-                            className="w-9 h-9 rounded-xl border border-transparent hover:border-[#D64545]/45 hover:bg-[#D64545]/20 text-[#B9B3A7] hover:text-[#F87171] flex items-center justify-center shrink-0 transition"
+                            className="w-9 h-9 rounded-xl border border-transparent hover:border-rose-200 hover:bg-rose-50 text-[#64748B] hover:text-rose-600 flex items-center justify-center shrink-0 transition"
                             aria-label="কার্ট থেকে বাদ দিন"
                             title="কার্ট থেকে বাদ দিন"
                           >
@@ -532,11 +532,11 @@ export const CartPage: React.FC<CartPageProps> = ({
                         <div>
                           {hasFixedPrice ? (
                             <div className="flex items-baseline gap-2">
-                              <span className="text-sm sm:text-base font-extrabold text-[#D6B36A] tabular-nums">
+                              <span className="text-sm sm:text-base font-extrabold text-[#0D3B26] tabular-nums">
                                 {formatBDT(lineTotal)}
                               </span>
                               {item.quantity > 1 && (
-                                <span className="text-[11px] text-[#B9B3A7] tabular-nums">
+                                <span className="text-[11px] text-[#52665C] tabular-nums">
                                   ({formatBDT(unitPrice)} × {item.quantity})
                                 </span>
                               )}
@@ -548,24 +548,24 @@ export const CartPage: React.FC<CartPageProps> = ({
                           )}
                         </div>
 
-                        <div className="flex items-center border border-[#4A3A24] rounded-xl overflow-hidden h-[38px] bg-[#111111]">
+                        <div className="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden h-[38px] bg-[#F7F9F8]">
                           <button
                             type="button"
                             disabled={item.quantity <= 1 || !isAvailable}
                             onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
-                            className="w-9 h-full flex items-center justify-center text-[#F5F0E6] hover:bg-[#278A57]/20 disabled:opacity-40 transition"
+                            className="w-9 h-full flex items-center justify-center text-[#0F1F17] hover:bg-[#E7F4EC] disabled:opacity-40 transition"
                             aria-label="পরিমাণ কমান"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="min-w-[36px] text-center font-extrabold text-sm tabular-nums text-[#F5F0E6]">
+                          <span className="min-w-[36px] text-center font-extrabold text-sm tabular-nums text-[#082819]">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             disabled={item.quantity >= 100 || !isAvailable}
                             onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
-                            className="w-9 h-full flex items-center justify-center text-[#F5F0E6] hover:bg-[#278A57]/20 disabled:opacity-40 transition"
+                            className="w-9 h-full flex items-center justify-center text-[#0F1F17] hover:bg-[#E7F4EC] disabled:opacity-40 transition"
                             aria-label="পরিমাণ বাড়ান"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -580,8 +580,8 @@ export const CartPage: React.FC<CartPageProps> = ({
 
             {/* Delivery Rules Reference Strip */}
             {quantityConfig.enabled && activeRules.length > 0 && (
-              <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#D6B36A]">
+              <div className="bg-white rounded-2xl border border-[#DCE5DF] p-4 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0D3B26]">
                   <Truck className="w-4 h-4" />
                   <span>পরিমাণ-ভিত্তিক ডেলিভারি চার্জ তালিকা</span>
                 </div>
@@ -593,11 +593,11 @@ export const CartPage: React.FC<CartPageProps> = ({
                         key={rule.id}
                         className={`rounded-xl border px-2.5 py-2 text-center transition ${
                           isMatched
-                            ? 'border-[#D6B36A] bg-[#1C1812] text-white'
-                            : 'border-[#332A1D] bg-[#111111] text-[#F5F0E6]'
+                            ? 'border-[#0D3B26] bg-[#0D3B26] text-white'
+                            : 'border-[#DCE5DF] bg-[#F7F9F8] text-[#0F1F17]'
                         }`}
                       >
-                        <p className={`text-[11px] font-semibold tabular-nums ${isMatched ? 'text-[#E8CC8A]' : 'text-[#B9B3A7]'}`}>
+                        <p className={`text-[11px] font-semibold tabular-nums ${isMatched ? 'text-[#F2D779]' : 'text-[#52665C]'}`}>
                           {formatRuleRangeBn(rule)}
                         </p>
                         <p className="text-xs font-extrabold tabular-nums mt-0.5">
@@ -615,17 +615,17 @@ export const CartPage: React.FC<CartPageProps> = ({
               <form
                 id="cart-checkout-section"
                 onSubmit={handleSubmitOrder}
-                className="bg-[#1C1C1C] rounded-3xl border-2 border-[#D6B36A]/25 p-5 sm:p-6 space-y-4"
+                className="bg-white rounded-3xl border-2 border-[#0D3B26]/25 p-5 sm:p-6 space-y-4"
               >
-                <div className="flex items-center gap-2 text-[#F5F0E6]">
-                  <MapPin className="w-5 h-5 text-[#D6B36A]" />
+                <div className="flex items-center gap-2 text-[#082819]">
+                  <MapPin className="w-5 h-5 text-[#0D3B26]" />
                   <h2 className="text-base font-extrabold">
                     ডেলিভারি তথ্য ও অর্ডার নিশ্চিতকরণ
                   </h2>
                 </div>
 
                 {error && (
-                  <div className="rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 px-3.5 py-2.5 text-xs font-semibold text-[#F87171] flex items-start gap-2">
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
@@ -633,35 +633,35 @@ export const CartPage: React.FC<CartPageProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                   <label className="space-y-1">
-                    <span className="font-bold text-[#F5F0E6]">আপনার পূর্ণ নাম *</span>
+                    <span className="font-bold text-[#0F1F17]">আপনার পূর্ণ নাম *</span>
                     <input
                       type="text"
                       required
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="যেমন: মোঃ তাসনিম আহমেদ"
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-bold text-[#F5F0E6]">মোবাইল নম্বর *</span>
+                    <span className="font-bold text-[#0F1F17]">মোবাইল নম্বর *</span>
                     <input
                       type="tel"
                       required
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="01XXXXXXXXX"
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm tabular-nums focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm tabular-nums focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-bold text-[#F5F0E6]">জেলা *</span>
+                    <span className="font-bold text-[#0F1F17]">জেলা *</span>
                     <select
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
                     >
                       {BD_DISTRICTS.map((d) => (
                         <option key={d} value={d}>
@@ -672,60 +672,60 @@ export const CartPage: React.FC<CartPageProps> = ({
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-bold text-[#F5F0E6]">উপজেলা / থানা *</span>
+                    <span className="font-bold text-[#0F1F17]">উপজেলা / থানা *</span>
                     <input
                       type="text"
                       required
                       value={upazila}
                       onChange={(e) => setUpazila(e.target.value)}
                       placeholder="উপজেলা বা থানার নাম"
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
 
                   <label className="space-y-1 sm:col-span-2">
-                    <span className="font-bold text-[#F5F0E6]">গ্রাম / এলাকা / বাজার *</span>
+                    <span className="font-bold text-[#0F1F17]">গ্রাম / এলাকা / বাজার *</span>
                     <input
                       type="text"
                       required
                       value={villageArea}
                       onChange={(e) => setVillageArea(e.target.value)}
                       placeholder="গ্রাম, মহল্লা বা এলাকার নাম"
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
 
                   <label className="space-y-1 sm:col-span-2">
-                    <span className="font-bold text-[#F5F0E6]">বিস্তারিত ঠিকানা (ঐচ্ছিক)</span>
+                    <span className="font-bold text-[#0F1F17]">বিস্তারিত ঠিকানা (ঐচ্ছিক)</span>
                     <input
                       type="text"
                       value={fullAddress}
                       onChange={(e) => setFullAddress(e.target.value)}
                       placeholder="বাড়ি নং, রোড নং, নিকটস্থ ল্যান্ডমার্ক"
-                      className="checkout-input w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
 
                   <label className="space-y-1 sm:col-span-2">
-                    <span className="font-bold text-[#F5F0E6]">অতিরিক্ত নির্দেশনা (ঐচ্ছিক)</span>
+                    <span className="font-bold text-[#0F1F17]">অতিরিক্ত নির্দেশনা (ঐচ্ছিক)</span>
                     <textarea
                       rows={2}
                       maxLength={400}
                       value={customerNote}
                       onChange={(e) => setCustomerNote(e.target.value)}
                       placeholder="যেমন: বিকেলে ডেলিভারি দিলে ভালো হয়..."
-                      className="checkout-input w-full rounded-xl border border-[#4A3A24] px-3 py-2 text-sm focus:outline-none focus:border-[#D6B36A]"
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm focus:outline-none focus:border-[#0D3B26]"
                     />
                   </label>
                 </div>
 
                 {/* Selected Items Quick Summary */}
-                <div className="rounded-xl bg-[#111111] border border-[#332A1D] p-3 text-xs space-y-1.5">
-                  <p className="font-bold text-[#D6B36A]">
+                <div className="rounded-xl bg-[#F7F9F8] border border-[#DCE5DF] p-3 text-xs space-y-1.5">
+                  <p className="font-bold text-[#0D3B26]">
                     শুধুমাত্র নির্বাচিত {summary.selectedCount}টি আইটেম ({summary.selectedQuantity}টি পিস) অর্ডারে যুক্ত হবে:
                   </p>
                   {summary.selectedItems.map((entry) => (
-                    <div key={entry.item.id} className="flex justify-between gap-2 text-[#F5F0E6]">
+                    <div key={entry.item.id} className="flex justify-between gap-2 text-[#0F1F17]">
                       <span className="truncate">
                         {entry.product?.name}
                         {(entry.displaySize || entry.displayColor) &&
@@ -745,16 +745,16 @@ export const CartPage: React.FC<CartPageProps> = ({
                     type="button"
                     disabled={submitting}
                     onClick={() => setShowCheckoutForm(false)}
-                    className="sm:w-36 min-h-[48px] rounded-2xl border border-[#4A3A24] bg-[#1C1C1C] text-xs font-bold text-[#B9B3A7]"
+                    className="sm:w-36 min-h-[48px] rounded-2xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#52665C]"
                   >
                     পিছনে যান
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex-1 min-h-[48px] rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition disabled:opacity-60"
+                    className="flex-1 min-h-[48px] rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition disabled:opacity-60"
                   >
-                    <CheckCircle2 className="w-4 h-4 text-[#E8CC8A]" />
+                    <CheckCircle2 className="w-4 h-4 text-[#42C995]" />
                     <span>
                       {submitting
                         ? 'অর্ডার জমা হচ্ছে...'
@@ -768,58 +768,58 @@ export const CartPage: React.FC<CartPageProps> = ({
 
           {/* Right Column: Sticky Order Summary */}
           <div className="lg:col-span-4 lg:sticky lg:top-20">
-            <div className="bg-[#1C1C1C] rounded-3xl border border-[#332A1D] p-5 space-y-4">
-              <h2 className="text-base font-extrabold text-[#F5F0E6]">
+            <div className="bg-white rounded-3xl border border-[#DCE5DF] p-5 space-y-4">
+              <h2 className="text-base font-extrabold text-[#082819]">
                 অর্ডার সামারি
               </h2>
 
               <div className="space-y-2.5 text-sm">
-                <div className="flex items-center justify-between text-[#B9B3A7]">
+                <div className="flex items-center justify-between text-[#52665C]">
                   <span>নির্বাচিত আইটেম</span>
-                  <span className="font-bold text-[#F5F0E6] tabular-nums">
+                  <span className="font-bold text-[#0F1F17] tabular-nums">
                     {summary.selectedCount}টি ({summary.selectedQuantity} পিস)
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[#B9B3A7]">
+                <div className="flex items-center justify-between text-[#52665C]">
                   <span>পণ্যের মোট মূল্য</span>
-                  <span className="font-bold text-[#F5F0E6] tabular-nums">
+                  <span className="font-bold text-[#0F1F17] tabular-nums">
                     {formatBDT(summary.productSubtotal)}
                   </span>
                 </div>
 
-                <div className="flex items-start justify-between gap-2 text-[#B9B3A7]">
+                <div className="flex items-start justify-between gap-2 text-[#52665C]">
                   <div>
                     <span className="block">ডেলিভারি চার্জ</span>
                     {summary.selectedQuantity > 0 && (
-                      <span className="text-[11px] text-[#D6B36A] font-semibold">
+                      <span className="text-[11px] text-[#0D3B26] font-semibold">
                         {deliveryCalc.labelBn}
                       </span>
                     )}
                   </div>
-                  <span className="font-bold text-[#D6B36A] tabular-nums shrink-0">
+                  <span className="font-bold text-[#0D3B26] tabular-nums shrink-0">
                     {summary.selectedQuantity > 0 ? formatBDT(deliveryCalc.charge) : formatBDT(0)}
                   </span>
                 </div>
 
                 {summary.hasNegotiableItem && (
-                  <p className="rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 px-3 py-2 text-[11px] font-semibold text-[#E8CC8A]">
+                  <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-800">
                     নির্বাচিত কিছু পণ্যের দাম আলোচনা সাপেক্ষে। অ্যাডমিন চূড়ান্ত মূল্য নির্ধারণ করে আপনাকে জানাবে।
                   </p>
                 )}
 
-                <div className="pt-3 border-t border-[#332A1D] flex items-center justify-between">
-                  <span className="text-base font-extrabold text-[#F5F0E6]">
+                <div className="pt-3 border-t border-[#DCE5DF] flex items-center justify-between">
+                  <span className="text-base font-extrabold text-[#082819]">
                     সর্বমোট
                   </span>
-                  <span className="text-xl font-extrabold text-[#D6B36A] tabular-nums">
+                  <span className="text-xl font-extrabold text-[#0D3B26] tabular-nums">
                     {formatBDT(summary.selectedQuantity > 0 ? grandTotal : 0)}
                   </span>
                 </div>
               </div>
 
               {error && !showCheckoutForm && (
-                <div className="rounded-xl border border-[#D64545]/45 bg-[#D64545]/15 px-3 py-2 text-xs font-semibold text-[#F87171]">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                   {error}
                 </div>
               )}
@@ -829,14 +829,14 @@ export const CartPage: React.FC<CartPageProps> = ({
                   type="button"
                   disabled={summary.selectedCount === 0}
                   onClick={handleStartOrder}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#1C1812] hover:bg-[#111111] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="w-full min-h-[48px] rounded-2xl bg-[#0D3B26] hover:bg-[#082819] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#E8CC8A]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#42C995]" />
                   <span>অর্ডার কনফার্ম করুন</span>
                 </button>
               )}
 
-              <p className="text-[11px] text-[#B9B3A7] text-center leading-relaxed">
+              <p className="text-[11px] text-[#52665C] text-center leading-relaxed">
                 শুধুমাত্র টিক চিহ্ন দেওয়া পণ্যগুলো অর্ডারে যাবে। বাকি পণ্য কার্টে সংরক্ষিত থাকবে।
               </p>
             </div>

@@ -121,7 +121,7 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
           type="button"
           onClick={() => handleScrollBy(-1)}
           aria-label={lang === 'en' ? 'Previous categories' : 'আগের ক্যাটাগরি'}
-          className="hidden sm:flex items-center justify-center absolute -left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#1C1C1C]/95 text-[#D6B36A] border border-[#4A3A24] shadow-md hover:bg-[#D6B36A] hover:text-[#111111] transition cursor-pointer"
+          className="hidden sm:flex items-center justify-center absolute -left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 text-[#0D3B26] border border-[#DCE5DF] shadow-md hover:bg-[#0D3B26] hover:text-white transition cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -153,10 +153,10 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                 if (dragStateRef.current.moved) return;
                 onSelect(cat);
               }}
-              className={`group relative overflow-hidden rounded-2xl shrink-0 snap-start w-[calc((100%-16px)/3)] sm:w-[calc((100%-24px)/3)] max-w-none flex-[0_0_calc((100%-16px)/3)] sm:flex-[0_0_calc((100%-24px)/3)] h-[100px] sm:h-[120px] min-w-0 p-0 bg-[#1C1C1C] border transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+              className={`group relative overflow-hidden rounded-2xl shrink-0 snap-start w-[calc((100%-16px)/3)] sm:w-[calc((100%-24px)/3)] max-w-none flex-[0_0_calc((100%-16px)/3)] sm:flex-[0_0_calc((100%-24px)/3)] h-[100px] sm:h-[120px] min-w-0 p-0 bg-[#0D3B26] border transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                 isSelected
-                  ? 'border-[#E8CC8A] ring-2 ring-[#D6B36A]/80 shadow-[0_6px_22px_rgba(214,179,106,0.28)]'
-                  : 'border-[#4A3A24]/80 hover:border-[#D6B36A] hover:shadow-[0_6px_20px_rgba(214,179,106,0.18)]'
+                  ? 'border-[#F2D779] ring-2 ring-[#C9A227]/75 shadow-md'
+                  : 'border-[#DCE5DF] hover:border-[#C9A227]/80 shadow-xs'
               }`}
             >
               {/* Full-bleed category image covering 100% of card area */}
@@ -201,7 +201,7 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
           type="button"
           onClick={() => handleScrollBy(1)}
           aria-label={lang === 'en' ? 'Next categories' : 'পরবর্তী ক্যাটাগরি'}
-          className="hidden sm:flex items-center justify-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#1C1C1C]/95 text-[#D6B36A] border border-[#4A3A24] shadow-md hover:bg-[#D6B36A] hover:text-[#111111] transition cursor-pointer"
+          className="hidden sm:flex items-center justify-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 text-[#0D3B26] border border-[#DCE5DF] shadow-md hover:bg-[#0D3B26] hover:text-white transition cursor-pointer"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

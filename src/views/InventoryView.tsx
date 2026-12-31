@@ -652,15 +652,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#F5F0E6]">
+            <h2 className="text-lg font-bold text-[#0F1F17]">
               {activeMainCategory === 'all'
                 ? `পণ্য ও স্টক ইনভেন্টরি (${scopedProducts.length})`
                 : `${getCategoryMeta(activeMainCategory).fullLabel} — পণ্য ও স্টক (${scopedProducts.length})`}
             </h2>
-            <p className="text-xs text-[#B9B3A7]">
+            <p className="text-xs text-[#52665C]">
               {isOwner
                 ? 'জুতা, পাঞ্জাবি ও থ্রি পিসের পণ্য, বিক্রয়মূল্য, ক্রয়মূল্য ও স্টক আলাদাভাবে পরিচালনা করুন'
                 : showPurchasePrice
@@ -680,7 +680,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         : filtered;
                     setBarcodeModalProducts(targets);
                   }}
-                  className="min-h-[44px] px-3.5 rounded-xl border border-[#D6B36A]/30 bg-[#F6FAF7] text-[#D6B36A] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#278A57]/20 whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-xl border border-[#0D3B26]/30 bg-[#F6FAF7] text-[#0D3B26] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#ECFDF5] whitespace-nowrap"
                 >
                   <Barcode className="w-4 h-4" />
                   <span>
@@ -699,8 +699,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   }}
                   className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                     selectionMode
-                      ? 'bg-[#D64545]/15 border-[#D64545]/55 text-[#F87171]'
-                      : 'bg-[#1C1C1C] border-[#4A3A24] text-[#F5F0E6] hover:bg-[#242424]'
+                      ? 'bg-rose-50 border-rose-300 text-rose-700'
+                      : 'bg-white border-[#CBD5E1] text-[#0F1F17] hover:bg-[#F7F9F8]'
                   }`}
                 >
                   <Trash2 className="w-4 h-4" />
@@ -710,7 +710,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="min-h-[44px] px-4 rounded-xl bg-[#1C1812] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#241E14] whitespace-nowrap"
+                className="min-h-[44px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#145335] whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>
@@ -730,8 +730,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             onClick={() => setActiveMainCategory('all')}
             className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition ${
               activeMainCategory === 'all'
-                ? 'bg-[#1C1812] text-white border-[#D6B36A]'
-                : 'bg-[#111111] text-[#F5F0E6] border-[#332A1D] hover:border-[#D6B36A]/40'
+                ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                : 'bg-[#F7F9F8] text-[#0F1F17] border-[#DCE5DF] hover:border-[#0D3B26]/40'
             }`}
           >
             সব পণ্য ({products.length})
@@ -746,12 +746,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 onClick={() => setActiveMainCategory(mc.id)}
                 className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#1C1812] text-white border-[#D6B36A]'
-                    : 'bg-[#111111] text-[#F5F0E6] border-[#332A1D] hover:border-[#D6B36A]/40'
+                    ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                    : 'bg-[#F7F9F8] text-[#0F1F17] border-[#DCE5DF] hover:border-[#0D3B26]/40'
                 }`}
               >
                 <span>{mc.labelBn} ({mc.labelEn})</span>
-                <span className={`font-mono-num ${active ? 'text-[#E8CC8A]' : 'text-[#B9B3A7]'}`}>
+                <span className={`font-mono-num ${active ? 'text-[#F2D779]' : 'text-[#52665C]'}`}>
                   {countInfo.products}
                 </span>
               </button>
@@ -761,23 +761,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         {/* Category Stock Isolation Metrics */}
         <div className="grid grid-cols-3 gap-2.5 pt-0.5">
-          <div className="rounded-xl bg-[#111111] border border-[#332A1D] px-3 py-2.5">
-            <div className="text-[11px] text-[#B9B3A7]">মোট আইটেম</div>
-            <div className="text-sm sm:text-base font-bold text-[#F5F0E6] tabular-nums">
+          <div className="rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] px-3 py-2.5">
+            <div className="text-[11px] text-[#52665C]">মোট আইটেম</div>
+            <div className="text-sm sm:text-base font-bold text-[#0F1F17] tabular-nums">
               {scopedProducts.length}টি
             </div>
           </div>
-          <div className="rounded-xl bg-[#111111] border border-[#332A1D] px-3 py-2.5">
-            <div className="text-[11px] text-[#B9B3A7]">মোট স্টক সংখ্যা</div>
-            <div className="text-sm sm:text-base font-bold text-[#D6B36A] tabular-nums">
+          <div className="rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] px-3 py-2.5">
+            <div className="text-[11px] text-[#52665C]">মোট স্টক সংখ্যা</div>
+            <div className="text-sm sm:text-base font-bold text-[#0D3B26] tabular-nums">
               {scopedStockTotal}টি
             </div>
           </div>
-          <div className="rounded-xl bg-[#111111] border border-[#332A1D] px-3 py-2.5">
-            <div className="text-[11px] text-[#B9B3A7]">কম স্টক সতর্কতা</div>
+          <div className="rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] px-3 py-2.5">
+            <div className="text-[11px] text-[#52665C]">কম স্টক সতর্কতা</div>
             <div
               className={`text-sm sm:text-base font-bold tabular-nums ${
-                lowStockProducts.length > 0 ? 'text-[#E8CC8A]' : 'text-[#68D391]'
+                lowStockProducts.length > 0 ? 'text-amber-700' : 'text-[#15803D]'
               }`}
             >
               {lowStockProducts.length}টি
@@ -786,12 +786,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         {/* Sub-Tabs */}
-        <div className="flex gap-2 p-1 rounded-xl bg-[#181818] border border-[#332A1D]">
+        <div className="flex gap-2 p-1 rounded-xl bg-[#F0F4F1] border border-[#DCE5DF]">
           <button
             type="button"
             onClick={() => setTab('catalog')}
             className={`flex-1 min-h-[38px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
-              tab === 'catalog' ? 'bg-[#1C1812] text-white' : 'text-[#B9B3A7]'
+              tab === 'catalog' ? 'bg-[#0D3B26] text-white' : 'text-[#52665C]'
             }`}
           >
             <Package className="w-3.5 h-3.5" />
@@ -801,7 +801,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             type="button"
             onClick={() => setTab('movements')}
             className={`flex-1 min-h-[38px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
-              tab === 'movements' ? 'bg-[#1C1812] text-white' : 'text-[#B9B3A7]'
+              tab === 'movements' ? 'bg-[#0D3B26] text-white' : 'text-[#52665C]'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -812,13 +812,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         {tab === 'catalog' && (
           <div className="space-y-2.5 pt-1">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#B9B3A7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 placeholder={categorySearchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#181818] pl-10 pr-4 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm"
               />
             </div>
 
@@ -827,7 +827,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 type="button"
                 onClick={() => setCategoryFilter('all')}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${
-                  categoryFilter === 'all' ? 'bg-[#1C1812] text-white' : 'bg-[#181818] text-[#B9B3A7]'
+                  categoryFilter === 'all' ? 'bg-[#0D3B26] text-white' : 'bg-[#F0F4F1] text-[#52665C]'
                 }`}
               >
                 সব ধরন
@@ -837,11 +837,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 onClick={() => setFeaturedOnly((v) => !v)}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border inline-flex items-center gap-1 ${
                   featuredOnly
-                    ? 'bg-[#D6B36A] text-[#111111] border-[#D6B36A]'
-                    : 'bg-[#FFFDF5] text-[#8C6D14] border-[#D6B36A]/60'
+                    ? 'bg-[#C9A227] text-[#082819] border-[#C9A227]'
+                    : 'bg-[#FFFDF5] text-[#8C6D14] border-[#E5C158]/60'
                 }`}
               >
-                <Star className={`w-3.5 h-3.5 ${featuredOnly ? 'fill-[#111111]' : 'fill-[#D6B36A] text-[#D6B36A]'}`} />
+                <Star className={`w-3.5 h-3.5 ${featuredOnly ? 'fill-[#082819]' : 'fill-[#C9A227] text-[#C9A227]'}`} />
                 <span>Featured ({featuredCount})</span>
               </button>
               {availableSubCategories.map((cat) => (
@@ -850,7 +850,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${
-                    categoryFilter === cat ? 'bg-[#1C1812] text-white' : 'bg-[#181818] text-[#B9B3A7]'
+                    categoryFilter === cat ? 'bg-[#0D3B26] text-white' : 'bg-[#F0F4F1] text-[#52665C]'
                   }`}
                 >
                   {cat}
@@ -862,7 +862,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border ${
                   lowStockOnly
                     ? 'bg-amber-600 text-white border-amber-600'
-                    : 'bg-[#D6B36A]/12 text-[#E8CC8A] border-[#D6B36A]/40'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
                 }`}
               >
                 কম স্টক ({lowStockProducts.length})
@@ -874,8 +874,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {/* Low Stock Warning */}
       {tab === 'catalog' && lowStockProducts.length > 0 && (
-        <div className="rounded-2xl bg-[#D6B36A]/12 border border-[#D6B36A]/40 px-4 py-3 flex items-center gap-3 text-xs text-[#F5E0A8]">
-          <AlertTriangle className="w-5 h-5 text-[#E8CC8A] shrink-0" />
+        <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center gap-3 text-xs text-amber-900">
+          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
           <span>
             <strong>স্টক সতর্কতা:</strong> {lowStockProducts.length}টি পণ্যের স্টক কমে গেছে বা শেষের দিকে।
           </span>
@@ -883,21 +883,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       )}
 
       {tab === 'catalog' && isOwner && selectionMode && filtered.length > 0 && (
-        <div className="rounded-2xl bg-[#D64545]/15 border border-[#D64545]/45 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleSelectAllFiltered}
-              className="min-h-[36px] px-3 rounded-lg bg-[#1C1C1C] border border-[#D64545]/45 text-xs font-bold text-[#F5F0E6] inline-flex items-center gap-1.5"
+              className="min-h-[36px] px-3 rounded-lg bg-white border border-rose-200 text-xs font-bold text-[#0F1F17] inline-flex items-center gap-1.5"
             >
               {allFilteredSelected ? (
-                <CheckSquare className="w-4 h-4 text-[#F87171]" />
+                <CheckSquare className="w-4 h-4 text-rose-600" />
               ) : (
-                <Square className="w-4 h-4 text-[#B9B3A7]" />
+                <Square className="w-4 h-4 text-[#52665C]" />
               )}
               <span>{allFilteredSelected ? 'সব বাছাই সরান' : `সব নির্বাচন (${filtered.length}টি)`}</span>
             </button>
-            <span className="text-xs font-bold text-[#FCA5A5]">
+            <span className="text-xs font-bold text-rose-900">
               নির্বাচিত: {selectedIds.length}টি
             </span>
           </div>
@@ -908,7 +908,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               setDeleteError('');
               setDeleteTargetIds(selectedIds);
             }}
-            className="min-h-[38px] px-4 rounded-xl bg-[#D64545] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D64545] disabled:opacity-40"
+            className="min-h-[38px] px-4 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-700 disabled:opacity-40"
           >
             <Trash2 className="w-4 h-4" />
             <span>নির্বাচিত ({selectedIds.length}) ডিলিট করুন</span>
@@ -918,7 +918,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {tab === 'catalog' ? (
         filtered.length === 0 ? (
-          <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-8 text-center text-sm text-[#B9B3A7]">
+          <div className="bg-white rounded-2xl border border-[#E2E8E4] p-8 text-center text-sm text-[#52665C]">
             কোনো পণ্য পাওয়া যায়নি।
           </div>
         ) : (
@@ -937,7 +937,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   className={`bg-white rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
                     isOwner && selectionMode ? 'cursor-pointer' : ''
                   } ${
-                    isSelected ? 'border-rose-500 ring-2 ring-rose-200' : 'border-[#332A1D]'
+                    isSelected ? 'border-rose-500 ring-2 ring-rose-200' : 'border-[#E2E8E4]'
                   }`}
                 >
                   <div className="flex gap-3.5">
@@ -953,11 +953,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         />
                       </div>
                     )}
-                    <div className="w-20 h-20 rounded-xl bg-[#111111] border border-[#332A1D] overflow-hidden shrink-0 flex items-center justify-center relative">
+                    <div className="w-20 h-20 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] overflow-hidden shrink-0 flex items-center justify-center relative">
                       {p.imageDataUrl ? (
                         <img src={p.imageDataUrl} alt={p.name} className="w-full h-full object-cover" />
                       ) : (
-                        <Package className="w-7 h-7 text-[#948D80]" />
+                        <Package className="w-7 h-7 text-[#94A3B8]" />
                       )}
                       {typeof p.additionalImageCount === 'number' && p.additionalImageCount > 0 && (
                         <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5">
@@ -968,7 +968,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="text-sm font-bold text-[#F5F0E6] line-clamp-1 min-w-0">
+                        <div className="text-sm font-bold text-[#0F1F17] line-clamp-1 min-w-0">
                           {p.name}
                         </div>
                         {isOwner ? (
@@ -989,38 +989,38 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             }}
                             className={`w-8 h-8 -mt-1 -mr-1 rounded-full border flex items-center justify-center shrink-0 transition active:scale-90 disabled:opacity-50 ${
                               p.isFeatured
-                                ? 'bg-[#FFFDF5] border-[#D6B36A] text-[#D6B36A]'
-                                : 'bg-[#111111] border-[#332A1D] text-[#948D80] hover:text-[#D6B36A] hover:border-[#D6B36A]/60'
+                                ? 'bg-[#FFFDF5] border-[#C9A227] text-[#C9A227]'
+                                : 'bg-[#F7F9F8] border-[#DCE5DF] text-[#94A3B8] hover:text-[#C9A227] hover:border-[#C9A227]/60'
                             }`}
                           >
                             <Star
-                              className={`w-4 h-4 ${p.isFeatured ? 'fill-[#D6B36A] text-[#D6B36A]' : ''}`}
+                              className={`w-4 h-4 ${p.isFeatured ? 'fill-[#C9A227] text-[#C9A227]' : ''}`}
                             />
                           </button>
                         ) : (
                           p.isFeatured && (
                             <Star
                               aria-label="Featured পণ্য"
-                              className="w-4 h-4 shrink-0 text-[#D6B36A] fill-[#D6B36A]"
+                              className="w-4 h-4 shrink-0 text-[#C9A227] fill-[#C9A227]"
                             />
                           )
                         )}
                       </div>
-                      <div className="text-xs text-[#B9B3A7] mt-0.5">
-                        <span className="font-mono-num font-bold text-[#D6B36A]">{p.code}</span>
+                      <div className="text-xs text-[#52665C] mt-0.5">
+                        <span className="font-mono-num font-bold text-[#0D3B26]">{p.code}</span>
                         {' · '}
-                        <span className="font-semibold text-[#F5F0E6]">
+                        <span className="font-semibold text-[#0F1F17]">
                           {getCategoryMeta(inferMainCategory(p)).labelBn}
                         </span>
                         {' · '}
                         <span>{p.category}</span>
                       </div>
-                      <div className="text-xs text-[#B9B3A7] mt-0.5">
+                      <div className="text-xs text-[#52665C] mt-0.5">
                         {formatProductSizesPreview(p) ? `সাইজ: ${formatProductSizesPreview(p)}` : ''}
                         {formatProductSizesPreview(p) && formatProductColorsPreview(p) ? ' · ' : ''}
                         {formatProductColorsPreview(p) ? `রঙ: ${formatProductColorsPreview(p)}` : ''}
                         {hasStructuredVariants(p) && (
-                          <span className="ml-1.5 inline-flex items-center rounded bg-[#278A57]/15 border border-[#278A57]/45 px-1.5 py-0.5 text-[10px] font-bold text-[#D6B36A]">
+                          <span className="ml-1.5 inline-flex items-center rounded bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 text-[10px] font-bold text-[#0D3B26]">
                             {p.variants!.length}টি ভ্যারিয়েন্ট
                           </span>
                         )}
@@ -1028,15 +1028,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
                         {parsePositivePrice(p.sellingPrice) !== undefined ? (
                           <>
-                            <span className="font-bold text-[#D6B36A]">
+                            <span className="font-bold text-[#0D3B26]">
                               বিক্রয়মূল্য: {formatBDT(parsePositivePrice(p.sellingPrice)!)}
                             </span>
-                            <span className="text-[10.5px] font-bold text-[#68D391] bg-[#278A57]/15 border border-[#278A57]/45 px-1.5 py-0.5 rounded-md">
+                            <span className="text-[10.5px] font-bold text-[#15803D] bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 rounded-md">
                               ডাইরেক্ট অর্ডার চালু
                             </span>
                           </>
                         ) : (
-                          <span className="text-[10.5px] font-semibold text-[#E8CC8A] bg-[#D6B36A]/12 border border-[#D6B36A]/40 px-1.5 py-0.5 rounded-md">
+                          <span className="text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
                             আলোচনা সাপেক্ষে (রিকোয়েস্ট)
                           </span>
                         )}
@@ -1052,7 +1052,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   <div className="pt-2.5 border-t border-[#F1F5F3] flex items-center justify-between gap-2">
                     <div
                       className={`text-xs font-bold tabular-nums ${
-                        isOut ? 'text-[#F87171]' : isLow ? 'text-[#E8CC8A]' : 'text-[#68D391]'
+                        isOut ? 'text-rose-700' : isLow ? 'text-amber-700' : 'text-[#15803D]'
                       }`}
                     >
                       {isOut ? 'স্টক শেষ (0)' : isLow ? `কম স্টক: ${p.stockQuantity}টি` : `স্টক: ${p.stockQuantity}টি`}
@@ -1066,7 +1066,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             e.stopPropagation();
                             setBarcodeModalProducts([p]);
                           }}
-                          className="min-h-[36px] px-2.5 rounded-lg border border-[#D6B36A]/30 bg-[#F6FAF7] text-xs font-bold text-[#D6B36A] inline-flex items-center gap-1 hover:bg-[#278A57]/20"
+                          className="min-h-[36px] px-2.5 rounded-lg border border-[#0D3B26]/30 bg-[#F6FAF7] text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1 hover:bg-[#ECFDF5]"
                           title="বারকোড দেখুন ও প্রিন্ট করুন"
                         >
                           <Barcode className="w-3.5 h-3.5" />
@@ -1077,7 +1077,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             <button
                               type="button"
                               onClick={() => openEditModal(p)}
-                              className="min-h-[36px] px-3 rounded-lg border border-[#4A3A24] text-xs font-semibold text-[#F5F0E6] inline-flex items-center gap-1 hover:bg-[#242424]"
+                              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1F17] inline-flex items-center gap-1 hover:bg-[#F7F9F8]"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               <span>এডিট</span>
@@ -1088,7 +1088,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                                 setDeleteError('');
                                 setDeleteTargetIds([p.id]);
                               }}
-                              className="min-h-[36px] min-w-[36px] rounded-lg border border-[#D64545]/45 bg-[#D64545]/15 text-[#F87171] flex items-center justify-center hover:bg-[#D64545]/25"
+                              className="min-h-[36px] min-w-[36px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center hover:bg-rose-100"
                               aria-label="মুছুন"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1104,9 +1104,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </div>
         )
       ) : (
-        <div className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
           {scopedMovements.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#B9B3A7]">এখনও কোনো স্টক পরিবর্তন রেকর্ড হয়নি।</div>
+            <div className="p-8 text-center text-sm text-[#52665C]">এখনও কোনো স্টক পরিবর্তন রেকর্ড হয়নি।</div>
           ) : (
             <div className="divide-y divide-[#F1F5F3]">
               {scopedMovements.map((m) => {
@@ -1114,27 +1114,27 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 return (
                 <div key={m.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#F5F0E6] truncate">
+                    <div className="text-sm font-bold text-[#0F1F17] truncate">
                       {m.productName}{' '}
-                      <span className="font-mono-num text-xs text-[#D6B36A]">({m.productCode})</span>
-                      <span className="text-[11px] font-medium text-[#B9B3A7]">
+                      <span className="font-mono-num text-xs text-[#0D3B26]">({m.productCode})</span>
+                      <span className="text-[11px] font-medium text-[#52665C]">
                         {' · '}
                         {getCategoryMeta(moveCat).labelBn}
                       </span>
                     </div>
-                    <div className="text-xs text-[#B9B3A7] mt-0.5">
+                    <div className="text-xs text-[#52665C] mt-0.5">
                       {m.note} · {m.createdByName} · {formatBanglaTimestamp(m.createdAt)}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div
                       className={`text-sm font-bold tabular-nums ${
-                        m.quantityDelta > 0 ? 'text-[#68D391]' : m.quantityDelta < 0 ? 'text-[#F87171]' : 'text-[#B9B3A7]'
+                        m.quantityDelta > 0 ? 'text-[#15803D]' : m.quantityDelta < 0 ? 'text-[#B91C1C]' : 'text-[#52665C]'
                       }`}
                     >
                       {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                     </div>
-                    <div className="text-[11px] text-[#B9B3A7] tabular-nums">
+                    <div className="text-[11px] text-[#52665C] tabular-nums">
                       {m.previousStock} → {m.newStock}
                     </div>
                   </div>
@@ -1149,9 +1149,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       {/* Owner Add/Edit Product Modal */}
       {modalOpen && isOwner && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4">
-          <div className="w-full max-w-xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-[#1C1C1C] shadow-2xl border border-[#332A1D] flex flex-col overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#332A1D] flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#F5F0E6]">
+          <div className="w-full max-w-xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E2E8E4] flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#0F1F17]">
                 {editingProduct
                   ? 'পণ্য ও স্টক সম্পাদনা'
                   : `নতুন ${getCategoryMeta(formMainCategory).labelBn} যোগ করুন`}
@@ -1159,7 +1159,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#B9B3A7] hover:bg-[#242424]"
+                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#52665C] hover:bg-[#F7F9F8]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1167,9 +1167,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
             <form onSubmit={handleSave} className="overflow-y-auto p-5 space-y-4">
               {/* Image Upload + AI Studio Photo Editor */}
-              <div className="rounded-2xl bg-[#111111] border border-[#332A1D] p-3.5 space-y-3">
+              <div className="rounded-2xl bg-[#F7F9F8] border border-[#DCE5DF] p-3.5 space-y-3">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-24 h-24 rounded-xl bg-[#1C1C1C] border border-[#332A1D] overflow-hidden flex items-center justify-center shrink-0 relative">
+                  <div className="w-24 h-24 rounded-xl bg-white border border-[#E2E8E4] overflow-hidden flex items-center justify-center shrink-0 relative">
                     {formImage ? (
                       <img
                         src={compareOriginal && rawUploadedImage ? rawUploadedImage : formImage}
@@ -1177,7 +1177,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <Package className="w-7 h-7 text-[#948D80]" />
+                      <Package className="w-7 h-7 text-[#94A3B8]" />
                     )}
                     {(aiLoading || imageRendering) && (
                       <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
@@ -1188,7 +1188,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
                   <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <label className="min-h-[38px] px-3 rounded-xl bg-[#1C1812] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#241E14]">
+                      <label className="min-h-[38px] px-3 rounded-xl bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#145335]">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{formImage ? 'ছবি পরিবর্তন' : 'পণ্যের ছবি দিন'}</span>
                         <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
@@ -1200,8 +1200,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             onClick={() => setShowPhotoEditor((v) => !v)}
                             className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 ${
                               showPhotoEditor
-                                ? 'bg-[#D6B36A]/10 border-[#D6B36A] text-[#D6B36A]'
-                                : 'bg-[#1C1C1C] border-[#4A3A24] text-[#F5F0E6]'
+                                ? 'bg-[#0D3B26]/10 border-[#0D3B26] text-[#0D3B26]'
+                                : 'bg-white border-[#CBD5E1] text-[#0F1F17]'
                             }`}
                           >
                             <Sliders className="w-3.5 h-3.5" />
@@ -1210,7 +1210,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           <button
                             type="button"
                             onClick={handleClearImage}
-                            className="min-h-[38px] px-2.5 rounded-xl text-xs text-[#F87171] font-semibold hover:bg-[#D64545]/20"
+                            className="min-h-[38px] px-2.5 rounded-xl text-xs text-rose-600 font-semibold hover:bg-rose-50"
                           >
                             মুছুন
                           </button>
@@ -1218,12 +1218,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       )}
                     </div>
 
-                    <label className="inline-flex items-center gap-2 text-[11px] font-medium text-[#B9B3A7] cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-2 text-[11px] font-medium text-[#475569] cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={autoAiOnUpload}
                         onChange={(e) => setAutoAiOnUpload(e.target.checked)}
-                        className="h-4 w-4 accent-[#D6B36A] rounded"
+                        className="h-4 w-4 accent-[#0D3B26] rounded"
                       />
                       <span>ছবি আপলোডের সাথে সাথে AI ছবি ও পণ্যের তথ্য সাজাবে</span>
                     </label>
@@ -1231,7 +1231,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
 
                 {/* Main Image permanence badge */}
-                <div className="text-[10.5px] font-bold text-[#D6B36A] bg-[#278A57]/15 border border-[#278A57]/45 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                <div className="text-[10.5px] font-bold text-[#0D3B26] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
                   <span>মূল ছবি (Main Image) — শুধুমাত্র উপরের বাটন থেকে Main Image বদলাবে</span>
                 </div>
 
@@ -1246,9 +1246,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 />
 
                 {/* AI Product Assistant Bar */}
-                <div className="pt-2.5 border-t border-[#332A1D] space-y-2">
+                <div className="pt-2.5 border-t border-[#E2E8E4] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D6B36A]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D3B26]">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>AI প্রোডাক্ট ও ফটো অ্যাসিস্ট্যান্ট</span>
                     </span>
@@ -1256,7 +1256,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       type="button"
                       disabled={aiLoading || (!rawUploadedImage && !aiHintText.trim() && !formName.trim())}
                       onClick={() => runAiProductAssistant()}
-                      className="min-h-[36px] px-3 rounded-xl bg-gradient-to-r from-[#1C1812] to-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
+                      className="min-h-[36px] px-3 rounded-xl bg-gradient-to-r from-[#0D3B26] to-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
                     >
                       <Wand2 className="w-3.5 h-3.5" />
                       <span>{aiLoading ? 'AI কাজ করছে...' : 'AI দিয়ে সাজান ও লিখুন'}</span>
@@ -1274,16 +1274,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     }
                     value={aiHintText}
                     onChange={(e) => setAiHintText(e.target.value)}
-                    className="w-full min-h-[38px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-3 text-xs text-[#F5F0E6]"
+                    className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs text-[#0F1F17]"
                   />
 
                   {aiMessage && (
-                    <div className="rounded-xl bg-[#278A57]/15 border border-[#278A57]/45 px-3 py-2 text-[11px] font-semibold text-[#86EFAC]">
+                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-900">
                       {aiMessage}
                     </div>
                   )}
                   {aiError && (
-                    <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-[11px] font-semibold text-[#FCA5A5]">
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-semibold text-rose-800">
                       {aiError}
                     </div>
                   )}
@@ -1291,7 +1291,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
                 {/* Studio Photo Editor Panel */}
                 {formImage && showPhotoEditor && (
-                  <div className="pt-2.5 border-t border-[#332A1D] space-y-3">
+                  <div className="pt-2.5 border-t border-[#E2E8E4] space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                         {PHOTO_PRESETS.map((preset) => (
@@ -1301,8 +1301,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             onClick={() => updateStudioSettings(preset.settings, preset.id, true)}
                             className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap border ${
                               activePresetId === preset.id
-                                ? 'bg-[#1C1812] text-white border-[#D6B36A]'
-                                : 'bg-[#1C1C1C] text-[#B9B3A7] border-[#4A3A24]'
+                                ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                                : 'bg-white text-[#475569] border-[#CBD5E1]'
                             }`}
                           >
                             {preset.label}
@@ -1326,7 +1326,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                               true
                             )
                           }
-                          className="min-h-[32px] px-2.5 rounded-lg bg-[#1C1C1C] border border-[#4A3A24] text-[11px] font-bold text-[#F5F0E6] inline-flex items-center gap-1"
+                          className="min-h-[32px] px-2.5 rounded-lg bg-white border border-[#CBD5E1] text-[11px] font-bold text-[#0F1F17] inline-flex items-center gap-1"
                         >
                           <RotateCw className="w-3.5 h-3.5" />
                           <span>৯০°</span>
@@ -1336,8 +1336,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onClick={() => setCompareOriginal((v) => !v)}
                           className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 ${
                             compareOriginal
-                              ? 'bg-[#D6B36A]/20 border-[#D6B36A]/55 text-[#F5E0A8]'
-                              : 'bg-[#1C1C1C] border-[#4A3A24] text-[#F5F0E6]'
+                              ? 'bg-amber-100 border-amber-300 text-amber-900'
+                              : 'bg-white border-[#CBD5E1] text-[#0F1F17]'
                           }`}
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1348,7 +1348,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2 text-[11px]">
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>উজ্জ্বলতা</span>
                           <span className="tabular-nums">{editSettings.brightness}</span>
                         </div>
@@ -1360,12 +1360,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ brightness: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>কনট্রাস্ট</span>
                           <span className="tabular-nums">{editSettings.contrast}</span>
                         </div>
@@ -1377,12 +1377,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ contrast: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>ব্যাকগ্রাউন্ড সাদা</span>
                           <span className="tabular-nums">{editSettings.whiteLift}</span>
                         </div>
@@ -1394,12 +1394,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ whiteLift: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>রঙ (Saturation)</span>
                           <span className="tabular-nums">{editSettings.saturation}</span>
                         </div>
@@ -1411,12 +1411,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ saturation: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>শার্পনেস</span>
                           <span className="tabular-nums">{editSettings.sharpen}</span>
                         </div>
@@ -1428,12 +1428,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ sharpen: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <div className="flex justify-between font-semibold text-[#B9B3A7]">
+                        <div className="flex justify-between font-semibold text-[#475569]">
                           <span>জুম</span>
                           <span className="tabular-nums">{editSettings.zoom.toFixed(2)}x</span>
                         </div>
@@ -1446,7 +1446,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           onChange={(e) =>
                             updateStudioSettings({ zoom: Number(e.target.value) })
                           }
-                          className="w-full accent-[#D6B36A]"
+                          className="w-full accent-[#0D3B26]"
                         />
                       </label>
                     </div>
@@ -1456,7 +1456,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               {/* Main Product Category Selector */}
               <div>
-                <label className="block text-xs font-bold text-[#F5F0E6] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F1F17] mb-1.5">
                   প্রধান ক্যাটাগরি *
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1469,8 +1469,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         onClick={() => handleFormMainCategoryChange(mc.id)}
                         className={`min-h-[42px] px-2.5 rounded-xl border text-xs font-bold transition ${
                           active
-                            ? 'bg-[#1C1812] text-white border-[#D6B36A]'
-                            : 'bg-[#111111] text-[#F5F0E6] border-[#4A3A24] hover:border-[#D6B36A]/50'
+                            ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                            : 'bg-[#F7F9F8] text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]/50'
                         }`}
                       >
                         {mc.labelBn} ({mc.labelEn})
@@ -1482,7 +1482,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">পণ্যের নাম *</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">পণ্যের নাম *</label>
                   <input
                     type="text"
                     required
@@ -1495,29 +1495,29 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     }
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">ইউনিক প্রোডাক্ট কোড *</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">ইউনিক প্রোডাক্ট কোড *</label>
                   <input
                     type="text"
                     required
                     placeholder={`যেমন: ${getCategoryMeta(formMainCategory).shortCode}-101`}
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm font-mono-num uppercase"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num uppercase"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">ধরন (Sub-Category)</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">ধরন (Sub-Category)</label>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] bg-[#1C1C1C] px-2.5 text-sm"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-sm"
                   >
                     {getSubCategories(formMainCategory).map((c) => (
                       <option key={c} value={c}>
@@ -1527,7 +1527,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
                     {formVariants.length > 0 ? 'একক সাইজ (স্বয়ংক্রিয়)' : 'একক সাইজ (ঐচ্ছিক)'}
                   </label>
                   <input
@@ -1536,11 +1536,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     value={formVariants.length > 0 ? summarizeSizesForLegacyField(formSizes, formSize) : formSize}
                     onChange={(e) => setFormSize(e.target.value)}
                     disabled={formVariants.length > 0}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm disabled:bg-[#181818] disabled:text-[#B9B3A7]"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
                     {formVariants.length > 0 ? 'একক রঙ (স্বয়ংক্রিয়)' : 'একক রঙ (ঐচ্ছিক)'}
                   </label>
                   <input
@@ -1549,7 +1549,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     value={formVariants.length > 0 ? summarizeColorsForLegacyField(formColors, formColor) : formColor}
                     onChange={(e) => setFormColor(e.target.value)}
                     disabled={formVariants.length > 0}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm disabled:bg-[#181818] disabled:text-[#B9B3A7]"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm disabled:bg-[#F1F5F3] disabled:text-[#52665C]"
                   />
                 </div>
               </div>
@@ -1570,8 +1570,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[#D6B36A]/12 border border-[#D6B36A]/40/80">
-                  <label className="block text-xs font-bold text-[#F5E0A8] mb-1">
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                  <label className="block text-xs font-bold text-amber-950 mb-1">
                     ক্রয়মূল্য / Purchase Price (৳) *
                   </label>
                   <input
@@ -1582,14 +1582,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     placeholder="০"
                     value={formPurchaseCost}
                     onChange={(e) => setFormPurchaseCost(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#D6B36A]/55 bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums"
+                    className="w-full min-h-[44px] rounded-xl border border-amber-300 bg-white px-3 text-sm font-bold tabular-nums"
                   />
-                  <span className="text-[11px] text-[#F5E0A8] mt-1 block">
+                  <span className="text-[11px] text-amber-900 mt-1 block">
                     গোপন ক্রয়মূল্য — শুধু মালিক ও অনুমোদিত স্টাফ দেখতে পারবেন।
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#278A57]/15 border border-[#278A57]/45/80">
+                <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
                   <label className="block text-xs font-bold text-emerald-950 mb-1">
                     বিক্রয়মূল্য / Selling Price (৳)
                   </label>
@@ -1600,9 +1600,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     placeholder="ঐচ্ছিক (দরদামযোগ্য হলে ফাঁকা রাখুন)"
                     value={formSellingPrice}
                     onChange={(e) => setFormSellingPrice(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#278A57]/55 bg-[#1C1C1C] px-3 text-sm font-bold tabular-nums"
+                    className="w-full min-h-[44px] rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold tabular-nums"
                   />
-                  <span className="text-[11px] text-[#86EFAC] mt-1 block">
+                  <span className="text-[11px] text-emerald-900 mt-1 block">
                     মূল্য দিলে কাস্টমার ওয়েবসাইটে দেখাবে ও "অর্ডার করুন" (COD) চালু হবে। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।
                   </span>
                 </div>
@@ -1610,7 +1610,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
                     {formVariants.length > 0 ? 'মোট স্টক (স্বয়ংক্রিয়)' : 'বর্তমান স্টক *'}
                   </label>
                   <input
@@ -1620,56 +1620,56 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     disabled={formVariants.length > 0}
                     value={formVariants.length > 0 ? String(computeTotalVariantStock(formVariants)) : formStock}
                     onChange={(e) => setFormStock(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm font-bold tabular-nums disabled:bg-[#278A57]/15 disabled:text-[#D6B36A]"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold tabular-nums disabled:bg-[#ECFDF5] disabled:text-[#0D3B26]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">কম স্টক সতর্কতা</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">কম স্টক সতর্কতা</label>
                   <input
                     type="number"
                     min="0"
                     value={formLowThreshold}
                     onChange={(e) => setFormLowThreshold(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm tabular-nums"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm tabular-nums"
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">সাপ্লায়ার (ঐচ্ছিক)</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">সাপ্লায়ার (ঐচ্ছিক)</label>
                   <input
                     type="text"
                     placeholder="সাপ্লায়ারের নাম"
                     value={formSupplier}
                     onChange={(e) => setFormSupplier(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[#4A3A24] px-3 text-sm"
+                    className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">বিবরণ (ঐচ্ছিক)</label>
+                <label className="block text-xs font-semibold text-[#52665C] mb-1">বিবরণ (ঐচ্ছিক)</label>
                 <textarea
                   rows={2}
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full rounded-xl border border-[#4A3A24] p-3 text-sm"
+                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm"
                 />
               </div>
 
               {editingProduct && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#B9B3A7] mb-1">স্টক পরিবর্তনের নোট (ঐচ্ছিক)</label>
+                  <label className="block text-xs font-semibold text-[#52665C] mb-1">স্টক পরিবর্তনের নোট (ঐচ্ছিক)</label>
                   <input
                     type="text"
                     placeholder="যেমন: নতুন কার্টন স্টক যুক্ত হয়েছে"
                     value={formStockNote}
                     onChange={(e) => setFormStockNote(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#4A3A24] px-3 text-xs"
+                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] px-3 text-xs"
                   />
                 </div>
               )}
 
               {error && (
-                <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
                   {error}
                 </div>
               )}
@@ -1678,14 +1678,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="flex-1 min-h-[46px] rounded-xl border border-[#4A3A24] text-sm font-semibold"
+                  className="flex-1 min-h-[46px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={saving || imageRendering}
-                  className="flex-1 min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14] disabled:opacity-60"
+                  className="flex-1 min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60"
                 >
                   {saving ? 'সংরক্ষণ হচ্ছে...' : imageRendering ? 'ছবি প্রস্তুত হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
@@ -1698,11 +1698,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       {/* Owner Delete Product(s) Confirmation Modal */}
       {isOwner && deleteTargetIds && deleteTargetIds.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#1C1C1C] p-5 shadow-2xl border border-[#332A1D] space-y-4">
-            <h3 className="text-base font-bold text-[#F87171]">পণ্য ডিলিট নিশ্চিত করুন</h3>
-            <p className="text-xs text-[#B9B3A7] leading-relaxed">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-[#E2E8E4] space-y-4">
+            <h3 className="text-base font-bold text-rose-700">পণ্য ডিলিট নিশ্চিত করুন</h3>
+            <p className="text-xs text-[#52665C] leading-relaxed">
               আপনি কি নিশ্চিতভাবে{' '}
-              <strong className="text-[#F5F0E6]">
+              <strong className="text-[#0F1F17]">
                 {deleteTargetIds.length === 1
                   ? products.find((p) => p.id === deleteTargetIds[0])?.name || 'এই পণ্যটি'
                   : `${deleteTargetIds.length}টি নির্বাচিত পণ্য`}
@@ -1710,7 +1710,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               ও এর ক্রয়মূল্য তথ্য ইনভেন্টরি থেকে স্থায়ীভাবে মুছে ফেলতে চান?
             </p>
             {deleteError && (
-              <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
                 {deleteError}
               </div>
             )}
@@ -1719,7 +1719,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteTargetIds(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-[#4A3A24] text-sm font-semibold"
+                className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
               >
                 বাতিল
               </button>
@@ -1727,7 +1727,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDeleteProducts}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#D64545] text-white text-sm font-bold hover:bg-[#D64545] disabled:opacity-60"
+                className="flex-1 min-h-[44px] rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 disabled:opacity-60"
               >
                 {deleting ? 'মুছে ফেলা হচ্ছে...' : 'ডিলিট করুন'}
               </button>

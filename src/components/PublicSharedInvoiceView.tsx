@@ -129,9 +129,9 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[#111111] flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 text-[#D6B36A]">
-          <span className="h-8 w-8 rounded-full border-3 border-[#D6B36A] border-t-transparent animate-spin" />
+      <div className="min-h-dvh bg-[#F7F9F8] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-[#0D3B26]">
+          <span className="h-8 w-8 rounded-full border-3 border-[#0D3B26] border-t-transparent animate-spin" />
           <p className="text-sm font-semibold">ইনভয়েস লোড হচ্ছে...</p>
         </div>
       </div>
@@ -140,18 +140,18 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
 
   if (!record || !invoiceObj || !settingsObj) {
     return (
-      <div className="min-h-dvh bg-[#111111] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-6 text-center space-y-3 shadow-sm">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#D64545]/15 text-[#F87171] flex items-center justify-center">
+      <div className="min-h-dvh bg-[#F7F9F8] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-[#E2E8E4] p-6 text-center space-y-3 shadow-sm">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#F5F0E6]">ইনভয়েস লিংকটি পাওয়া যায়নি</h2>
-          <p className="text-xs text-[#B9B3A7] leading-relaxed">
+          <h2 className="text-base font-bold text-[#0F1F17]">ইনভয়েস লিংকটি পাওয়া যায়নি</h2>
+          <p className="text-xs text-[#52665C] leading-relaxed">
             এই ইনভয়েস লিংকটি মেয়াদোত্তীর্ণ, বাতিল (Cancelled) অথবা অবৈধ হতে পারে। প্রয়োজনে দোকানের সাথে যোগাযোগ করুন।
           </p>
           <a
             href="/"
-            className="inline-flex min-h-[42px] px-4 rounded-xl bg-[#141414] text-white text-xs font-bold items-center justify-center gap-1.5"
+            className="inline-flex min-h-[42px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold items-center justify-center gap-1.5"
           >
             <Store className="w-4 h-4" />
             <span>হোমপেজে যান</span>
@@ -162,8 +162,8 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
   }
 
   return (
-    <div className="min-h-dvh bg-[#181818] py-5 px-3 sm:px-6 space-y-4">
-      <div className="max-w-[820px] mx-auto bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+    <div className="min-h-dvh bg-[#EEF3EF] py-5 px-3 sm:px-6 space-y-4">
+      <div className="max-w-[820px] mx-auto bg-white rounded-2xl border border-[#E2E8E4] p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5 flex-wrap">
           {INVOICE_PAPER_PRESETS.filter((p) => p.id !== 'custom').map((preset) => (
             <button
@@ -179,8 +179,8 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
               }
               className={`min-h-[34px] px-3 rounded-lg border text-xs font-bold transition ${
                 paperConfig.presetId === preset.id
-                  ? 'bg-[#141414] text-white border-[#D6B36A]'
-                  : 'bg-[#111111] text-[#F5F0E6] border-[#332A1D]'
+                  ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                  : 'bg-[#F7F9F8] text-[#0F1F17] border-[#DCE5DF]'
               }`}
             >
               {preset.label}
@@ -193,7 +193,7 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
             type="button"
             disabled={busy !== null}
             onClick={handleDownload}
-            className="min-h-[38px] px-3.5 rounded-xl bg-[#141414] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="min-h-[38px] px-3.5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
           >
             <Download className="w-4 h-4" />
             <span>{busy === 'download' ? 'তৈরি হচ্ছে...' : 'Download PDF'}</span>
@@ -202,7 +202,7 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
             type="button"
             disabled={busy !== null}
             onClick={handlePrint}
-            className="min-h-[38px] px-3.5 rounded-xl border border-[#4A3A24] bg-[#1C1C1C] text-[#F5F0E6] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="min-h-[38px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
           >
             <Printer className="w-4 h-4" />
             <span>{busy === 'print' ? 'প্রস্তুত হচ্ছে...' : 'Print'}</span>
@@ -211,7 +211,7 @@ export const PublicSharedInvoiceView: React.FC<PublicSharedInvoiceViewProps> = (
       </div>
 
       {errorMsg && (
-        <div className="max-w-[820px] mx-auto rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-4 py-2.5 text-xs font-semibold text-[#FCA5A5]">
+        <div className="max-w-[820px] mx-auto rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-800">
           {errorMsg}
         </div>
       )}

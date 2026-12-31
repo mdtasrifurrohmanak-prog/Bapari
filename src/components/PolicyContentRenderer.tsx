@@ -14,7 +14,7 @@ function renderInlineBold(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-bold text-[#F5F0E6]">
+        <strong key={idx} className="font-bold text-[#0F1F17]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -31,7 +31,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
 
   if (blocks.length === 0) {
     return (
-      <p className="text-sm text-[#B9B3A7]">
+      <p className="text-sm text-[#52665C]">
         এই পেজে এখনো কোনো তথ্য যোগ করা হয়নি।
       </p>
     );
@@ -44,7 +44,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
           return (
             <h2
               key={idx}
-              className="text-lg sm:text-xl font-bold text-[#D6B36A] pt-2 first:pt-0 leading-snug"
+              className="text-lg sm:text-xl font-bold text-[#0D3B26] pt-2 first:pt-0 leading-snug"
             >
               {renderInlineBold(block.text)}
             </h2>
@@ -54,7 +54,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
           return (
             <h3
               key={idx}
-              className="text-base font-bold text-[#F5F0E6] pt-1 leading-snug"
+              className="text-base font-bold text-[#0F1F17] pt-1 leading-snug"
             >
               {renderInlineBold(block.text)}
             </h3>
@@ -62,7 +62,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
         }
         if (block.type === 'ul') {
           return (
-            <ul key={idx} className="space-y-1.5 list-disc pl-5 marker:text-[#D6B36A]">
+            <ul key={idx} className="space-y-1.5 list-disc pl-5 marker:text-[#0D3B26]">
               {block.items.map((item, itemIdx) => (
                 <li key={itemIdx} className="leading-relaxed">
                   {renderInlineBold(item)}

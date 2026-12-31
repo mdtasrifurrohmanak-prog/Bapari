@@ -264,15 +264,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       <button
         type="button"
         onClick={onBack}
-        className="min-h-[38px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#332A1D] text-xs font-bold text-[#D6B36A] inline-flex items-center gap-1.5 hover:bg-[#F4F9F6] cursor-pointer"
+        className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1.5 hover:bg-[#F4F9F6] cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>কম্বো অফারে ফিরুন</span>
       </button>
 
       {/* Hero Banner */}
-      <section className="rounded-3xl overflow-hidden bg-[#1C1812] text-white border border-[#D6B36A]/40 shadow-md grid grid-cols-1 md:grid-cols-[1.05fr_1fr]">
-        <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[260px] bg-[#111111]">
+      <section className="rounded-3xl overflow-hidden bg-[#0D3B26] text-white border border-[#C9A227]/40 shadow-md grid grid-cols-1 md:grid-cols-[1.05fr_1fr]">
+        <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[260px] bg-[#082819]">
           {combo.coverImageDataUrl ? (
             <img
               src={combo.coverImageDataUrl}
@@ -280,15 +280,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               className="w-full h-full object-cover object-center"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#E8CC8A]/50">
+            <div className="w-full h-full flex items-center justify-center text-[#F2D779]/50">
               <Gift className="w-16 h-16" />
             </div>
           )}
-          <div className="md:hidden absolute inset-0 bg-gradient-to-t from-[#1C1812] via-transparent to-transparent" />
+          <div className="md:hidden absolute inset-0 bg-gradient-to-t from-[#0D3B26] via-transparent to-transparent" />
         </div>
 
         <div className="p-5 sm:p-7 flex flex-col justify-center gap-3">
-          <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[#D6B36A]/20 border border-[#E8CC8A]/40 text-[#E8CC8A] text-[11px] font-bold">
+          <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[#C9A227]/20 border border-[#F2D779]/40 text-[#F2D779] text-[11px] font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>কাস্টমাইজড কম্বো অফার · Fixed Price</span>
           </div>
@@ -303,38 +303,38 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
 
           <div className="flex flex-wrap items-baseline gap-3 pt-1">
             <div>
-              <span className="text-[11px] text-[#B9B3A7] block">নির্ধারিত কম্বো মূল্য</span>
-              <span className="text-2xl sm:text-3xl font-extrabold font-mono-num text-[#E8CC8A]">
+              <span className="text-[11px] text-[#B8D4C5] block">নির্ধারিত কম্বো মূল্য</span>
+              <span className="text-2xl sm:text-3xl font-extrabold font-mono-num text-[#F2D779]">
                 {formatBDT(combo.fixedPrice)}
               </span>
             </div>
             {savings > 0 && (
               <div className="text-xs">
-                <span className="line-through text-[#B9B3A7] font-mono-num block">
+                <span className="line-through text-[#B8D4C5] font-mono-num block">
                   আলাদা নিলে: {formatBDT(referenceValue)}
                 </span>
-                <span className="text-[#E8CC8A] font-bold">
+                <span className="text-[#42C995] font-bold">
                   আপনার সাশ্রয়: {formatBDT(savings)}!
                 </span>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-[#B9B3A7]">
-            <Calendar className="w-3.5 h-3.5 text-[#E8CC8A]" />
+          <div className="flex items-center gap-1.5 text-[11px] text-[#B8D4C5]">
+            <Calendar className="w-3.5 h-3.5 text-[#F2D779]" />
             <span>{formatComboValidityBn(combo)}</span>
           </div>
         </div>
       </section>
 
       {/* Live Sticky Selection Progress Bar */}
-      <section className="sticky top-[62px] z-30 rounded-2xl bg-[#1C1C1C]/95 backdrop-blur border border-[#4A3A24] shadow-sm p-3 sm:p-4 space-y-2.5">
+      <section className="sticky top-[62px] z-30 rounded-2xl bg-white/95 backdrop-blur border border-[#CBE0D3] shadow-sm p-3 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs sm:text-sm font-bold text-[#F5F0E6] flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-[#D6B36A]" />
+          <div className="text-xs sm:text-sm font-bold text-[#0F1F17] flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-[#0D3B26]" />
             <span>
               আপনার কম্বো নির্বাচন:{' '}
-              <span className="font-mono-num text-[#D6B36A]">
+              <span className="font-mono-num text-[#0D3B26]">
                 {progress.completedRequiredItems}/{progress.totalRequiredItems}
               </span>
             </span>
@@ -342,8 +342,8 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
           <span
             className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
               progress.allRequiredComplete
-                ? 'bg-[#278A57]/15 text-[#D6B36A]'
-                : 'bg-[#D6B36A]/12 text-[#E8CC8A]'
+                ? 'bg-[#E7F4EC] text-[#0D3B26]'
+                : 'bg-amber-50 text-amber-800'
             }`}
           >
             {progress.allRequiredComplete
@@ -358,14 +358,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               key={cp.slot.id}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                 cp.isComplete && (!cp.slot.required ? cp.selectedCount > 0 : true)
-                  ? 'bg-[#1C1812] text-white border-[#D6B36A]'
+                  ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
                   : cp.missingVariantCount > 0
-                    ? 'bg-[#D64545]/15 text-[#FCA5A5] border-[#D64545]/55'
-                    : 'bg-[#F4F9F6] text-[#D6CFC2] border-[#332A1D]'
+                    ? 'bg-rose-50 text-rose-800 border-rose-300'
+                    : 'bg-[#F4F9F6] text-[#334155] border-[#DCE5DF]'
               }`}
             >
               {cp.isComplete && cp.selectedCount >= (cp.slot.required ? cp.requiredCount : 1) && (
-                <Check className="w-3 h-3 text-[#E8CC8A]" />
+                <Check className="w-3 h-3 text-[#42C995]" />
               )}
               <span>{cp.slot.name}:</span>
               <span className="font-mono-num">
@@ -378,7 +378,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       </section>
 
       {errorMsg && (
-        <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-4 py-2.5 text-xs font-semibold text-[#FCA5A5] flex items-center gap-2">
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-800 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -396,27 +396,27 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
           return (
             <section
               key={slot.id}
-              className="bg-[#1C1C1C] rounded-2xl border border-[#332A1D] p-4 sm:p-5 space-y-4"
+              className="bg-white rounded-2xl border border-[#DCE5DF] p-4 sm:p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#EEF2EF]">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-lg bg-[#1C1812] text-[#E8CC8A] text-xs font-extrabold font-mono-num flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-[#0D3B26] text-[#F2D779] text-xs font-extrabold font-mono-num flex items-center justify-center shrink-0">
                     {slotIdx + 1}
                   </span>
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#F5F0E6] flex items-center gap-2 flex-wrap">
+                    <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] flex items-center gap-2 flex-wrap">
                       <span>{slot.name}</span>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           slot.required
-                            ? 'bg-[#D64545]/15 text-[#F87171] border border-[#D64545]/45'
-                            : 'bg-[#222222] text-[#B9B3A7] border border-[#332A1D]'
+                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}
                       >
                         {slot.required ? 'বাধ্যতামূলক' : 'ঐচ্ছিক'}
                       </span>
                     </h2>
-                    <p className="text-[11px] text-[#B9B3A7]">
+                    <p className="text-[11px] text-[#52665C]">
                       {requiredCount === 1
                         ? 'এই ক্যাটাগরি থেকে যেকোনো ১টি পণ্য নির্বাচন করুন (চাইলে পরিবর্তন করা যাবে)'
                         : `এই ক্যাটাগরি থেকে ${requiredCount}টি পণ্য নির্বাচন করুন`}
@@ -427,8 +427,8 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 <span
                   className={`text-xs font-mono-num font-bold px-3 py-1 rounded-xl ${
                     cp.isComplete && cp.selectedCount === requiredCount
-                      ? 'bg-[#278A57]/15 text-[#D6B36A]'
-                      : 'bg-[#F4F9F6] text-[#B9B3A7]'
+                      ? 'bg-[#E7F4EC] text-[#0D3B26]'
+                      : 'bg-[#F4F9F6] text-[#52665C]'
                   }`}
                 >
                   নির্বাচিত: {selectedCount}/{requiredCount}
@@ -436,7 +436,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               </div>
 
               {slotProducts.length === 0 ? (
-                <div className="rounded-xl bg-[#181818] border border-dashed border-[#4A3A24] p-6 text-center text-xs text-[#B9B3A7]">
+                <div className="rounded-xl bg-[#FAFBFB] border border-dashed border-[#CBD5E1] p-6 text-center text-xs text-[#52665C]">
                   এই ক্যাটাগরিতে বর্তমানে কোনো সক্রিয় পণ্য উপলব্ধ নেই।
                 </div>
               ) : (
@@ -468,15 +468,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                         className={`rounded-2xl border overflow-hidden flex flex-col transition ${
                           isSelected
                             ? variantValid
-                              ? 'border-[#D6B36A] ring-2 ring-[#D6B36A]/20 bg-[#F4F9F6]'
-                              : 'border-rose-400 ring-2 ring-rose-200 bg-[#D64545]/15'
+                              ? 'border-[#0D3B26] ring-2 ring-[#0D3B26]/20 bg-[#F4F9F6]'
+                              : 'border-rose-400 ring-2 ring-rose-200 bg-rose-50/40'
                             : disabled
-                              ? 'border-[#332A1D] bg-[#F8FAFC] opacity-65'
-                              : 'border-[#332A1D] bg-[#1C1C1C] hover:border-[#D6B36A]/60'
+                              ? 'border-[#E2E8E4] bg-[#F8FAFC] opacity-65'
+                              : 'border-[#DCE5DF] bg-white hover:border-[#0D3B26]/60'
                         }`}
                       >
                         {/* Product Image + Gallery trigger */}
-                        <div className="relative aspect-[4/3] bg-[#181818] overflow-hidden">
+                        <div className="relative aspect-[4/3] bg-[#F1F5F3] overflow-hidden">
                           {product.imageDataUrl ? (
                             <img
                               src={product.imageDataUrl}
@@ -491,33 +491,33 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                           )}
 
                           {!inStock && (
-                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#D64545] text-white text-[10px] font-bold">
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">
                               স্টক শেষ
                             </span>
                           )}
                           {isSelected && (
-                            <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#1C1812] text-white flex items-center justify-center shadow">
-                              <Check className="w-3.5 h-3.5 text-[#E8CC8A]" />
+                            <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#0D3B26] text-white flex items-center justify-center shadow">
+                              <Check className="w-3.5 h-3.5 text-[#42C995]" />
                             </span>
                           )}
                         </div>
 
                         <div className="p-2.5 sm:p-3 flex-1 flex flex-col gap-2">
                           <div>
-                            <h3 className="text-xs font-bold text-[#F5F0E6] line-clamp-2 leading-snug">
+                            <h3 className="text-xs font-bold text-[#0F1F17] line-clamp-2 leading-snug">
                               {product.name}
                             </h3>
-                            <p className="text-[10px] text-[#B9B3A7] font-mono-num mt-0.5">
+                            <p className="text-[10px] text-[#52665C] font-mono-num mt-0.5">
                               কোড: {product.code}
                             </p>
                           </div>
 
                           {/* Color & Size Selector (Shown when selected) */}
                           {isSelected && selectedEntry && structured && (
-                            <div className="space-y-2 pt-1.5 border-t border-[#4A3A24]">
+                            <div className="space-y-2 pt-1.5 border-t border-[#CBE0D3]">
                               {hasStructuredSizes(product) && sizes.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-bold text-[#D6CFC2]">
+                                  <span className="text-[10px] font-bold text-[#334155]">
                                     Size:
                                   </span>
                                   <div className="flex flex-wrap gap-1">
@@ -540,10 +540,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                                           }}
                                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                             active
-                                              ? 'bg-[#1C1812] text-white border-[#D6B36A]'
+                                              ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
                                               : out
-                                                ? 'bg-[#222222] text-[#948D80] border-[#332A1D] line-through cursor-not-allowed'
-                                                : 'bg-[#1C1C1C] text-[#F5F0E6] border-[#4A3A24] hover:border-[#D6B36A]'
+                                                ? 'bg-slate-100 text-slate-400 border-slate-200 line-through cursor-not-allowed'
+                                                : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]'
                                           }`}
                                         >
                                           {s}
@@ -556,7 +556,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
 
                               {hasStructuredColors(product) && colorsForSelectedSize.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-bold text-[#D6CFC2]">
+                                  <span className="text-[10px] font-bold text-[#334155]">
                                     Color:
                                   </span>
                                   <div className="flex flex-wrap gap-1">
@@ -578,10 +578,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                                           }
                                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                             active
-                                              ? 'bg-[#1C1812] text-white border-[#D6B36A]'
+                                              ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
                                               : out
-                                                ? 'bg-[#222222] text-[#948D80] border-[#332A1D] line-through cursor-not-allowed'
-                                                : 'bg-[#1C1C1C] text-[#F5F0E6] border-[#4A3A24] hover:border-[#D6B36A]'
+                                                ? 'bg-slate-100 text-slate-400 border-slate-200 line-through cursor-not-allowed'
+                                                : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:border-[#0D3B26]'
                                           }`}
                                         >
                                           {color}
@@ -593,7 +593,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                               )}
 
                               {!variantValid && (
-                                <p className="text-[10px] font-bold text-[#F87171]">
+                                <p className="text-[10px] font-bold text-rose-700">
                                   অনুগ্রহ করে স্টক থাকা Size ও Color নির্বাচন করুন
                                 </p>
                               )}
@@ -607,14 +607,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                             onClick={() => handleToggleProduct(slot, product)}
                             className={`mt-auto min-h-[36px] w-full rounded-xl text-[11px] font-bold transition cursor-pointer ${
                               isSelected
-                                ? 'bg-[#1C1812] text-white hover:bg-[#241E14]'
+                                ? 'bg-[#0D3B26] text-white hover:bg-[#145335]'
                                 : !inStock
-                                  ? 'bg-slate-200 text-[#B9B3A7] cursor-not-allowed'
+                                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                                   : limitReached
-                                    ? 'bg-[#222222] text-[#B9B3A7] cursor-not-allowed'
+                                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
                                     : requiredCount === 1 && selectedCount === 1
-                                      ? 'bg-[#278A57]/15 border border-[#D6B36A]/30 text-[#D6B36A] hover:bg-[#D8EDE1]'
-                                      : 'bg-[#1C1C1C] border border-[#D6B36A] text-[#D6B36A] hover:bg-[#1C1812] hover:text-white'
+                                      ? 'bg-[#E7F4EC] border border-[#0D3B26]/30 text-[#0D3B26] hover:bg-[#D8EDE1]'
+                                      : 'bg-white border border-[#0D3B26] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white'
                             }`}
                           >
                             {isSelected
@@ -639,13 +639,13 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       </div>
 
       {/* Bottom Fixed Combo Order Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-[#1C1C1C]/95 backdrop-blur border-t border-[#4A3A24] shadow-[0_-4px_20px_rgba(13,59,38,0.08)]">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#CBE0D3] shadow-[0_-4px_20px_rgba(13,59,38,0.08)]">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10.5px] font-semibold text-[#B9B3A7] block">
+            <span className="text-[10.5px] font-semibold text-[#52665C] block">
               Fixed Combo Price (অপরিবর্তনীয়)
             </span>
-            <span className="text-lg sm:text-xl font-extrabold font-mono-num text-[#D6B36A]">
+            <span className="text-lg sm:text-xl font-extrabold font-mono-num text-[#0D3B26]">
               {formatBDT(combo.fixedPrice)}
             </span>
           </div>
@@ -654,9 +654,9 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             type="button"
             disabled={!progress.allRequiredComplete}
             onClick={handleOpenCheckout}
-            className="min-h-[44px] px-5 sm:px-7 rounded-xl bg-[#1C1812] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#241E14] disabled:bg-slate-300 disabled:text-[#B9B3A7] disabled:cursor-not-allowed transition cursor-pointer"
+            className="min-h-[44px] px-5 sm:px-7 rounded-xl bg-[#0D3B26] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#145335] disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#E8CC8A]" />
+            <CheckCircle2 className="w-4 h-4 text-[#F2D779]" />
             <span>
               {progress.allRequiredComplete
                 ? 'Order Now (অর্ডার করুন)'
@@ -669,11 +669,11 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       {/* Product Image Gallery Lightbox */}
       {galleryProduct && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#1C1C1C] rounded-2xl max-w-lg w-full p-4 space-y-3 relative">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 relative">
             <button
               type="button"
               onClick={() => setGalleryProduct(null)}
-              className="w-8 h-8 rounded-full bg-[#181818] flex items-center justify-center absolute right-3 top-3 z-10 cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F1F5F3] flex items-center justify-center absolute right-3 top-3 z-10 cursor-pointer"
               aria-label="বন্ধ করুন"
             >
               <X className="w-4 h-4" />
@@ -682,9 +682,9 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               product={galleryProduct}
             />
             <div>
-              <h3 className="text-sm font-bold text-[#F5F0E6]">{galleryProduct.name}</h3>
+              <h3 className="text-sm font-bold text-[#0F1F17]">{galleryProduct.name}</h3>
               {galleryProduct.description && (
-                <p className="text-xs text-[#B9B3A7] mt-1">{galleryProduct.description}</p>
+                <p className="text-xs text-[#52665C] mt-1">{galleryProduct.description}</p>
               )}
             </div>
           </div>
@@ -696,26 +696,26 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handlePlaceComboOrder}
-            className="bg-[#1C1C1C] rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[92dvh] overflow-y-auto p-5 space-y-4"
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[92dvh] overflow-y-auto p-5 space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#332A1D]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DCE5DF]">
               <div>
-                <h3 className="text-base font-bold text-[#F5F0E6]">কম্বো অর্ডার সম্পন্ন করুন</h3>
-                <p className="text-[11px] text-[#B9B3A7]">{combo.name}</p>
+                <h3 className="text-base font-bold text-[#0F1F17]">কম্বো অর্ডার সম্পন্ন করুন</h3>
+                <p className="text-[11px] text-[#52665C]">{combo.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#181818] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#F1F5F3] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Selected Items Summary */}
-            <div className="rounded-2xl bg-[#F4F9F6] border border-[#4A3A24] p-3 space-y-1.5">
-              <p className="text-[11px] font-bold text-[#D6B36A]">আপনার নির্বাচিত পণ্যসমূহ:</p>
-              <div className="divide-y divide-[#2F271B] text-xs">
+            <div className="rounded-2xl bg-[#F4F9F6] border border-[#CBE0D3] p-3 space-y-1.5">
+              <p className="text-[11px] font-bold text-[#0D3B26]">আপনার নির্বাচিত পণ্যসমূহ:</p>
+              <div className="divide-y divide-[#DCE5DF] text-xs">
                 {progress.categories.map((cp) =>
                   (selections[cp.slot.id] ?? []).map((entry, idx) => {
                     const p = productsById.get(entry.productId);
@@ -725,10 +725,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                         className="py-1.5 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <span className="font-bold text-[#D6B36A]">{cp.slot.name}:</span>{' '}
-                          <span className="font-semibold text-[#F5F0E6]">{p?.name}</span>
+                          <span className="font-bold text-[#0D3B26]">{cp.slot.name}:</span>{' '}
+                          <span className="font-semibold text-[#0F1F17]">{p?.name}</span>
                         </div>
-                        <span className="text-[10.5px] text-[#B9B3A7] shrink-0">
+                        <span className="text-[10.5px] text-[#52665C] shrink-0">
                           {[entry.selectedColor, entry.selectedSize].filter(Boolean).join(' / ') || 'স্ট্যান্ডার্ড'}
                         </span>
                       </div>
@@ -741,7 +741,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             {/* Customer Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-[#D6CFC2] flex items-center gap-1 mb-1">
+                <label className="text-[11px] font-bold text-[#334155] flex items-center gap-1 mb-1">
                   <User className="w-3 h-3" /> আপনার নাম *
                 </label>
                 <input
@@ -749,11 +749,11 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-xs focus:outline-none focus:border-[#0D3B26]"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#D6CFC2] mb-1 block">
+                <label className="text-[11px] font-bold text-[#334155] mb-1 block">
                   মোবাইল নম্বর *
                 </label>
                 <input
@@ -761,7 +761,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-xs font-mono-num focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-xs font-mono-num focus:outline-none focus:border-[#0D3B26]"
                 />
               </div>
             </div>
@@ -769,14 +769,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             {/* Delivery Destination & Address */}
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold text-[#D6CFC2] flex items-center gap-1 mb-1">
+                <label className="text-[11px] font-bold text-[#334155] flex items-center gap-1 mb-1">
                   <MapPin className="w-3 h-3" /> ডেলিভারি এলাকা *
                 </label>
                 <select
                   required
                   value={deliveryDestinationId}
                   onChange={(e) => setDeliveryDestinationId(e.target.value)}
-                  className="checkout-input w-full min-h-[40px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-xs bg-white focus:outline-none focus:border-[#0D3B26]"
                 >
                   {deliveryOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -793,7 +793,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="জেলা *"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="checkout-input w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-xs focus:outline-none focus:border-[#0D3B26]"
                 />
                 <input
                   type="text"
@@ -801,7 +801,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="উপজেলা/থানা *"
                   value={upazila}
                   onChange={(e) => setUpazila(e.target.value)}
-                  className="checkout-input w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-xs focus:outline-none focus:border-[#0D3B26]"
                 />
                 <input
                   type="text"
@@ -809,7 +809,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="গ্রাম/এলাকা *"
                   value={villageArea}
                   onChange={(e) => setVillageArea(e.target.value)}
-                  className="checkout-input w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-xs focus:outline-none focus:border-[#0D3B26]"
                 />
               </div>
 
@@ -818,7 +818,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 placeholder="বিস্তারিত ঠিকানা (বাসা/রোড/ল্যান্ডমার্ক)"
                 value={fullAddress}
                 onChange={(e) => setFullAddress(e.target.value)}
-                className="checkout-input w-full rounded-xl border border-[#4A3A24] p-2.5 text-xs focus:outline-none focus:border-[#D6B36A]"
+                className="w-full rounded-xl border border-[#CBD5E1] p-2.5 text-xs focus:outline-none focus:border-[#0D3B26]"
               />
 
               <input
@@ -826,32 +826,32 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 placeholder="অতিরিক্ত নোট (ঐচ্ছিক)"
                 value={customerNote}
                 onChange={(e) => setCustomerNote(e.target.value)}
-                className="checkout-input w-full min-h-[38px] rounded-xl border border-[#4A3A24] px-3 text-xs focus:outline-none focus:border-[#D6B36A]"
+                className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-xs focus:outline-none focus:border-[#0D3B26]"
               />
             </div>
 
             {/* Locked Fixed Price Breakdown */}
-            <div className="rounded-2xl bg-[#181818] border border-[#332A1D] p-3.5 text-xs space-y-1.5">
+            <div className="rounded-2xl bg-[#FAFBFB] border border-[#DCE5DF] p-3.5 text-xs space-y-1.5">
               <div className="flex justify-between font-semibold">
-                <span className="text-[#B9B3A7]">Fixed Combo Price:</span>
-                <span className="font-mono-num text-[#F5F0E6]">{formatBDT(combo.fixedPrice)}</span>
+                <span className="text-[#52665C]">Fixed Combo Price:</span>
+                <span className="font-mono-num text-[#0F1F17]">{formatBDT(combo.fixedPrice)}</span>
               </div>
               <div className="flex justify-between font-semibold">
-                <span className="text-[#B9B3A7]">ডেলিভারি চার্জ:</span>
-                <span className="font-mono-num text-[#F5F0E6]">{formatBDT(deliveryCharge)}</span>
+                <span className="text-[#52665C]">ডেলিভারি চার্জ:</span>
+                <span className="font-mono-num text-[#0F1F17]">{formatBDT(deliveryCharge)}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-[#332A1D] text-sm font-extrabold text-[#D6B36A]">
+              <div className="flex justify-between pt-2 border-t border-[#DCE5DF] text-sm font-extrabold text-[#0D3B26]">
                 <span>সর্বমোট (Cash on Delivery):</span>
                 <span className="font-mono-num">{formatBDT(grandTotal)}</span>
               </div>
-              <div className="flex items-center gap-1.5 text-[10.5px] text-[#D6B36A] pt-1">
+              <div className="flex items-center gap-1.5 text-[10.5px] text-[#0D3B26] pt-1">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>অর্ডার কনফার্ম হলে স্টক স্বয়ংক্রিয়ভাবে আপডেট হবে।</span>
               </div>
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl bg-[#D64545]/15 border border-[#D64545]/45 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
                 {errorMsg}
               </div>
             )}
@@ -859,7 +859,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[46px] rounded-xl bg-[#1C1812] text-white text-sm font-bold hover:bg-[#241E14] disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold hover:bg-[#145335] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'অর্ডার জমা হচ্ছে...' : `অর্ডার কনফার্ম করুন (${formatBDT(grandTotal)})`}
             </button>
