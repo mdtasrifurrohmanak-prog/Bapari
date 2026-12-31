@@ -160,9 +160,26 @@
     margin: 10mm;
   }
 
+  html,
   body {
+    font-family: var(--font-sans) !important;
     background: #ffffff !important;
     color: #000000 !important;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display) !important;
+    font-synthesis-weight: none !important;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono) !important;
+    font-variant-numeric: tabular-nums;
   }
 
   .no-print {
@@ -177,6 +194,7 @@
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    font-family: var(--font-sans) !important;
   }
 
   .print-only-container .invoice-printable-sheet {
@@ -184,6 +202,7 @@
     max-width: 100% !important;
     border: none !important;
     padding: 10px 12px !important;
+    font-family: var(--font-sans) !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -193,6 +212,7 @@
     padding: 0 !important;
     min-height: auto !important;
     background: #ffffff !important;
+    font-family: var(--font-sans) !important;
   }
 
   body[data-print-mode="label"] > *:not(.print-label-only) {
@@ -213,6 +233,7 @@
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    font-family: var(--font-sans) !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     break-inside: avoid;

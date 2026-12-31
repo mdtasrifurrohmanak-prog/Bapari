@@ -3,11 +3,10 @@ import { jsPDF } from 'jspdf';
 import type { CustomerWithStats, Invoice } from '../types/business';
 import { PAYMENT_METHOD_META } from './money';
 import { getDhakaDateString } from './dhakaTime';
+import { ensurePrintFontsLoaded } from './typography';
 
 export async function generateElementPdfBlob(element: HTMLElement): Promise<Blob> {
-  if (document.fonts && document.fonts.ready) {
-    await document.fonts.ready;
-  }
+  await ensurePrintFontsLoaded();
 
   const canvas = await html2canvas(element, {
     scale: 2.2,

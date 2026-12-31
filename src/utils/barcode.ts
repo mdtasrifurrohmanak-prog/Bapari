@@ -1,6 +1,13 @@
 import JsBarcode from 'jsbarcode';
 import type { BusinessSettings, Product } from '../types/business';
 import { formatBDT, parsePositivePrice } from './money';
+import {
+  ensurePrintFontsLoaded,
+  FONT_FAMILY_DISPLAY,
+  FONT_FAMILY_MONO,
+  FONT_FAMILY_SANS,
+  waitForImagesLoaded,
+} from './typography';
 
 export type BarcodeLabelPresetId = '40x20' | '50x30' | '60x40' | 'custom';
 export type BarcodeOrientation = 'landscape' | 'portrait';
@@ -217,6 +224,9 @@ export async function renderBarcodeLabelDataUrl(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('ক্যানভাস তৈরি করা যায়নি।');
 
+  // Wait for website fonts (Abril Fatface, Hind Siliguri, Noto Sans Bengali, Plus Jakarta Sans, JetBrains Mono)
+  await ensurePrintFontsLoaded();
+
   // Crisp pure white label background for reliable scanning
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
@@ -230,7 +240,7 @@ export async function renderBarcodeLabelDataUrl(
     const headerH = Math.round(H * 0.19);
     const shopLabel = (settings.shopName || 'BAPARI SHOP').trim();
     const fontSize = Math.max(12, Math.min(headerH * 0.68, Math.round(W * 0.068)));
-    ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+    ctx.font = `400 ${fontSize}px ${FONT_FAMILY_DISPLAY}`;
     ctx.fillStyle = '#071A12';
     ctx.textBaseline = 'middle';
 
@@ -267,7 +277,7 @@ export async function renderBarcodeLabelDataUrl(
   if (config.showProductName) {
     const nameH = Math.round(H * 0.14);
     const fontSize = Math.max(10, Math.min(nameH * 0.72, Math.round(W * 0.052)));
-    ctx.font = `600 ${fontSize}px Inter, Hind Siliguri, system-ui, sans-serif`;
+    ctx.font = `600 ${fontSize}px ${FONT_FAMILY_SANS}`;
     ctx.fillStyle = '#111827';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -314,7 +324,7 @@ export async function renderBarcodeLabelDataUrl(
   // 4. SKU text below barcode
   if (config.showSkuText) {
     const skuFontSize = Math.max(10, Math.min(skuH * 0.72, Math.round(W * 0.052)));
-    ctx.font = `700 ${skuFontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.font = `700 ${skuFontSize}px ${FONT_FAMILY_MONO}`;
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -325,7 +335,7 @@ export async function renderBarcodeLabelDataUrl(
   // 5. Selling Price only (NEVER Purchase Price)
   if (showPriceLine) {
     const priceFontSize = Math.max(11, Math.min(priceH * 0.78, Math.round(W * 0.06)));
-    ctx.font = `800 ${priceFontSize}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${priceFontSize}px ${FONT_FAMILY_SANS}`;
     ctx.fillStyle = '#071A12';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -435,6 +445,8 @@ export async function printBarcodeLabels(
   docObj.write(html);
   docObj.close();
 
+  await waitForImagesLoaded(docObj);
+
   await new Promise<void>((resolve) => {
     window.setTimeout(() => {
       try {
@@ -446,7 +458,7 @@ export async function printBarcodeLabels(
           resolve();
         }, 1200);
       }
-    }, 350);
+    }, 150);
   });
 }
 

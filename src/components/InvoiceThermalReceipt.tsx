@@ -2,6 +2,11 @@ import React from 'react';
 import type { BusinessSettings, Invoice } from '../types/business';
 import { formatBanglaDate, formatTime12h } from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
+import {
+  BRAND_DISPLAY_STYLE,
+  FONT_FAMILY_MONO,
+  FONT_FAMILY_SANS,
+} from '../utils/typography';
 
 interface InvoiceThermalReceiptProps {
   invoice: Invoice;
@@ -41,7 +46,7 @@ export const InvoiceThermalReceipt: React.FC<InvoiceThermalReceiptProps> = ({
         width: `${pxWidth}px`,
         backgroundColor: '#FFFFFF',
         color: '#000000',
-        fontFamily: '"Hind Siliguri", "Noto Sans Bengali", "Inter", sans-serif',
+        fontFamily: FONT_FAMILY_SANS,
         fontSize: `${baseFont}px`,
         lineHeight: 1.4,
         padding: isMini ? '10px 8px' : '14px 12px',
@@ -63,7 +68,7 @@ export const InvoiceThermalReceipt: React.FC<InvoiceThermalReceiptProps> = ({
             }}
           />
         )}
-        <div style={{ fontSize: isMini ? '15px' : '17px', fontWeight: 800, letterSpacing: '0.02em' }}>
+        <div style={{ ...BRAND_DISPLAY_STYLE, fontSize: isMini ? '15px' : '17px', letterSpacing: '0.02em' }}>
           {settings.shopName || 'BAPARI SHOP'}
         </div>
         {settings.shopSubtitle && (
@@ -85,7 +90,7 @@ export const InvoiceThermalReceipt: React.FC<InvoiceThermalReceiptProps> = ({
       <div style={{ padding: '7px 0', borderBottom: '1px dashed #000000', fontSize: `${smallFont}px` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
           <span>ইনভয়েস নং:</span>
-          <strong style={{ fontFamily: '"JetBrains Mono", monospace' }}>{invoice.invoiceNumber}</strong>
+          <strong style={{ fontFamily: FONT_FAMILY_MONO }}>{invoice.invoiceNumber}</strong>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
           <span>তারিখ:</span>
@@ -102,7 +107,7 @@ export const InvoiceThermalReceipt: React.FC<InvoiceThermalReceiptProps> = ({
         {invoice.customerPhone && (
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
             <span>মোবাইল:</span>
-            <span style={{ fontFamily: '"JetBrains Mono", monospace' }}>{invoice.customerPhone}</span>
+            <span style={{ fontFamily: FONT_FAMILY_MONO }}>{invoice.customerPhone}</span>
           </div>
         )}
         {invoice.deliveryAddress && (

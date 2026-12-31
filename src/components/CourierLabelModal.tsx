@@ -8,6 +8,11 @@ import {
   OFFICIAL_LABEL_LOGO,
 } from '../utils/courierLabel';
 import { formatBDT } from '../utils/money';
+import {
+  BRAND_DISPLAY_STYLE,
+  ensurePrintFontsLoaded,
+  FONT_FAMILY_SANS,
+} from '../utils/typography';
 
 export type LabelPrintSize = 'thermal-4x6' | 'thermal-80mm' | 'a4';
 
@@ -87,6 +92,7 @@ const ShippingLabelSheet: React.FC<{
             : sizeMode === 'thermal-80mm'
               ? '76mm'
               : '112mm',
+        fontFamily: FONT_FAMILY_SANS,
         boxSizing: 'border-box',
         pageBreakInside: 'avoid',
         breakInside: 'avoid',
@@ -104,11 +110,7 @@ const ShippingLabelSheet: React.FC<{
             <div className="min-w-0 leading-tight">
               <div
                 className={`font-display font-normal tracking-wide truncate ${compact ? 'text-[15px]' : 'text-[17px]'}`}
-                style={{
-                  fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
-                  fontWeight: 400,
-                  fontSynthesis: 'none',
-                }}
+                style={BRAND_DISPLAY_STYLE}
               >
                 {data.shopName || 'Bapari Shop'}
               </div>
@@ -232,11 +234,7 @@ const ShippingLabelSheet: React.FC<{
             Thank You For Shopping With{' '}
             <span
               className="font-display font-normal normal-case tracking-wide text-[9.5px]"
-              style={{
-                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
-                fontWeight: 400,
-                fontSynthesis: 'none',
-              }}
+              style={BRAND_DISPLAY_STYLE}
             >
               {data.shopName || 'Bapari Shop'}
             </span>
@@ -297,8 +295,10 @@ export const CourierLabelModal: React.FC<CourierLabelModalProps> = ({
     }
   };
 
-  const handlePrintLabel = () => {
+  const handlePrintLabel = async () => {
     cleanupRef.current?.();
+
+    await ensurePrintFontsLoaded();
 
     const styleId = 'bapari-dynamic-label-page-style';
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;

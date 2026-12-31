@@ -4,6 +4,7 @@ import type { BusinessSettings, Invoice, PaymentMethod } from '../types/business
 import { BENGALI_MONTHS, formatBanglaDate, getDhakaMonthYear, getMonthDateRange, toBengaliDigits } from '../utils/dhakaTime';
 import { downloadBlob, downloadCsvFile, generateElementPdfBlob } from '../utils/exportPdfCsv';
 import { formatBDT, PAYMENT_METHOD_META, PAYMENT_METHODS_LIST, roundMoney } from '../utils/money';
+import { BRAND_DISPLAY_STYLE, FONT_FAMILY_SANS } from '../utils/typography';
 
 interface MonthlyReportViewProps {
   invoices: Invoice[];
@@ -161,13 +162,13 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             backgroundColor: '#FFFFFF',
             color: '#0F1F17',
             padding: '32px',
-            fontFamily: '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
+            fontFamily: FONT_FAMILY_SANS,
             boxSizing: 'border-box',
           }}
         >
           <div style={{ borderBottom: '2.5px solid #0D3B26', paddingBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div>
-              <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 800, color: '#0D3B26' }}>{settings.shopName}</h1>
+              <h1 style={{ margin: 0, ...BRAND_DISPLAY_STYLE, fontSize: '22px', letterSpacing: '0.02em', color: '#0D3B26' }}>{settings.shopName}</h1>
               <div style={{ fontSize: '12px', color: '#52665C', marginTop: '2px' }}>
                 {settings.ownerName} {settings.phone ? `· ${settings.phone}` : ''}
               </div>

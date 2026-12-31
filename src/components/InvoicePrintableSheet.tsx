@@ -3,6 +3,11 @@ import type { BusinessSettings, Invoice } from '../types/business';
 import { formatBanglaDate, formatTime12h } from '../utils/dhakaTime';
 import { formatBDT, PAYMENT_METHOD_META } from '../utils/money';
 import { ORDER_STATUS_META } from '../utils/orders';
+import {
+  BRAND_DISPLAY_STYLE,
+  FONT_FAMILY_MONO,
+  FONT_FAMILY_SANS,
+} from '../utils/typography';
 import { InvoiceStamp } from './InvoiceStamp';
 
 interface InvoicePrintableSheetProps {
@@ -28,7 +33,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         width: '794px',
         backgroundColor: '#FFFFFF',
         color: '#0F1F17',
-        fontFamily: '"Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif',
+        fontFamily: FONT_FAMILY_SANS,
         padding: '32px 36px',
         boxSizing: 'border-box',
         border: '1px solid #E2E8E4',
@@ -81,10 +86,8 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               className="font-display"
               style={{
                 margin: 0,
-                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
+                ...BRAND_DISPLAY_STYLE,
                 fontSize: '26px',
-                fontWeight: 400,
-                fontSynthesis: 'none',
                 color: '#0D3B26',
                 letterSpacing: '0.025em',
                 lineHeight: 1.15,
@@ -143,7 +146,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           <div style={{ marginTop: '10px', fontSize: '13px', lineHeight: 1.65, color: '#1F2937' }}>
             <div>
               <span style={{ color: '#52665C' }}>ইনভয়েস নং: </span>
-              <strong style={{ fontFamily: '"JetBrains Mono", monospace', color: '#0D3B26', fontSize: '14px' }}>
+              <strong style={{ fontFamily: FONT_FAMILY_MONO, color: '#0D3B26', fontSize: '14px' }}>
                 {invoice.invoiceNumber}
               </strong>
             </div>
@@ -158,7 +161,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             {invoice.orderRequestId && (
               <div>
                 <span style={{ color: '#52665C' }}>রিকোয়েস্ট: </span>
-                <strong style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '12px', color: '#0F1F17' }}>
+                <strong style={{ fontFamily: FONT_FAMILY_MONO, fontSize: '12px', color: '#0F1F17' }}>
                   {invoice.orderRequestId}
                 </strong>
               </div>
@@ -216,13 +219,13 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               fontWeight: 600,
               color: '#0F1F17',
               marginTop: '2px',
-              fontFamily: '"JetBrains Mono", monospace',
+              fontFamily: FONT_FAMILY_MONO,
             }}
           >
             {invoice.customerPhone || 'দেওয়া হয়নি'}
           </div>
           {invoice.orderId && (
-            <div style={{ fontSize: '10.5px', color: '#52665C', marginTop: '4px', fontFamily: '"JetBrains Mono", monospace' }}>
+            <div style={{ fontSize: '10.5px', color: '#52665C', marginTop: '4px', fontFamily: FONT_FAMILY_MONO }}>
               অর্ডার আইডি: {invoice.orderId.slice(0, 18)}
             </div>
           )}
@@ -580,9 +583,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             <span
               className="font-display"
               style={{
-                fontFamily: '"Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif',
-                fontWeight: 400,
-                fontSynthesis: 'none',
+                ...BRAND_DISPLAY_STYLE,
                 letterSpacing: '0.02em',
                 color: '#0D3B26',
               }}

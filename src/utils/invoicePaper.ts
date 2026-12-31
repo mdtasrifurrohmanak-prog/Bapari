@@ -2,6 +2,7 @@ import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';
 import type { Invoice } from '../types/business';
 import { formatBDT } from './money';
+import { ensurePrintFontsLoaded, waitForImagesLoaded } from './typography';
 
 export type InvoicePaperPresetId = 'a4' | 'a5' | 'thermal80' | 'thermal58' | 'custom';
 export type InvoiceOrientation = 'portrait' | 'landscape';
@@ -128,9 +129,7 @@ export async function generateSizedInvoicePdfBlob(
   element: HTMLElement,
   config: InvoicePaperConfig
 ): Promise<Blob> {
-  if (document.fonts && document.fonts.ready) {
-    await document.fonts.ready;
-  }
+  await ensurePrintFontsLoaded();
 
   const { wMm, hMm, isThermal, orientation } = getEffectiveInvoicePaperSize(config);
   const captureWidth = element.scrollWidth || (isThermal ? (wMm <= 62 ? 290 : 380) : 794);
@@ -221,9 +220,7 @@ export async function printSizedInvoiceElement(
   config: InvoicePaperConfig,
   title: string
 ): Promise<void> {
-  if (document.fonts && document.fonts.ready) {
-    await document.fonts.ready;
-  }
+  await ensurePrintFontsLoaded();
 
   const { wMm, hMm, isThermal } = getEffectiveInvoicePaperSize(config);
   const captureWidth = element.scrollWidth || (isThermal ? (wMm <= 62 ? 290 : 380) : 794);
@@ -296,6 +293,8 @@ export async function printSizedInvoiceElement(
   docObj.write(html);
   docObj.close();
 
+  await waitForImagesLoaded(docObj);
+
   await new Promise<void>((resolve) => {
     window.setTimeout(() => {
       try {
@@ -307,7 +306,7 @@ export async function printSizedInvoiceElement(
           resolve();
         }, 1200);
       }
-    }, 350);
+    }, 150);
   });
 }
 
