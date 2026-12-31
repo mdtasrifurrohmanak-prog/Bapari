@@ -80,18 +80,20 @@ function resolvePublicOrigin(req: express.Request): string {
     const cleanHost = rawHost.split(',')[0].trim();
     if (SAFE_HOST_RE.test(cleanHost)) {
       const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
+      if (cleanHost.includes('ais-dev-') || cleanHost.includes('ais-pre-')) {
+        return DEFAULT_PUBLIC_ORIGIN;
+      }
       return `${isLocal ? proto : 'https'}://${cleanHost}`;
     }
   }
   const envUrl = process.env.APP_URL?.trim();
-  if (envUrl && /^https?:\/\//i.test(envUrl)) {
+  if (envUrl && /^https?:\/\//i.test(envUrl) && !envUrl.includes('ais-dev-') && !envUrl.includes('ais-pre-')) {
     return envUrl.replace(/\/+$/, '');
   }
-  return 'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
+  return DEFAULT_PUBLIC_ORIGIN;
 }
 
-const DEFAULT_PUBLIC_ORIGIN =
-  'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
+const DEFAULT_PUBLIC_ORIGIN = 'https://baparishop.vercel.app';
 
 function isAllowedSameOrigin(req: express.Request): boolean {
   const originHeader = req.get('origin');
@@ -189,13 +191,15 @@ async function startServer() {
 
   app.get('/robots.txt', (req, res) => {
     const origin = resolvePublicOrigin(req);
+    const sitemapOrigin = origin.includes('localhost') || origin.includes('127.0.0.1') ? DEFAULT_PUBLIC_ORIGIN : origin;
     res.type('text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+    res.send(`User-agent: *\nAllow: /\n\nSitemap: ${sitemapOrigin}/sitemap.xml\n`);
   });
 
   app.get('/sitemap.xml', (req, res) => {
     const origin = resolvePublicOrigin(req);
+    const sitemapOrigin = origin.includes('localhost') || origin.includes('127.0.0.1') ? DEFAULT_PUBLIC_ORIGIN : origin;
     const lastmod = new Date().toISOString().slice(0, 10);
     res.type('application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -203,7 +207,7 @@ async function startServer() {
       `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
         `  <url>\n` +
-        `    <loc>${origin}/</loc>\n` +
+        `    <loc>${sitemapOrigin}/</loc>\n` +
         `    <lastmod>${lastmod}</lastmod>\n` +
         `    <changefreq>daily</changefreq>\n` +
         `    <priority>1.0</priority>\n` +

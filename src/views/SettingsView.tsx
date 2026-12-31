@@ -55,8 +55,7 @@ import { getDefaultManualPaymentSettings } from '../utils/paymentSettings';
 import { compressLogoImage, hashPin } from '../utils/security';
 import { getDefaultFloatingSupportSettings } from '../utils/supportSettings';
 
-const SHARED_PUBLIC_ORIGIN =
-  'https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app';
+const LIVE_PUBLIC_ORIGIN = 'https://baparishop.vercel.app';
 
 type SettingsTabId =
   | 'payment'
@@ -276,8 +275,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     settings.pinEnabled,
   ]);
 
-  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : SHARED_PUBLIC_ORIGIN;
-  const publicSiteOrigin = currentOrigin.includes('ais-dev-') ? SHARED_PUBLIC_ORIGIN : currentOrigin;
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : LIVE_PUBLIC_ORIGIN;
+  const isPreviewOrLocal =
+    currentOrigin.includes('ais-dev-') ||
+    currentOrigin.includes('ais-pre-') ||
+    currentOrigin.includes('localhost') ||
+    currentOrigin.includes('127.0.0.1');
+  const publicSiteOrigin = isPreviewOrLocal ? LIVE_PUBLIC_ORIGIN : currentOrigin;
   const publicSiteUrl = `${publicSiteOrigin}/`;
   const sitemapUrl = `${publicSiteOrigin}/sitemap.xml`;
 

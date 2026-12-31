@@ -435,7 +435,14 @@ function AppShell() {
   // 1. Dynamic canonical / OpenGraph URL + Firebase Auth bootstrap
   useEffect(() => {
     try {
-      const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+      const currentOrigin = window.location.origin;
+      const isPreviewOrLocal =
+        currentOrigin.includes('ais-dev-') ||
+        currentOrigin.includes('ais-pre-') ||
+        currentOrigin.includes('localhost') ||
+        currentOrigin.includes('127.0.0.1');
+      const liveOrigin = isPreviewOrLocal ? 'https://baparishop.vercel.app' : currentOrigin;
+      const canonicalUrl = `${liveOrigin}${window.location.pathname}`;
       let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
       if (!canonicalLink) {
         canonicalLink = document.createElement('link');
@@ -680,7 +687,14 @@ function AppShell() {
   // 1b. Sync Schema.org JSON-LD with live public shop details for Google Search crawlers
   useEffect(() => {
     try {
-      const originUrl = `${window.location.origin}/`;
+      const currentOrigin = window.location.origin;
+      const isPreviewOrLocal =
+        currentOrigin.includes('ais-dev-') ||
+        currentOrigin.includes('ais-pre-') ||
+        currentOrigin.includes('localhost') ||
+        currentOrigin.includes('127.0.0.1');
+      const liveOrigin = isPreviewOrLocal ? 'https://baparishop.vercel.app' : currentOrigin;
+      const originUrl = `${liveOrigin}/`;
       const schemaEl = document.getElementById('bapari-schema-jsonld');
       if (!schemaEl) return;
 
@@ -693,8 +707,8 @@ function AppShell() {
           'BAPARI',
         ],
         url: originUrl,
-        logo: `${window.location.origin}/pwa-512x512.png?v=3`,
-        image: `${window.location.origin}/og-image.png?v=3`,
+        logo: `${liveOrigin}/pwa-512x512.png?v=3`,
+        image: `${liveOrigin}/og-image.png?v=3`,
         description:
           settings.shopSubtitle ||
           DEFAULT_SHOP_SUBTITLE + ' — মানসম্মত জুতা, পাঞ্জাবি ও থ্রি পিসের বিশ্বস্ত প্রতিষ্ঠান।',

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ais-pre-qlwki5tidd6gh4epey6t52-317036533156.asia-northeast1.run.app/sitemap.xml
+Sitemap: https://baparishop.vercel.app/sitemap.xml
