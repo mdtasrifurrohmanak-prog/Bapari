@@ -572,6 +572,11 @@ export interface OrderRequest {
   refundStatus?: RefundStatus;
   isCartOrder?: boolean;
   cartItems?: CartOrderItem[];
+  isComboOrder?: boolean;
+  comboId?: string;
+  comboName?: string;
+  comboFixedPrice?: number;
+  comboItems?: ComboOrderItem[];
   totalItemQuantity?: number;
   subtotal?: number;
   deliveryRuleLabel?: string;
@@ -668,6 +673,11 @@ export interface CustomerOrder {
   refundReference?: string;
   refundedAt?: string;
   refundNote?: string;
+  isComboOrder?: boolean;
+  comboId?: string;
+  comboName?: string;
+  comboFixedPrice?: number;
+  comboItems?: ComboOrderItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -896,6 +906,7 @@ export type AppSection =
   | 'dashboard'
   | 'orders'
   | 'vouchers'
+  | 'combos'
   | 'new-invoice'
   | 'invoices'
   | 'inventory'
@@ -1076,3 +1087,44 @@ export interface StoreCategory {
   updatedAt: string;
   updatedByUid: string;
 }
+
+// ---------------------------------------------------------------------------
+// Customizable Combo Offer System (Admin Managed, Fixed Combo Pricing)
+// ---------------------------------------------------------------------------
+
+export interface ComboCategorySlot {
+  id: string;
+  name: string;
+  productIds: string[];
+  selectCount: number;
+  required: boolean;
+  sortOrder: number;
+}
+
+export interface ComboOffer {
+  id: string;
+  name: string;
+  description: string;
+  coverImageDataUrl: string;
+  fixedPrice: number;
+  startDate: string; // '' or 'YYYY-MM-DD' (Asia/Dhaka)
+  endDate: string; // '' or 'YYYY-MM-DD' (Asia/Dhaka)
+  active: boolean;
+  sortOrder: number;
+  categories: ComboCategorySlot[];
+  createdAt: string;
+  updatedAt: string;
+  updatedByUid: string;
+}
+
+export interface ComboOrderItem {
+  categoryId: string;
+  categoryName: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  selectedSize: string;
+  selectedColor: string;
+  quantity: number;
+}
+

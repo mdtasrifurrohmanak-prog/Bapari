@@ -17,6 +17,7 @@ import {
 import type { StoreCategoryInput } from '../firebase/storeCategoryStore';
 import type { StoreCategory } from '../types/business';
 import {
+  BUILTIN_CATEGORY_IMAGES,
   compressCategoryImage,
   getCategoryDisplayName,
   resolveActiveStoreCategories,
@@ -25,6 +26,8 @@ import {
 
 interface AdminCategoryManagerCardProps {
   categories: StoreCategory[];
+  syncError?: string;
+  hasCloudData?: boolean;
   onCreateCategory: (input: StoreCategoryInput) => Promise<void>;
   onUpdateCategory: (
     id: string,
@@ -36,6 +39,8 @@ interface AdminCategoryManagerCardProps {
 
 export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> = ({
   categories,
+  syncError = '',
+  hasCloudData = true,
   onCreateCategory,
   onUpdateCategory,
   onReorderCategories,
@@ -243,6 +248,22 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
         </span>
       </div>
 
+      {/* Cloud Sync Diagnostics */}
+      {syncError && (
+        <div className="rounded-xl bg-rose-50 border border-rose-300 px-4 py-3 text-xs font-semibold text-rose-900 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>ক্যাটাগরি সিঙ্ক সমস্যা: {syncError}</span>
+        </div>
+      )}
+      {!syncError && !hasCloudData && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-900 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            Firestore-এ এখনো কোনো ক্যাটাগরি সেভ করা নেই — বর্তমানে ডিফল্ট ৩টি ক্যাটাগরি দেখানো হচ্ছে। নতুন ক্যাটাগরি যোগ, সম্পাদনা বা অবস্থান পরিবর্তন করলে এগুলো স্থায়ীভাবে Firestore-এ সেভ হয়ে যাবে।
+          </span>
+        </div>
+      )}
+
       {/* Feedback Alerts */}
       {errorMsg && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-800 flex items-center gap-2">
@@ -427,6 +448,12 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         <img
                           src={resolveCategoryImageSrc(editImageDataUrl)}
                           alt="Edit preview"
+                          onError={(e) => {
+                            if (!e.currentTarget.dataset.fallbackApplied) {
+                              e.currentTarget.dataset.fallbackApplied = '1';
+                              e.currentTarget.src = BUILTIN_CATEGORY_IMAGES['builtin:shoes'];
+                            }
+                          }}
                           className="absolute inset-0 w-full h-full object-cover object-center"
                         />
                         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent" />
@@ -514,6 +541,12 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                       <img
                         src={resolveCategoryImageSrc(cat.imageDataUrl)}
                         alt={cat.nameEn || cat.nameBn}
+                        onError={(e) => {
+                          if (!e.currentTarget.dataset.fallbackApplied) {
+                            e.currentTarget.dataset.fallbackApplied = '1';
+                            e.currentTarget.src = BUILTIN_CATEGORY_IMAGES['builtin:shoes'];
+                          }
+                        }}
                         className="w-full h-full object-cover object-center"
                       />
                     </div>

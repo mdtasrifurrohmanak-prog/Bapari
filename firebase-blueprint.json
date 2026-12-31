@@ -19,6 +19,30 @@
       },
       "required": ["email", "displayName", "role", "active", "invitedByUid", "createdAt", "updatedAt"]
     },
+    "ComboOffer": {
+      "title": "ComboOffer",
+      "description": "Customizable combo offer with fixed price and category selection slots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "coverImageDataUrl": { "type": "string", "maxLength": 450000 },
+        "fixedPrice": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "categories": {
+          "type": "array",
+          "description": "Ordered product selection category slots (1..20)"
+        },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "description", "coverImageDataUrl", "fixedPrice", "startDate", "endDate", "active", "sortOrder", "categories", "createdAt", "updatedAt", "updatedByUid"]
+    },
     "LoginAllowlistEntry": {
       "title": "LoginAllowlistEntry",
       "description": "Privacy-preserving SHA-256 hashed allowlist status flag (no PII, no role, no permissions) used solely to verify whether an email is authorized and active before sending a verification link.",
@@ -1377,6 +1401,10 @@
     "/customerCarts/{ownerHash}/items/{itemId}": {
       "schema": { "$ref": "#/entities/CartItem" },
       "description": "Isolated per-customer shopping cart items keyed by SHA-256 phone hash; parent doc listing denied."
+    },
+    "/comboOffers/{comboId}": {
+      "schema": { "$ref": "#/entities/ComboOffer" },
+      "description": "Admin-managed customizable combo offers with fixed combo pricing and product category slots; active offers publicly readable, Owner-only write/delete."
     }
   }
 }

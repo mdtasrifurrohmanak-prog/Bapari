@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n/languageContext';
 import type { StoreCategory } from '../types/business';
 import {
+  BUILTIN_CATEGORY_IMAGES,
   getCategoryDisplayName,
   resolveActiveStoreCategories,
   resolveCategoryImageSrc,
@@ -56,7 +57,15 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
     if (!el) return;
     const onResize = () => updateScrollButtons();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => updateScrollButtons());
+      resizeObserver.observe(el);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
+    };
   }, [visibleCategories.length, updateScrollButtons]);
 
   const handleScrollBy = (direction: -1 | 1) => {
@@ -144,7 +153,7 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                 if (dragStateRef.current.moved) return;
                 onSelect(cat);
               }}
-              className={`group relative overflow-hidden rounded-2xl shrink-0 snap-start flex-[0_0_calc((100%-16px)/3)] sm:flex-[0_0_calc((100%-24px)/3)] h-[100px] sm:h-[120px] min-w-0 p-0 bg-[#0D3B26] border transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+              className={`group relative overflow-hidden rounded-2xl shrink-0 snap-start w-[calc((100%-16px)/3)] sm:w-[calc((100%-24px)/3)] max-w-none flex-[0_0_calc((100%-16px)/3)] sm:flex-[0_0_calc((100%-24px)/3)] h-[100px] sm:h-[120px] min-w-0 p-0 bg-[#0D3B26] border transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                 isSelected
                   ? 'border-[#F2D779] ring-2 ring-[#C9A227]/75 shadow-md'
                   : 'border-[#DCE5DF] hover:border-[#C9A227]/80 shadow-xs'
@@ -155,7 +164,15 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
                 src={imageSrc}
                 alt={displayName}
                 draggable={false}
-                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                loading="eager"
+                onError={(e) => {
+                  const fallback = BUILTIN_CATEGORY_IMAGES['builtin:shoes'];
+                  if (e.currentTarget.src !== fallback && !e.currentTarget.dataset.fallbackApplied) {
+                    e.currentTarget.dataset.fallbackApplied = '1';
+                    e.currentTarget.src = fallback;
+                  }
+                }}
+                className="block absolute inset-0 w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
 
               {/* Subtle bottom gradient scrim for legible white title */}

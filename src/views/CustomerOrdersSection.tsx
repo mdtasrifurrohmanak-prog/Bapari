@@ -1148,6 +1148,38 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     </div>
                   )}
 
+                  {req.isComboOrder && Array.isArray(req.comboItems) && req.comboItems.length > 0 && (
+                    <div className="rounded-xl border border-[#E6CE82] bg-[#FFFDF5] p-3 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#7A5B00]">
+                        <span>কম্বো অফার: {req.comboName || req.productName}</span>
+                        <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#FDF6DF] border border-[#E6CE82]">
+                          {req.comboItems.length}টি পণ্য
+                        </span>
+                      </div>
+                      <div className="divide-y divide-[#F0E3B6] bg-white rounded-lg border border-[#F0E3B6] px-2.5">
+                        {req.comboItems.map((ci, ciIdx) => (
+                          <div key={`${ci.categoryId}_${ci.productId}_${ciIdx}`} className="py-1.5 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-bold text-[#7A5B00] block">{ci.categoryName}</span>
+                              <p className="font-bold text-[#0F1F17] truncate">{ci.productName}</p>
+                              <p className="text-[10.5px] text-[#52665C] tabular-nums">
+                                কোড: {ci.productCode}
+                                {ci.selectedSize && ` · সাইজ: ${ci.selectedSize}`}
+                                {ci.selectedColor && ` · রঙ: ${ci.selectedColor}`}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#374151] tabular-nums">
+                        <span>
+                          ফিক্সড কম্বো প্রাইস: {formatBDT(req.comboFixedPrice ?? req.adminFinalPrice)} · ডেলিভারি চার্জ: {formatBDT(req.deliveryCharge)}
+                        </span>
+                        <span className="text-xs font-extrabold text-[#0D3B26]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Invoice & Payment Summary Notice (Once Confirmed or Generated) */}
                   {(invoiceNum || linkedOrder || req.orderType === 'direct') && (() => {
                     const cPayMethod = linkedOrder?.paymentMethod ?? req.paymentMethod ?? 'cod';

@@ -18,6 +18,7 @@ import {
   CloudUpload,
   FilePlus2,
   FileText,
+  Gift,
   HardDrive,
   LayoutDashboard,
   Lock,
@@ -111,6 +112,7 @@ import {
   subscribeStoreCategories,
   updateStoreCategory,
 } from './firebase/storeCategoryStore';
+import { subscribeComboOffers } from './firebase/comboStore';
 import {
   saveFooterSettings,
   subscribeFooterSettings,
@@ -168,6 +170,7 @@ import type {
   AppSection,
   AuthorizedUserInvite,
   BusinessSettings,
+  ComboOffer,
   DeliveryChargeSettings,
   DeliveryDestination,
   Customer,
@@ -209,6 +212,7 @@ import { ProfitLedgerView } from './views/ProfitLedgerView';
 import { PurchasesView } from './views/PurchasesView';
 import { SettingsView } from './views/SettingsView';
 import { StaffManagementView } from './views/StaffManagementView';
+import { AdminCombosView } from './views/AdminCombosView';
 import { AdminVouchersView } from './views/AdminVouchersView';
 
 interface NavItem {
@@ -232,6 +236,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'monthly-report', label: 'মাসিক রিপোর্ট', icon: CalendarRange, ownerOnly: true },
   { id: 'staff-management', label: 'Staff & Access (স্টাফ ও অ্যাক্সেস)', icon: ShieldCheck, ownerOnly: true },
   { id: 'vouchers', label: 'ভাউচার ও প্রোমো', icon: Ticket, ownerOnly: true },
+  { id: 'combos', label: 'Combo Offer Management', icon: Gift, ownerOnly: true },
   { id: 'settings', label: 'সেটিংস', icon: SettingsIcon, ownerOnly: true },
   { id: 'backup', label: 'ব্যাকআপ ও রিস্টোর', icon: HardDrive, ownerOnly: true },
   { id: 'purchases', label: 'ক্রয় হিসাব', icon: ReceiptText, mainOwnerOnly: true },
@@ -348,6 +353,9 @@ function AppShell() {
   const [quantityDeliveryRules, setQuantityDeliveryRules] = useState<QuantityDeliveryRule[]>([]);
   const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
   const [storeCategories, setStoreCategories] = useState<StoreCategory[]>([]);
+  const [storeCategoriesError, setStoreCategoriesError] = useState('');
+  const [comboOffers, setComboOffers] = useState<ComboOffer[]>([]);
+  const [comboOffersError, setComboOffersError] = useState('');
   const [cloudFooterSettings, setCloudFooterSettings] = useState<WebsiteFooterSettings | null>(
     null
   );
@@ -601,9 +609,11 @@ function AppShell() {
     };
   }, []);
 
-  // 1a. Subscribe to unlimited delivery destinations & promo banners (Owner sees active + inactive; customers see active only)
+  // 1a. Subscribe to unlimited delivery destinations, promo banners & store categories (Owner sees active + inactive; customers see active only)
   useEffect(() => {
-    const isOwnerViewer = actor?.role === 'owner' && actor.active;
+    const isOwnerViewer = Boolean(
+      actor?.role === 'owner' && actor.active && auth.currentUser?.uid === actor.uid
+    );
     const unsubDestinations = subscribeDeliveryDestinations(
       setDeliveryDestinations,
       () => {},
@@ -611,8 +621,47 @@ function AppShell() {
     );
     const unsubBanners = subscribePromoBanners(setPromoBanners, () => {}, isOwnerViewer);
     const unsubCategories = subscribeStoreCategories(
-      setStoreCategories,
-      () => {},
+      (items, meta) => {
+        setStoreCategories(items);
+        if (!meta?.fromFallback) {
+          setStoreCategoriesError('');
+        }
+      },
+      (err) => {
+        const code =
+          err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+            ? err.code
+            : '';
+        const msg =
+          code === 'permission-denied'
+            ? 'অনুমতি পাওয়া যায়নি (permission-denied)। অনুগ্রহ করে ভেরিফাইড মালিক অ্যাকাউন্টে পুনরায় লগইন করুন।'
+            : err instanceof Error && err.message
+              ? err.message
+              : 'Firestore থেকে ক্যাটাগরি লোড করা যায়নি।';
+        setStoreCategoriesError(msg);
+      },
+      isOwnerViewer
+    );
+    const unsubCombos = subscribeComboOffers(
+      (items, meta) => {
+        setComboOffers(items);
+        if (!meta?.fromFallback) {
+          setComboOffersError('');
+        }
+      },
+      (err) => {
+        const code =
+          err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+            ? err.code
+            : '';
+        const msg =
+          code === 'permission-denied'
+            ? 'অনুমতি পাওয়া যায়নি (permission-denied)। অনুগ্রহ করে ভেরিফাইড মালিক অ্যাকাউন্টে পুনরায় লগইন করুন।'
+            : err instanceof Error && err.message
+              ? err.message
+              : 'Firestore থেকে কম্বো অফার লোড করা যায়নি।';
+        setComboOffersError(msg);
+      },
       isOwnerViewer
     );
     const unsubQuantityRules = subscribeQuantityDeliveryRules(
@@ -623,9 +672,10 @@ function AppShell() {
       unsubDestinations();
       unsubBanners();
       unsubCategories();
+      unsubCombos();
       unsubQuantityRules();
     };
-  }, [actor?.role, actor?.active]);
+  }, [actor?.role, actor?.active, actor?.uid]);
 
   // 1b. Sync Schema.org JSON-LD with live public shop details for Google Search crawlers
   useEffect(() => {
@@ -1374,6 +1424,7 @@ function AppShell() {
           quantityDeliveryRules={quantityDeliveryRules}
           promoBanners={promoBanners}
           storeCategories={storeCategories}
+          comboOffers={comboOffers}
           footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
           supportSettings={supportSettings}
           vouchers={vouchers}
@@ -1751,6 +1802,15 @@ function AppShell() {
             />
           )}
 
+          {activeSection === 'combos' && actor.role === 'owner' && (
+            <AdminCombosView
+              comboOffers={comboOffers}
+              comboOffersError={comboOffersError}
+              products={products}
+              actor={actor}
+            />
+          )}
+
           {activeSection === 'settings' && actor.role === 'owner' && (
             <SettingsView
               settings={settings}
@@ -1759,6 +1819,8 @@ function AppShell() {
               deliveryDestinations={deliveryDestinations}
               promoBanners={promoBanners}
               storeCategories={storeCategories}
+              storeCategoriesError={storeCategoriesError}
+              hasCloudStoreCategories={storeCategories.length > 0}
               footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
               supportSettings={supportSettings}
               products={products}

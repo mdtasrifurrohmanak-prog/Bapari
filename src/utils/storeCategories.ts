@@ -120,10 +120,22 @@ export function slugifyCategory(nameEn: string, nameBn: string): string {
   return `cat-${hash.toString(36).slice(0, 10)}`;
 }
 
+function normalizeCategorySearchText(value: string | undefined | null): string {
+  return (value || '')
+    .normalize('NFC')
+    // Canonicalize Bengali nukta precomposed vs decomposed forms (ড়/ড়, ঢ়/ঢ়, য়/য়)
+    .replace(/\u09DC/g, '\u09A1\u09BC')
+    .replace(/\u09DD/g, '\u09A2\u09BC')
+    .replace(/\u09DF/g, '\u09AF\u09BC')
+    .trim()
+    .toLowerCase();
+}
+
 /**
  * Checks whether a storefront product belongs to a selected StoreCategory.
  * Built-in categories ('shoes', 'panjabi', 'three-piece') preserve exact existing inferMainCategory matching.
- * Custom categories (e.g. belt, watch, wallet) match product category, name, or description case-insensitively.
+ * Custom categories (e.g. belt, watch, wallet) match product category, code, name, or description case-insensitively
+ * with Bengali nukta normalization.
  */
 export function matchesStoreCategory(
   product: Pick<CustomerProduct, 'mainCategory' | 'category' | 'code' | 'name' | 'description'>,
@@ -133,20 +145,21 @@ export function matchesStoreCategory(
     return inferMainCategory(product) === category.id;
   }
 
-  const prodCat = (product.category || '').trim().toLowerCase();
-  const prodName = (product.name || '').trim().toLowerCase();
-  const prodDesc = (product.description || '').trim().toLowerCase();
-  const prodMain = (product.mainCategory || '').trim().toLowerCase();
+  const prodCat = normalizeCategorySearchText(product.category);
+  const prodCode = normalizeCategorySearchText(product.code);
+  const prodName = normalizeCategorySearchText(product.name);
+  const prodDesc = normalizeCategorySearchText(product.description);
+  const prodMain = normalizeCategorySearchText(product.mainCategory);
 
   const tokens = [category.id, category.slug, category.nameEn, category.nameBn]
-    .map((t) => (t || '').trim().toLowerCase())
+    .map((t) => normalizeCategorySearchText(t))
     .filter((t) => t.length >= 2 && !t.startsWith('cat_'));
 
   if (tokens.length === 0) return false;
 
   for (const token of tokens) {
     if (prodMain === token || prodCat === token) return true;
-    if (prodCat.includes(token) || prodName.includes(token)) return true;
+    if (prodCat.includes(token) || prodName.includes(token) || prodCode.includes(token)) return true;
     if (token.length >= 3 && prodDesc.includes(token)) return true;
   }
   return false;
@@ -157,7 +170,9 @@ export function matchesStoreCategory(
  * so it stays cleanly under Firestore's 1MB limit on the Spark Free Plan.
  */
 export async function compressCategoryImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
+  const mime = (file.type || '').toLowerCase();
+  const hasImageExtension = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
+  if (!mime.startsWith('image/') && !(mime === '' && hasImageExtension)) {
     throw new Error('অনুগ্রহ করে একটি সঠিক ছবি ফাইল (JPG, PNG বা WebP) নির্বাচন করুন।');
   }
   const objectUrl = URL.createObjectURL(file);

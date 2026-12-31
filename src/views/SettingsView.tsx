@@ -147,6 +147,8 @@ interface SettingsViewProps {
   deliveryDestinations?: DeliveryDestination[];
   promoBanners?: PromoBanner[];
   storeCategories?: StoreCategory[];
+  storeCategoriesError?: string;
+  hasCloudStoreCategories?: boolean;
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
   products?: Product[];
@@ -204,6 +206,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   deliveryDestinations = [],
   promoBanners = [],
   storeCategories = [],
+  storeCategoriesError = '',
+  hasCloudStoreCategories = true,
   footerSettings,
   supportSettings,
   products = [],
@@ -554,6 +558,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onDeleteStoreCategory ? (
           <AdminCategoryManagerCard
             categories={storeCategories}
+            syncError={storeCategoriesError}
+            hasCloudData={hasCloudStoreCategories}
             onCreateCategory={onCreateStoreCategory}
             onUpdateCategory={onUpdateStoreCategory}
             onReorderCategories={onReorderStoreCategories}

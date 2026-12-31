@@ -395,7 +395,7 @@ service cloud.firestore {
 
     function isValidOrderRequestBase(data, docId) {
       return data.keys().hasAll(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'stockDeducted', 'stockShortage', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'isCartOrder', 'cartItems', 'totalItemQuantity', 'subtotal', 'deliveryRuleLabel', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'requestedAt', 'status', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'adminNote', 'offerVersion', 'offerSentAt', 'offerExpiry', 'offerSentByUid', 'offerSentByName', 'confirmedOfferVersion', 'customerResponseAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'returnStatus', 'refundStatus', 'finalOrderId', 'orderNumber', 'invoiceId', 'invoiceNumber', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'totalPaid', 'dueAmount', 'paymentHistory', 'stockDeducted', 'stockShortage', 'stockRestored', 'isCartOrder', 'cartItems', 'isComboOrder', 'comboId', 'comboName', 'comboFixedPrice', 'comboItems', 'totalItemQuantity', 'subtotal', 'deliveryRuleLabel', 'updatedAt'])
         && data.id == docId
         && data.requestId is string && data.requestId.size() >= 4 && data.requestId.size() <= 64
         && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
@@ -575,6 +575,46 @@ service cloud.firestore {
         && data.sortOrder is number && data.sortOrder >= 0
         && data.active is bool
         && (!('isBuiltIn' in data) || data.isBuiltIn is bool)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128;
+    }
+
+    function isValidComboOffer(data, comboId) {
+      return data.keys().hasAll([
+          'id', 'name', 'description', 'coverImageDataUrl', 'fixedPrice',
+          'startDate', 'endDate', 'active', 'sortOrder', 'categories',
+          'createdAt', 'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'description', 'coverImageDataUrl', 'fixedPrice',
+          'startDate', 'endDate', 'active', 'sortOrder', 'categories',
+          'createdAt', 'updatedAt', 'updatedByUid'
+        ])
+        && data.id is string && data.id == comboId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.coverImageDataUrl is string && data.coverImageDataUrl.size() <= 450000
+        && (
+          data.coverImageDataUrl == ''
+          || data.coverImageDataUrl.matches('^data:image/.*')
+          || data.coverImageDataUrl.matches('^https://.*')
+          || data.coverImageDataUrl.matches('^/[^/].*')
+        )
+        && data.fixedPrice is number && data.fixedPrice > 0 && data.fixedPrice <= 10000000
+        && data.startDate is string && data.startDate.size() <= 32
+        && data.endDate is string && data.endDate.size() <= 32
+        && data.active is bool
+        && data.sortOrder is number && data.sortOrder >= 0
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 20
+        && data.categories[0] is map
+        && data.categories[0].keys().hasAll(['id', 'name', 'productIds', 'selectCount', 'required', 'sortOrder'])
+        && data.categories[0].productIds is list
+        && data.categories[0].productIds.size() >= 1
+        && data.categories[0].productIds.size() <= 50
+        && data.categories[0].selectCount is number && data.categories[0].selectCount >= 1 && data.categories[0].selectCount <= 10
+        && data.categories[0].required is bool
         && data.createdAt is string && data.createdAt.size() <= 64
         && data.updatedAt is string && data.updatedAt.size() <= 64
         && data.updatedByUid is string && data.updatedByUid == request.auth.uid
@@ -825,7 +865,7 @@ service cloud.firestore {
 
     function isValidCustomerOrderBase(data, docId) {
       return data.keys().hasAll(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'confirmedAt', 'cancelReason', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'requestDocId', 'requestId', 'customerId', 'customerPhone', 'customerName', 'district', 'upazila', 'villageArea', 'deliveryAddress', 'productId', 'productCode', 'productName', 'productImageDataUrl', 'selectedSize', 'selectedColor', 'quantity', 'customerNote', 'adminNote', 'adminFinalPrice', 'deliveryCharge', 'deliveryDestinationId', 'deliveryOption', 'otherCharges', 'discount', 'finalTotal', 'offerVersion', 'status', 'paymentStatus', 'orderType', 'paymentMethod', 'manualPaymentMethodId', 'manualPaymentMethodName', 'manualPaymentAccountNumber', 'manualPaymentTrxId', 'manualPaymentAmount', 'manualPaymentStatus', 'manualPaymentSubmittedAt', 'manualPaymentVerifiedAt', 'manualPaymentVerifiedByName', 'manualPaymentRejectReason', 'appliedBenefitType', 'appliedVoucherId', 'appliedPromoId', 'appliedCode', 'appliedDiscountAmount', 'paymentPlan', 'advancePayAmount', 'paymentDiscountAmount', 'codExtraCharge', 'totalPaid', 'dueAmount', 'paymentHistory', 'courierMeta', 'invoiceId', 'invoiceNumber', 'stockDeducted', 'stockShortage', 'stockRestored', 'confirmedAt', 'cancelReason', 'cancelledByRole', 'cancelledByName', 'cancelledAt', 'deliveredAt', 'deliveredAtServer', 'customerConfirmedReceived', 'customerConfirmedReceivedAt', 'customerConfirmedReceivedAtServer', 'customerConfirmedReceivedByPhone', 'returnStatus', 'returnReason', 'returnNote', 'returnRequestedAt', 'returnRequestedAtServer', 'returnReviewedAt', 'returnReviewedByName', 'returnInstructions', 'returnRejectReason', 'returnCourierNote', 'returnOverride24h', 'returnStockRestored', 'refundStatus', 'refundAmount', 'refundMethod', 'refundReference', 'refundNote', 'refundedAt', 'isComboOrder', 'comboId', 'comboName', 'comboFixedPrice', 'comboItems', 'createdAt', 'updatedAt'])
         && data.id == docId
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 64
         && data.requestDocId is string && isValidId(data.requestDocId)
@@ -1230,6 +1270,13 @@ service cloud.firestore {
       allow list: if isOwner() || resource.data.active == true;
       allow create, update: if isValidId(categoryId) && isOwner() && isValidStoreCategory(incoming(), categoryId);
       allow delete: if isValidId(categoryId) && isOwner();
+    }
+
+    match /comboOffers/{comboId} {
+      allow get: if isValidId(comboId) && (isAuthorizedUser() || resource == null || resource.data.active == true);
+      allow list: if isAuthorizedUser() || resource.data.active == true;
+      allow create, update: if isValidId(comboId) && isOwner() && isValidComboOffer(incoming(), comboId);
+      allow delete: if isValidId(comboId) && isOwner();
     }
 
     // 4. Invoice Sequence Counter
@@ -1672,17 +1719,70 @@ service cloud.firestore {
         && productDoc(d.productId).active == true;
     }
 
+    function isValidComboOrderFields(d) {
+      return !d.get('isComboOrder', false)
+        || (
+          d.comboId is string && isValidId(d.comboId)
+          && d.comboName is string && d.comboName.size() >= 1 && d.comboName.size() <= 160
+          && d.comboFixedPrice is number && d.comboFixedPrice > 0 && d.comboFixedPrice <= 10000000
+          && d.comboItems is list && d.comboItems.size() >= 1 && d.comboItems.size() <= 40
+          && d.comboItems[0] is map
+          && d.comboItems[0].keys().hasAll(['categoryId', 'categoryName', 'productId', 'productCode', 'productName', 'selectedSize', 'selectedColor', 'quantity'])
+          && d.comboItems[0].productId is string && isValidId(d.comboItems[0].productId)
+          && d.comboItems[0].quantity is int && d.comboItems[0].quantity >= 1 && d.comboItems[0].quantity <= 10
+        );
+    }
+
+    function isValidComboOrderRequestCreate(d) {
+      let comboPath = /databases/$(database)/documents/comboOffers/$(d.comboId);
+      return d.get('isComboOrder', false) == true
+        && !d.get('isCartOrder', false)
+        && isValidComboOrderFields(d)
+        && d.get('orderType', 'request') == 'request'
+        && d.status == 'PENDING_ADMIN_REVIEW'
+        && d.discount == 0
+        && d.deliveryCharge is number && d.deliveryCharge >= 0 && d.deliveryCharge <= 100000
+        && exists(comboPath)
+        && get(comboPath).data.active == true
+        && d.comboFixedPrice == get(comboPath).data.fixedPrice
+        && d.adminFinalPrice == d.comboFixedPrice
+        && d.finalTotal >= d.comboFixedPrice + d.deliveryCharge - 0.02
+        && d.finalTotal <= d.comboFixedPrice + d.deliveryCharge + 0.02
+        && d.offerVersion == 0
+        && d.offerSentAt == ''
+        && d.offerExpiry == ''
+        && d.offerSentByUid == ''
+        && d.offerSentByName == ''
+        && d.confirmedOfferVersion == 0
+        && d.customerResponseAt == ''
+        && d.cancelReason == ''
+        && d.finalOrderId == ''
+        && d.orderNumber == ''
+        && d.invoiceId == ''
+        && d.invoiceNumber == ''
+        && d.paymentStatus == 'unpaid'
+        && d.stockDeducted == false
+        && d.stockShortage == false
+        && exists(/databases/$(database)/documents/products/$(d.productId))
+        && productDoc(d.productId).active == true;
+    }
+
     function isValidOrderRequestCreate(d, requestId) {
       return isValidOrderRequestBase(d, requestId) && (
         (
           !d.get('isCartOrder', false)
+          && !d.get('isComboOrder', false)
           && isZeroedPathARequest(d)
           && exists(/databases/$(database)/documents/products/$(d.productId))
           && productDoc(d.productId).active == true
         ) || (
-          isValidCartOrderRequestCreate(d)
+          !d.get('isComboOrder', false)
+          && isValidCartOrderRequestCreate(d)
+        ) || (
+          isValidComboOrderRequestCreate(d)
         ) || (
           !d.get('isCartOrder', false)
+          && !d.get('isComboOrder', false)
           && isDirectCodCore(d)
           && d.confirmedOfferVersion == 1
           && d.offerSentAt is string && d.offerSentAt.size() <= 64

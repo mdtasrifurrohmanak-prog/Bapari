@@ -13,6 +13,7 @@ import {
   FilePlus2,
   FileText,
   Footprints,
+  Gift,
   History,
   MapPin,
   Phone,
@@ -39,6 +40,10 @@ import {
   updateOrderRefundByOwner,
   verifyManualOrderPayment,
 } from '../firebase/orderStore';
+import {
+  cancelComboOrderByAdmin,
+  confirmComboOrderByAdmin,
+} from '../firebase/comboStore';
 import type {
   BusinessSettings,
   Customer,
@@ -181,6 +186,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
 }) => {
   const isOwner = actor.role === 'owner';
   const [tab, setTab] = useState<AdminOrderTab>('pending');
+  const [orderKindFilter, setOrderKindFilter] = useState<'all' | 'regular' | 'combo'>('all');
   const [search, setSearch] = useState('');
   const [drafts, setDrafts] = useState<Record<string, PricingDraft>>({});
   const [revisingIds, setRevisingIds] = useState<Record<string, boolean>>({});
@@ -290,11 +296,12 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
   }, [deliveredOrderIdsKey]);
 
   const counts = useMemo(() => {
-    const c = { pending: 0, paymentVerify: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0 };
+    const c = { pending: 0, paymentVerify: 0, awaiting: 0, confirmed: 0, delivered: 0, returns: 0, cancelled: 0, all: 0, shortage: 0, combo: 0 };
     for (const r of orderRequests) {
       const o = ordersByReqDocId.get(r.id);
       const eff = o?.status ?? r.status;
       c.all += 1;
+      if (r.isComboOrder || o?.isComboOrder) c.combo += 1;
       if (eff === 'PENDING_ADMIN_REVIEW') c.pending += 1;
       else if (eff === 'AWAITING_CUSTOMER_CONFIRMATION') c.awaiting += 1;
       else if (eff === 'CONFIRMED' || eff === 'PROCESSING' || eff === 'READY_FOR_DELIVERY' || eff === 'SHIPPED') {
@@ -341,6 +348,9 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                       : eff === 'CUSTOMER_CANCELLED' || eff === 'ADMIN_CANCELLED';
 
       if (!tabMatch) return false;
+      const isCombo = Boolean(r.isComboOrder || o?.isComboOrder);
+      if (orderKindFilter === 'combo' && !isCombo) return false;
+      if (orderKindFilter === 'regular' && isCombo) return false;
       if (!q) return true;
       return (
         r.requestId.toLowerCase().includes(q) ||
@@ -350,11 +360,13 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
         r.customerPhone.toLowerCase().includes(q) ||
         r.productName.toLowerCase().includes(q) ||
         r.productCode.toLowerCase().includes(q) ||
+        (r.comboName || '').toLowerCase().includes(q) ||
+        (r.comboId || '').toLowerCase().includes(q) ||
         r.district.toLowerCase().includes(q) ||
         (o?.manualPaymentTrxId || r.manualPaymentTrxId || '').toLowerCase().includes(q)
       );
     });
-  }, [orderRequests, ordersByReqDocId, tab, search]);
+  }, [orderRequests, ordersByReqDocId, tab, orderKindFilter, search]);
 
   const getDraft = (req: OrderRequest): PricingDraft => {
     if (drafts[req.id]) return drafts[req.id];
@@ -515,22 +527,32 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
     setCancellingOrder(true);
     setCancelError('');
     try {
-      await updateAdminOrderStatus({
-        order: cancelOrderTarget,
-        nextStatus: 'ADMIN_CANCELLED',
-        reason: cancelReason.trim(),
-        invoices,
-        products,
-        salesProfitLedger: salesProfitLedger ?? [],
-        actor,
-      });
+      if (cancelOrderTarget.isComboOrder) {
+        await cancelComboOrderByAdmin({
+          order: cancelOrderTarget,
+          reason: cancelReason.trim(),
+          actor,
+        });
+      } else {
+        await updateAdminOrderStatus({
+          order: cancelOrderTarget,
+          nextStatus: 'ADMIN_CANCELLED',
+          reason: cancelReason.trim(),
+          invoices,
+          products,
+          salesProfitLedger: salesProfitLedger ?? [],
+          actor,
+        });
+      }
       setFeedback((prev) => ({
         ...prev,
         [cancelOrderTarget.requestDocId]: {
           type: 'ok',
-          msg: isOwner
-            ? 'অর্ডারটি বাতিল করা হয়েছে। ইনভয়েস (থাকলে) VOID ও স্টক পুনরায় যুক্ত হয়েছে।'
-            : 'অর্ডারটি বাতিল করা হয়েছে, কাস্টমারকে নোটিফিকেশন পাঠানো হয়েছে ও স্টক ফেরত যুক্ত হয়েছে।',
+          msg: cancelOrderTarget.isComboOrder
+            ? 'কম্বো অর্ডারটি বাতিল করা হয়েছে এবং নির্বাচিত সব পণ্যের স্টক ফেরত যুক্ত হয়েছে।'
+            : isOwner
+              ? 'অর্ডারটি বাতিল করা হয়েছে। ইনভয়েস (থাকলে) VOID ও স্টক পুনরায় যুক্ত হয়েছে।'
+              : 'অর্ডারটি বাতিল করা হয়েছে, কাস্টমারকে নোটিফিকেশন পাঠানো হয়েছে ও স্টক ফেরত যুক্ত হয়েছে।',
         },
       }));
       setCancelOrderTarget(null);
@@ -539,6 +561,36 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
       setCancelError(formatAdminError(err, 'অর্ডার বাতিল করা যায়নি।'));
     } finally {
       setCancellingOrder(false);
+    }
+  };
+
+  const handleConfirmComboOrder = async (req: OrderRequest) => {
+    if (busyIds[req.id]) return;
+    setBusyIds((prev) => ({ ...prev, [req.id]: true }));
+    setFeedback((prev) => {
+      const next = { ...prev };
+      delete next[req.id];
+      return next;
+    });
+    try {
+      await confirmComboOrderByAdmin({ request: req, actor });
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'ok',
+          msg: 'কম্বো অর্ডার কনফার্ম হয়েছে এবং নির্বাচিত প্রতিটি পণ্যের (সাইজ ও রঙ অনুযায়ী) স্টক কাটা হয়েছে।',
+        },
+      }));
+    } catch (err) {
+      setFeedback((prev) => ({
+        ...prev,
+        [req.id]: {
+          type: 'err',
+          msg: formatAdminError(err, 'কম্বো অর্ডার কনফার্ম করা যায়নি।'),
+        },
+      }));
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [req.id]: false }));
     }
   };
 
@@ -798,13 +850,38 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
           ))}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {([
+            { id: 'all', label: 'সব ধরন', count: counts.all },
+            { id: 'regular', label: 'সাধারণ অর্ডার', count: counts.all - counts.combo },
+            { id: 'combo', label: 'কম্বো অফার', count: counts.combo },
+          ] as const).map((kind) => (
+            <button
+              key={kind.id}
+              type="button"
+              onClick={() => setOrderKindFilter(kind.id)}
+              className={`min-h-[32px] px-3 rounded-lg text-[11.5px] font-bold border inline-flex items-center gap-1.5 transition ${
+                orderKindFilter === kind.id
+                  ? kind.id === 'combo'
+                    ? 'bg-[#C9A227] text-[#082819] border-[#C9A227]'
+                    : 'bg-[#0D3B26] text-white border-[#0D3B26]'
+                  : 'bg-white text-[#52665C] border-[#DCE5DF] hover:border-[#0D3B26]/50'
+              }`}
+            >
+              {kind.id === 'combo' && <Gift className="w-3 h-3" />}
+              <span>{kind.label}</span>
+              <span className="font-mono-num text-[10.5px] opacity-85">{kind.count}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="relative">
           <Search className="w-4 h-4 text-[#52665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="রিকোয়েস্ট আইডি, অর্ডার নং, ইনভয়েস, কাস্টমার নাম, ফোন বা পণ্য কোড দিয়ে খুঁজুন..."
+            placeholder="রিকোয়েস্ট আইডি, অর্ডার নং, ইনভয়েস, কম্বো নাম, কাস্টমার নাম, ফোন বা পণ্য কোড দিয়ে খুঁজুন..."
             className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] pl-10 pr-4 text-sm focus:outline-none focus:border-[#0D3B26]"
           />
         </div>
@@ -841,7 +918,8 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
             const isBusy = Boolean(busyIds[req.id]);
             const fb = feedback[req.id];
             const isRevising = Boolean(revisingIds[req.id]);
-            const showPriceEditor = isPending || (isAwaiting && isRevising);
+            const isComboReq = Boolean(req.isComboOrder || linkedOrder?.isComboOrder);
+            const showPriceEditor = !isComboReq && (isPending || (isAwaiting && isRevising));
             const draft = getDraft(req);
             const previewCalc = calculateOrderTotal({
               unitPrice: Number(draft.unitPrice) || 0,
@@ -882,7 +960,13 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                 <div className="px-4 py-3 bg-[#F7F9F8] border-b border-[#E2E8E4] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                     <span className="font-mono-num font-bold text-[#0D3B26]">{req.requestId}</span>
-                    {req.orderType === 'direct' && (
+                    {isComboReq && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#C9A227] bg-[#FDF6DF] text-[#7A5B00] text-[10.5px] font-bold">
+                        <Gift className="w-3 h-3" />
+                        কম্বো অফার
+                      </span>
+                    )}
+                    {req.orderType === 'direct' && !isComboReq && (
                       <span
                         className={`px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${
                           isManualMfs
@@ -1131,6 +1215,93 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                           <span>পণ্যের মোট: {formatBDT(req.subtotal ?? req.adminFinalPrice)} · ডেলিভারি: {formatBDT(req.deliveryCharge)}</span>
                           <span className="text-xs font-extrabold text-[#0D3B26]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
                         </div>
+                      </div>
+                    )}
+
+                    {isComboReq && Array.isArray(req.comboItems) && req.comboItems.length > 0 && (
+                      <div className="rounded-xl border border-[#E6CE82] bg-[#FFFDF5] p-3 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#7A5B00]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Gift className="w-3.5 h-3.5" />
+                            <span>
+                              কম্বো: {req.comboName || req.productName} ({req.comboItems.length}টি পণ্য)
+                            </span>
+                          </span>
+                          {req.comboId && (
+                            <span className="text-[10px] font-mono-num text-[#7A5B00]/80">
+                              ID: {req.comboId}
+                            </span>
+                          )}
+                        </div>
+                        <div className="divide-y divide-[#F0E3B6] bg-white rounded-lg border border-[#F0E3B6] px-2.5">
+                          {req.comboItems.map((ci, ciIdx) => {
+                            const p = productsById.get(ci.productId);
+                            const vStock = (() => {
+                              if (!p) return 0;
+                              const variants = Array.isArray(p.variants) ? p.variants : [];
+                              if (variants.length === 0) return Number(p.stockQuantity ?? 0);
+                              const matched = variants.find(
+                                (v) =>
+                                  (v.size || '').trim() === (ci.selectedSize || '').trim() &&
+                                  (v.color || '').trim() === (ci.selectedColor || '').trim()
+                              );
+                              return matched ? Number(matched.stock ?? 0) : 0;
+                            })();
+                            return (
+                              <div key={`${ci.categoryId}_${ci.productId}_${ciIdx}`} className="py-2 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-bold text-[#7A5B00]">
+                                    {ci.categoryName}
+                                  </div>
+                                  <p className="font-bold text-[#0F1F17] truncate">
+                                    {ci.productName}
+                                  </p>
+                                  <p className="text-[10.5px] text-[#52665C] tabular-nums">
+                                    কোড: {ci.productCode}
+                                    {ci.selectedSize && ` · সাইজ: ${ci.selectedSize}`}
+                                    {ci.selectedColor && ` · রঙ: ${ci.selectedColor}`}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`shrink-0 px-2 py-0.5 rounded-md border text-[10.5px] font-bold font-mono-num ${
+                                    isConfirmedOrActive
+                                      ? 'bg-[#F0F8F3] text-[#15803D] border-[#CBE0D3]'
+                                      : vStock > 0
+                                        ? 'bg-[#F0F8F3] text-[#15803D] border-[#CBE0D3]'
+                                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                                  }`}
+                                >
+                                  {isConfirmedOrActive ? 'নির্বাচিত' : `স্টক: ${vStock}`}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#374151] tabular-nums">
+                          <span>
+                            ফিক্সড কম্বো প্রাইস: <strong className="text-[#0F1F17]">{formatBDT(req.comboFixedPrice ?? req.adminFinalPrice)}</strong>
+                            {' · '}ডেলিভারি: <strong className="text-[#0F1F17]">{formatBDT(req.deliveryCharge)}</strong>
+                          </span>
+                          <span className="text-xs font-extrabold text-[#0D3B26]">
+                            সর্বমোট: {formatBDT(req.finalTotal)}
+                          </span>
+                        </div>
+                        {isPending && !linkedOrder && (
+                          <div className="pt-2 border-t border-[#F0E3B6] flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] text-[#7A5B00]">
+                              ফিক্সড প্রাইস লক করা আছে। কনফার্ম করলে প্রতিটি পণ্যের exact (সাইজ/রঙ) স্টক একসাথে কাটা হবে।
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleConfirmComboOrder(req)}
+                              className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 transition"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-[#42C995]" />
+                              <span>{isBusy ? 'কনফার্ম হচ্ছে...' : 'কম্বো কনফার্ম ও স্টক কাটুন'}</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1424,7 +1595,9 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                             <span>ইনভয়েস দেখুন ({linkedOrder.invoiceNumber})</span>
                           </button>
                         ) : (
-                          linkedOrder.status !== 'ADMIN_CANCELLED' && linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
+                          !linkedOrder.isComboOrder &&
+                          linkedOrder.status !== 'ADMIN_CANCELLED' &&
+                          linkedOrder.status !== 'CUSTOMER_CANCELLED' && (
                             <button
                               type="button"
                               disabled={isBusy}

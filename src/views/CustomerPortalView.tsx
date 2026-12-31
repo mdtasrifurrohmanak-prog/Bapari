@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   Footprints,
+  Gift,
   Heart,
   Home,
   LayoutGrid,
@@ -28,6 +29,7 @@ import {
 import { AddToCartVariantModal } from '../components/AddToCartVariantModal';
 import { CartPage } from '../components/CartPage';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { ComboCustomizationPage } from '../components/ComboCustomizationPage';
 import { useLanguage } from '../i18n/languageContext';
 import { CustomerProductGallery } from '../components/CustomerProductGallery';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
@@ -62,6 +64,7 @@ import type {
   AppNotification,
   BusinessSettings,
   CartItem,
+  ComboOffer,
   CustomerOrder,
   CustomerProduct,
   CustomerProfile,
@@ -101,6 +104,8 @@ import {
 import { getDefaultFloatingSupportSettings } from '../utils/supportSettings';
 import { readGuestCartItems } from '../utils/cart';
 import { getDefaultQuantityDeliveryConfig } from '../utils/deliveryQuantityRules';
+import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
+import { formatComboValidityBn, isComboCurrentlyActive } from '../utils/combos';
 import {
   formatProductColorsPreview,
   formatProductSizesPreview,
@@ -122,6 +127,7 @@ interface CustomerPortalViewProps {
   quantityDeliveryRules?: QuantityDeliveryRule[];
   promoBanners?: PromoBanner[];
   storeCategories?: StoreCategory[];
+  comboOffers?: ComboOffer[];
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
   vouchers?: VoucherDefinition[];
@@ -200,6 +206,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   quantityDeliveryRules = [],
   promoBanners = [],
   storeCategories = [],
+  comboOffers = [],
   footerSettings,
   supportSettings,
   vouchers = [],
@@ -226,10 +233,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     | 'footer-page'
     | 'orders'
     | 'vouchers'
+    | 'combos'
     | 'wishlist'
     | 'cart'
     | 'about'
   >('catalog');
+  const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
   const [activeFooterPageTarget, setActiveFooterPageTarget] = useState<FooterPageTarget | null>(
     null
   );
@@ -394,11 +403,15 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       | 'footer-page'
       | 'orders'
       | 'vouchers'
+      | 'combos'
       | 'wishlist'
       | 'cart'
       | 'about'
   ) => {
     setActiveTab(tab);
+    if (tab !== 'combos') {
+      setSelectedComboId(null);
+    }
     if (tab !== 'all-products') {
       setSearchOpen(false);
     }
@@ -579,6 +592,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     [storeCategories]
   );
 
+  const liveComboOffers = useMemo(
+    () => comboOffers.filter((c) => isComboCurrentlyActive(c)),
+    [comboOffers]
+  );
+
+  const selectedCombo = useMemo(
+    () => (selectedComboId ? liveComboOffers.find((c) => c.id === selectedComboId) ?? null : null),
+    [liveComboOffers, selectedComboId]
+  );
+
+  const resolvedDeliverySettings = useMemo(
+    () => deliverySettings ?? getDefaultDeliveryChargeSettings(),
+    [deliverySettings]
+  );
+
   const selectedStoreCategory = useMemo(
     () =>
       mainCategory === 'all'
@@ -627,8 +655,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   }, [scopedProducts, search, categoryFilter, inStockOnly]);
 
   const searchPlaceholder = selectedStoreCategory
-    ? `${getCategoryDisplayName(selectedStoreCategory, lang)}-এর নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...`
-    : 'জুতা, পাঞ্জাবি বা থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...';
+    ? lang === 'en'
+      ? `Search ${getCategoryDisplayName(selectedStoreCategory, 'en')} by name, code, size, or color...`
+      : `${getCategoryDisplayName(selectedStoreCategory, 'bn')}-এর নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...`
+    : lang === 'en'
+      ? 'Search shoes, panjabi, or three piece by name, code, size, or color...'
+      : 'জুতা, পাঞ্জাবি বা থ্রি পিসের নাম, কোড, সাইজ বা রঙ দিয়ে খুঁজুন...';
 
   const brandLogoSrc = '/assets/aistudio/AK.BD_b07fe4ff.png';
 
@@ -765,6 +797,25 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               {activeVoucherCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#42C995] text-[#071A12] text-[10px] font-bold font-mono-num leading-none">
                   {activeVoucherCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedComboId(null);
+                switchTab('combos');
+              }}
+              className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                activeTab === 'combos'
+                  ? 'border-[#C9A227] text-[#F2D779]'
+                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+              }`}
+            >
+              <span>কম্বো অফার</span>
+              {liveComboOffers.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                  {liveComboOffers.length}
                 </span>
               )}
             </button>
@@ -1048,6 +1099,100 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 }}
               />
             </section>
+
+            {/* 2b. Live Customizable Combo Offers Showcase (only rendered when active combos exist) */}
+            {mainCategory === 'all' && liveComboOffers.length > 0 && (
+              <section aria-label="কম্বো অফার" className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-[#0D3B26] text-[#F2D779] flex items-center justify-center shrink-0">
+                      <Gift className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] leading-tight">
+                        কাস্টমাইজেবল কম্বো অফার
+                      </h2>
+                      <p className="text-[11px] text-[#52665C]">
+                        নিজের পছন্দমতো পণ্য, সাইজ ও রঙ সাজিয়ে ফিক্সড প্রাইসে অর্ডার করুন
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedComboId(null);
+                      switchTab('combos');
+                    }}
+                    className="text-xs font-bold text-[#0D3B26] hover:underline whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+                  >
+                    <span>সব দেখুন</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {liveComboOffers.slice(0, 6).map((combo) => (
+                    <article
+                      key={combo.id}
+                      onClick={() => {
+                        setSelectedComboId(combo.id);
+                        switchTab('combos');
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedComboId(combo.id);
+                          switchTab('combos');
+                        }
+                      }}
+                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/60 hover:shadow-md transition cursor-pointer"
+                    >
+                      <div className="relative aspect-[16/9] w-full bg-[#0D3B26] overflow-hidden flex items-center justify-center">
+                        {combo.coverImageDataUrl ? (
+                          <img
+                            src={combo.coverImageDataUrl}
+                            alt={combo.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
+                          />
+                        ) : (
+                          <Gift className="w-10 h-10 text-[#F2D779]/80" />
+                        )}
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C9A227] text-[#082819] text-[10.5px] font-bold shadow-xs">
+                          কম্বো অফার
+                        </span>
+                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#082819]/90 text-[#F2D779] text-xs font-extrabold font-mono-num border border-[#C9A227]/40">
+                          {formatBDT(combo.fixedPrice)}
+                        </span>
+                      </div>
+                      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-bold text-[#0F1F17] line-clamp-1 group-hover:text-[#0D3B26]">
+                            {combo.name}
+                          </h3>
+                          {combo.description && (
+                            <p className="text-[11.5px] text-[#52665C] line-clamp-2">
+                              {combo.description}
+                            </p>
+                          )}
+                          <div className="text-[10.5px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>{combo.categories.length}টি ক্যাটাগরি</span>
+                            <span>·</span>
+                            <span>{formatComboValidityBn(combo)}</span>
+                          </div>
+                        </div>
+                        <span className="w-full min-h-[38px] rounded-xl bg-[#0D3B26] group-hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
+                          <Gift className="w-3.5 h-3.5 text-[#F2D779]" />
+                          <span>কম্বো সাজান</span>
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* 3. Left-Aligned "সব প্রোডাক্ট দেখুন" + Admin-Starred Featured Products (2-Column Mobile Grid) */}
             {mainCategory === 'all' && (
@@ -2290,6 +2435,140 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               />
             )}
           </div>
+        ) : activeTab === 'combos' ? (
+          selectedCombo ? (
+            <ComboCustomizationPage
+              combo={selectedCombo}
+              products={products}
+              customerSession={customerSession}
+              customerProfile={customerProfile}
+              deliverySettings={resolvedDeliverySettings}
+              deliveryDestinations={deliveryDestinations}
+              onBack={() => setSelectedComboId(null)}
+              onOpenProfile={() => setProfileModalOpen(true)}
+              onOrderSubmitted={(createdReq) => {
+                setOrderSubmittedNotice(
+                  `কম্বো অর্ডার রিকোয়েস্ট (${createdReq.requestId}) সফলভাবে জমা হয়েছে! অ্যাডমিন যাচাই করে কনফার্ম করবেন।`
+                );
+                setSelectedComboId(null);
+                switchTab('orders');
+              }}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => switchTab('catalog')}
+                    className="min-h-[38px] px-3 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] hover:border-[#0D3B26] inline-flex items-center gap-1.5 transition"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>হোমে ফিরুন</span>
+                  </button>
+                  <div>
+                    <h1 className="text-base sm:text-lg font-bold text-[#0F1F17] flex items-center gap-2">
+                      <Gift className="w-4.5 h-4.5 text-[#0D3B26]" />
+                      <span>কাস্টমাইজেবল কম্বো অফার</span>
+                    </h1>
+                    <p className="text-[11px] text-[#52665C]">
+                      যেকোনো কম্বো সিলেক্ট করে নিজের পছন্দমতো পণ্য, সাইজ ও রঙ বাছাই করুন
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {liveComboOffers.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-dashed border-[#CBD5E1] p-10 text-center space-y-2.5">
+                  <Gift className="w-10 h-10 text-[#0D3B26]/35 mx-auto" />
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                    বর্তমানে কোনো সক্রিয় কম্বো অফার নেই
+                  </h2>
+                  <p className="text-xs text-[#52665C]">
+                    নতুন কম্বো অফার চালু হলে এখানে দেখা যাবে।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('catalog')}
+                    className="mt-2 min-h-[40px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335] transition"
+                  >
+                    সব পণ্য দেখুন
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {liveComboOffers.map((combo) => (
+                    <article
+                      key={combo.id}
+                      onClick={() => setSelectedComboId(combo.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedComboId(combo.id);
+                        }
+                      }}
+                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/60 hover:shadow-md transition cursor-pointer"
+                    >
+                      <div className="relative aspect-[16/9] w-full bg-[#0D3B26] overflow-hidden flex items-center justify-center">
+                        {combo.coverImageDataUrl ? (
+                          <img
+                            src={combo.coverImageDataUrl}
+                            alt={combo.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
+                          />
+                        ) : (
+                          <Gift className="w-10 h-10 text-[#F2D779]/80" />
+                        )}
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C9A227] text-[#082819] text-[10.5px] font-bold">
+                          কম্বো অফার
+                        </span>
+                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#082819]/90 text-[#F2D779] text-xs font-extrabold font-mono-num border border-[#C9A227]/40">
+                          {formatBDT(combo.fixedPrice)}
+                        </span>
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-1.5">
+                          <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] group-hover:text-[#0D3B26]">
+                            {combo.name}
+                          </h2>
+                          {combo.description && (
+                            <p className="text-xs text-[#52665C] line-clamp-2">
+                              {combo.description}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {combo.categories.slice(0, 5).map((cat) => (
+                              <span
+                                key={cat.id}
+                                className="px-2 py-0.5 rounded-md bg-[#F1F5F3] border border-[#DCE5DF] text-[10.5px] font-semibold text-[#0D3B26]"
+                              >
+                                {cat.name}: {cat.selectCount}
+                              </span>
+                            ))}
+                            {combo.categories.length > 5 && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#F1F5F3] text-[10.5px] font-semibold text-[#52665C]">
+                                +{combo.categories.length - 5}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#64748B] pt-0.5">
+                            মেয়াদ: {formatComboValidityBn(combo)}
+                          </div>
+                        </div>
+                        <span className="w-full min-h-[42px] rounded-xl bg-[#0D3B26] group-hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition">
+                          <Gift className="w-4 h-4 text-[#F2D779]" />
+                          <span>কম্বো সাজান ও অর্ডার করুন</span>
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
         ) : activeTab === 'footer-page' && liveFooterPage ? (
           <div className="max-w-3xl mx-auto space-y-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
