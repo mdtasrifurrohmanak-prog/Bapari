@@ -98,6 +98,53 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'পূর্ববর্তী': 'Previous',
   'আগের দিন': 'Previous Day',
   'পরের দিন': 'Next Day',
+
+  // Theme, Dark Mode, Appearance & Login Page Customization
+  'ডার্ক মোড': 'Dark Mode',
+  'লাইট মোড': 'Light Mode',
+  'ডার্ক থিম চালু আছে': 'Dark theme active',
+  'লাইট থিম চালু আছে': 'Light theme active',
+  'ডার্ক মোড চালু করুন': 'Turn on Dark Mode',
+  'ডার্ক মোড বন্ধ করুন': 'Turn off Dark Mode',
+  'থিম ও ভাষা': 'Appearance & Language',
+  'ভাষা ও থিম': 'Language & Appearance',
+  'ভাষা নির্বাচন করুন': 'Select Language',
+  'পছন্দের ভাষা ও ডার্ক মোড নির্বাচন করুন': 'Choose your preferred language and dark mode',
+  'লগইন ধরন নির্বাচন করুন': 'Select login type',
+  'কাস্টমার ও অ্যাডমিন প্যানেলের জন্য আলাদা থিম সংরক্ষিত থাকে': 'Saved separately for Customer and Admin panels',
+  'মালিক / স্টাফ': 'Owner / Staff',
+  'আপনার অর্ডার ও প্রোফাইল দেখতে মোবাইল নম্বর দিন': 'Enter your mobile number to view your orders & profile',
+  'লগইন করুন': 'Login',
+  'অথবা': 'OR',
+  'গেস্ট হিসেবে প্রবেশ করুন (নম্বর ছাড়া)': 'Continue as Guest (without number)',
+  'আপনার Gmail যাচাই করা হচ্ছে...': 'Verifying your Gmail...',
+  'অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন': 'Please wait a moment',
+  'এই Gmail অ্যাকাউন্টটি অন্য একটি ডিভাইসে বা ট্যাবে চালু আছে।': 'This Gmail account is active on another device or tab.',
+  'আগের ডিভাইস লগআউট হচ্ছে...': 'Signing out previous device...',
+  'অন্য ডিভাইস লগআউট করে এখানে লগইন করুন': 'Sign out other device & login here',
+  'অন্য Gmail ব্যবহার করুন': 'Use another Gmail',
+  'এই Gmail-এর অ্যাপ ব্যবহারের অনুমতি নেই। Admin-এর সঙ্গে যোগাযোগ করুন।': 'This Gmail is not authorized to use this app. Please contact Admin.',
+  'অন্য Gmail দিয়ে চেষ্টা করুন': 'Try another Gmail',
+  'লিংক নিশ্চিত করতে আপনার Gmail লিখুন': 'Enter your Gmail to confirm the link',
+  'Gmail নিশ্চিত করুন': 'Confirm Gmail',
+  'শুধুমাত্র অনুমোদিত Gmail দিয়ে সরাসরি প্রবেশ করুন — ইমেইলে কোনো মেসেজ বা লিংক পাঠানো হবে না। এক সময়ে একটি ডিভাইসেই লগইন থাকবে।': 'Sign in directly with an authorized Gmail — no email link or message is sent. Only one device stays logged in at a time.',
+  'Google দিয়ে লগইন করুন': 'Sign in with Google',
+  'সঠিক মোবাইল নম্বর দিন।': 'Please enter a valid mobile number.',
+  'সঠিক Gmail ঠিকানা লিখুন।': 'Please enter a valid Gmail address.',
+  'থ্রি-পিস': 'Three-Piece',
+  'ব্যাপারী শপ': 'BAPARI SHOP',
+  'Settings-এ ফিরুন': 'Back to Settings',
+  'Customer ও Admin প্যানেলের সব কালার, প্রিসেট ও লাইভ প্রিভিউ': 'All colors, presets & live preview for Customer and Admin panels',
+  'Theme Customization বর্তমানে উপলব্ধ নয়।': 'Theme Customization is currently unavailable.',
+  'ব্যাকগ্রাউন্ড ছবি': 'Background Image',
+  'ছবি আপলোড করুন': 'Upload Image',
+  'ছবি পরিবর্তন করুন': 'Replace Image',
+  'ছবি মুছে ফেলুন': 'Remove Image',
+  'ডিফল্ট রিসেট': 'Reset Default',
+  'সফট ব্লার': 'Soft Blur',
+  'সফট গ্রেডিয়েন্ট': 'Soft Gradient',
+  'ওভারলে টোন': 'Overlay Tone',
+  'লাইভ প্রিভিউ': 'Live Preview',
   'আজ': 'Today',
   'হালনাগাদ': 'Refresh',
   'আপলোড করুন': 'Upload',
@@ -883,3 +930,265 @@ export function translateBnToEn(raw: string): string {
   out = bnDigitsToEn(out).replace(/\s{2,}/g, ' ').trim();
   return leading + out + trailing;
 }
+
+/**
+ * Exact reverse dictionary (English -> Bengali) for UI labels authored in English
+ * (e.g. Settings menu titles, Theme/Login Customization labels, Admin nav labels).
+ * Brand names ("BAPARI SHOP"), emails, phones, SKUs, and user data are never altered.
+ */
+export const EXACT_EN_TO_BN: Record<string, string> = {
+  // Navigation & Core Panel Labels
+  'Home': 'হোম',
+  'Dashboard': 'ড্যাশবোর্ড',
+  'Shop': 'শপ',
+  'Categories': 'ক্যাটাগরি',
+  'Category': 'ক্যাটাগরি',
+  'Products': 'পণ্যসমূহ',
+  'Product': 'পণ্য',
+  'Add Product': 'নতুন পণ্য যোগ করুন',
+  'Edit Product': 'পণ্য সম্পাদনা',
+  'Orders': 'অর্ডারসমূহ',
+  'Order': 'অর্ডার',
+  'Order Requests': 'অর্ডার রিকোয়েস্ট',
+  'New Invoice': 'নতুন ইনভয়েস',
+  'Invoice': 'ইনভয়েস',
+  'Invoices': 'ইনভয়েসসমূহ',
+  'Customers': 'কাস্টমার',
+  'Customer': 'কাস্টমার',
+  'Customer Panel': 'কাস্টমার প্যানেল',
+  'Admin Panel': 'অ্যাডমিন প্যানেল',
+  'Admin': 'অ্যাডমিন',
+  'Reports': 'রিপোর্ট',
+  'Report': 'রিপোর্ট',
+  'Settings': 'সেটিংস',
+  'Profile': 'প্রোফাইল',
+  'My Profile': 'আমার প্রোফাইল',
+  'My Orders': 'আমার অর্ডার',
+  'Cart': 'কার্ট',
+  'Wishlist': 'উইশলিস্ট',
+  'Checkout': 'চেকআউট',
+  'Track Order': 'অর্ডার ট্র্যাক',
+  'Contact': 'যোগাযোগ',
+  'Support': 'সাপোর্ট',
+  'Menu': 'মেনু',
+  'Notifications': 'নোটিফিকেশন',
+  'Notification': 'নোটিফিকেশন',
+  'Overview': 'ওভারভিউ',
+  'Inventory': 'ইনভেন্টরি',
+  'Stock': 'স্টক',
+  'Sales': 'বিক্রি',
+  'Expenses': 'খরচ',
+  'Expense': 'খরচ',
+  'Due': 'বকেয়া',
+  'Dues': 'বকেয়া',
+  'Backup': 'ব্যাকআপ',
+  'Security': 'নিরাপত্তা',
+
+  // Settings Menu & Sub-screens
+  'Theme Customization': 'থিম কাস্টমাইজেশন',
+  'Payment Settings': 'পেমেন্ট সেটিংস',
+  'Delivery Settings': 'ডেলিভারি সেটিংস',
+  'Slider Banner': 'স্লাইডার ব্যানার',
+  'Welcome Popup': 'ওয়েলকাম পপআপ',
+  'Category Settings': 'ক্যাটাগরি সেটিংস',
+  'Footer Settings': 'ফুটার সেটিংস',
+  'Floating Support Settings': 'ফ্লোটিং সাপোর্ট সেটিংস',
+  'Business Information': 'ব্যবসায়িক তথ্য',
+  'Invoice Settings': 'ইনভয়েস সেটিংস',
+  'Website Settings': 'ওয়েবসাইট সেটিংস',
+  'Other Settings': 'অন্যান্য সেটিংস',
+  'Appearance & Language': 'থিম ও ভাষা',
+  'Appearance': 'থিম ও প্রদর্শন',
+  'Language': 'ভাষা',
+  'Dark Mode': 'ডার্ক মোড',
+  'Light Mode': 'লাইট মোড',
+  'Dark theme active': 'ডার্ক থিম চালু আছে',
+  'Light theme active': 'লাইট থিম চালু আছে',
+  'Login Page': 'লগইন পেজ',
+  'Login Page Background': 'লগইন পেজ ব্যাকগ্রাউন্ড',
+  'Login Page Background Customization': 'লগইন পেজ ব্যাকগ্রাউন্ড কাস্টমাইজেশন',
+  'Background Image Upload': 'ব্যাকগ্রাউন্ড ছবি আপলোড',
+  'Background Image': 'ব্যাকগ্রাউন্ড ছবি',
+  'Desktop': 'ডেস্কটপ',
+  'Mobile': 'মোবাইল',
+  'Desktop Background': 'ডেস্কটপ ব্যাকগ্রাউন্ড',
+  'Mobile Background': 'মোবাইল ব্যাকগ্রাউন্ড',
+  'Upload': 'আপলোড',
+  'Upload Image': 'ছবি আপলোড করুন',
+  'Replace': 'পরিবর্তন করুন',
+  'Replace Image': 'ছবি পরিবর্তন করুন',
+  'Remove': 'মুছে ফেলুন',
+  'Remove Image': 'ছবি মুছে ফেলুন',
+  'Blur Level': 'ব্লার লেভেল',
+  'Blur Effect': 'ব্লার ইফেক্ট',
+  'Overlay Opacity': 'ওভারলে ওপাসিটি',
+  'Overlay Tone': 'ওভারলে টোন',
+  'Soft Gradient': 'সফট গ্রেডিয়েন্ট',
+  'Gradient Strength': 'গ্রেডিয়েন্ট তীব্রতা',
+  'Card Background': 'কার্ড ব্যাকগ্রাউন্ড',
+  'Card Opacity': 'কার্ড ওপাসিটি',
+  'Button Color': 'বাটন কালার',
+  'Button Text Color': 'বাটন টেক্সট কালার',
+  'Border Color': 'বর্ডার কালার',
+  'Input Background': 'ইনপুট ব্যাকগ্রাউন্ড',
+  'Logo Background': 'লোগো ব্যাকগ্রাউন্ড',
+  'Page Background': 'পেজ ব্যাকগ্রাউন্ড',
+  'Reset Default': 'ডিফল্ট রিসেট',
+  'Reset to Default': 'ডিফল্টে রিসেট করুন',
+  'Reset': 'রিসেট',
+  'Live Preview': 'লাইভ প্রিভিউ',
+  'Preset Themes': 'প্রিসেট থিম',
+  'Custom Colors': 'কাস্টম কালার',
+  'Apply Preset': 'প্রিসেট প্রয়োগ করুন',
+  'Live App Shell Preview': 'লাইভ অ্যাপ প্রিভিউ',
+
+  // Common Buttons & Actions
+  'Save': 'সংরক্ষণ করুন',
+  'Save Changes': 'পরিবর্তন সেভ করুন',
+  'Saving...': 'সংরক্ষণ হচ্ছে...',
+  'Saved': 'সংরক্ষিত হয়েছে',
+  'Cancel': 'বাতিল করুন',
+  'Close': 'বন্ধ করুন',
+  'Open': 'খুলুন',
+  'Edit': 'সম্পাদনা',
+  'Delete': 'মুছে ফেলুন',
+  'Add': 'যোগ করুন',
+  'Add New': 'নতুন যোগ করুন',
+  'Update': 'আপডেট করুন',
+  'Confirm': 'নিশ্চিত করুন',
+  'Done': 'সম্পন্ন',
+  'OK': 'ঠিক আছে',
+  'Yes': 'হ্যাঁ',
+  'No': 'না',
+  'Back': 'পিছনে যান',
+  'Next': 'পরবর্তী',
+  'Previous': 'পূর্ববর্তী',
+  'Search': 'খুঁজুন',
+  'Filter': 'ফিল্টার',
+  'Clear': 'মুছুন',
+  'Refresh': 'রিফ্রেশ করুন',
+  'Print': 'প্রিন্ট করুন',
+  'Download': 'ডাউনলোড করুন',
+  'Share': 'শেয়ার করুন',
+  'Copy': 'কপি করুন',
+  'Copied': 'কপি হয়েছে',
+  'View': 'দেখুন',
+  'View All': 'সব দেখুন',
+  'See More': 'আরও দেখুন',
+  'Select': 'নির্বাচন করুন',
+  'Select All': 'সব সিলেক্ট',
+  'Enable': 'চালু করুন',
+  'Disable': 'বন্ধ করুন',
+  'Enabled': 'চালু আছে',
+  'Disabled': 'বন্ধ আছে',
+  'Active': 'সক্রিয়',
+  'Inactive': 'নিষ্ক্রিয়',
+  'Login': 'লগইন',
+  'Log In': 'লগইন করুন',
+  'Sign In': 'সাইন ইন',
+  'Sign in': 'সাইন ইন',
+  'Signup': 'সাইন আপ',
+  'Sign Up': 'সাইন আপ',
+  'Logout': 'লগআউট',
+  'Log Out': 'লগআউট',
+  'Sign Out': 'সাইন আউট',
+  'Add to Cart': 'কার্টে যোগ করুন',
+  'Buy Now': 'এখনই অর্ডার করুন',
+  'Order Now': 'অর্ডার করুন',
+  'Place Order': 'অর্ডার নিশ্চিত করুন',
+  'Try Again': 'পুনরায় চেষ্টা করুন',
+  'Loading...': 'লোড হচ্ছে...',
+
+  // E-commerce & Status Words
+  'All': 'সব',
+  'Pending': 'অপেক্ষমাণ',
+  'Confirmed': 'নিশ্চিত',
+  'Processing': 'প্রসেসিং',
+  'Shipped': 'পাঠানো হয়েছে',
+  'Delivered': 'ডেলিভারি সম্পন্ন',
+  'Completed': 'সম্পন্ন',
+  'Cancelled': 'বাতিল',
+  'Paid': 'পরিশোধিত',
+  'Unpaid': 'অপরিশোধিত',
+  'Partial': 'আংশিক পরিশোধিত',
+  'In Stock': 'স্টকে আছে',
+  'Out of Stock': 'স্টক শেষ',
+  'Low Stock': 'কম স্টক',
+  'Price': 'দাম',
+  'Total': 'মোট',
+  'Subtotal': 'সাবটোটাল',
+  'Discount': 'ডিসকাউন্ট',
+  'Delivery Charge': 'ডেলিভারি চার্জ',
+  'Quantity': 'পরিমাণ',
+  'Size': 'সাইজ',
+  'Color': 'রং',
+  'Description': 'বিবরণ',
+  'Address': 'ঠিকানা',
+  'Phone': 'ফোন',
+  'Email': 'ইমেইল',
+  'Name': 'নাম',
+  'Date': 'তারিখ',
+  'Time': 'সময়',
+  'Status': 'স্ট্যাটাস',
+  'Note': 'নোট',
+  'Notes': 'নোটসমূহ',
+  'Payment': 'পেমেন্ট',
+  'Payment Method': 'পেমেন্ট পদ্ধতি',
+  'Cash on Delivery': 'ক্যাশ অন ডেলিভারি',
+  'Free': 'ফ্রি',
+  'New': 'নতুন',
+  'Sale': 'সেল',
+  'Featured': 'ফিচার্ড',
+  'Popular': 'জনপ্রিয়',
+  'No data found': 'কোনো তথ্য পাওয়া যায়নি',
+  'Search products...': 'পণ্য খুঁজুন...',
+  'Search orders...': 'অর্ডার খুঁজুন...',
+  'Search customers...': 'কাস্টমার খুঁজুন...',
+  'Success': 'সফল হয়েছে',
+  'Error': 'ত্রুটি',
+  'Warning': 'সতর্কতা',
+  'Optional': 'ঐচ্ছিক',
+  'Required': 'আবশ্যক',
+};
+
+const NORMALIZED_EN_TO_BN = new Map<string, string>();
+for (const [en, bn] of Object.entries(EXACT_EN_TO_BN)) {
+  NORMALIZED_EN_TO_BN.set(en.trim().toLowerCase(), bn);
+}
+
+const LATIN_LETTER_RE = /[A-Za-z]/;
+const EMAIL_OR_URL_RE = /^(https?:\/\/|mailto:|tel:|www\.|\S+@\S+\.\S+)/i;
+
+/**
+ * Translates exact known English UI labels to Bengali while strictly preserving
+ * brand names ("BAPARI SHOP"), URLs, emails, phone numbers, SKUs, and user data.
+ */
+export function translateEnToBn(raw: string): string {
+  if (!raw || !LATIN_LETTER_RE.test(raw)) return raw;
+
+  const leading = raw.match(/^\s*/)?.[0] ?? '';
+  const trailing = raw.match(/\s*$/)?.[0] ?? '';
+  const trimmed = raw.trim();
+  if (!trimmed || EMAIL_OR_URL_RE.test(trimmed)) return raw;
+
+  // Never translate brand name
+  if (/^bapari(\s+shop)?$/i.test(trimmed)) return raw;
+
+  const direct = NORMALIZED_EN_TO_BN.get(trimmed.toLowerCase());
+  if (direct !== undefined) {
+    return leading + direct + trailing;
+  }
+
+  // Exact match stripping trailing punctuation (":", ".", "!", "?", "...")
+  const punctMatch = trimmed.match(/^(.+?)([.,:;!?]+)$/);
+  if (punctMatch) {
+    const [, core, punct] = punctMatch;
+    const coreMatch = NORMALIZED_EN_TO_BN.get(core.trim().toLowerCase());
+    if (coreMatch !== undefined) {
+      return leading + coreMatch + punct + trailing;
+    }
+  }
+
+  return raw;
+}
+

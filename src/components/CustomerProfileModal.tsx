@@ -18,6 +18,7 @@ import {
 } from '../firebase/customerProfileStore';
 import type { CustomerProfile } from '../types/business';
 import { BD_DISTRICTS } from '../utils/orders';
+import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageToggleCompact } from './LanguageToggleCompact';
 
 interface CustomerProfileModalProps {
@@ -175,7 +176,10 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4 text-xs">
-          <LanguageToggleCompact />
+          <div className="space-y-2">
+            <LanguageToggleCompact scope="customer" />
+            <DarkModeToggle scope="customer" compact />
+          </div>
           {error && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-rose-800 font-semibold">
               {error}

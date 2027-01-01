@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-appearance="dark"], [data-appearance="dark"] *));
 
 @layer base {
   :root {
@@ -210,6 +211,149 @@
   }
 }
 
+/* ============================================================================
+   LUXURY DARK MODE SYSTEM (Customer & Admin scoped independently)
+   Applies deep charcoal/obsidian surfaces to any legacy light Tailwind classes
+   while keeping printable invoices, shipping labels, and [data-no-dark] pure.
+   ============================================================================ */
+html[data-appearance="dark"] body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text-primary);
+}
+
+html[data-appearance="dark"] :is(
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/85,
+  .bg-white\/80
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *, [role="switch"] > span)) {
+  background-color: var(--theme-card);
+}
+
+html[data-appearance="dark"] :is(
+  .bg-slate-50,
+  .bg-gray-50,
+  .bg-zinc-50,
+  .bg-stone-50,
+  .bg-neutral-50,
+  .bg-\[\#F7F6F2\],
+  .bg-\[\#FAF9F6\],
+  .bg-\[\#F9F8F4\]
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *)) {
+  background-color: var(--theme-bg-soft);
+}
+
+html[data-appearance="dark"] :is(
+  .bg-slate-100,
+  .bg-gray-100,
+  .bg-zinc-100,
+  .bg-stone-100,
+  .bg-neutral-100
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *)) {
+  background-color: var(--theme-bg-hover);
+}
+
+html[data-appearance="dark"] :is(
+  .border-slate-100,
+  .border-slate-200,
+  .border-slate-300,
+  .border-gray-100,
+  .border-gray-200,
+  .border-gray-300,
+  .border-\[\#E8E7E2\],
+  .border-\[\#E4DFD3\]
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *)) {
+  border-color: var(--theme-border);
+}
+
+html[data-appearance="dark"] :is(
+  .text-slate-900,
+  .text-slate-800,
+  .text-gray-900,
+  .text-gray-800,
+  .text-zinc-900,
+  .text-black,
+  .text-\[\#202522\],
+  .text-\[\#15332F\]
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *, [role="switch"] > span)) {
+  color: var(--theme-heading);
+}
+
+html[data-appearance="dark"] :is(
+  .text-slate-700,
+  .text-gray-700
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *)) {
+  color: var(--theme-text-primary);
+}
+
+html[data-appearance="dark"] :is(
+  .text-slate-600,
+  .text-slate-500,
+  .text-slate-400,
+  .text-gray-600,
+  .text-gray-500,
+  .text-\[\#777C78\]
+):not(:where(.invoice-printable-sheet, .invoice-printable-sheet *, .print-only-container, .print-only-container *, .print-label-only, .print-label-only *, [data-no-dark], [data-no-dark] *)) {
+  color: var(--theme-text-secondary);
+}
+
+/* Soft semantic alerts in dark mode */
+html[data-appearance="dark"] :is(.bg-rose-50, .bg-red-50):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  background-color: var(--theme-error-bg);
+}
+html[data-appearance="dark"] :is(.border-rose-200, .border-rose-100, .border-red-200):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  border-color: var(--theme-error-border);
+}
+html[data-appearance="dark"] :is(.text-rose-900, .text-rose-800, .text-rose-700, .text-red-800, .text-red-700):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  color: #FCA5A5;
+}
+
+html[data-appearance="dark"] :is(.bg-amber-50, .bg-yellow-50):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  background-color: var(--theme-warning-bg);
+}
+html[data-appearance="dark"] :is(.border-amber-200, .border-amber-100, .border-yellow-200):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  border-color: var(--theme-warning-border);
+}
+html[data-appearance="dark"] :is(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  color: #FCD34D;
+}
+
+html[data-appearance="dark"] :is(.bg-emerald-50, .bg-green-50):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  background-color: var(--theme-success-bg);
+}
+html[data-appearance="dark"] :is(.border-emerald-200, .border-emerald-100, .border-green-200):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  border-color: var(--theme-success-border);
+}
+html[data-appearance="dark"] :is(.text-emerald-900, .text-emerald-800, .text-emerald-700, .text-green-800, .text-green-700):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  color: #6EE7B7;
+}
+
+html[data-appearance="dark"] :is(.bg-blue-50, .bg-sky-50, .bg-indigo-50):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  background-color: #162333;
+}
+html[data-appearance="dark"] :is(.border-blue-200, .border-sky-200, .border-indigo-200):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  border-color: #274261;
+}
+html[data-appearance="dark"] :is(.text-blue-900, .text-blue-800, .text-blue-700, .text-sky-800, .text-indigo-800):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *)) {
+  color: #93C5FD;
+}
+
+/* Form controls and native dropdown options in dark mode */
+html[data-appearance="dark"] :is(input, select, textarea):not(:where(.invoice-printable-sheet *, .print-only-container *, [data-no-dark] *))::placeholder {
+  color: var(--theme-text-placeholder);
+}
+
+html[data-appearance="dark"] select option {
+  background-color: var(--theme-card);
+  color: var(--theme-text-primary);
+}
+
+/* Keep printable sheets pure white on screen and in print */
+.invoice-printable-sheet {
+  color-scheme: light;
+}
+
 /* Print Styles for Clean A4 Invoice & Report Printing */
 .print-label-only {
   display: none;
@@ -222,10 +366,12 @@
   }
 
   html,
+  html[data-appearance="dark"],
   body {
     font-family: var(--font-sans) !important;
     background: #ffffff !important;
     color: #000000 !important;
+    color-scheme: light !important;
     -webkit-font-smoothing: antialiased;
   }
 

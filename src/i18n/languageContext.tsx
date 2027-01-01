@@ -1,31 +1,57 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { type AppLanguage, translateBnToEn } from './bnEnDictionary';
+import { type AppLanguage, translateBnToEn, translateEnToBn } from './bnEnDictionary';
 
-const STORAGE_KEY = 'bapari_lang_v1';
+export type LanguageScope = 'login' | 'customer' | 'admin';
+
+const LEGACY_STORAGE_KEY = 'bapari_lang_v1';
+const SCOPE_STORAGE_KEYS: Record<LanguageScope, string> = {
+  login: 'bapari_lang_login_v1',
+  customer: 'bapari_lang_customer_v1',
+  admin: 'bapari_lang_admin_v1',
+};
+
 const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'] as const;
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'PATH', 'CODE', 'PRE']);
 const BN_RE = /[\u0980-\u09FF]/;
+const LATIN_RE = /[A-Za-z]/;
 
 interface LanguageContextValue {
   lang: AppLanguage;
+  langScope: LanguageScope;
   setLang: (next: AppLanguage) => void;
   toggleLang: () => void;
+  setScope: (nextScope: LanguageScope) => void;
+  setLangForScope: (targetScope: LanguageScope, next: AppLanguage) => void;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   lang: 'bn',
+  langScope: 'login',
   setLang: () => {},
   toggleLang: () => {},
+  setScope: () => {},
+  setLangForScope: () => {},
 });
 
-function readStoredLanguage(): AppLanguage {
+function readStoredLanguageForScope(scope: LanguageScope): AppLanguage {
+  if (typeof window === 'undefined') return 'bn';
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'bn') return saved;
+    const scoped = localStorage.getItem(SCOPE_STORAGE_KEYS[scope]);
+    if (scoped === 'en' || scoped === 'bn') return scoped;
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === 'en' || legacy === 'bn') return legacy;
   } catch {
     // Ignore storage read errors in restricted frames
   }
   return 'bn';
+}
+
+function writeStoredLanguageForScope(scope: LanguageScope, next: AppLanguage): void {
+  try {
+    localStorage.setItem(SCOPE_STORAGE_KEYS[scope], next);
+  } catch {
+    // Ignore storage write errors
+  }
 }
 
 function shouldSkipElement(el: Element | null): boolean {
@@ -39,60 +65,109 @@ function shouldSkipElement(el: Element | null): boolean {
 }
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<AppLanguage>(() => readStoredLanguage());
+  const [langScope, setLangScopeState] = useState<LanguageScope>('login');
+  const [langByScope, setLangByScope] = useState<Record<LanguageScope, AppLanguage>>(() => ({
+    login: readStoredLanguageForScope('login'),
+    customer: readStoredLanguageForScope('customer'),
+    admin: readStoredLanguageForScope('admin'),
+  }));
 
-  // Store exact original text/attributes so switching EN -> BN restores 100% lossless Bengali
-  const originalTextMapRef = useRef<WeakMap<Text, string>>(new WeakMap());
-  const originalAttrMapRef = useRef<WeakMap<Element, Record<string, string>>>(new WeakMap());
+  // Tracks when a user explicitly changes language on the Login screen so the
+  // newly entered Customer or Admin session adopts that choice immediately.
+  const pendingLoginChoiceRef = useRef<AppLanguage | null>(null);
+
+  // Bidirectional lossless WeakMaps:
+  // origBnMap holds original Bengali text/attrs translated to English.
+  // origEnMap holds original English UI text/attrs translated to Bengali.
+  const origBnTextMapRef = useRef<WeakMap<Text, string>>(new WeakMap());
+  const origEnTextMapRef = useRef<WeakMap<Text, string>>(new WeakMap());
+  const origBnAttrMapRef = useRef<WeakMap<Element, Record<string, string>>>(new WeakMap());
+  const origEnAttrMapRef = useRef<WeakMap<Element, Record<string, string>>>(new WeakMap());
   const originalTitleRef = useRef<string>(typeof document !== 'undefined' ? document.title : '');
   const isApplyingRef = useRef(false);
+
+  const lang = langByScope[langScope];
 
   const applyToTextNode = useCallback((node: Text, targetLang: AppLanguage) => {
     const parent = node.parentElement;
     if (!parent || shouldSkipElement(parent)) return;
 
     const current = node.nodeValue ?? '';
-    const map = originalTextMapRef.current;
+    const bnMap = origBnTextMapRef.current;
+    const enMap = origEnTextMapRef.current;
 
     if (targetLang === 'en') {
+      // Restore originally English UI text if we previously translated it to BN
+      const origEn = enMap.get(node);
+      if (origEn !== undefined) {
+        if (current !== origEn) node.nodeValue = origEn;
+        return;
+      }
+      // Translate Bengali text to English
       if (BN_RE.test(current)) {
-        map.set(node, current);
         const translated = translateBnToEn(current);
         if (translated !== current) {
+          bnMap.set(node, current);
           node.nodeValue = translated;
         }
       }
     } else {
-      const orig = map.get(node);
-      if (orig !== undefined && current !== orig) {
-        node.nodeValue = orig;
+      // Restore originally Bengali text if we previously translated it to EN
+      const origBn = bnMap.get(node);
+      if (origBn !== undefined) {
+        if (current !== origBn) node.nodeValue = origBn;
+        return;
+      }
+      // Translate exact English UI labels to Bengali
+      if (LATIN_RE.test(current) && !BN_RE.test(current)) {
+        const translated = translateEnToBn(current);
+        if (translated !== current) {
+          enMap.set(node, current);
+          node.nodeValue = translated;
+        }
       }
     }
   }, []);
 
   const applyToElementAttrs = useCallback((el: Element, targetLang: AppLanguage) => {
     if (shouldSkipElement(el)) return;
-    const attrMap = originalAttrMapRef.current;
+    const bnAttrMap = origBnAttrMapRef.current;
+    const enAttrMap = origEnAttrMapRef.current;
 
     for (const attr of TRANSLATABLE_ATTRS) {
       if (!el.hasAttribute(attr)) continue;
       const current = el.getAttribute(attr) ?? '';
-      let stored = attrMap.get(el);
+      const storedBn = bnAttrMap.get(el);
+      const storedEn = enAttrMap.get(el);
 
       if (targetLang === 'en') {
+        if (storedEn && storedEn[attr] !== undefined) {
+          if (current !== storedEn[attr]) el.setAttribute(attr, storedEn[attr]);
+          continue;
+        }
         if (BN_RE.test(current)) {
-          if (!stored) {
-            stored = {};
-            attrMap.set(el, stored);
-          }
-          stored[attr] = current;
           const translated = translateBnToEn(current);
           if (translated !== current) {
+            const nextStored = storedBn ?? {};
+            nextStored[attr] = current;
+            bnAttrMap.set(el, nextStored);
             el.setAttribute(attr, translated);
           }
         }
-      } else if (stored && stored[attr] !== undefined && current !== stored[attr]) {
-        el.setAttribute(attr, stored[attr]);
+      } else {
+        if (storedBn && storedBn[attr] !== undefined) {
+          if (current !== storedBn[attr]) el.setAttribute(attr, storedBn[attr]);
+          continue;
+        }
+        if (LATIN_RE.test(current) && !BN_RE.test(current)) {
+          const translated = translateEnToBn(current);
+          if (translated !== current) {
+            const nextStored = storedEn ?? {};
+            nextStored[attr] = current;
+            enAttrMap.set(el, nextStored);
+            el.setAttribute(attr, translated);
+          }
+        }
       }
     }
   }, []);
@@ -142,23 +217,54 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [applyToElementAttrs, applyToTextNode]
   );
 
-  const setLang = useCallback((next: AppLanguage) => {
-    setLangState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore storage write errors
+  const setLangForScope = useCallback((targetScope: LanguageScope, next: AppLanguage) => {
+    setLangByScope((prev) => ({ ...prev, [targetScope]: next }));
+    writeStoredLanguageForScope(targetScope, next);
+    if (targetScope === 'login') {
+      pendingLoginChoiceRef.current = next;
     }
   }, []);
+
+  const setLang = useCallback(
+    (next: AppLanguage) => {
+      setLangForScope(langScope, next);
+    },
+    [langScope, setLangForScope]
+  );
 
   const toggleLang = useCallback(() => {
     setLang(lang === 'bn' ? 'en' : 'bn');
   }, [lang, setLang]);
 
+  const setScope = useCallback((nextScope: LanguageScope) => {
+    setLangScopeState((prevScope) => {
+      if (prevScope === nextScope) return prevScope;
+      // If user explicitly picked a language on Login right before signing in,
+      // apply and persist that choice into the newly entered panel scope.
+      if (
+        prevScope === 'login' &&
+        (nextScope === 'customer' || nextScope === 'admin') &&
+        pendingLoginChoiceRef.current
+      ) {
+        const chosen = pendingLoginChoiceRef.current;
+        pendingLoginChoiceRef.current = null;
+        setLangByScope((prev) => ({ ...prev, [nextScope]: chosen }));
+        writeStoredLanguageForScope(nextScope, chosen);
+      }
+      return nextScope;
+    });
+  }, []);
+
+  // Sync cross-tab storage updates strictly within each isolated scope
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && (e.newValue === 'bn' || e.newValue === 'en')) {
-        setLangState(e.newValue);
+      if (e.newValue !== 'bn' && e.newValue !== 'en') return;
+      if (e.key === SCOPE_STORAGE_KEYS.login) {
+        setLangByScope((prev) => ({ ...prev, login: e.newValue as AppLanguage }));
+      } else if (e.key === SCOPE_STORAGE_KEYS.customer) {
+        setLangByScope((prev) => ({ ...prev, customer: e.newValue as AppLanguage }));
+      } else if (e.key === SCOPE_STORAGE_KEYS.admin) {
+        setLangByScope((prev) => ({ ...prev, admin: e.newValue as AppLanguage }));
       }
     };
     window.addEventListener('storage', onStorage);
@@ -188,9 +294,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       isApplyingRef.current = false;
     }
 
-    if (lang !== 'en' || !document.body) {
-      return;
-    }
+    if (!document.body) return;
 
     const pendingNodes = new Set<Node>();
     let rafId: number | null = null;
@@ -205,7 +309,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         for (const node of batch) {
           if (node.isConnected) {
-            walkAndApply(node, 'en');
+            walkAndApply(node, lang);
           }
         }
       } finally {
@@ -227,26 +331,24 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           m.addedNodes.forEach((n) => schedule(n));
         } else if (m.type === 'characterData') {
           const target = m.target as Text;
-          if (target.nodeValue && BN_RE.test(target.nodeValue)) {
-            originalTextMapRef.current.set(target, target.nodeValue);
+          const val = target.nodeValue ?? '';
+          if (lang === 'en' && BN_RE.test(val)) {
+            origEnTextMapRef.current.delete(target);
+            schedule(target);
+          } else if (lang === 'bn' && LATIN_RE.test(val) && !BN_RE.test(val)) {
+            origBnTextMapRef.current.delete(target);
             schedule(target);
           } else {
-            originalTextMapRef.current.delete(target);
+            origBnTextMapRef.current.delete(target);
+            origEnTextMapRef.current.delete(target);
           }
         } else if (m.type === 'attributes' && m.attributeName) {
           const el = m.target as Element;
-          const val = el.getAttribute(m.attributeName);
-          if (val && BN_RE.test(val)) {
-            let stored = originalAttrMapRef.current.get(el);
-            if (!stored) {
-              stored = {};
-              originalAttrMapRef.current.set(el, stored);
-            }
-            stored[m.attributeName] = val;
+          const val = el.getAttribute(m.attributeName) ?? '';
+          if (lang === 'en' && BN_RE.test(val)) {
             schedule(el);
-          } else {
-            const stored = originalAttrMapRef.current.get(el);
-            if (stored) delete stored[m.attributeName];
+          } else if (lang === 'bn' && LATIN_RE.test(val) && !BN_RE.test(val)) {
+            schedule(el);
           }
         }
       }
@@ -267,7 +369,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [lang, walkAndApply]);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, toggleLang }}>
+    <LanguageContext.Provider
+      value={{ lang, langScope, setLang, toggleLang, setScope, setLangForScope }}
+    >
       {children}
     </LanguageContext.Provider>
   );

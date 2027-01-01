@@ -636,6 +636,77 @@ export function isDarkColor(hex: string): boolean {
 }
 
 /**
+ * Generates a refined Luxury Dark Mode palette derived from the active panel's
+ * light palette so Customer and Admin each preserve their brand accent character
+ * while switching to deep charcoal / obsidian surfaces with strong contrast.
+ */
+export function buildDarkPaletteFromLight(light: PanelColorPalette): PanelColorPalette {
+  const darkBg = '#0F1312';
+  const darkCard = '#171C1A';
+  const darkProductCard = '#1B2220';
+  const darkPopup = '#1A201E';
+  const darkInput = '#111615';
+  const darkNav = '#131917';
+  const darkBorder = '#293330';
+
+  const headerBg = isDarkColor(light.headerBg)
+    ? mixHex(light.headerBg, '#0A0E0D', 0.38)
+    : '#121816';
+  const sidebarBg = isDarkColor(light.sidebarBg)
+    ? mixHex(light.sidebarBg, '#090D0C', 0.42)
+    : '#101614';
+  const footerBg = isDarkColor(light.footerBg)
+    ? mixHex(light.footerBg, '#080B0A', 0.46)
+    : '#0D1211';
+
+  // Lift very dark primary buttons so they stand out cleanly above dark cards
+  // while maintaining strong contrast for white button text.
+  let primaryButton = light.primaryButton;
+  if (getContrastRatio(primaryButton, darkCard) < 2.0) {
+    const lifted = mixHex(light.primaryButton, '#FFFFFF', 0.16);
+    primaryButton = getContrastRatio(lifted, '#FFFFFF') >= 4.5 ? lifted : mixHex(light.primaryButton, '#3E7A70', 0.36);
+  }
+
+  // Slightly brighten accents so they remain crisp on dark surfaces
+  const secondaryButton = isDarkColor(light.secondaryButton)
+    ? mixHex(light.secondaryButton, '#FFFFFF', 0.12)
+    : light.secondaryButton;
+  const badge = isDarkColor(light.badge)
+    ? mixHex(light.badge, '#FFFFFF', 0.16)
+    : light.badge;
+  const notification = isDarkColor(light.notification)
+    ? mixHex(light.notification, '#FFFFFF', 0.14)
+    : light.notification;
+
+  const icon = mixHex(light.icon, '#EBF0ED', 0.72);
+
+  return {
+    background: darkBg,
+    headerBg,
+    footerBg,
+    navBg: darkNav,
+    sidebarBg,
+    primaryButton,
+    secondaryButton,
+    buttonText: '#FFFFFF',
+    cardBg: darkCard,
+    productCardBg: darkProductCard,
+    primaryText: '#ECEAE4',
+    secondaryText: '#A5B0AA',
+    heading: '#F6F4EF',
+    icon,
+    border: darkBorder,
+    inputBg: darkInput,
+    notification,
+    success: '#34D399',
+    warning: '#FBBF24',
+    error: '#F87171',
+    badge,
+    popupBg: darkPopup,
+  };
+}
+
+/**
  * Generates all 22 primary CSS custom properties plus safe derived hover,
  * soft-tint, border, and auto-contrast ink tokens for a panel palette.
  */
@@ -649,38 +720,56 @@ export function buildPanelCssVars(p: PanelColorPalette): Record<string, string> 
   const primaryHover = isDarkColor(p.primaryButton)
     ? mixHex(p.primaryButton, '#FFFFFF', 0.14)
     : mixHex(p.primaryButton, '#000000', 0.12);
-  const secondaryHover = mixHex(p.secondaryButton, '#000000', 0.14);
+  const secondaryHover = isBgDark
+    ? mixHex(p.secondaryButton, '#FFFFFF', 0.12)
+    : mixHex(p.secondaryButton, '#000000', 0.14);
   const bgSoft = isBgDark
-    ? mixHex(p.background, '#FFFFFF', 0.07)
+    ? mixHex(p.background, '#FFFFFF', 0.08)
     : mixHex(p.background, '#000000', 0.035);
   const bgHover = isBgDark
-    ? mixHex(p.background, '#FFFFFF', 0.11)
+    ? mixHex(p.background, '#FFFFFF', 0.12)
     : mixHex(p.background, '#000000', 0.055);
   const bgDisabled = isBgDark
-    ? mixHex(p.background, '#FFFFFF', 0.15)
+    ? mixHex(p.background, '#FFFFFF', 0.16)
     : mixHex(p.background, '#000000', 0.085);
   const borderStrong = isBgDark
     ? mixHex(p.border, '#FFFFFF', 0.18)
     : mixHex(p.border, '#000000', 0.12);
 
   // Accent soft tint for highlights, focus rings & subtle badges
-  const accentSoft = mixHex(p.secondaryButton, '#FFFFFF', 0.88);
-  const accentSoftText = mixHex(p.secondaryButton, '#000000', 0.22);
+  const accentSoft = isBgDark
+    ? mixHex(p.secondaryButton, p.cardBg, 0.78)
+    : mixHex(p.secondaryButton, '#FFFFFF', 0.88);
+  const accentSoftText = isBgDark
+    ? mixHex(p.secondaryButton, '#FFFFFF', 0.42)
+    : mixHex(p.secondaryButton, '#000000', 0.22);
   const onDarkAccent =
     getContrastRatio(p.sidebarBg, p.secondaryButton) >= 4.5
       ? p.secondaryButton
       : mixHex(p.secondaryButton, '#FFFFFF', 0.52);
 
   // Status soft backgrounds/borders derived directly from user-picked status hexes
-  const successBg = mixHex(p.success, '#FFFFFF', 0.91);
-  const successBorder = mixHex(p.success, '#FFFFFF', 0.7);
-  const warningBg = mixHex(p.warning, '#FFFFFF', 0.92);
-  const warningBorder = mixHex(p.warning, '#FFFFFF', 0.72);
-  const errorBg = mixHex(p.error, '#FFFFFF', 0.92);
-  const errorBorder = mixHex(p.error, '#FFFFFF', 0.74);
+  const successBg = isBgDark
+    ? mixHex(p.success, p.cardBg, 0.82)
+    : mixHex(p.success, '#FFFFFF', 0.91);
+  const successBorder = isBgDark
+    ? mixHex(p.success, p.cardBg, 0.55)
+    : mixHex(p.success, '#FFFFFF', 0.7);
+  const warningBg = isBgDark
+    ? mixHex(p.warning, p.cardBg, 0.82)
+    : mixHex(p.warning, '#FFFFFF', 0.92);
+  const warningBorder = isBgDark
+    ? mixHex(p.warning, p.cardBg, 0.55)
+    : mixHex(p.warning, '#FFFFFF', 0.72);
+  const errorBg = isBgDark
+    ? mixHex(p.error, p.cardBg, 0.82)
+    : mixHex(p.error, '#FFFFFF', 0.92);
+  const errorBorder = isBgDark
+    ? mixHex(p.error, p.cardBg, 0.55)
+    : mixHex(p.error, '#FFFFFF', 0.74);
 
-  const headerText = isHeaderDark ? '#FFFFFF' : p.heading;
-  const headerTextMuted = isHeaderDark ? '#CFD6D3' : p.secondaryText;
+  const headerText = isHeaderDark ? '#F5F3EE' : p.heading;
+  const headerTextMuted = isHeaderDark ? '#B9C4BF' : p.secondaryText;
   const headerBorder = isHeaderDark
     ? mixHex(p.headerBg, '#FFFFFF', 0.14)
     : p.border;
@@ -688,8 +777,8 @@ export function buildPanelCssVars(p: PanelColorPalette): Record<string, string> 
     ? 'rgba(255,255,255,0.12)'
     : bgSoft;
 
-  const sidebarText = isSidebarDark ? '#FFFFFF' : p.heading;
-  const sidebarTextMuted = isSidebarDark ? '#C7CFCB' : p.secondaryText;
+  const sidebarText = isSidebarDark ? '#F5F3EE' : p.heading;
+  const sidebarTextMuted = isSidebarDark ? '#B4BFBA' : p.secondaryText;
   const sidebarBorder = isSidebarDark
     ? mixHex(p.sidebarBg, '#FFFFFF', 0.13)
     : p.border;
@@ -697,17 +786,17 @@ export function buildPanelCssVars(p: PanelColorPalette): Record<string, string> 
     ? mixHex(p.sidebarBg, '#FFFFFF', 0.1)
     : bgHover;
 
-  const footerText = isFooterDark ? '#FFFFFF' : p.primaryText;
-  const footerTextMuted = isFooterDark ? '#C6CCC9' : p.secondaryText;
+  const footerText = isFooterDark ? '#F5F3EE' : p.primaryText;
+  const footerTextMuted = isFooterDark ? '#B4BFBA' : p.secondaryText;
 
-  const navText = isNavDark ? '#FFFFFF' : p.primaryText;
-  const navTextMuted = isNavDark ? '#C6CCC9' : p.secondaryText;
+  const navText = isNavDark ? '#F5F3EE' : p.primaryText;
+  const navTextMuted = isNavDark ? '#9EAAA4' : p.secondaryText;
   const navBorder = isNavDark
     ? mixHex(p.navBg, '#FFFFFF', 0.12)
     : p.border;
 
-  const shadowInk = hexToRgba(p.primaryText, 0.08);
-  const shadowInkStrong = hexToRgba(p.primaryText, 0.16);
+  const shadowInk = isBgDark ? 'rgba(0, 0, 0, 0.48)' : hexToRgba(p.primaryText, 0.08);
+  const shadowInkStrong = isBgDark ? 'rgba(0, 0, 0, 0.64)' : hexToRgba(p.primaryText, 0.16);
 
   return {
     // 22 core customizable tokens
@@ -741,8 +830,10 @@ export function buildPanelCssVars(p: PanelColorPalette): Record<string, string> 
     '--theme-bg-hover': bgHover,
     '--theme-bg-disabled': bgDisabled,
     '--theme-border-strong': borderStrong,
-    '--theme-text-muted': isBgDark ? '#B7BEBA' : mixHex(p.secondaryText, p.background, 0.1),
-    '--theme-text-placeholder': mixHex(p.secondaryText, '#FFFFFF', 0.25),
+    '--theme-text-muted': isBgDark ? '#9BA7A1' : mixHex(p.secondaryText, p.background, 0.1),
+    '--theme-text-placeholder': isBgDark
+      ? '#74817B'
+      : mixHex(p.secondaryText, '#FFFFFF', 0.25),
     '--theme-accent-soft': accentSoft,
     '--theme-accent-soft-text': accentSoftText,
     '--theme-on-dark-accent': onDarkAccent,
@@ -771,9 +862,11 @@ export function buildPanelCssVars(p: PanelColorPalette): Record<string, string> 
     '--theme-nav-border': navBorder,
 
     // Ambient soft shadows derived from primary text hue
-    '--theme-shadow-card': `0 1px 3px ${shadowInk}, 0 6px 18px ${hexToRgba(p.primaryText, 0.04)}`,
+    '--theme-shadow-card': isBgDark
+      ? `0 2px 6px rgba(0, 0, 0, 0.42), 0 8px 22px rgba(0, 0, 0, 0.28)`
+      : `0 1px 3px ${shadowInk}, 0 6px 18px ${hexToRgba(p.primaryText, 0.04)}`,
     '--theme-shadow-float': `0 10px 28px ${shadowInkStrong}`,
-    '--theme-glow-accent': hexToRgba(p.secondaryButton, 0.28),
+    '--theme-glow-accent': hexToRgba(p.secondaryButton, isBgDark ? 0.36 : 0.28),
   };
 }
 

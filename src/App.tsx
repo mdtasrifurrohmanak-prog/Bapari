@@ -43,6 +43,7 @@ import type { PaymentSubmitEntry } from './components/PaymentModal';
 import { PinLockScreen } from './components/PinLockScreen';
 import { PublicSharedInvoiceView } from './components/PublicSharedInvoiceView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
+import { useLanguage } from './i18n/languageContext';
 import { computeCustomersWithStats, getDefaultSettings } from './db/database';
 import {
   addCloudPayments,
@@ -336,6 +337,7 @@ function isRunningInIframe(): boolean {
 
 function AppShell() {
   const { savedTheme, setSavedTheme, setActivePanel } = useThemeSettings();
+  const { setScope: setLanguageScope } = useLanguage();
   const [loginPageSettings, setLoginPageSettings] = useState<LoginPageSettings>(() => {
     if (typeof window !== 'undefined') {
       return loadCachedLoginPageSettings() ?? getDefaultLoginPageSettings();
@@ -652,10 +654,14 @@ function AppShell() {
     };
   }, [setSavedTheme]);
 
-  // Keep ThemeProvider root variables & browser theme-color synchronized with the active panel
+  // Keep ThemeProvider & LanguageProvider scopes synchronized with the active panel
   useEffect(() => {
     setActivePanel(actor ? 'admin' : 'customer');
   }, [actor, setActivePanel]);
+
+  useEffect(() => {
+    setLanguageScope(actor ? 'admin' : customerSession ? 'customer' : 'login');
+  }, [actor, customerSession, setLanguageScope]);
 
   // 1a. Subscribe to unlimited delivery destinations, promo banners & store categories (Owner sees active + inactive; customers see active only)
   useEffect(() => {

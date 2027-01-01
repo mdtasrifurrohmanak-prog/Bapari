@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Globe,
   LogOut,
   Phone,
   RefreshCw,
@@ -9,6 +10,8 @@ import {
 } from 'lucide-react';
 import { LoginPageBackdrop } from '../components/LoginPageBackdrop';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
+import { useThemeSettings } from '../context/themeContext';
+import { useLanguage } from '../i18n/languageContext';
 import type { BusinessSettings } from '../types/business';
 import type { LoginPageSettings } from '../types/loginPage';
 import {
@@ -17,7 +20,7 @@ import {
   getDefaultLoginPageSettings,
 } from '../utils/loginPageSettings';
 import { parseAuthorizedGmail, parseCustomerMobileNumber } from '../utils/security';
-import { hexToRgba, isDarkColor, mixHex } from '../utils/themeSettings';
+import { getContrastRatio, hexToRgba, isDarkColor, mixHex } from '../utils/themeSettings';
 
 interface LoginViewProps {
   settings: BusinessSettings;
@@ -62,6 +65,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
   onResetEmailLoginState,
   onSignOut,
 }) => {
+  const { customerColorMode } = useThemeSettings();
+  const { lang, setLangForScope } = useLanguage();
+  const isDarkAppearance = customerColorMode === 'dark';
+
   const effectiveLogin = useMemo(
     () => loginPageSettings ?? getDefaultLoginPageSettings(),
     [loginPageSettings]
@@ -105,15 +112,25 @@ export const LoginView: React.FC<LoginViewProps> = ({
     verifyingEmailLink,
   ]);
 
-  const cardIsDark = isDarkColor(effectiveLogin.cardBgColor);
+  const resolvedPageBg = isDarkAppearance ? '#0F1312' : effectiveLogin.pageBgColor;
+  const resolvedCardBg = isDarkAppearance ? '#171C1A' : effectiveLogin.cardBgColor;
+  const resolvedCardBorder = isDarkAppearance ? '#293330' : effectiveLogin.cardBorderColor;
+  const resolvedInputBg = isDarkAppearance ? '#111615' : effectiveLogin.inputBgColor;
+  const resolvedLogoBg = isDarkAppearance ? '#1E2522' : effectiveLogin.logoBgColor;
+  const resolvedButtonColor =
+    isDarkAppearance && getContrastRatio(effectiveLogin.buttonColor, resolvedCardBg) < 2.2
+      ? mixHex(effectiveLogin.buttonColor, '#3E7A70', 0.36)
+      : effectiveLogin.buttonColor;
+
+  const cardIsDark = isDarkAppearance || isDarkColor(resolvedCardBg);
   const cardAlpha = Math.max(0.5, Math.min(1, effectiveLogin.cardOpacity / 100));
-  const cardSurfaceBg = hexToRgba(effectiveLogin.cardBgColor, cardAlpha);
+  const cardSurfaceBg = hexToRgba(resolvedCardBg, cardAlpha);
   const cardHeadingColor = cardIsDark ? '#F7F6F2' : '#15332F';
-  const cardMutedColor = cardIsDark ? '#C9CFCB' : '#656A66';
+  const cardMutedColor = cardIsDark ? '#B9C3BE' : '#656A66';
   const cardDividerColor = cardIsDark
-    ? 'rgba(255,255,255,0.16)'
-    : effectiveLogin.cardBorderColor;
-  const buttonHover = mixHex(effectiveLogin.buttonColor, '#000000', 0.14);
+    ? 'rgba(255,255,255,0.14)'
+    : resolvedCardBorder;
+  const buttonHover = mixHex(resolvedButtonColor, isDarkAppearance ? '#FFFFFF' : '#000000', 0.14);
 
   const ambientDesktopBg = effectiveLogin.bgImageDataUrl || DEFAULT_LOGIN_DESKTOP_BG_URL;
   const ambientMobileBg =
@@ -189,7 +206,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
     <div
       onPointerDown={(e) => spawnRipple(e.clientX, e.clientY)}
       className="relative min-h-dvh w-full overflow-x-hidden flex items-center justify-center sm:px-4 sm:py-8 select-none transition-colors duration-300"
-      style={{ backgroundColor: effectiveLogin.pageBgColor }}
+      style={{ backgroundColor: resolvedPageBg }}
     >
       {/* Subtle Ambient Blurred Fashion Backdrop behind the unified sheet on desktop/tablet */}
       {!effectiveLogin.bgImageRemoved && (
@@ -210,9 +227,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
             className="absolute inset-0"
             style={{
               background: `radial-gradient(circle at 50% 35%, ${hexToRgba(
-                effectiveLogin.pageBgColor,
+                resolvedPageBg,
                 0.55
-              )} 0%, ${hexToRgba(effectiveLogin.pageBgColor, 0.88)} 100%)`,
+              )} 0%, ${hexToRgba(resolvedPageBg, 0.88)} 100%)`,
             }}
           />
         </div>
@@ -234,7 +251,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         className="relative z-10 w-full min-h-dvh sm:min-h-0 sm:max-w-[420px] sm:rounded-[34px] overflow-hidden backdrop-blur-xl sm:border flex flex-col transition-all duration-200 sm:shadow-[0_36px_90px_-24px_rgba(21,51,47,0.34)]"
         style={{
           backgroundColor: cardSurfaceBg,
-          borderColor: effectiveLogin.cardBorderColor,
+          borderColor: resolvedCardBorder,
           color: cardHeadingColor,
         }}
       >
@@ -242,17 +259,64 @@ export const LoginView: React.FC<LoginViewProps> = ({
         <section
           className="relative pt-14 sm:pt-12 flex flex-col justify-end rounded-b-[30px] overflow-hidden border-b"
           style={{
-            borderColor: hexToRgba(effectiveLogin.cardBorderColor, 0.72),
+            borderColor: hexToRgba(resolvedCardBorder, 0.72),
             boxShadow: cardIsDark
               ? '0 10px 30px -18px rgba(0,0,0,0.5)'
               : '0 14px 30px -22px rgba(21,51,47,0.22)',
           }}
         >
+          {/* Top-right Login Page Language Selector (বাংলা | English) */}
+          <div
+            data-no-translate="true"
+            className="absolute top-3.5 right-4 z-20 inline-flex items-center gap-1 rounded-full border px-1 py-1 backdrop-blur-md shadow-sm"
+            style={{
+              backgroundColor: cardIsDark
+                ? 'rgba(15, 19, 18, 0.72)'
+                : 'rgba(255, 255, 255, 0.82)',
+              borderColor: cardIsDark
+                ? 'rgba(255, 255, 255, 0.16)'
+                : 'rgba(21, 51, 47, 0.14)',
+            }}
+          >
+            <Globe
+              aria-hidden="true"
+              className="w-3.5 h-3.5 ml-1.5 mr-0.5 text-[#E6531B] shrink-0"
+            />
+            <button
+              type="button"
+              onClick={() => setLangForScope('login', 'bn')}
+              aria-pressed={lang === 'bn'}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold leading-none transition cursor-pointer ${
+                lang === 'bn'
+                  ? 'bg-[#15332F] text-white shadow-2xs'
+                  : cardIsDark
+                    ? 'text-[#D6DDD9] hover:text-white'
+                    : 'text-[#4B5550] hover:text-[#15332F]'
+              }`}
+            >
+              বাংলা
+            </button>
+            <button
+              type="button"
+              onClick={() => setLangForScope('login', 'en')}
+              aria-pressed={lang === 'en'}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold leading-none transition cursor-pointer ${
+                lang === 'en'
+                  ? 'bg-[#15332F] text-white shadow-2xs'
+                  : cardIsDark
+                    ? 'text-[#D6DDD9] hover:text-white'
+                    : 'text-[#4B5550] hover:text-[#15332F]'
+              }`}
+            >
+              English
+            </button>
+          </div>
+
           {/* Full-bleed customizable blurred photo with silky fade into cardBgColor */}
           <LoginPageBackdrop
             settings={effectiveLogin}
             viewportMode="auto"
-            fadeIntoColor={effectiveLogin.cardBgColor}
+            fadeIntoColor={resolvedCardBg}
           />
 
           {/* Centered Brand Medallion & Identity floating inside the soft fade */}
@@ -260,8 +324,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div
               className="mx-auto w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-full border-2 overflow-hidden flex items-center justify-center shadow-[0_12px_30px_-10px_rgba(21,51,47,0.32)] transition-transform duration-200 hover:scale-[1.03]"
               style={{
-                backgroundColor: effectiveLogin.logoBgColor,
-                borderColor: hexToRgba(effectiveLogin.buttonColor, 0.22),
+                backgroundColor: resolvedLogoBg,
+                borderColor: hexToRgba(resolvedButtonColor, 0.28),
               }}
             >
               <img
@@ -314,7 +378,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 className="absolute bottom-0 left-3 right-3 h-[3px] rounded-full transition-all duration-200"
                 style={{
                   backgroundColor:
-                    loginMode === 'customer' ? effectiveLogin.buttonColor : 'transparent',
+                    loginMode === 'customer' ? resolvedButtonColor : 'transparent',
                 }}
               />
             </button>
@@ -339,7 +403,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 className="absolute bottom-0 left-3 right-3 h-[3px] rounded-full transition-all duration-200"
                 style={{
                   backgroundColor:
-                    loginMode === 'staff' ? effectiveLogin.buttonColor : 'transparent',
+                    loginMode === 'staff' ? resolvedButtonColor : 'transparent',
                 }}
               />
             </button>
@@ -378,9 +442,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       }}
                       className="w-full min-h-[48px] rounded-xl border pl-10 pr-4 text-[14.5px] font-mono-num font-semibold transition duration-150 focus:outline-none focus:ring-4 focus:ring-[#E6531B]/18 focus:border-[#E6531B]"
                       style={{
-                        backgroundColor: effectiveLogin.inputBgColor,
+                        backgroundColor: resolvedInputBg,
                         borderColor: cardDividerColor,
-                        color: isDarkColor(effectiveLogin.inputBgColor) ? '#F7F6F2' : '#15332F',
+                        color: isDarkColor(resolvedInputBg) ? '#F7F6F2' : '#15332F',
                       }}
                     />
                   </div>
@@ -399,7 +463,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   type="submit"
                   className="w-full min-h-[52px] px-6 rounded-full text-[14.5px] font-bold tracking-wide inline-flex items-center justify-center gap-2 transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-[0_14px_28px_-12px_rgba(21,51,47,0.62)]"
                   style={{
-                    background: `linear-gradient(135deg, ${effectiveLogin.buttonColor} 0%, ${buttonHover} 100%)`,
+                    background: `linear-gradient(135deg, ${resolvedButtonColor} 0%, ${buttonHover} 100%)`,
                     color: effectiveLogin.buttonTextColor,
                   }}
                 >
@@ -421,7 +485,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 onClick={onCustomerGuestLogin}
                 className="w-full min-h-[46px] px-4 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-2 transition-all duration-150 hover:border-[#E6531B]/60 active:scale-[0.98] cursor-pointer"
                 style={{
-                  backgroundColor: hexToRgba(effectiveLogin.inputBgColor, 0.78),
+                  backgroundColor: hexToRgba(resolvedInputBg, 0.78),
                   borderColor: cardDividerColor,
                   color: cardHeadingColor,
                 }}
@@ -434,7 +498,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div
               className="rounded-2xl border p-5 text-center space-y-2"
               style={{
-                backgroundColor: effectiveLogin.inputBgColor,
+                backgroundColor: resolvedInputBg,
                 borderColor: cardDividerColor,
               }}
             >
@@ -461,7 +525,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 disabled={submitting}
                 className="w-full min-h-[48px] rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition-all duration-150 cursor-pointer"
                 style={{
-                  backgroundColor: effectiveLogin.buttonColor,
+                  backgroundColor: resolvedButtonColor,
                   color: effectiveLogin.buttonTextColor,
                 }}
               >
@@ -531,9 +595,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   }}
                   className="w-full min-h-[48px] rounded-xl border px-4 text-sm font-mono-num font-semibold transition duration-150 focus:outline-none focus:ring-4 focus:ring-[#E6531B]/18 focus:border-[#E6531B]"
                   style={{
-                    backgroundColor: effectiveLogin.inputBgColor,
+                    backgroundColor: resolvedInputBg,
                     borderColor: cardDividerColor,
-                    color: isDarkColor(effectiveLogin.inputBgColor) ? '#F7F6F2' : '#15332F',
+                    color: isDarkColor(resolvedInputBg) ? '#F7F6F2' : '#15332F',
                   }}
                 />
               </div>
@@ -549,7 +613,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 disabled={submitting}
                 className="w-full min-h-[50px] rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition-all duration-150 cursor-pointer"
                 style={{
-                  background: `linear-gradient(135deg, ${effectiveLogin.buttonColor} 0%, ${buttonHover} 100%)`,
+                  background: `linear-gradient(135deg, ${resolvedButtonColor} 0%, ${buttonHover} 100%)`,
                   color: effectiveLogin.buttonTextColor,
                 }}
               >
@@ -561,7 +625,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 onClick={onResetEmailLoginState}
                 className="w-full min-h-[42px] rounded-full border text-xs font-semibold hover:opacity-90 cursor-pointer"
                 style={{
-                  backgroundColor: effectiveLogin.inputBgColor,
+                  backgroundColor: resolvedInputBg,
                   borderColor: cardDividerColor,
                   color: cardMutedColor,
                 }}
@@ -574,7 +638,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <p
                 className="text-[12px] text-center leading-relaxed rounded-2xl border px-4 py-3"
                 style={{
-                  backgroundColor: hexToRgba(effectiveLogin.inputBgColor, 0.72),
+                  backgroundColor: hexToRgba(resolvedInputBg, 0.72),
                   borderColor: cardDividerColor,
                   color: cardMutedColor,
                 }}
@@ -593,14 +657,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 type="button"
                 onClick={handleGoogleLoginClick}
                 disabled={submitting}
-                className="w-full min-h-[52px] px-5 rounded-full border-2 border-[#E8E7E2] hover:border-[#E6531B]/60 text-[#202522] text-sm font-bold inline-flex items-center justify-center gap-2.5 active:scale-[0.98] disabled:opacity-60 transition-all duration-150 shadow-xs cursor-pointer"
+                className="w-full min-h-[52px] px-5 rounded-full border-2 hover:border-[#E6531B]/60 text-sm font-bold inline-flex items-center justify-center gap-2.5 active:scale-[0.98] disabled:opacity-60 transition-all duration-150 shadow-xs cursor-pointer"
                 style={{
-                  backgroundColor: effectiveLogin.inputBgColor,
-                  color: isDarkColor(effectiveLogin.inputBgColor) ? '#FFFFFF' : '#202522',
+                  backgroundColor: resolvedInputBg,
+                  borderColor: cardDividerColor,
+                  color: isDarkColor(resolvedInputBg) ? '#FFFFFF' : '#202522',
                 }}
               >
                 {submitting ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#15332F]" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#E6531B]" />
                 ) : (
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path

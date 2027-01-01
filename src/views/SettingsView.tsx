@@ -30,7 +30,9 @@ import { AdminFooterSettingsManager } from '../components/AdminFooterSettingsMan
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { AdminPromoBannerCard } from '../components/AdminPromoBannerCard';
 import { AdminThemeSettingsCard } from '../components/AdminThemeSettingsCard';
+import { AdminLanguageSelector } from '../components/AdminLanguageSelector';
 import { AdminWelcomePopupCard } from '../components/AdminWelcomePopupCard';
+import { DarkModeToggle } from '../components/DarkModeToggle';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import type {
   DeliveryDestinationInput,
@@ -480,6 +482,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             যেকোনো সেটিংস পরিবর্তন করতে সংশ্লিষ্ট কার্ডে ক্লিক করুন
           </p>
         </header>
+
+        {/* Quick Admin Appearance (Dark Mode) & Language Control Card */}
+        <section className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-4 sm:p-5 space-y-3 shadow-[var(--theme-shadow-card)]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[var(--theme-heading)]">
+                থিম ও ভাষা
+              </h3>
+              <p className="text-[11.5px] text-[var(--theme-text-secondary)]">
+                কাস্টমার ও অ্যাডমিন প্যানেলের জন্য আলাদা থিম সংরক্ষিত থাকে
+              </p>
+            </div>
+            <AdminLanguageSelector variant="light" scope="admin" />
+          </div>
+          <DarkModeToggle scope="admin" />
+        </section>
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
           {SETTINGS_MENU_ITEMS.map((item) => {
