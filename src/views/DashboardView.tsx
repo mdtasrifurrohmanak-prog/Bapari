@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronRight,
+  Clock,
   FilePlus2,
   FileText,
   Package,
@@ -12,7 +13,9 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { AdminLanguageSelector } from '../components/AdminLanguageSelector';
 import { CategoryStrip } from '../components/CategoryStrip';
+import { useLanguage } from '../i18n/languageContext';
 import type {
   AppSection,
   BusinessSettings,
@@ -24,7 +27,12 @@ import type {
   UserRoleProfile,
 } from '../types/business';
 import { getCategoryMeta, inferMainCategory, isValidMainCategory } from '../utils/categories';
-import { formatBanglaDate, getDhakaDateString } from '../utils/dhakaTime';
+import {
+  formatBanglaDate,
+  formatDhakaTimeLocalized,
+  formatEnglishDate,
+  getDhakaDateString,
+} from '../utils/dhakaTime';
 import { formatBDT } from '../utils/money';
 
 interface DashboardViewProps {
@@ -63,11 +71,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenCategory,
   onSelectInvoice,
 }) => {
+  const { lang } = useLanguage();
   const isOwner = actor.role === 'owner';
   const [lowStockModalOpen, setLowStockModalOpen] = useState(false);
   const [recentInvoicesModalOpen, setRecentInvoicesModalOpen] = useState(false);
+  const [now, setNow] = useState<Date>(() => new Date());
 
-  const today = getDhakaDateString();
+  // Live Bangladesh time (Asia/Dhaka, UTC+6) aligned accurately to every minute boundary
+  useEffect(() => {
+    let intervalId: number | null = null;
+    const syncNow = () => setNow(new Date());
+    const msUntilNextMinute = Math.max(
+      250,
+      (60 - new Date().getSeconds()) * 1000 - new Date().getMilliseconds()
+    );
+    const timeoutId = window.setTimeout(() => {
+      syncNow();
+      intervalId = window.setInterval(syncNow, 60_000);
+    }, msUntilNextMinute);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (intervalId !== null) window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  const today = getDhakaDateString(now);
+  const formattedTodayDate =
+    lang === 'en' ? formatEnglishDate(today) : formatBanglaDate(today);
+  const formattedLiveTime = formatDhakaTimeLocalized(now, lang);
 
   // Active low-stock products sorted with out-of-stock items first
   const lowStockProducts = products
@@ -100,7 +140,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     {
       id: 'orders',
-      label: 'অর্ডার রিকোয়েস্ট',
+      label: lang === 'en' ? 'Orders' : 'অর্ডার',
       icon: ShoppingBag,
       iconBgClass: pendingOrderRequestCount > 0 ? 'bg-amber-50' : 'bg-[#F0F4F1]',
       iconColorClass: pendingOrderRequestCount > 0 ? 'text-amber-700' : 'text-[#0D3B26]',
@@ -171,30 +211,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <h1 className="font-display text-base sm:text-xl font-bold tracking-wide text-white truncate">
-                {settings.shopName}
-              </h1>
-              <span aria-hidden="true" className="text-[#C9A227]/70 text-xs">
-                ·
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-[#F2D779] tracking-wide">
-                {roleDisplayBn}
-              </span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                <h1 className="font-display text-base sm:text-xl font-bold tracking-wide text-white truncate">
+                  {settings.shopName}
+                </h1>
+                <span aria-hidden="true" className="text-[#C9A227]/70 text-xs">
+                  ·
+                </span>
+                <span className="text-[11px] sm:text-xs font-bold text-[#F2D779] tracking-wide">
+                  {roleDisplayBn}
+                </span>
+              </div>
+
+              {/* Desktop Language Selector in Dashboard Header right side */}
+              <div className="hidden lg:flex items-center shrink-0">
+                <AdminLanguageSelector variant="header" />
+              </div>
             </div>
 
             <p className="text-base sm:text-lg font-bold text-white mt-1 leading-snug">
               স্বাগতম, {actor.displayName}
             </p>
 
-            <p className="text-xs text-[#C8DDD2] mt-0.5 flex flex-wrap items-center gap-x-2">
+            <p className="text-xs text-[#C8DDD2] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>
                 {isOwner
                   ? 'আপনার দোকানের সকল কার্যক্রম ও হিসাব পরিচালনা করুন'
                   : 'দ্রুত ইনভয়েস তৈরি, স্টক দেখা ও পেমেন্ট গ্রহণ করুন'}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#E5C158]">{formatBanglaDate(today)}</span>
+              <span
+                data-no-translate="true"
+                className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#E5C158] font-medium"
+              >
+                <span>{formattedTodayDate}</span>
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <Clock className="w-3.5 h-3.5 text-[#E5C158] shrink-0" aria-hidden="true" />
+                  <span className="tabular-nums">{formattedLiveTime}</span>
+                </span>
+              </span>
             </p>
           </div>
         </div>
@@ -302,7 +358,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   <Icon className={`w-5 h-5 ${action.iconColorClass || 'text-[#0D3B26]'}`} />
                 </span>
-                <span className="min-w-0 flex-1 text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                <span
+                  data-no-translate={action.id === 'orders' ? 'true' : undefined}
+                  className="min-w-0 flex-1 text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2"
+                >
                   {action.label}
                 </span>
                 {action.badgeCount !== undefined && action.badgeCount > 0 && (

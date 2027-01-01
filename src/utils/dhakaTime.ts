@@ -15,6 +15,21 @@ export const BENGALI_MONTHS = [
   'ডিসেম্বর',
 ];
 
+export const ENGLISH_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
 export function toBengaliDigits(value: string | number): string {
@@ -67,6 +82,13 @@ export function formatShortDate(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
+export function formatEnglishDate(dateStr: string): string {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const monthName = ENGLISH_MONTHS[m - 1] ?? '';
+  return `${d} ${monthName} ${y}`;
+}
+
 export function formatTime12h(time24: string): string {
   if (!time24 || !/^\d{2}:\d{2}$/.test(time24)) return time24 || '';
   const [hStr, mStr] = time24.split(':');
@@ -74,6 +96,20 @@ export function formatTime12h(time24: string): string {
   const period = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${String(h12).padStart(2, '0')}:${mStr} ${period}`;
+}
+
+export function formatDhakaTimeLocalized(date: Date, lang: 'bn' | 'en'): string {
+  const time24 = getDhakaTimeString(date);
+  if (!time24 || !/^\d{2}:\d{2}$/.test(time24)) return time24 || '';
+  const [hStr, mStr] = time24.split(':');
+  const h = Number(hStr);
+  const h12 = String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0');
+  if (lang === 'en') {
+    const period = h >= 12 ? 'PM' : 'AM';
+    return `${h12}:${mStr} ${period}`;
+  }
+  const periodBn = h >= 12 ? 'অপরাহ্ণ' : 'পূর্বাহ্ণ';
+  return `${toBengaliDigits(h12)}:${toBengaliDigits(mStr)} ${periodBn}`;
 }
 
 export function formatBanglaTimestamp(isoString: string): string {

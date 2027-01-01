@@ -37,6 +37,7 @@ import {
 import { CourierLabelModal } from './components/CourierLabelModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InvoiceDetailModal } from './components/InvoiceDetailModal';
+import { AdminLanguageSelector } from './components/AdminLanguageSelector';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import type { PaymentSubmitEntry } from './components/PaymentModal';
 import { PinLockScreen } from './components/PinLockScreen';
@@ -1688,6 +1689,7 @@ function AppShell() {
             </button>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <AdminLanguageSelector variant="compact" />
               <button
                 type="button"
                 onClick={() => setAdminNotificationsOpen(true)}
