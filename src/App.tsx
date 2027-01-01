@@ -136,7 +136,17 @@ import {
   saveThemeSettings,
   subscribeThemeSettings,
 } from './firebase/themeSettingsStore';
+import {
+  resetLoginPageSettingsToDefault,
+  saveLoginPageSettings,
+  subscribeLoginPageSettings,
+} from './firebase/loginPageSettingsStore';
 import { useThemeSettings } from './context/themeContext';
+import type { LoginPageSettings } from './types/loginPage';
+import {
+  getDefaultLoginPageSettings,
+  loadCachedLoginPageSettings,
+} from './utils/loginPageSettings';
 import type { WebsiteFooterSettings } from './types/footer';
 import type { FloatingSupportSettings } from './types/support';
 import { getDefaultFooterSettings } from './utils/footerSettings';
@@ -326,6 +336,12 @@ function isRunningInIframe(): boolean {
 
 function AppShell() {
   const { savedTheme, setSavedTheme, setActivePanel } = useThemeSettings();
+  const [loginPageSettings, setLoginPageSettings] = useState<LoginPageSettings>(() => {
+    if (typeof window !== 'undefined') {
+      return loadCachedLoginPageSettings() ?? getDefaultLoginPageSettings();
+    }
+    return getDefaultLoginPageSettings();
+  });
   const [authReady, setAuthReady] = useState(false);
   const [actor, setActor] = useState<UserRoleProfile | null>(null);
   const [customerSession, setCustomerSession] = useState<CustomerSession | null>(null);
@@ -618,6 +634,7 @@ function AppShell() {
     const unsubFooterSettings = subscribeFooterSettings(setCloudFooterSettings, undefined, () => {});
     const unsubSupportSettings = subscribeFloatingSupportSettings(setSupportSettings, () => {});
     const unsubThemeSettings = subscribeThemeSettings(setSavedTheme, () => {});
+    const unsubLoginPageSettings = subscribeLoginPageSettings(setLoginPageSettings, () => {});
     const unsubVouchers = subscribeVouchers(setVouchers);
 
     return () => {
@@ -630,6 +647,7 @@ function AppShell() {
       unsubFooterSettings();
       unsubSupportSettings();
       unsubThemeSettings();
+      unsubLoginPageSettings();
       unsubVouchers();
     };
   }, [setSavedTheme]);
@@ -1545,6 +1563,7 @@ function AppShell() {
     return (
       <LoginView
         settings={settings}
+        loginPageSettings={loginPageSettings}
         unauthorizedEmail={unauthorizedEmail}
         authError={authError}
         sessionConflictEmail={pendingSessionConflict?.email ?? null}
@@ -2005,6 +2024,15 @@ function AppShell() {
               onResetThemeSettings={async () => {
                 const defaults = await resetThemeSettingsToDefault(actor);
                 setSavedTheme(defaults);
+              }}
+              loginPageSettings={loginPageSettings}
+              onSaveLoginPageSettings={async (next) => {
+                const saved = await saveLoginPageSettings(next, actor);
+                setLoginPageSettings(saved);
+              }}
+              onResetLoginPageSettings={async () => {
+                const defaults = await resetLoginPageSettingsToDefault(actor);
+                setLoginPageSettings(defaults);
               }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}

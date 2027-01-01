@@ -721,6 +721,64 @@ service cloud.firestore {
         && data.updatedByUid.size() <= 128;
     }
 
+    function isValidLoginPageSettings(data) {
+      return data.keys().hasAll([
+          'bgImageDataUrl', 'bgMobileImageDataUrl', 'bgImageRemoved',
+          'bgBlurPx', 'bgOverlayTone', 'bgOverlayColor', 'bgOverlayOpacity',
+          'bgGradientStrength', 'bgBrightness', 'bgOpacity',
+          'bgDesktopPositionX', 'bgDesktopPositionY',
+          'bgMobilePositionX', 'bgMobilePositionY',
+          'pageBgColor', 'cardBgColor', 'cardOpacity', 'cardBorderColor',
+          'logoBgColor', 'inputBgColor', 'buttonColor', 'buttonTextColor',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'bgImageDataUrl', 'bgMobileImageDataUrl', 'bgImageRemoved',
+          'bgBlurPx', 'bgOverlayTone', 'bgOverlayColor', 'bgOverlayOpacity',
+          'bgGradientStrength', 'bgBrightness', 'bgOpacity',
+          'bgDesktopPositionX', 'bgDesktopPositionY',
+          'bgMobilePositionX', 'bgMobilePositionY',
+          'pageBgColor', 'cardBgColor', 'cardOpacity', 'cardBorderColor',
+          'logoBgColor', 'inputBgColor', 'buttonColor', 'buttonTextColor',
+          'updatedAt', 'updatedByUid'
+        ])
+        && data.bgImageDataUrl is string
+        && data.bgImageDataUrl.size() <= 400000
+        && (
+          data.bgImageDataUrl == ''
+          || data.bgImageDataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
+        )
+        && data.bgMobileImageDataUrl is string
+        && data.bgMobileImageDataUrl.size() <= 400000
+        && (
+          data.bgMobileImageDataUrl == ''
+          || data.bgMobileImageDataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
+        )
+        && data.bgImageRemoved is bool
+        && data.bgBlurPx is number && data.bgBlurPx >= 0 && data.bgBlurPx <= 30
+        && data.bgOverlayTone in ['dark', 'light']
+        && isValidHexColor(data.bgOverlayColor)
+        && data.bgOverlayOpacity is number && data.bgOverlayOpacity >= 0 && data.bgOverlayOpacity <= 95
+        && data.bgGradientStrength is number && data.bgGradientStrength >= 0 && data.bgGradientStrength <= 100
+        && data.bgBrightness is number && data.bgBrightness >= 30 && data.bgBrightness <= 150
+        && data.bgOpacity is number && data.bgOpacity >= 0 && data.bgOpacity <= 100
+        && data.bgDesktopPositionX is number && data.bgDesktopPositionX >= 0 && data.bgDesktopPositionX <= 100
+        && data.bgDesktopPositionY is number && data.bgDesktopPositionY >= 0 && data.bgDesktopPositionY <= 100
+        && data.bgMobilePositionX is number && data.bgMobilePositionX >= 0 && data.bgMobilePositionX <= 100
+        && data.bgMobilePositionY is number && data.bgMobilePositionY >= 0 && data.bgMobilePositionY <= 100
+        && isValidHexColor(data.pageBgColor)
+        && isValidHexColor(data.cardBgColor)
+        && data.cardOpacity is number && data.cardOpacity >= 50 && data.cardOpacity <= 100
+        && isValidHexColor(data.cardBorderColor)
+        && isValidHexColor(data.logoBgColor)
+        && isValidHexColor(data.inputBgColor)
+        && isValidHexColor(data.buttonColor)
+        && isValidHexColor(data.buttonTextColor)
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128;
+    }
+
     function isValidFooterSettings(data) {
       return data.keys().hasAll([
           'shopInfo', 'contactSection', 'quickLinksSection', 'policySection',
@@ -1354,6 +1412,12 @@ service cloud.firestore {
     match /businessSettings/theme {
       allow get: if true;
       allow create, update: if isOwner() && isValidThemeSettings(incoming());
+      allow delete: if isOwner();
+    }
+
+    match /businessSettings/loginPage {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidLoginPageSettings(incoming());
       allow delete: if isOwner();
     }
 

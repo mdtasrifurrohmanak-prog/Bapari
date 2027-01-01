@@ -3837,6 +3837,47 @@
         "updatedByUid": { "type": "string", "maxLength": 128 }
       },
       "required": ["presetId", "customer", "admin", "updatedAt", "updatedByUid"]
+    },
+    "LoginPageSettings": {
+      "title": "LoginPageSettings",
+      "description": "Centralized Admin-controlled full-screen Login Page background, overlay, card, and button settings.",
+      "type": "object",
+      "properties": {
+        "bgImageDataUrl": { "type": "string", "maxLength": 400000 },
+        "bgMobileImageDataUrl": { "type": "string", "maxLength": 400000 },
+        "bgImageRemoved": { "type": "boolean" },
+        "bgBlurPx": { "type": "number", "minimum": 0, "maximum": 30 },
+        "bgOverlayTone": { "type": "string", "enum": ["dark", "light"] },
+        "bgOverlayColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bgOverlayOpacity": { "type": "number", "minimum": 0, "maximum": 95 },
+        "bgGradientStrength": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bgBrightness": { "type": "number", "minimum": 30, "maximum": 150 },
+        "bgOpacity": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bgDesktopPositionX": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bgDesktopPositionY": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bgMobilePositionX": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bgMobilePositionY": { "type": "number", "minimum": 0, "maximum": 100 },
+        "pageBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "cardBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "cardOpacity": { "type": "number", "minimum": 50, "maximum": 100 },
+        "cardBorderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "logoBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "inputBgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "buttonColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "buttonTextColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "bgImageDataUrl", "bgMobileImageDataUrl", "bgImageRemoved",
+        "bgBlurPx", "bgOverlayTone", "bgOverlayColor", "bgOverlayOpacity",
+        "bgGradientStrength", "bgBrightness", "bgOpacity",
+        "bgDesktopPositionX", "bgDesktopPositionY",
+        "bgMobilePositionX", "bgMobilePositionY",
+        "pageBgColor", "cardBgColor", "cardOpacity", "cardBorderColor",
+        "logoBgColor", "inputBgColor", "buttonColor", "buttonTextColor",
+        "updatedAt", "updatedByUid"
+      ]
     }
   },
   "firestore": {
@@ -4103,6 +4144,12 @@
         "$ref": "#/entities/ThemeSettings"
       },
       "description": "Centralized global theme configuration for Customer and Admin panels; publicly readable, Owner-only create/update/delete."
+    },
+    "/businessSettings/loginPage": {
+      "schema": {
+        "$ref": "#/entities/LoginPageSettings"
+      },
+      "description": "Centralized full-screen Login Page background image, blur, overlay, card, and button settings; publicly readable, Owner-only create/update/delete."
     }
   }
 }

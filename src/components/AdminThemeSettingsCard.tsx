@@ -8,6 +8,7 @@ import {
   Eye,
   Heart,
   Home,
+  Image as ImageIcon,
   LayoutDashboard,
   Package,
   Palette,
@@ -27,7 +28,13 @@ import type {
   ThemePanelKey,
   ThemeSettings,
 } from '../types/theme';
+import type {
+  LoginPageSettings,
+  SaveLoginPageSettingsInput,
+} from '../types/loginPage';
+import { getDefaultLoginPageSettings } from '../utils/loginPageSettings';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
+import { AdminLoginPageSettingsCard } from './AdminLoginPageSettingsCard';
 import {
   buildPanelCssVars,
   getContrastRatio,
@@ -44,6 +51,10 @@ interface AdminThemeSettingsCardProps {
   themeSettings: ThemeSettings;
   onSaveThemeSettings: (next: SaveThemeSettingsInput) => Promise<void>;
   onResetThemeSettings: () => Promise<void>;
+  loginPageSettings?: LoginPageSettings;
+  shopName?: string;
+  onSaveLoginPageSettings?: (next: SaveLoginPageSettingsInput) => Promise<void>;
+  onResetLoginPageSettings?: () => Promise<void>;
 }
 
 interface HexColorRowProps {
@@ -168,10 +179,15 @@ export const AdminThemeSettingsCard: React.FC<AdminThemeSettingsCardProps> = ({
   themeSettings,
   onSaveThemeSettings,
   onResetThemeSettings,
+  loginPageSettings,
+  shopName,
+  onSaveLoginPageSettings,
+  onResetLoginPageSettings,
 }) => {
   const { setPreviewDraft } = useThemeSettings();
   const defaults = useMemo(() => getDefaultThemeSettings(), []);
 
+  const [sectionTab, setSectionTab] = useState<'colors' | 'login'>('colors');
   const [draft, setDraft] = useState<ThemeSettings>(themeSettings);
   const [editingPanel, setEditingPanel] = useState<ThemePanelKey>('customer');
   const [liveShellPreview, setLiveShellPreview] = useState(false);
@@ -329,6 +345,53 @@ export const AdminThemeSettingsCard: React.FC<AdminThemeSettingsCardProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* Top Sub-Section Switcher: Website Colors vs Login Page Customization */}
+      {onSaveLoginPageSettings && onResetLoginPageSettings && (
+        <div
+          role="tablist"
+          aria-label="Theme Customization Sections"
+          className="inline-grid grid-cols-2 w-full sm:w-auto gap-1.5 p-1.5 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] shadow-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sectionTab === 'colors'}
+            onClick={() => setSectionTab('colors')}
+            className={`min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer ${
+              sectionTab === 'colors'
+                ? 'bg-[var(--theme-btn-primary)] text-[var(--theme-btn-text)] shadow-xs'
+                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)] hover:bg-[var(--theme-bg-soft)]'
+            }`}
+          >
+            <Palette className="w-4 h-4 shrink-0" />
+            <span>Website Colors</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sectionTab === 'login'}
+            onClick={() => setSectionTab('login')}
+            className={`min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer ${
+              sectionTab === 'login'
+                ? 'bg-[var(--theme-btn-primary)] text-[var(--theme-btn-text)] shadow-xs'
+                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)] hover:bg-[var(--theme-bg-soft)]'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4 shrink-0" />
+            <span>Login Page Background</span>
+          </button>
+        </div>
+      )}
+
+      {sectionTab === 'login' && onSaveLoginPageSettings && onResetLoginPageSettings ? (
+        <AdminLoginPageSettingsCard
+          loginPageSettings={loginPageSettings ?? getDefaultLoginPageSettings()}
+          shopName={shopName}
+          onSaveLoginPageSettings={onSaveLoginPageSettings}
+          onResetLoginPageSettings={onResetLoginPageSettings}
+        />
+      ) : (
+      <>
       {/* Top Status & Quick Controls Card */}
       <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -667,6 +730,8 @@ export const AdminThemeSettingsCard: React.FC<AdminThemeSettingsCardProps> = ({
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

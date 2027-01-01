@@ -56,6 +56,7 @@ import type {
 import type { WebsiteFooterSettings } from '../types/footer';
 import type { FloatingSupportSettings } from '../types/support';
 import type { SaveThemeSettingsInput, ThemeSettings } from '../types/theme';
+import type { LoginPageSettings, SaveLoginPageSettingsInput } from '../types/loginPage';
 import { getDefaultDeliveryChargeSettings } from '../utils/deliveryCharges';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
 import { getDefaultFooterSettings } from '../utils/footerSettings';
@@ -224,6 +225,9 @@ interface SettingsViewProps {
   themeSettings?: ThemeSettings;
   onSaveThemeSettings?: (next: SaveThemeSettingsInput) => Promise<void>;
   onResetThemeSettings?: () => Promise<void>;
+  loginPageSettings?: LoginPageSettings;
+  onSaveLoginPageSettings?: (next: SaveLoginPageSettingsInput) => Promise<void>;
+  onResetLoginPageSettings?: () => Promise<void>;
   onLockNow: () => void;
   onGoToBackup: (section: AppSection) => void;
 }
@@ -269,6 +273,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   themeSettings,
   onSaveThemeSettings,
   onResetThemeSettings,
+  loginPageSettings,
+  onSaveLoginPageSettings,
+  onResetLoginPageSettings,
   onLockNow,
   onGoToBackup,
 }) => {
@@ -545,6 +552,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             themeSettings={themeSettings ?? getDefaultThemeSettings()}
             onSaveThemeSettings={onSaveThemeSettings}
             onResetThemeSettings={onResetThemeSettings}
+            loginPageSettings={loginPageSettings}
+            shopName={settings.shopName}
+            onSaveLoginPageSettings={onSaveLoginPageSettings}
+            onResetLoginPageSettings={onResetLoginPageSettings}
           />
         ) : (
           <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-6 text-center text-sm text-[var(--theme-text-secondary)]">
