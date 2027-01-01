@@ -227,18 +227,18 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Controls Header */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#202020]">মাসিক বিক্রয় রিপোর্ট</h2>
-            <p className="text-xs text-[#68645F] mt-0.5">{monthLabel}</p>
+            <h2 className="text-lg font-bold text-[var(--theme-heading)]">মাসিক বিক্রয় রিপোর্ট</h2>
+            <p className="text-xs text-[var(--theme-text-secondary)] mt-0.5">{monthLabel}</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-semibold"
+              className="min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm font-semibold"
             >
               {BENGALI_MONTHS.map((m, idx) => (
                 <option key={m} value={idx + 1}>
@@ -250,7 +250,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-semibold font-mono-num"
+              className="min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm font-semibold font-mono-num"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -263,7 +263,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
               type="button"
               onClick={handleExportPdf}
               disabled={exportingPdf}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#34312F]"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-btn-primary-hover)]"
             >
               <Download className="w-4 h-4" />
               <span>{exportingPdf ? 'তৈরি হচ্ছে...' : 'PDF'}</span>
@@ -272,9 +272,9 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F8F7F4]"
+              className="min-h-[42px] px-3.5 rounded-xl border border-[var(--theme-border-strong)] bg-white text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-bg)]"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#202020]" />
+              <FileSpreadsheet className="w-4 h-4 text-[var(--theme-heading)]" />
               <span>CSV</span>
             </button>
           </div>
@@ -283,41 +283,41 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
-          <div className="text-xs text-[#68645F]">মাসের মোট ইনভয়েস বিক্রয়</div>
-          <div className="text-xl font-bold text-[#202020] mt-1 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4">
+          <div className="text-xs text-[var(--theme-text-secondary)]">মাসের মোট ইনভয়েস বিক্রয়</div>
+          <div className="text-xl font-bold text-[var(--theme-heading)] mt-1 tabular-nums">
             {formatBDT(data.totalMonthlySales)}
           </div>
-          <div className="text-[11px] text-[#68645F] mt-1">
+          <div className="text-[11px] text-[var(--theme-text-secondary)] mt-1">
             সক্রিয় বিল: {data.activeInvoices.length}টি · বাতিল: {data.cancelledCount}টি
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
-          <div className="text-xs text-[#68645F]">এই মাসে মোট আদায়কৃত টাকা</div>
-          <div className="text-xl font-bold text-[#166534] mt-1 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4">
+          <div className="text-xs text-[var(--theme-text-secondary)]">এই মাসে মোট আদায়কৃত টাকা</div>
+          <div className="text-xl font-bold text-[var(--theme-success)] mt-1 tabular-nums">
             {formatBDT(data.totalCollectedInMonth)}
           </div>
-          <div className="text-[11px] text-[#68645F] mt-1">পেমেন্ট তারিখ অনুযায়ী প্রকৃত আদায়</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)] mt-1">পেমেন্ট তারিখ অনুযায়ী প্রকৃত আদায়</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
-          <div className="text-xs text-[#68645F]">এই মাসের ইনভয়েস থেকে বকেয়া</div>
-          <div className="text-xl font-bold text-[#B42318] mt-1 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4">
+          <div className="text-xs text-[var(--theme-text-secondary)]">এই মাসের ইনভয়েস থেকে বকেয়া</div>
+          <div className="text-xl font-bold text-[var(--theme-error)] mt-1 tabular-nums">
             {formatBDT(data.totalOutstandingDues)}
           </div>
-          <div className="text-[11px] text-[#68645F] mt-1">মোট ডিসকাউন্ট: {formatBDT(data.totalDiscounts)}</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)] mt-1">মোট ডিসকাউন্ট: {formatBDT(data.totalDiscounts)}</div>
         </div>
       </div>
 
       {/* Method Breakdown */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
-        <h3 className="text-xs font-bold text-[#68645F] mb-3">মাধ্যম অনুযায়ী মাসিক আদায়</h3>
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4">
+        <h3 className="text-xs font-bold text-[var(--theme-text-secondary)] mb-3">মাধ্যম অনুযায়ী মাসিক আদায়</h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {PAYMENT_METHODS_LIST.map((m) => (
-            <div key={m} className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-              <div className="text-[11px] text-[#68645F]">{PAYMENT_METHOD_META[m].shortLabel}</div>
-              <div className="text-sm font-bold text-[#202020] mt-1 tabular-nums">
+            <div key={m} className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+              <div className="text-[11px] text-[var(--theme-text-secondary)]">{PAYMENT_METHOD_META[m].shortLabel}</div>
+              <div className="text-sm font-bold text-[var(--theme-heading)] mt-1 tabular-nums">
                 {formatBDT(data.methodTotals[m])}
               </div>
             </div>
@@ -326,16 +326,16 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Daily Breakdown Table */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E1DA]">
-          <h3 className="text-sm font-bold text-[#202020]">দিনভিত্তিক বিক্রয় ও আদায়</h3>
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--theme-border)]">
+          <h3 className="text-sm font-bold text-[var(--theme-heading)]">দিনভিত্তিক বিক্রয় ও আদায়</h3>
         </div>
         {data.dailyBreakdown.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#68645F]">এই মাসে কোনো লেনদেন পাওয়া যায়নি।</div>
+          <div className="p-8 text-center text-sm text-[var(--theme-text-secondary)]">এই মাসে কোনো লেনদেন পাওয়া যায়নি।</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
-              <thead className="bg-[#F8F7F4] text-[#68645F] border-b border-[#E5E1DA]">
+              <thead className="bg-[var(--theme-bg)] text-[var(--theme-text-secondary)] border-b border-[var(--theme-border)]">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-semibold">তারিখ</th>
                   <th className="px-3 py-2.5 text-center font-semibold">বিল</th>
@@ -344,20 +344,20 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   <th className="px-4 py-2.5 text-right font-semibold">বকেয়া</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1EFEA]">
+              <tbody className="divide-y divide-[var(--theme-bg-soft)]">
                 {data.dailyBreakdown.map((row) => (
-                  <tr key={row.date} className="hover:bg-[#F8F7F4]">
-                    <td className="px-4 py-2.5 font-medium text-[#202020] whitespace-nowrap">
+                  <tr key={row.date} className="hover:bg-[var(--theme-bg)]">
+                    <td className="px-4 py-2.5 font-medium text-[var(--theme-heading)] whitespace-nowrap">
                       {formatBanglaDate(row.date)}
                     </td>
                     <td className="px-3 py-2.5 text-center tabular-nums">{row.invoiceCount}</td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#202020]">
+                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[var(--theme-heading)]">
                       {formatBDT(row.sales)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#166534]">
+                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[var(--theme-success)]">
                       {formatBDT(row.collected)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#B42318]">
+                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[var(--theme-error)]">
                       {formatBDT(row.dueFromInvoices)}
                     </td>
                   </tr>
@@ -369,27 +369,27 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Monthly Invoices List */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E1DA]">
-          <h3 className="text-sm font-bold text-[#202020]">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--theme-border)]">
+          <h3 className="text-sm font-bold text-[var(--theme-heading)]">
             এই মাসের সকল ইনভয়েস ({data.monthAllInvoices.length})
           </h3>
         </div>
         {data.monthAllInvoices.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#68645F]">এই মাসে কোনো ইনভয়েস নেই।</div>
+          <div className="p-8 text-center text-sm text-[var(--theme-text-secondary)]">এই মাসে কোনো ইনভয়েস নেই।</div>
         ) : (
-          <div className="divide-y divide-[#F1EFEA]">
+          <div className="divide-y divide-[var(--theme-bg-soft)]">
             {data.monthAllInvoices.map((inv) => (
               <button
                 key={inv.id}
                 type="button"
                 onClick={() => onSelectInvoice(inv)}
-                className="w-full px-4 py-3 text-left hover:bg-[#F8F7F4] flex items-center justify-between gap-3"
+                className="w-full px-4 py-3 text-left hover:bg-[var(--theme-bg)] flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#202020] truncate">{inv.customerName}</div>
-                  <div className="text-xs text-[#68645F] mt-0.5">
-                    <span className="font-mono-num font-semibold text-[#202020]">{inv.invoiceNumber}</span>
+                  <div className="text-sm font-bold text-[var(--theme-heading)] truncate">{inv.customerName}</div>
+                  <div className="text-xs text-[var(--theme-text-secondary)] mt-0.5">
+                    <span className="font-mono-num font-semibold text-[var(--theme-heading)]">{inv.invoiceNumber}</span>
                     {' · '}
                     <span>{formatBanglaDate(inv.invoiceDate)}</span>
                   </div>
@@ -402,7 +402,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   >
                     {formatBDT(inv.grandTotal)}
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#68645F]">
+                  <div className="text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
                     {inv.status === 'cancelled' ? 'বাতিল (VOID)' : `জমা ${formatBDT(inv.totalPaid)}`}
                   </div>
                 </div>

@@ -78,7 +78,7 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
-        className="relative w-full overflow-hidden rounded-2xl bg-[#F1EFEA] border border-[#E5E1DA] shadow-xs touch-pan-y"
+        className="relative w-full overflow-hidden rounded-2xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] shadow-xs touch-pan-y"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -113,7 +113,7 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({
                       onBannerClick(banner, skus);
                     }}
                     aria-label={`ব্যানার ${idx + 1}-এর পণ্যসমূহ দেখুন`}
-                    className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
+                    className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--theme-btn-primary)]"
                   >
                     {imgNode}
                   </button>
@@ -123,7 +123,7 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({
                     target={isExternal ? '_blank' : undefined}
                     rel={isExternal ? 'noopener noreferrer' : undefined}
                     aria-label={`ব্যানার ${idx + 1} খুলুন`}
-                    className="block w-full focus-visible:outline-2 focus-visible:outline-[#202020]"
+                    className="block w-full focus-visible:outline-2 focus-visible:outline-[var(--theme-btn-primary)]"
                   >
                     {imgNode}
                   </a>
@@ -154,8 +154,8 @@ export const PromoBannerSlider: React.FC<PromoBannerSliderProps> = ({
                 onClick={() => setCurrentIndex(idx)}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   isActive
-                    ? 'w-6 bg-[#202020]'
-                    : 'w-1.5 bg-[#202020]/25 hover:bg-[#A93B26]/50'
+                    ? 'w-6 bg-[var(--theme-btn-primary)]'
+                    : 'w-1.5 bg-[var(--theme-btn-primary)]/25 hover:bg-[var(--theme-btn-secondary-hover)]/50'
                 }`}
               />
             );

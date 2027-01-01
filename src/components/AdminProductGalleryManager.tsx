@@ -114,18 +114,18 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
   };
 
   return (
-    <div className="pt-3 border-t border-[#E5E1DA] space-y-2.5">
+    <div className="pt-3 border-t border-[var(--theme-border)] space-y-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5">
-          <Images className="w-4 h-4 text-[#202020]" />
-          <span className="text-xs font-bold text-[#202020]">
+          <Images className="w-4 h-4 text-[var(--theme-heading)]" />
+          <span className="text-xs font-bold text-[var(--theme-heading)]">
             অতিরিক্ত গ্যালারি ছবি ({items.length}/{MAX_ADDITIONAL_PRODUCT_IMAGES})
           </span>
         </div>
 
         {remaining > 0 && (
           <label
-            className={`min-h-[34px] px-3 rounded-xl border border-[#C84B31]/30 bg-white text-[#202020] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#ECFDF5] transition ${
+            className={`min-h-[34px] px-3 rounded-xl border border-[var(--theme-btn-secondary)]/30 bg-white text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--theme-success-bg)] transition ${
               uploading ? 'opacity-60 pointer-events-none' : ''
             }`}
           >
@@ -143,7 +143,7 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
         )}
       </div>
 
-      <p className="text-[11px] text-[#68645F] leading-snug">
+      <p className="text-[11px] text-[var(--theme-text-secondary)] leading-snug">
         এই ছবিগুলো <strong>Main Image থেকে সম্পূর্ণ আলাদা</strong> সংরক্ষিত থাকে। পরিবর্তন, ডিলিট বা ক্রম বদলালেও Main Image কখনো বদলাবে না।
       </p>
 
@@ -154,9 +154,9 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
       )}
 
       {loading ? (
-        <div className="text-[11px] text-[#68645F] py-2">অতিরিক্ত ছবি লোড হচ্ছে...</div>
+        <div className="text-[11px] text-[var(--theme-text-secondary)] py-2">অতিরিক্ত ছবি লোড হচ্ছে...</div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D8D2C9] bg-white px-3 py-3 text-center text-[11px] text-[#68645F]">
+        <div className="rounded-xl border border-dashed border-[var(--theme-border-strong)] bg-white px-3 py-3 text-center text-[11px] text-[var(--theme-text-secondary)]">
           কোনো অতিরিক্ত ছবি নেই। সর্বোচ্চ {MAX_ADDITIONAL_PRODUCT_IMAGES}টি ছবি যোগ করতে পারেন (ঐচ্ছিক)।
         </div>
       ) : (
@@ -164,9 +164,9 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
           {items.map((item, idx) => (
             <div
               key={item.clientKey}
-              className="group relative rounded-xl bg-white border border-[#E5E1DA] overflow-hidden flex flex-col"
+              className="group relative rounded-xl bg-white border border-[var(--theme-border)] overflow-hidden flex flex-col"
             >
-              <div className="aspect-square bg-[#F8F7F4] relative overflow-hidden">
+              <div className="aspect-square bg-[var(--theme-bg)] relative overflow-hidden">
                 <img
                   src={item.imageDataUrl}
                   alt={`অতিরিক্ত ছবি ${idx + 1}`}
@@ -177,13 +177,13 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
                 </span>
               </div>
 
-              <div className="p-1 flex items-center justify-between gap-0.5 bg-[#F8F7F4] border-t border-[#E5E1DA]">
+              <div className="p-1 flex items-center justify-between gap-0.5 bg-[var(--theme-bg)] border-t border-[var(--theme-border)]">
                 <button
                   type="button"
                   disabled={idx === 0}
                   onClick={() => handleMove(idx, -1)}
                   title="বামে নিন"
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#202020] hover:bg-white disabled:opacity-30"
+                  className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--theme-heading)] hover:bg-white disabled:opacity-30"
                 >
                   <ArrowLeft className="w-3 h-3" />
                 </button>
@@ -192,13 +192,13 @@ export const AdminProductGalleryManager: React.FC<AdminProductGalleryManagerProp
                   disabled={idx === items.length - 1}
                   onClick={() => handleMove(idx, 1)}
                   title="ডানে নিন"
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#202020] hover:bg-white disabled:opacity-30"
+                  className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--theme-heading)] hover:bg-white disabled:opacity-30"
                 >
                   <ArrowRight className="w-3 h-3" />
                 </button>
                 <label
                   title="ছবি পরিবর্তন করুন"
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#202020] hover:bg-white cursor-pointer"
+                  className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--theme-heading)] hover:bg-white cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <input

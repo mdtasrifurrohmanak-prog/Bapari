@@ -195,10 +195,10 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       {/* Slim Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="font-sans text-lg sm:text-xl font-bold text-[#202020] tracking-tight truncate">
+          <h2 className="font-sans text-lg sm:text-xl font-bold text-[var(--theme-heading)] tracking-tight truncate">
             ক্রয়ের হিসাব
           </h2>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F9EAE5] border border-[#C84B31]/30 text-[#202020] text-[10px] font-bold shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]/30 text-[var(--theme-heading)] text-[10px] font-bold shrink-0">
             <Lock className="w-2.5 h-2.5" />
             <span>Private</span>
           </span>
@@ -210,7 +210,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             setEditingPurchase(null);
             setFormOpen(true);
           }}
-          className="min-h-[40px] px-4 rounded-xl bg-[#171717] hover:bg-[#A93B26] border border-[#C84B31]/40 text-[#C84B31] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition shadow-xs"
+          className="min-h-[40px] px-4 rounded-xl bg-[var(--theme-footer-bg)] hover:bg-[var(--theme-btn-secondary-hover)] border border-[var(--theme-btn-secondary)]/40 text-[var(--theme-badge)] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition shadow-xs"
         >
           <Plus className="w-4 h-4" />
           <span>নতুন ক্রয় এন্ট্রি</span>
@@ -228,13 +228,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               onClick={() => handleSelectCategory(cat.id)}
               className={`group rounded-2xl px-2.5 py-2.5 sm:px-4 sm:py-3 border flex items-center gap-2 sm:gap-3 transition-all min-w-0 ${
                 isSelected
-                  ? 'bg-[#171717] text-white border-[#C84B31] shadow-md ring-1 ring-[#C84B31]/40'
-                  : 'bg-white text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]/50 shadow-2xs'
+                  ? 'bg-[var(--theme-footer-bg)] text-white border-[var(--theme-btn-secondary)] shadow-md ring-1 ring-[var(--theme-btn-secondary)]/40'
+                  : 'bg-white text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]/50 shadow-2xs'
               }`}
             >
               <div
                 className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 border ${
-                  isSelected ? 'border-[#C84B31]/80' : 'border-[#E5E1DA]'
+                  isSelected ? 'border-[var(--theme-btn-secondary)]/80' : 'border-[var(--theme-border)]'
                 }`}
               >
                 <img
@@ -246,14 +246,14 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               <div className="min-w-0 text-left flex-1">
                 <div
                   className={`text-xs sm:text-sm font-bold truncate leading-tight ${
-                    isSelected ? 'text-white' : 'text-[#202020]'
+                    isSelected ? 'text-white' : 'text-[var(--theme-heading)]'
                   }`}
                 >
                   {cat.labelBn}
                 </div>
                 <div
                   className={`text-[10px] font-mono-num truncate mt-0.5 ${
-                    isSelected ? 'text-[#C84B31]' : 'text-[#68645F]'
+                    isSelected ? 'text-[var(--theme-badge)]' : 'text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   {toBengaliDigits(categoryCounts[cat.id])} রেকর্ড
@@ -266,12 +266,12 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
       {/* Inline Notice */}
       {notice && (
-        <div className="rounded-xl bg-[#F9EAE5] border border-[#C84B31]/35 px-3.5 py-2.5 text-xs font-semibold text-[#171717] flex items-center justify-between gap-2">
+        <div className="rounded-xl bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]/35 px-3.5 py-2.5 text-xs font-semibold text-[var(--theme-heading)] flex items-center justify-between gap-2">
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice('')}
-            className="text-[#C84B31] hover:text-[#171717]"
+            className="text-[var(--theme-badge)] hover:text-[var(--theme-heading)]"
             aria-label="বন্ধ করুন"
           >
             <X className="w-4 h-4" />
@@ -295,7 +295,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 setSelectedPurchaseId(null);
                 setConfirmDeleteId(null);
               }}
-              className="min-h-[36px] px-3 rounded-xl bg-white border border-[#E5E1DA] hover:border-[#C84B31] text-xs font-bold text-[#202020] inline-flex items-center gap-1.5 transition"
+              className="min-h-[36px] px-3 rounded-xl bg-white border border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)] text-xs font-bold text-[var(--theme-heading)] inline-flex items-center gap-1.5 transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>ফিরে যান</span>
@@ -308,7 +308,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   setEditingPurchase(activePurchase);
                   setFormOpen(true);
                 }}
-                className="min-h-[34px] px-3 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#F8F7F4]"
+                className="min-h-[34px] px-3 rounded-xl border border-[var(--theme-border-strong)] bg-white text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1 hover:bg-[var(--theme-bg)]"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>সম্পাদনা</span>
@@ -327,7 +327,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="min-h-[34px] px-2.5 rounded-xl border border-[#D8D2C9] bg-white text-xs text-[#68645F]"
+                    className="min-h-[34px] px-2.5 rounded-xl border border-[var(--theme-border-strong)] bg-white text-xs text-[var(--theme-text-secondary)]"
                   >
                     না
                   </button>
@@ -346,16 +346,16 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           </div>
 
           {/* Supplier, Date, Batch Totals, Costs & Documents Card */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
-            <div className="bg-[#171717] text-white px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#C84B31]/25">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
+            <div className="bg-[var(--theme-footer-bg)] text-white px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--theme-btn-secondary)]/25">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-widest text-[#C84B31] font-bold">
+                <div className="text-[10px] uppercase tracking-widest text-[var(--theme-badge)] font-bold">
                   {currentCatMeta.labelBn} • {formatBanglaDate(activePurchase.purchaseDate)}
                 </div>
                 <h3 className="font-sans text-base sm:text-lg font-bold mt-0.5 truncate">
                   {activePurchase.supplierName || `${currentCatMeta.labelBn} সাপ্লায়ার`}
                 </h3>
-                <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-[#F9EAE5] font-mono-num">
+                <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-[var(--theme-accent-soft)] font-mono-num">
                   <span>
                     প্রোডাক্টের ধরন:{' '}
                     <strong className="text-white">
@@ -378,10 +378,10 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   onClick={() => setDocPurchaseId(activePurchase.id)}
                   className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
                 >
-                  <Paperclip className="w-3.5 h-3.5 text-[#C84B31]" />
+                  <Paperclip className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
                   <span>ডকুমেন্ট</span>
                   {activePurchase.documentCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-[#C84B31] text-[#FFFFFF] text-[10px] font-mono-num font-bold leading-none">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--theme-btn-secondary)] text-[#FFFFFF] text-[10px] font-mono-num font-bold leading-none">
                       {toBengaliDigits(activePurchase.documentCount)}
                     </span>
                   )}
@@ -390,7 +390,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setAddProductsOpen(true)}
-                  className="min-h-[36px] px-3.5 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  className="min-h-[36px] px-3.5 rounded-xl bg-[var(--theme-btn-secondary)] hover:bg-[var(--theme-btn-secondary-hover)] text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 transition"
                 >
                   <Plus className="w-4 h-4" />
                   <span>প্রোডাক্ট অ্যাড</span>
@@ -400,38 +400,38 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
             {/* Expense Breakdown Boxes */}
             <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-                <div className="text-[11px] text-[#68645F] font-semibold">মালের ক্রয়মূল্য</div>
-                <div className="text-sm sm:text-base font-bold font-mono-num text-[#202020] mt-0.5">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+                <div className="text-[11px] text-[var(--theme-text-secondary)] font-semibold">মালের ক্রয়মূল্য</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                   {formatBDT(activePurchase.productCost)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-                <div className="text-[11px] text-[#68645F] font-semibold">পার্সেল / কুরিয়ার</div>
-                <div className="text-sm sm:text-base font-bold font-mono-num text-[#202020] mt-0.5">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+                <div className="text-[11px] text-[var(--theme-text-secondary)] font-semibold">পার্সেল / কুরিয়ার</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                   {formatBDT(activePurchase.parcelCost)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-                <div className="text-[11px] text-[#68645F] font-semibold">যাতায়াত</div>
-                <div className="text-sm sm:text-base font-bold font-mono-num text-[#202020] mt-0.5">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+                <div className="text-[11px] text-[var(--theme-text-secondary)] font-semibold">যাতায়াত</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                   {formatBDT(activePurchase.transportCost || 0)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-                <div className="text-[11px] text-[#68645F] font-semibold">খাবার / নাস্তা</div>
-                <div className="text-sm sm:text-base font-bold font-mono-num text-[#202020] mt-0.5">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+                <div className="text-[11px] text-[var(--theme-text-secondary)] font-semibold">খাবার / নাস্তা</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                   {formatBDT(activePurchase.foodCost || 0)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
-                <div className="text-[11px] text-[#68645F] font-semibold">প্যাকেজিং / অন্যান্য</div>
-                <div className="text-sm sm:text-base font-bold font-mono-num text-[#202020] mt-0.5">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3">
+                <div className="text-[11px] text-[var(--theme-text-secondary)] font-semibold">প্যাকেজিং / অন্যান্য</div>
+                <div className="text-sm sm:text-base font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                   {formatBDT(activePurchase.otherCost || 0)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#202020] border border-[#C84B31]/50 p-3 text-white">
-                <div className="text-[11px] text-[#C84B31] font-bold">সর্বমোট খরচ</div>
+              <div className="rounded-xl bg-[var(--theme-btn-primary)] border border-[var(--theme-btn-secondary)]/50 p-3 text-white">
+                <div className="text-[11px] text-[var(--theme-badge)] font-bold">সর্বমোট খরচ</div>
                 <div className="text-sm sm:text-base font-bold font-mono-num text-white mt-0.5">
                   {formatBDT(activePurchase.totalCost)}
                 </div>
@@ -439,24 +439,24 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             </div>
 
             {activePurchase.extraCostNote && (
-              <div className="px-4 sm:px-5 pb-3.5 text-xs text-[#68645F]">
+              <div className="px-4 sm:px-5 pb-3.5 text-xs text-[var(--theme-text-secondary)]">
                 নোট: {activePurchase.extraCostNote}
               </div>
             )}
           </div>
 
           {/* ব্যাচের প্রতিটি প্রোডাক্টের বিস্তারিত তালিকা (Snapshot — পরবর্তীতে দাম বদলালেও অপরিবর্তিত থাকে) */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
-            <div className="px-4 sm:px-5 py-3.5 bg-[#F8F7F4] border-b border-[#E5E1DA] flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
+            <div className="px-4 sm:px-5 py-3.5 bg-[var(--theme-bg)] border-b border-[var(--theme-border)] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="font-sans text-sm font-bold text-[#202020]">
+                <h4 className="font-sans text-sm font-bold text-[var(--theme-heading)]">
                   এই ক্রয় ব্যাচের প্রোডাক্ট তালিকা
                 </h4>
-                <p className="text-[10px] text-[#68645F]">
+                <p className="text-[10px] text-[var(--theme-text-secondary)]">
                   ক্রয়ের সময়ের সংরক্ষিত একক ক্রয়মূল্য (স্ন্যাপশট) দেখানো হচ্ছে
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-[#202020] text-[#C84B31] text-[11px] font-bold font-mono-num">
+              <span className="px-2.5 py-1 rounded-lg bg-[var(--theme-btn-primary)] text-[var(--theme-badge)] text-[11px] font-bold font-mono-num">
                 {toBengaliDigits(activePurchaseItems.length)}টি প্রোডাক্ট •{' '}
                 {toBengaliDigits(activePurchaseTotalUnits)} পিস
               </span>
@@ -465,7 +465,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[500px]">
                 <thead>
-                  <tr className="bg-[#202020] text-[#F9EAE5] text-[11px] font-bold border-b border-[#C84B31]/30">
+                  <tr className="bg-[var(--theme-btn-primary)] text-[var(--theme-accent-soft)] text-[11px] font-bold border-b border-[var(--theme-btn-secondary)]/30">
                     <th className="py-2.5 px-4 border-r border-white/10">প্রোডাক্ট</th>
                     <th className="py-2.5 px-3 text-right border-r border-white/10 whitespace-nowrap">
                       একক ক্রয়মূল্য
@@ -476,17 +476,17 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                     <th className="py-2.5 px-4 text-right whitespace-nowrap">মোট মূল্য</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F4F1EC] text-xs sm:text-sm">
+                <tbody className="divide-y divide-[var(--theme-bg-hover)] text-xs sm:text-sm">
                   {activePurchaseItems.map((it, idx) => {
                     const prod = it.productId ? productById.get(it.productId) : undefined;
                     return (
                       <tr
                         key={it.itemId || `${idx}`}
-                        className={idx % 2 === 1 ? 'bg-[#F8F7F4]' : 'bg-white'}
+                        className={idx % 2 === 1 ? 'bg-[var(--theme-bg)]' : 'bg-white'}
                       >
-                        <td className="py-3 px-4 border-r border-[#F4F1EC]">
+                        <td className="py-3 px-4 border-r border-[var(--theme-bg-hover)]">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-lg border border-[#E5E1DA] bg-[#F8F7F4] overflow-hidden shrink-0 flex items-center justify-center">
+                            <div className="w-9 h-9 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-bg)] overflow-hidden shrink-0 flex items-center justify-center">
                               {prod?.imageDataUrl ? (
                                 <img
                                   src={prod.imageDataUrl}
@@ -494,14 +494,14 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <Package className="w-4 h-4 text-[#89847D]" />
+                                <Package className="w-4 h-4 text-[var(--theme-text-muted)]" />
                               )}
                             </div>
                             <div className="min-w-0">
-                              <div className="font-bold text-[#202020] truncate max-w-[240px]">
+                              <div className="font-bold text-[var(--theme-heading)] truncate max-w-[240px]">
                                 {it.productName}
                               </div>
-                              <div className="text-[10px] text-[#68645F] font-mono-num flex flex-wrap gap-x-2">
+                              <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono-num flex flex-wrap gap-x-2">
                                 {it.productCode && <span>{it.productCode}</span>}
                                 {it.snapshotStock !== undefined && (
                                   <span>
@@ -512,13 +512,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-right font-mono-num text-[#202020] border-r border-[#F4F1EC] whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono-num text-[var(--theme-heading)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                           {formatBDT(it.unitCost)}
                         </td>
-                        <td className="py-3 px-3 text-center font-mono-num font-bold text-[#202020] border-r border-[#F4F1EC] whitespace-nowrap">
+                        <td className="py-3 px-3 text-center font-mono-num font-bold text-[var(--theme-heading)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                           {toBengaliDigits(it.quantity)} পিস
                         </td>
-                        <td className="py-3 px-4 text-right font-mono-num font-bold text-[#171717] whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono-num font-bold text-[var(--theme-heading)] whitespace-nowrap">
                           {formatBDT(it.lineTotal)}
                         </td>
                       </tr>
@@ -526,14 +526,14 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   })}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[#F9EAE5] border-t border-[#C84B31]/25 text-xs sm:text-sm font-bold text-[#171717]">
-                    <td className="py-2.5 px-4 border-r border-[#E5E1DA]">
+                  <tr className="bg-[var(--theme-accent-soft)] border-t border-[var(--theme-btn-secondary)]/25 text-xs sm:text-sm font-bold text-[var(--theme-heading)]">
+                    <td className="py-2.5 px-4 border-r border-[var(--theme-border)]">
                       মোট ({toBengaliDigits(activePurchaseItems.length)} ধরনের প্রোডাক্ট)
                     </td>
-                    <td className="py-2.5 px-3 text-right border-r border-[#E5E1DA] text-[#68645F]">
+                    <td className="py-2.5 px-3 text-right border-r border-[var(--theme-border)] text-[var(--theme-text-secondary)]">
                       —
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono-num border-r border-[#E5E1DA]">
+                    <td className="py-2.5 px-3 text-center font-mono-num border-r border-[var(--theme-border)]">
                       {toBengaliDigits(activePurchaseTotalUnits)} পিস
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono-num">
@@ -546,36 +546,36 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           </div>
 
           {/* এই ক্রয় রেকর্ডের স্বয়ংক্রিয় বিক্রয় ও লাভের সামগ্রিক হিসাব */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <div className="text-[11px] uppercase tracking-wider text-[#202020] font-bold">
+              <div className="text-[11px] uppercase tracking-wider text-[var(--theme-heading)] font-bold">
                 স্বয়ংক্রিয় বিক্রয় ও লাভের হিসাব
               </div>
-              <div className="text-[10px] text-[#68645F] font-semibold">
+              <div className="text-[10px] text-[var(--theme-text-secondary)] font-semibold">
                 শুধু কনফার্ম করা ইনভয়েস (FIFO)
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 text-center">
-                <div className="text-xs font-semibold text-[#68645F]">বিক্রীত পণ্যের ক্রয়মূল্য</div>
-                <div className="mt-1.5 text-xl font-bold font-mono-num text-[#202020]">
+              <div className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-4 text-center">
+                <div className="text-xs font-semibold text-[var(--theme-text-secondary)]">বিক্রীত পণ্যের ক্রয়মূল্য</div>
+                <div className="mt-1.5 text-xl font-bold font-mono-num text-[var(--theme-heading)]">
                   {formatBDT(activeProfit.soldPurchaseCost)}
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 text-center">
-                <div className="text-xs font-semibold text-[#68645F]">মোট বিক্রয়মূল্য</div>
-                <div className="mt-1.5 text-xl font-bold font-mono-num text-[#202020]">
+              <div className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-4 text-center">
+                <div className="text-xs font-semibold text-[var(--theme-text-secondary)]">মোট বিক্রয়মূল্য</div>
+                <div className="mt-1.5 text-xl font-bold font-mono-num text-[var(--theme-heading)]">
                   {formatBDT(activeProfit.soldRevenue)}
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-gradient-to-br from-[#202020] via-[#202020] to-[#171717] border border-[#C84B31]/50 p-4 text-center shadow-sm">
-                <div className="text-xs font-bold text-[#C84B31]">মোট লাভ</div>
+              <div className="rounded-2xl bg-gradient-to-br from-[var(--theme-btn-primary)] via-[var(--theme-btn-primary)] to-[var(--theme-footer-bg)] border border-[var(--theme-btn-secondary)]/50 p-4 text-center shadow-sm">
+                <div className="text-xs font-bold text-[var(--theme-badge)]">মোট লাভ</div>
                 <div
                   className={`mt-1.5 text-xl sm:text-2xl font-bold font-mono-num ${
-                    activeProfit.netProfit >= 0 ? 'text-[#C84B31]' : 'text-rose-300'
+                    activeProfit.netProfit >= 0 ? 'text-[var(--theme-badge)]' : 'text-rose-300'
                   }`}
                 >
                   {activeProfit.netProfit >= 0 ? '' : '-'}
@@ -587,9 +587,9 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
           {/* একই সাপ্লায়ারের সব ক্রয়ের সামগ্রিক হিসাব (একাধিক রেকর্ড থাকলে) */}
           {activeSupplierCombinedOnRecord && (
-            <div className="rounded-2xl bg-[#F1EFEA] border border-[#C84B31]/35 p-4 space-y-2.5">
+            <div className="rounded-2xl bg-[var(--theme-bg-soft)] border border-[var(--theme-btn-secondary)]/35 p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[#202020] truncate">
+                <div className="text-xs font-bold text-[var(--theme-heading)] truncate">
                   {activeSupplierCombinedOnRecord.supplierName} — সামগ্রিক হিসাব (
                   {toBengaliDigits(activeSupplierCombinedOnRecord.recordCount)}টি ব্যাচ)
                 </div>
@@ -600,30 +600,30 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                     setSelectedSupplierKey(activeSupplierCombinedOnRecord.supplierKey);
                     setListMode('supplier');
                   }}
-                  className="text-[11px] font-bold text-[#202020] hover:underline shrink-0"
+                  className="text-[11px] font-bold text-[var(--theme-heading)] hover:underline shrink-0"
                 >
                   সাপ্লায়ার পেজ
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-xl bg-white border border-[#E5E1DA] p-2.5">
-                  <div className="text-[10px] text-[#68645F] font-semibold">মোট ক্রয়মূল্য</div>
-                  <div className="text-sm font-bold font-mono-num text-[#202020] mt-0.5">
+                <div className="rounded-xl bg-white border border-[var(--theme-border)] p-2.5">
+                  <div className="text-[10px] text-[var(--theme-text-secondary)] font-semibold">মোট ক্রয়মূল্য</div>
+                  <div className="text-sm font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                     {formatBDT(activeSupplierCombinedOnRecord.soldPurchaseCost)}
                   </div>
                 </div>
-                <div className="rounded-xl bg-white border border-[#E5E1DA] p-2.5">
-                  <div className="text-[10px] text-[#68645F] font-semibold">মোট বিক্রয়মূল্য</div>
-                  <div className="text-sm font-bold font-mono-num text-[#202020] mt-0.5">
+                <div className="rounded-xl bg-white border border-[var(--theme-border)] p-2.5">
+                  <div className="text-[10px] text-[var(--theme-text-secondary)] font-semibold">মোট বিক্রয়মূল্য</div>
+                  <div className="text-sm font-bold font-mono-num text-[var(--theme-heading)] mt-0.5">
                     {formatBDT(activeSupplierCombinedOnRecord.soldRevenue)}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#171717] border border-[#C84B31]/40 p-2.5">
-                  <div className="text-[10px] text-[#C84B31] font-bold">মোট লাভ</div>
+                <div className="rounded-xl bg-[var(--theme-footer-bg)] border border-[var(--theme-btn-secondary)]/40 p-2.5">
+                  <div className="text-[10px] text-[var(--theme-badge)] font-bold">মোট লাভ</div>
                   <div
                     className={`text-sm font-bold font-mono-num mt-0.5 ${
                       activeSupplierCombinedOnRecord.netProfit >= 0
-                        ? 'text-[#C84B31]'
+                        ? 'text-[var(--theme-badge)]'
                         : 'text-rose-300'
                     }`}
                   >
@@ -641,19 +641,19 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           <button
             type="button"
             onClick={() => setSelectedSupplierKey(null)}
-            className="min-h-[36px] px-3 rounded-xl bg-white border border-[#E5E1DA] hover:border-[#C84B31] text-xs font-bold text-[#202020] inline-flex items-center gap-1.5"
+            className="min-h-[36px] px-3 rounded-xl bg-white border border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)] text-xs font-bold text-[var(--theme-heading)] inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>সাপ্লায়ার তালিকায় ফিরুন</span>
           </button>
 
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
-            <div className="bg-[#171717] text-white px-5 py-4 border-b border-[#C84B31]/25 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#C84B31]/60 border border-[#C84B31]/40 flex items-center justify-center shrink-0">
-                <Store className="w-5 h-5 text-[#C84B31]" />
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
+            <div className="bg-[var(--theme-footer-bg)] text-white px-5 py-4 border-b border-[var(--theme-btn-secondary)]/25 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[var(--theme-btn-secondary)]/60 border border-[var(--theme-btn-secondary)]/40 flex items-center justify-center shrink-0">
+                <Store className="w-5 h-5 text-[var(--theme-badge)]" />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-widest text-[#C84B31] font-bold">
+                <div className="text-[10px] uppercase tracking-widest text-[var(--theme-badge)] font-bold">
                   {currentCatMeta.labelBn} • {toBengaliDigits(activeSupplier.recordCount)}টি ক্রয় রেকর্ড
                 </div>
                 <h3 className="font-sans text-base sm:text-lg font-bold truncate">
@@ -663,25 +663,25 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             </div>
 
             <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 text-center">
-                <div className="text-xs font-semibold text-[#68645F]">মোট ক্রয়মূল্য</div>
-                <div className="mt-1.5 text-xl font-bold font-mono-num text-[#202020]">
+              <div className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-4 text-center">
+                <div className="text-xs font-semibold text-[var(--theme-text-secondary)]">মোট ক্রয়মূল্য</div>
+                <div className="mt-1.5 text-xl font-bold font-mono-num text-[var(--theme-heading)]">
                   {formatBDT(activeSupplier.soldPurchaseCost)}
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 text-center">
-                <div className="text-xs font-semibold text-[#68645F]">মোট বিক্রয়মূল্য</div>
-                <div className="mt-1.5 text-xl font-bold font-mono-num text-[#202020]">
+              <div className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-4 text-center">
+                <div className="text-xs font-semibold text-[var(--theme-text-secondary)]">মোট বিক্রয়মূল্য</div>
+                <div className="mt-1.5 text-xl font-bold font-mono-num text-[var(--theme-heading)]">
                   {formatBDT(activeSupplier.soldRevenue)}
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-gradient-to-br from-[#202020] via-[#202020] to-[#171717] border border-[#C84B31]/50 p-4 text-center shadow-sm">
-                <div className="text-xs font-bold text-[#C84B31]">মোট লাভ</div>
+              <div className="rounded-2xl bg-gradient-to-br from-[var(--theme-btn-primary)] via-[var(--theme-btn-primary)] to-[var(--theme-footer-bg)] border border-[var(--theme-btn-secondary)]/50 p-4 text-center shadow-sm">
+                <div className="text-xs font-bold text-[var(--theme-badge)]">মোট লাভ</div>
                 <div
                   className={`mt-1.5 text-xl sm:text-2xl font-bold font-mono-num ${
-                    activeSupplier.netProfit >= 0 ? 'text-[#C84B31]' : 'text-rose-300'
+                    activeSupplier.netProfit >= 0 ? 'text-[var(--theme-badge)]' : 'text-rose-300'
                   }`}
                 >
                   {activeSupplier.netProfit >= 0 ? '' : '-'}
@@ -692,18 +692,18 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           </div>
 
           {/* Supplier's Purchase Batches Table */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[480px]">
                 <thead>
-                  <tr className="bg-[#171717] text-[#C84B31] text-[11px] font-bold border-b border-[#C84B31]/30">
+                  <tr className="bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] text-[11px] font-bold border-b border-[var(--theme-btn-secondary)]/30">
                     <th className="py-3 px-4 border-r border-white/10">তারিখ</th>
                     <th className="py-3 px-3 text-right border-r border-white/10">ক্রয়মূল্য</th>
                     <th className="py-3 px-3 text-right border-r border-white/10">পার্সেল/অন্যান্য</th>
                     <th className="py-3 px-4 text-right">মোট খরচ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F4F1EC] text-xs sm:text-sm">
+                <tbody className="divide-y divide-[var(--theme-bg-hover)] text-xs sm:text-sm">
                   {activeSupplierRecords.map((rec, idx) => {
                     const extra =
                       (rec.parcelCost || 0) +
@@ -714,23 +714,23 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                       <tr
                         key={rec.id}
                         onClick={() => setSelectedPurchaseId(rec.id)}
-                        className={`cursor-pointer hover:bg-[#F9EAE5]/70 transition ${
-                          idx % 2 === 1 ? 'bg-[#F8F7F4]' : 'bg-white'
+                        className={`cursor-pointer hover:bg-[var(--theme-accent-soft)]/70 transition ${
+                          idx % 2 === 1 ? 'bg-[var(--theme-bg)]' : 'bg-white'
                         }`}
                       >
-                        <td className="py-3 px-4 border-r border-[#F4F1EC] font-bold text-[#202020] whitespace-nowrap">
+                        <td className="py-3 px-4 border-r border-[var(--theme-bg-hover)] font-bold text-[var(--theme-heading)] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
                             {formatBanglaDate(rec.purchaseDate)}
-                            <ChevronRight className="w-3.5 h-3.5 text-[#C84B31]" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-mono-num text-[#202020] border-r border-[#F4F1EC] whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono-num text-[var(--theme-heading)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                           {formatBDT(rec.productCost)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono-num text-[#292929] border-r border-[#F4F1EC] whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono-num text-[var(--theme-text-primary)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                           {formatBDT(extra)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono-num font-bold text-[#171717] whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono-num font-bold text-[var(--theme-heading)] whitespace-nowrap">
                           {formatBDT(rec.totalCost || rec.productCost + extra)}
                         </td>
                       </tr>
@@ -744,14 +744,14 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       ) : (
         /* VIEW C: মূল ক্রয়ের হিসাব তালিকা (তারিখ অনুযায়ী / সাপ্লায়ার অনুযায়ী) */
         <div className="space-y-3">
-          <div className="inline-flex p-1 rounded-xl bg-[#F4F1EC] border border-[#E5E1DA]">
+          <div className="inline-flex p-1 rounded-xl bg-[var(--theme-bg-hover)] border border-[var(--theme-border)]">
             <button
               type="button"
               onClick={() => setListMode('date')}
               className={`min-h-[34px] px-3.5 rounded-lg text-xs font-bold transition ${
                 listMode === 'date'
-                  ? 'bg-[#171717] text-[#C84B31] shadow-xs'
-                  : 'text-[#292929] hover:text-[#171717]'
+                  ? 'bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] shadow-xs'
+                  : 'text-[var(--theme-text-primary)] hover:text-[var(--theme-heading)]'
               }`}
             >
               তারিখ অনুযায়ী
@@ -761,8 +761,8 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               onClick={() => setListMode('supplier')}
               className={`min-h-[34px] px-3.5 rounded-lg text-xs font-bold transition ${
                 listMode === 'supplier'
-                  ? 'bg-[#171717] text-[#C84B31] shadow-xs'
-                  : 'text-[#292929] hover:text-[#171717]'
+                  ? 'bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] shadow-xs'
+                  : 'text-[var(--theme-text-primary)] hover:text-[var(--theme-heading)]'
               }`}
             >
               সাপ্লায়ার অনুযায়ী
@@ -770,15 +770,15 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           </div>
 
           {listMode === 'date' ? (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
               {loading ? (
-                <div className="p-10 flex items-center justify-center gap-2 text-[#68645F] text-xs font-semibold">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#202020]" />
+                <div className="p-10 flex items-center justify-center gap-2 text-[var(--theme-text-secondary)] text-xs font-semibold">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--theme-heading)]" />
                   <span>লোড হচ্ছে...</span>
                 </div>
               ) : categoryRecords.length === 0 ? (
                 <div className="p-10 text-center space-y-2.5">
-                  <p className="text-sm font-bold text-[#202020]">
+                  <p className="text-sm font-bold text-[var(--theme-heading)]">
                     {currentCatMeta.labelBn} ক্যাটাগরিতে এখনো কোনো ক্রয়ের হিসাব নেই
                   </p>
                   <button
@@ -787,7 +787,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                       setEditingPurchase(null);
                       setFormOpen(true);
                     }}
-                    className="min-h-[38px] px-4 rounded-xl bg-[#171717] text-[#C84B31] text-xs font-bold inline-flex items-center gap-1.5"
+                    className="min-h-[38px] px-4 rounded-xl bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>নতুন ক্রয় এন্ট্রি যোগ করুন</span>
@@ -797,7 +797,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[600px]">
                     <thead>
-                      <tr className="bg-[#171717] text-[#C84B31] text-[11px] sm:text-xs font-bold border-b border-[#C84B31]/30">
+                      <tr className="bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] text-[11px] sm:text-xs font-bold border-b border-[var(--theme-btn-secondary)]/30">
                         <th className="py-3 px-3 sm:px-4 whitespace-nowrap border-r border-white/10">
                           তারিখ ও সাপ্লায়ার
                         </th>
@@ -818,7 +818,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F4F1EC] text-xs sm:text-sm">
+                    <tbody className="divide-y divide-[var(--theme-bg-hover)] text-xs sm:text-sm">
                       {categoryRecords.map((rec, idx) => {
                         const otherSum =
                           (rec.transportCost || 0) + (rec.foodCost || 0) + (rec.otherCost || 0);
@@ -834,37 +834,37 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                               setSelectedPurchaseId(rec.id);
                               setConfirmDeleteId(null);
                             }}
-                            className={`cursor-pointer transition hover:bg-[#F9EAE5]/70 ${
-                              idx % 2 === 1 ? 'bg-[#F8F7F4]' : 'bg-white'
+                            className={`cursor-pointer transition hover:bg-[var(--theme-accent-soft)]/70 ${
+                              idx % 2 === 1 ? 'bg-[var(--theme-bg)]' : 'bg-white'
                             }`}
                           >
-                            <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap border-r border-[#F4F1EC]">
-                              <div className="flex items-center gap-1.5 font-bold text-[#202020]">
+                            <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap border-r border-[var(--theme-bg-hover)]">
+                              <div className="flex items-center gap-1.5 font-bold text-[var(--theme-heading)]">
                                 <span>{formatBanglaDate(rec.purchaseDate)}</span>
-                                <ChevronRight className="w-3.5 h-3.5 text-[#C84B31]" />
+                                <ChevronRight className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
                               </div>
                               <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
                                 {rec.supplierName && (
-                                  <span className="text-[#68645F] truncate max-w-[150px]">
+                                  <span className="text-[var(--theme-text-secondary)] truncate max-w-[150px]">
                                     {rec.supplierName}
                                   </span>
                                 )}
-                                <span className="px-1.5 py-0.5 rounded bg-[#F9EAE5] text-[#202020] font-mono-num font-semibold">
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] font-mono-num font-semibold">
                                   {toBengaliDigits(batchTypeCount)} পণ্য •{' '}
                                   {toBengaliDigits(rec.quantity || 0)} পিস
                                 </span>
                               </div>
                             </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[#202020] whitespace-nowrap border-r border-[#F4F1EC]">
+                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[var(--theme-heading)] whitespace-nowrap border-r border-[var(--theme-bg-hover)]">
                               {formatBDT(rec.productCost)}
                             </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[#292929] whitespace-nowrap border-r border-[#F4F1EC]">
+                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[var(--theme-text-primary)] whitespace-nowrap border-r border-[var(--theme-bg-hover)]">
                               {formatBDT(rec.parcelCost)}
                             </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[#292929] whitespace-nowrap border-r border-[#F4F1EC]">
+                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num text-[var(--theme-text-primary)] whitespace-nowrap border-r border-[var(--theme-bg-hover)]">
                               {formatBDT(otherSum)}
                             </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num font-bold text-[#171717] whitespace-nowrap border-r border-[#F4F1EC]">
+                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono-num font-bold text-[var(--theme-heading)] whitespace-nowrap border-r border-[var(--theme-bg-hover)]">
                               {formatBDT(total)}
                             </td>
                             <td
@@ -874,7 +874,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setDocPurchaseId(rec.id)}
-                                className="min-h-[30px] px-2.5 rounded-lg bg-[#F9EAE5] hover:bg-[#171717] hover:text-[#C84B31] text-[#202020] text-[11px] font-bold inline-flex items-center gap-1 transition"
+                                className="min-h-[30px] px-2.5 rounded-lg bg-[var(--theme-accent-soft)] hover:bg-[var(--theme-footer-bg)] hover:text-[var(--theme-badge)] text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1 transition"
                               >
                                 <Paperclip className="w-3 h-3" />
                                 <span>
@@ -893,49 +893,49 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-xs">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-xs">
               {categorySuppliers.length === 0 ? (
-                <div className="p-10 text-center text-xs text-[#68645F]">
+                <div className="p-10 text-center text-xs text-[var(--theme-text-secondary)]">
                   {currentCatMeta.labelBn} ক্যাটাগরিতে এখনো কোনো সাপ্লায়ার নেই।
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[480px]">
                     <thead>
-                      <tr className="bg-[#171717] text-[#C84B31] text-[11px] sm:text-xs font-bold border-b border-[#C84B31]/30">
+                      <tr className="bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] text-[11px] sm:text-xs font-bold border-b border-[var(--theme-btn-secondary)]/30">
                         <th className="py-3 px-4 border-r border-white/10">সাপ্লায়ার / দোকান</th>
                         <th className="py-3 px-3 text-right border-r border-white/10">মোট ক্রয়মূল্য</th>
                         <th className="py-3 px-3 text-right border-r border-white/10">মোট বিক্রয়মূল্য</th>
                         <th className="py-3 px-4 text-right">মোট লাভ</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F4F1EC] text-xs sm:text-sm">
+                    <tbody className="divide-y divide-[var(--theme-bg-hover)] text-xs sm:text-sm">
                       {categorySuppliers.map((sup, idx) => (
                         <tr
                           key={sup.supplierKey}
                           onClick={() => setSelectedSupplierKey(sup.supplierKey)}
-                          className={`cursor-pointer transition hover:bg-[#F9EAE5]/70 ${
-                            idx % 2 === 1 ? 'bg-[#F8F7F4]' : 'bg-white'
+                          className={`cursor-pointer transition hover:bg-[var(--theme-accent-soft)]/70 ${
+                            idx % 2 === 1 ? 'bg-[var(--theme-bg)]' : 'bg-white'
                           }`}
                         >
-                          <td className="py-3.5 px-4 border-r border-[#F4F1EC]">
-                            <div className="flex items-center gap-1.5 font-bold text-[#202020]">
+                          <td className="py-3.5 px-4 border-r border-[var(--theme-bg-hover)]">
+                            <div className="flex items-center gap-1.5 font-bold text-[var(--theme-heading)]">
                               <span className="truncate max-w-[180px]">{sup.supplierName}</span>
-                              <ChevronRight className="w-3.5 h-3.5 text-[#C84B31] shrink-0" />
+                              <ChevronRight className="w-3.5 h-3.5 text-[var(--theme-badge)] shrink-0" />
                             </div>
-                            <div className="text-[10px] text-[#68645F] mt-0.5">
+                            <div className="text-[10px] text-[var(--theme-text-secondary)] mt-0.5">
                               {toBengaliDigits(sup.recordCount)}টি ব্যাচ
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 text-right font-mono-num text-[#202020] border-r border-[#F4F1EC] whitespace-nowrap">
+                          <td className="py-3.5 px-3 text-right font-mono-num text-[var(--theme-heading)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                             {formatBDT(sup.soldPurchaseCost)}
                           </td>
-                          <td className="py-3.5 px-3 text-right font-mono-num text-[#202020] border-r border-[#F4F1EC] whitespace-nowrap">
+                          <td className="py-3.5 px-3 text-right font-mono-num text-[var(--theme-heading)] border-r border-[var(--theme-bg-hover)] whitespace-nowrap">
                             {formatBDT(sup.soldRevenue)}
                           </td>
                           <td
                             className={`py-3.5 px-4 text-right font-mono-num font-bold whitespace-nowrap ${
-                              sup.netProfit >= 0 ? 'text-[#202020]' : 'text-[#B42318]'
+                              sup.netProfit >= 0 ? 'text-[var(--theme-heading)]' : 'text-[var(--theme-error)]'
                             }`}
                           >
                             {sup.netProfit >= 0 ? '' : '-'}

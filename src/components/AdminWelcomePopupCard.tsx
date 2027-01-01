@@ -328,19 +328,19 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
     <div className="space-y-4">
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-6 space-y-5"
+        className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-6 space-y-5"
       >
         {/* Header & Enable Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E5E1DA]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--theme-border)]">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#202020] text-[#F2A48E] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--theme-btn-primary)] text-[var(--theme-on-dark-accent)] flex items-center justify-center shrink-0">
               <Megaphone className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#202020]">
+              <h2 className="text-base font-bold text-[var(--theme-heading)]">
                 Welcome Popup Banner
               </h2>
-              <p className="text-xs text-[#68645F] mt-0.5">
+              <p className="text-xs text-[var(--theme-text-secondary)] mt-0.5">
                 কাস্টমার ওয়েবসাইটে ঢুকলে মাঝখানে পপআপ ব্যানার দেখাবে এবং ক্লিক করলে নির্ধারিত অফার বা পেজে নিয়ে যাবে।
               </p>
             </div>
@@ -356,13 +356,13 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
             }}
             className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-2.5 shrink-0 transition cursor-pointer ${
               enabled
-                ? 'bg-[#202020] border-[#C84B31] text-white'
-                : 'bg-[#F1EFEA] border-[#D8D2C9] text-[#68645F]'
+                ? 'bg-[var(--theme-btn-primary)] border-[var(--theme-btn-secondary)] text-white'
+                : 'bg-[var(--theme-bg-soft)] border-[var(--theme-border-strong)] text-[var(--theme-text-secondary)]'
             }`}
           >
             <span
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
-                enabled ? 'bg-[#C84B31]' : 'bg-slate-400'
+                enabled ? 'bg-[var(--theme-btn-secondary)]' : 'bg-slate-400'
               }`}
             >
               <span
@@ -383,7 +383,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
           </div>
         )}
         {successMsg && (
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#166534] flex items-center gap-2">
+          <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-3.5 py-2.5 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
@@ -392,12 +392,12 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
         {/* 1. Banner Image Upload */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <label className="text-xs font-bold text-[#202020] flex items-center gap-1.5">
-              <ImagePlus className="w-4 h-4 text-[#202020]" />
+            <label className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+              <ImagePlus className="w-4 h-4 text-[var(--theme-heading)]" />
               <span>ব্যানার ছবি আপলোড *</span>
             </label>
             {imageDataUrl && (
-              <span className="text-[11px] font-mono-num text-[#68645F]">
+              <span className="text-[11px] font-mono-num text-[var(--theme-text-secondary)]">
                 আনুমানিক সাইজ: ~{imageApproxKb} KB
               </span>
             )}
@@ -412,8 +412,8 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
           />
 
           {imageDataUrl ? (
-            <div className="rounded-2xl border border-[#E5E1DA] bg-[#F8F7F4] p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-4">
-              <div className="w-full sm:w-52 h-44 rounded-xl bg-white border border-[#E5E1DA] flex items-center justify-center overflow-hidden p-2 shrink-0">
+            <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg)] p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-4">
+              <div className="w-full sm:w-52 h-44 rounded-xl bg-[var(--theme-input-bg)] border border-[var(--theme-border)] flex items-center justify-center overflow-hidden p-2 shrink-0">
                 <img
                   src={imageDataUrl}
                   alt={altText || 'Welcome Banner Preview'}
@@ -421,10 +421,10 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 />
               </div>
               <div className="flex-1 w-full space-y-2.5 text-xs">
-                <p className="font-semibold text-[#202020]">
+                <p className="font-semibold text-[var(--theme-heading)]">
                   বর্তমান ব্যানার তৈরি আছে
                 </p>
-                <p className="text-[#68645F] leading-relaxed">
+                <p className="text-[var(--theme-text-secondary)] leading-relaxed">
                   কাস্টমারের স্ক্রিনে ছবিটির কোনো অংশ কাটা যাবে না (<code className="font-mono-num">object-contain</code>)।
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -432,7 +432,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="min-h-[38px] px-3 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="min-h-[38px] px-3 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploading ? 'আপলোড হচ্ছে...' : 'ছবি পরিবর্তন করুন'}</span>
@@ -440,9 +440,9 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setPreviewOpen(true)}
-                    className="min-h-[38px] px-3 rounded-xl border border-[#D8D2C9] bg-white hover:bg-[#F1EFEA] text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl border border-[var(--theme-border-strong)] bg-white hover:bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5 text-[#202020]" />
+                    <Eye className="w-3.5 h-3.5 text-[var(--theme-heading)]" />
                     <span>Banner Preview</span>
                   </button>
                 </div>
@@ -453,13 +453,13 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="w-full min-h-[140px] rounded-2xl border-2 border-dashed border-[#D8D2C9] hover:border-[#C84B31] bg-[#F8F7F4] hover:bg-[#F1EFEA] p-6 flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[140px] rounded-2xl border-2 border-dashed border-[var(--theme-border-strong)] hover:border-[var(--theme-btn-secondary)] bg-[var(--theme-bg)] hover:bg-[var(--theme-bg-soft)] p-6 flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer disabled:opacity-50"
             >
-              <Upload className="w-7 h-7 text-[#202020]" />
-              <span className="text-sm font-bold text-[#202020]">
+              <Upload className="w-7 h-7 text-[var(--theme-heading)]" />
+              <span className="text-sm font-bold text-[var(--theme-heading)]">
                 {uploading ? 'ছবি অপটিমাইজ হচ্ছে...' : 'ক্লিক করে ব্যানার ছবি নির্বাচন করুন'}
               </span>
-              <span className="text-[11px] text-[#68645F]">
+              <span className="text-[11px] text-[var(--theme-text-secondary)]">
                 JPG, PNG বা WebP · স্বয়ংক্রিয়ভাবে মোবাইল-ফ্রেন্ডলি সাইজে কম্প্রেস হবে
               </span>
             </button>
@@ -467,9 +467,9 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
         </div>
 
         {/* 2. Width & Height Settings */}
-        <div className="space-y-2.5 pt-2 border-t border-[#E5E1DA]">
+        <div className="space-y-2.5 pt-2 border-t border-[var(--theme-border)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-bold text-[#202020]">
+            <label className="text-xs font-bold text-[var(--theme-heading)]">
               ব্যানারের Width ও Height (px)
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -483,8 +483,8 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                     widthPx === preset.w && heightPx === preset.h
-                      ? 'bg-[#202020] text-white border-[#C84B31]'
-                      : 'bg-[#F8F7F4] text-[#68645F] border-[#E5E1DA] hover:border-[#C84B31]'
+                      ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                      : 'bg-[var(--theme-bg)] text-[var(--theme-text-secondary)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]'
                   }`}
                 >
                   {preset.label}
@@ -495,7 +495,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#68645F]">
+              <span className="font-semibold text-[var(--theme-text-secondary)]">
                 সর্বোচ্চ Width ({MIN_POPUP_WIDTH_PX}–{MAX_POPUP_WIDTH_PX} px)
               </span>
               <input
@@ -504,11 +504,11 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 max={MAX_POPUP_WIDTH_PX}
                 value={widthPx}
                 onChange={(e) => setWidthPx(Number(e.target.value) || defaults.widthPx)}
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </label>
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[#68645F]">
+              <span className="font-semibold text-[var(--theme-text-secondary)]">
                 সর্বোচ্চ Height ({MIN_POPUP_HEIGHT_PX}–{MAX_POPUP_HEIGHT_PX} px)
               </span>
               <input
@@ -517,19 +517,19 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 max={MAX_POPUP_HEIGHT_PX}
                 value={heightPx}
                 onChange={(e) => setHeightPx(Number(e.target.value) || defaults.heightPx)}
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </label>
           </div>
-          <p className="text-[11px] text-[#68645F]">
+          <p className="text-[11px] text-[var(--theme-text-secondary)]">
             মোবাইলে স্ক্রিন ছোট হলে ব্যানারটি স্বয়ংক্রিয়ভাবে আনুপাতিক হারে ছোট হয়ে সম্পূর্ণ দেখাবে।
           </p>
         </div>
 
         {/* 3. Destination Selector */}
-        <div className="space-y-3 pt-2 border-t border-[#E5E1DA]">
-          <label className="text-xs font-bold text-[#202020] flex items-center gap-1.5">
-            <Link2 className="w-4 h-4 text-[#202020]" />
+        <div className="space-y-3 pt-2 border-t border-[var(--theme-border)]">
+          <label className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+            <Link2 className="w-4 h-4 text-[var(--theme-heading)]" />
             <span>ব্যানারে ক্লিক করলে কোথায় যাবে (Destination)</span>
           </label>
 
@@ -556,8 +556,8 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 }}
                 className={`min-h-[38px] px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                   destinationType === opt.id
-                    ? 'bg-[#202020] text-white border-[#C84B31]'
-                    : 'bg-[#F8F7F4] text-[#68645F] border-[#E5E1DA] hover:border-[#C84B31]'
+                    ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                    : 'bg-[var(--theme-bg)] text-[var(--theme-text-secondary)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]'
                 }`}
               >
                 {opt.label}
@@ -567,13 +567,13 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
 
           {destinationType === 'combo' && (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-[#68645F]">
+              <label className="block text-[11px] font-semibold text-[var(--theme-text-secondary)]">
                 বিদ্যমান Combo Offer নির্বাচন করুন *
               </label>
               <select
                 value={destinationTargetId}
                 onChange={(e) => setDestinationTargetId(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               >
                 <option value="">-- একটি কম্বো অফার বেছে নিন --</option>
                 {sortedCombos.map((combo) => {
@@ -600,12 +600,12 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="পণ্য খুঁজুন (নাম বা SKU কোড)..."
-                className="w-full min-h-[38px] rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
               <select
                 value={destinationTargetId}
                 onChange={(e) => setDestinationTargetId(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               >
                 <option value="">-- একটি পণ্য বেছে নিন --</option>
                 {filteredProducts.map((product) => (
@@ -619,13 +619,13 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
 
           {destinationType === 'category' && (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-[#68645F]">
+              <label className="block text-[11px] font-semibold text-[var(--theme-text-secondary)]">
                 ক্যাটাগরি নির্বাচন করুন *
               </label>
               <select
                 value={destinationTargetId}
                 onChange={(e) => setDestinationTargetId(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               >
                 <option value="">-- একটি ক্যাটাগরি বেছে নিন --</option>
                 {activeCategories.map((cat) => (
@@ -640,7 +640,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
 
           {destinationType === 'custom_url' && (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-[#68645F]">
+              <label className="block text-[11px] font-semibold text-[var(--theme-text-secondary)]">
                 Custom URL লিখুন (`https://...` অথবা `/...`) *
               </label>
               <input
@@ -648,20 +648,20 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
                 value={customUrl}
                 onChange={(e) => setCustomUrl(e.target.value)}
                 placeholder="https://baparishop.vercel.app/... বা /combos"
-                className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </div>
           )}
 
-          <p className="text-[11px] text-[#68645F]">
-            নির্বাচিত লক্ষ্য: <strong className="text-[#202020]">{destinationSummary}</strong>
+          <p className="text-[11px] text-[var(--theme-text-secondary)]">
+            নির্বাচিত লক্ষ্য: <strong className="text-[var(--theme-heading)]">{destinationSummary}</strong>
           </p>
         </div>
 
         {/* 4. Timing Controls (Delay & Repeat Interval) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E5E1DA]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--theme-border)]">
           <label className="space-y-1 text-xs">
-            <span className="font-bold text-[#202020]">
+            <span className="font-bold text-[var(--theme-heading)]">
               কতক্ষণ পর দেখাবে ({MIN_POPUP_DELAY_SEC}–{MAX_POPUP_DELAY_SEC} সেকেন্ড)
             </span>
             <input
@@ -670,15 +670,15 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               max={MAX_POPUP_DELAY_SEC}
               value={delaySeconds}
               onChange={(e) => setDelaySeconds(Number(e.target.value) || 0)}
-              className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
-            <span className="block text-[10.5px] text-[#68645F]">
+            <span className="block text-[10.5px] text-[var(--theme-text-secondary)]">
               0 দিলে ওয়েবসাইটে ঢোকার সাথে সাথেই দেখাবে।
             </span>
           </label>
 
           <label className="space-y-1 text-xs">
-            <span className="font-bold text-[#202020]">
+            <span className="font-bold text-[var(--theme-heading)]">
               কতদিন পর পুনরায় দেখাবে ({MIN_POPUP_REPEAT_DAYS}–{MAX_POPUP_REPEAT_DAYS} দিন)
             </span>
             <input
@@ -687,18 +687,18 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               max={MAX_POPUP_REPEAT_DAYS}
               value={repeatAfterDays}
               onChange={(e) => setRepeatAfterDays(Number(e.target.value) || 0)}
-              className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
-            <span className="block text-[10.5px] text-[#68645F]">
+            <span className="block text-[10.5px] text-[var(--theme-text-secondary)]">
               0 দিলে নতুন ভিজিট/ট্যাবে একবার দেখাবে; 1 দিলে বন্ধ করার ১ দিন পর দেখাবে।
             </span>
           </label>
         </div>
 
         {/* 5. Alt Text & Reset Option */}
-        <div className="space-y-3 pt-2 border-t border-[#E5E1DA]">
+        <div className="space-y-3 pt-2 border-t border-[var(--theme-border)]">
           <label className="space-y-1 text-xs block">
-            <span className="font-semibold text-[#68645F]">
+            <span className="font-semibold text-[var(--theme-text-secondary)]">
               ব্যানার বর্ণনা / Alt Text (ঐচ্ছিক, SEO ও অ্যাক্সেসিবিলিটি)
             </span>
             <input
@@ -707,32 +707,32 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
               placeholder="যেমন: ঈদ কম্বো অফার — সীমিত সময়ের ছাড়"
-              className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
           </label>
 
           {settings && (
-            <label className="flex items-start gap-2.5 text-xs text-[#68645F] cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 text-xs text-[var(--theme-text-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={bumpRevision}
                 onChange={(e) => setBumpRevision(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded accent-[#202020]"
+                className="mt-0.5 w-4 h-4 rounded accent-[var(--theme-btn-primary)]"
               />
               <span>
-                <strong className="text-[#202020]">আগের কাস্টমারদের আবার দেখান</strong> (এটি চালু রাখলে যারা আগে ব্যানার বন্ধ করেছিলেন তারাও আপডেট করা ব্যানারটি নতুনভাবে দেখবেন।)
+                <strong className="text-[var(--theme-heading)]">আগের কাস্টমারদের আবার দেখান</strong> (এটি চালু রাখলে যারা আগে ব্যানার বন্ধ করেছিলেন তারাও আপডেট করা ব্যানারটি নতুনভাবে দেখবেন।)
               </span>
             </label>
           )}
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[#E5E1DA]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[var(--theme-border)]">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"
               disabled={saving || uploading}
-              className="min-h-[42px] px-5 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition"
+              className="min-h-[42px] px-5 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'সেভ হচ্ছে...' : settings ? 'আপডেট সেভ করুন' : 'ব্যানার সেভ করুন'}</span>
@@ -742,9 +742,9 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               type="button"
               disabled={!imageDataUrl}
               onClick={() => setPreviewOpen(true)}
-              className="min-h-[42px] px-4 rounded-xl border border-[#D8D2C9] bg-white hover:bg-[#F8F7F4] text-[#202020] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition"
+              className="min-h-[42px] px-4 rounded-xl border border-[var(--theme-border-strong)] bg-white hover:bg-[var(--theme-bg)] text-[var(--theme-heading)] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition"
             >
-              <Eye className="w-4 h-4 text-[#202020]" />
+              <Eye className="w-4 h-4 text-[var(--theme-heading)]" />
               <span>Preview</span>
             </button>
           </div>
@@ -779,7 +779,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="min-h-[36px] px-3 rounded-lg border border-[#D8D2C9] bg-white text-[#68645F] font-semibold cursor-pointer"
+                className="min-h-[36px] px-3 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-secondary)] font-semibold cursor-pointer"
               >
                 বাতিল
               </button>
@@ -788,7 +788,7 @@ export const AdminWelcomePopupCard: React.FC<AdminWelcomePopupCardProps> = ({
         )}
 
         {settings?.updatedAt && (
-          <p className="text-[11px] text-[#68645F] text-right">
+          <p className="text-[11px] text-[var(--theme-text-secondary)] text-right">
             সর্বশেষ আপডেট: {formatBanglaTimestamp(settings.updatedAt)} · রিভিশন #{settings.revision}
           </p>
         )}

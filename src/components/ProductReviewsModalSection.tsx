@@ -44,24 +44,24 @@ export const ProductReviewsModalSection: React.FC<ProductReviewsModalSectionProp
   }, [reviews]);
 
   return (
-    <section className="pt-3 border-t border-[#E5E1DA] space-y-3">
+    <section className="pt-3 border-t border-[var(--theme-border)] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-bold text-[#202020]">কাস্টমার রিভিউ</div>
+        <div className="text-xs font-bold text-[var(--theme-heading)]">কাস্টমার রিভিউ</div>
         {!loading && reviews.length > 0 && (
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#202020] tabular-nums">
-            <Star className="w-3.5 h-3.5 fill-[#C84B31] text-[#C84B31]" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--theme-heading)] tabular-nums">
+            <Star className="w-3.5 h-3.5 fill-[var(--theme-btn-secondary)] text-[var(--theme-badge)]" />
             <span>{avgRating.toFixed(1)}</span>
-            <span className="text-[#68645F] font-normal">({reviews.length}টি রিভিউ)</span>
+            <span className="text-[var(--theme-text-secondary)] font-normal">({reviews.length}টি রিভিউ)</span>
           </div>
         )}
       </div>
 
       {loading ? (
-        <div className="text-xs text-[#68645F] py-2">রিভিউ লোড হচ্ছে...</div>
+        <div className="text-xs text-[var(--theme-text-secondary)] py-2">রিভিউ লোড হচ্ছে...</div>
       ) : error ? (
         <div className="text-xs text-rose-700 py-1">{error}</div>
       ) : reviews.length === 0 ? (
-        <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] px-3.5 py-3 text-xs text-[#68645F]">
+        <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] px-3.5 py-3 text-xs text-[var(--theme-text-secondary)]">
           এখনও কোনো রিভিউ দেওয়া হয়নি।
         </div>
       ) : (
@@ -69,16 +69,16 @@ export const ProductReviewsModalSection: React.FC<ProductReviewsModalSectionProp
           {reviews.map((rev) => (
             <article
               key={rev.id}
-              className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3 space-y-1.5"
+              className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3 space-y-1.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold text-[#202020] truncate">
+                  <span className="text-xs font-bold text-[var(--theme-heading)] truncate">
                     {rev.customerName}
                   </span>
                   {rev.verifiedPurchase && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#202020]">
-                      <CheckCircle2 className="w-3 h-3 text-[#166534]" />
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--theme-heading)]">
+                      <CheckCircle2 className="w-3 h-3 text-[var(--theme-success)]" />
                       <span>Verified</span>
                     </span>
                   )}
@@ -89,18 +89,18 @@ export const ProductReviewsModalSection: React.FC<ProductReviewsModalSectionProp
                       key={star}
                       className={`w-3.5 h-3.5 ${
                         star <= rev.rating
-                          ? 'fill-[#C84B31] text-[#C84B31]'
-                          : 'text-[#D8D2C9]'
+                          ? 'fill-[var(--theme-btn-secondary)] text-[var(--theme-badge)]'
+                          : 'text-[var(--theme-border-strong)]'
                       }`}
                     />
                   ))}
                 </div>
               </div>
-              <p className="text-xs text-[#292929] leading-relaxed whitespace-pre-wrap break-words">
+              <p className="text-xs text-[var(--theme-text-primary)] leading-relaxed whitespace-pre-wrap break-words">
                 {rev.comment}
               </p>
               {rev.createdAt && (
-                <div className="text-[10.5px] text-[#68645F] tabular-nums">
+                <div className="text-[10.5px] text-[var(--theme-text-secondary)] tabular-nums">
                   {formatBanglaTimestamp(rev.createdAt)}
                 </div>
               )}

@@ -283,23 +283,23 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#171717]/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5"
+      className="fixed inset-0 z-50 bg-[var(--theme-footer-bg)]/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-2xl max-h-[94vh] bg-white rounded-3xl border border-[#E5E1DA] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[94vh] bg-[var(--theme-popup-bg)] rounded-3xl border border-[var(--theme-border)] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#202020] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0 border-b border-[#C84B31]/30">
+        <div className="bg-[var(--theme-btn-primary)] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0 border-b border-[var(--theme-btn-secondary)]/30">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#C84B31]/20 text-[#F2A48E] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[var(--theme-btn-secondary)]/20 text-[var(--theme-on-dark-accent)] flex items-center justify-center">
               <RotateCcw className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-base font-bold">
                 {isEditing ? 'রিফান্ড ও চার্জ আপডেট' : 'রিটার্ন, রিফান্ড ও স্টক সমন্বয়'}
               </h3>
-              <p className="text-[11px] text-[#D8D2C9]">
+              <p className="text-[11px] text-[var(--theme-border-strong)]">
                 একই অর্ডারের রিটার্ন/রিফান্ড দুইবার গণনা হবে না।
               </p>
             </div>
@@ -317,7 +317,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
         <form
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F8F7F4]"
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[var(--theme-bg)]"
         >
           {errorMsg && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
@@ -326,7 +326,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
           )}
 
           {!isEditing && (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-3">
               {/* Return Type Selector */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -334,8 +334,8 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   onClick={() => setReturnType('courier_return')}
                   className={`min-h-[46px] rounded-xl border px-3 text-xs font-bold transition ${
                     returnType === 'courier_return'
-                      ? 'bg-[#202020] text-[#F2A48E] border-[#202020]'
-                      : 'bg-[#F8F7F4] text-[#292929] border-[#E5E1DA]'
+                      ? 'bg-[var(--theme-btn-primary)] text-[var(--theme-on-dark-accent)] border-[var(--theme-btn-primary)]'
+                      : 'bg-[var(--theme-bg)] text-[var(--theme-text-primary)] border-[var(--theme-border)]'
                   }`}
                 >
                   কুরিয়ার থেকে ফেরত
@@ -345,8 +345,8 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   onClick={() => setReturnType('customer_return')}
                   className={`min-h-[46px] rounded-xl border px-3 text-xs font-bold transition ${
                     returnType === 'customer_return'
-                      ? 'bg-[#202020] text-[#F2A48E] border-[#202020]'
-                      : 'bg-[#F8F7F4] text-[#292929] border-[#E5E1DA]'
+                      ? 'bg-[var(--theme-btn-primary)] text-[var(--theme-on-dark-accent)] border-[var(--theme-btn-primary)]'
+                      : 'bg-[var(--theme-bg)] text-[var(--theme-text-primary)] border-[var(--theme-border)]'
                   }`}
                 >
                   কাস্টমার রিটার্ন ও রিফান্ড
@@ -354,13 +354,13 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
               </div>
 
               {/* Source Mode */}
-              <div className="flex items-center gap-4 text-xs font-semibold text-[#292929] pt-1">
+              <div className="flex items-center gap-4 text-xs font-semibold text-[var(--theme-text-primary)] pt-1">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
                     checked={sourceType === 'order'}
                     onChange={() => setSourceType('order')}
-                    className="accent-[#202020]"
+                    className="accent-[var(--theme-btn-primary)]"
                   />
                   <span>অর্ডার থেকে নির্বাচন</span>
                 </label>
@@ -369,7 +369,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     type="radio"
                     checked={sourceType === 'manual'}
                     onChange={() => setSourceType('manual')}
-                    className="accent-[#202020]"
+                    className="accent-[var(--theme-btn-primary)]"
                   />
                   <span>ম্যানুয়াল এন্ট্রি</span>
                 </label>
@@ -377,13 +377,13 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
               {sourceType === 'order' ? (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     সংশ্লিষ্ট অর্ডার *
                   </label>
                   <select
                     value={selectedOrderId}
                     onChange={(e) => handleSelectOrder(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020] focus:outline-none focus:border-[#202020]"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-semibold text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-primary)]"
                   >
                     <option value="">অর্ডার বেছে নিন...</option>
                     {eligibleOrders.map((o) => (
@@ -402,13 +402,13 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                    <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                       ক্যাটাগরি
                     </label>
                     <select
                       value={mainCategory}
                       onChange={(e) => setMainCategory(e.target.value as MainCategory)}
-                      className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020]"
+                      className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-semibold text-[var(--theme-heading)]"
                     >
                       {MAIN_CATEGORIES.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -418,14 +418,14 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                    <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                       পণ্যের নাম *
                     </label>
                     <input
                       type="text"
                       value={productName}
                       onChange={(e) => setProductName(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm text-[#202020]"
+                      className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm text-[var(--theme-heading)]"
                     />
                   </div>
                 </div>
@@ -433,18 +433,18 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     তারিখ
                   </label>
                   <input
                     type="date"
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2 text-xs text-[#202020]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2 text-xs text-[var(--theme-heading)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     পিস
                   </label>
                   <input
@@ -453,11 +453,11 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     step={1}
                     value={returnQuantity || ''}
                     onChange={(e) => setReturnQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     মূল বিক্রয় (৳)
                   </label>
                   <input
@@ -466,7 +466,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     step="0.01"
                     value={originalSaleAmount || ''}
                     onChange={(e) => setOriginalSaleAmount(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)]"
                   />
                 </div>
               </div>
@@ -475,22 +475,22 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
           {/* Refund Section (for Customer Return) */}
           {returnType === 'customer_return' && (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-[#202020]">রিফান্ড হিসাব (পূর্ণ বা আংশিক)</h4>
+                <h4 className="text-xs font-bold text-[var(--theme-heading)]">রিফান্ড হিসাব (পূর্ণ বা আংশিক)</h4>
                 {originalSaleAmount > 0 && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setRefundAmount(originalSaleAmount)}
-                      className="px-2 py-0.5 rounded-md bg-[#F9EAE5] text-[#A93B26] text-[10px] font-bold"
+                      className="px-2 py-0.5 rounded-md bg-[var(--theme-accent-soft)] text-[var(--theme-accent-soft-text)] text-[10px] font-bold"
                     >
                       সম্পূর্ণ
                     </button>
                     <button
                       type="button"
                       onClick={() => setRefundAmount(roundMoney(originalSaleAmount / 2))}
-                      className="px-2 py-0.5 rounded-md bg-[#F8F7F4] border border-[#E5E1DA] text-[#292929] text-[10px] font-bold"
+                      className="px-2 py-0.5 rounded-md bg-[var(--theme-bg)] border border-[var(--theme-border)] text-[var(--theme-text-primary)] text-[10px] font-bold"
                     >
                       ৫০%
                     </button>
@@ -500,7 +500,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     রিফান্ড টাকার পরিমাণ (৳)
                   </label>
                   <input
@@ -509,30 +509,30 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     step="0.01"
                     value={refundAmount || ''}
                     onChange={(e) => setRefundAmount(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-mono-num font-bold text-[#B42318]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm font-mono-num font-bold text-[var(--theme-error)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     রিফান্ড স্ট্যাটাস
                   </label>
                   <select
                     value={refundStatus}
                     onChange={(e) => setRefundStatus(e.target.value as RefundStatus)}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-bold text-[#202020]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-bold text-[var(--theme-heading)]"
                   >
                     <option value="pending">প্রক্রিয়াধীন (Pending)</option>
                     <option value="refunded">সম্পন্ন (Refunded)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     মাধ্যম
                   </label>
                   <select
                     value={refundMethod}
                     onChange={(e) => setRefundMethod(e.target.value as PaymentMethod | '')}
-                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020]"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-semibold text-[var(--theme-heading)]"
                   >
                     <option value="">নির্বাচন করুন</option>
                     {PAYMENT_METHODS_LIST.map((m) => (
@@ -549,22 +549,22 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                 placeholder="ট্রানজেকশন / রেফারেন্স নম্বর (ঐচ্ছিক)"
                 value={refundReference}
                 onChange={(e) => setRefundReference(e.target.value)}
-                className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs text-[#202020]"
+                className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs text-[var(--theme-heading)]"
               />
             </div>
           )}
 
           {/* Courier / Return Charges & Losses */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
+          <div className="bg-[var(--theme-input-bg)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-[#202020]">কুরিয়ার ও রিটার্ন ক্ষতি</h4>
-              <span className="text-xs font-mono-num font-bold text-[#B42318]">
+              <h4 className="text-xs font-bold text-[var(--theme-heading)]">কুরিয়ার ও রিটার্ন ক্ষতি</h4>
+              <span className="text-xs font-mono-num font-bold text-[var(--theme-error)]">
                 মোট খরচ: {formatBDT(totalReturnExpense)}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-[10px] font-semibold text-[#68645F] mb-1">
+                <label className="block text-[10px] font-semibold text-[var(--theme-text-secondary)] mb-1">
                   কুরিয়ার চার্জ (৳)
                 </label>
                 <input
@@ -574,11 +574,11 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   value={courierCharge || ''}
                   onChange={(e) => setCourierCharge(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="0"
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-[#68645F] mb-1">
+                <label className="block text-[10px] font-semibold text-[var(--theme-text-secondary)] mb-1">
                   ফেরত চার্জ (৳)
                 </label>
                 <input
@@ -588,11 +588,11 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   value={returnCharge || ''}
                   onChange={(e) => setReturnCharge(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="0"
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-[#68645F] mb-1">
+                <label className="block text-[10px] font-semibold text-[var(--theme-text-secondary)] mb-1">
                   অন্যান্য ক্ষতি (৳)
                 </label>
                 <input
@@ -602,7 +602,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   value={otherLoss || ''}
                   onChange={(e) => setOtherLoss(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="0"
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)]"
                 />
               </div>
             </div>
@@ -610,8 +610,8 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
 
           {/* Stock Condition (Resellable vs Damaged) */}
           {!isEditing && (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-2.5">
-              <h4 className="text-xs font-bold text-[#202020]">পণ্যের অবস্থা ও স্টক সমন্বয়</h4>
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-2.5">
+              <h4 className="text-xs font-bold text-[var(--theme-heading)]">পণ্যের অবস্থা ও স্টক সমন্বয়</h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -619,7 +619,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   className={`p-2.5 rounded-xl border text-left text-xs font-bold transition ${
                     stockCondition === 'resellable'
                       ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                      : 'bg-[#F8F7F4] border-[#E5E1DA] text-[#68645F]'
+                      : 'bg-[var(--theme-bg)] border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   <div>বিক্রয়যোগ্য (ভালো)</div>
@@ -634,7 +634,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                   className={`p-2.5 rounded-xl border text-left text-xs font-bold transition ${
                     stockCondition === 'damaged'
                       ? 'bg-rose-50 border-rose-400 text-rose-900'
-                      : 'bg-[#F8F7F4] border-[#E5E1DA] text-[#68645F]'
+                      : 'bg-[var(--theme-bg)] border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   <div>নষ্ট / Damaged</div>
@@ -649,8 +649,8 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                     }}
                     className={`p-2.5 rounded-xl border text-left text-xs font-bold transition ${
                       stockCondition === 'none'
-                        ? 'bg-[#F9EAE5] border-[#C84B31] text-[#202020]'
-                        : 'bg-[#F8F7F4] border-[#E5E1DA] text-[#68645F]'
+                        ? 'bg-[var(--theme-accent-soft)] border-[var(--theme-btn-secondary)] text-[var(--theme-heading)]'
+                        : 'bg-[var(--theme-bg)] border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
                     }`}
                   >
                     <div>শুধু আংশিক রিফান্ড</div>
@@ -663,12 +663,12 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                 sourceType === 'order' &&
                 selectedOrder &&
                 !selectedOrder.returnStockRestored && (
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#C84B31] cursor-pointer pt-1">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--theme-badge)] cursor-pointer pt-1">
                     <input
                       type="checkbox"
                       checked={restoreSellableStock}
                       onChange={(e) => setRestoreSellableStock(e.target.checked)}
-                      className="accent-[#C84B31]"
+                      className="accent-[var(--theme-btn-secondary)]"
                     />
                     <span>পণ্যটি মূল বিক্রয়যোগ্য স্টকে (+{returnQuantity} পিস) পুনরায় যোগ করুন</span>
                   </label>
@@ -684,9 +684,9 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
           )}
 
           {/* Reason / Note */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-[#202020] mb-1">
+              <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                 কারণ
               </label>
               <input
@@ -694,11 +694,11 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                 placeholder="যেমন: কাস্টমার রিসিভ করেনি, সাইজ সমস্যা..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs text-[#202020]"
+                className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs text-[var(--theme-heading)]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#202020] mb-1">
+              <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                 অতিরিক্ত নোট
               </label>
               <input
@@ -706,7 +706,7 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
                 placeholder="সংক্ষিপ্ত মন্তব্য..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs text-[#202020]"
+                className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs text-[var(--theme-heading)]"
               />
             </div>
           </div>
@@ -716,14 +716,14 @@ export const PurchaseReturnModal: React.FC<PurchaseReturnModalProps> = ({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="min-h-[44px] px-4 rounded-xl border border-[#D8D2C9] bg-white text-sm font-bold text-[#68645F]"
+              className="min-h-[44px] px-4 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] text-sm font-bold text-[var(--theme-text-secondary)]"
             >
               বাতিল
             </button>
             <button
               type="submit"
               disabled={saving || isDuplicateOrderReturn}
-              className="min-h-[44px] px-6 rounded-xl bg-[#202020] hover:bg-[#202020] disabled:opacity-60 text-[#F2A48E] text-sm font-bold inline-flex items-center gap-2 transition"
+              className="min-h-[44px] px-6 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary)] disabled:opacity-60 text-[var(--theme-on-dark-accent)] text-sm font-bold inline-flex items-center gap-2 transition"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{isEditing ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}</span>

@@ -357,10 +357,10 @@ export function getDefaultFooterSettings(
       manualYear: String(new Date().getFullYear()),
     },
     design: {
-      bgColor: '#202020',
+      bgColor: '#1D2927',
       textColor: '#FFFFFF',
-      mutedTextColor: '#C5C0B9',
-      accentColor: '#C84B31',
+      mutedTextColor: '#C6CCC9',
+      accentColor: '#E6531B',
       layoutDensity: 'comfortable',
     },
     updatedAt: '',

@@ -467,20 +467,20 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#171717]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-[var(--theme-footer-bg)]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-5xl max-h-[94vh] bg-white rounded-3xl border border-[#C84B31]/30 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[94vh] bg-[var(--theme-popup-bg)] rounded-3xl border border-[var(--theme-btn-secondary)]/30 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Deep Emerald Header */}
-        <div className="bg-[#171717] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 shrink-0 border-b border-[#C84B31]/25">
+        <div className="bg-[var(--theme-footer-bg)] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 shrink-0 border-b border-[var(--theme-btn-secondary)]/25">
           <div className="min-w-0">
             <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight truncate">
               {isEditing ? 'ক্রয় ব্যাচ সম্পাদনা' : 'নতুন মাল্টি-প্রোডাক্ট ক্রয় এন্ট্রি'}
             </h3>
-            <p className="text-[11px] sm:text-xs text-[#F9EAE5] mt-0.5 truncate">
+            <p className="text-[11px] sm:text-xs text-[var(--theme-accent-soft)] mt-0.5 truncate">
               {isEditing
                 ? 'খরচ, তারিখ বা নোট আপডেট করুন। (স্টক পুনরায় যোগ হবে না)'
                 : 'চেকবক্স দিয়ে একাধিক প্রোডাক্ট সিলেক্ট করে শুধু নতুন পরিমাণ দিন — দর ও স্টক স্বয়ংক্রিয়ভাবে যুক্ত হবে।'}
@@ -499,7 +499,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
 
         <form
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto flex flex-col bg-[#F8F7F4]"
+          className="flex-1 overflow-y-auto flex flex-col bg-[var(--theme-bg)]"
         >
           <div className="p-3.5 sm:p-5 space-y-4 flex-1">
             {errorMsg && (
@@ -510,9 +510,9 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
             )}
 
             {/* Top Core Info Row */}
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 shadow-2xs">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 shadow-2xs">
               <div className="sm:col-span-3">
-                <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                   ক্রয়ের তারিখ *
                 </label>
                 <input
@@ -520,12 +520,12 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                   required
                   value={purchaseDate}
                   onChange={(e) => setPurchaseDate(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31] focus:ring-2 focus:ring-[#C84B31]/20"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)] focus:ring-2 focus:ring-[var(--theme-btn-secondary)]/20"
                 />
               </div>
 
               <div className="sm:col-span-4">
-                <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                   ক্যাটাগরি *
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -538,8 +538,8 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                         onClick={() => setMainCategory(cat.id)}
                         className={`min-h-[40px] rounded-xl border px-1.5 text-xs font-bold flex items-center justify-center gap-1 transition ${
                           active
-                            ? 'bg-[#202020] text-white border-[#C84B31]/70 shadow-xs'
-                            : 'bg-[#F8F7F4] text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]/50'
+                            ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]/70 shadow-xs'
+                            : 'bg-[var(--theme-bg)] text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]/50'
                         }`}
                       >
                         <img
@@ -555,7 +555,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
               </div>
 
               <div className="sm:col-span-5">
-                <label className="block text-[11px] font-bold text-[#202020] mb-1">
+                <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                   দোকান / সাপ্লায়ারের নাম
                 </label>
                 <input
@@ -564,7 +564,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                   placeholder="যেমন: আদি কুটুম, ইসলামপুর গার্মেন্টস..."
                   value={supplierName}
                   onChange={(e) => setSupplierName(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31] focus:ring-2 focus:ring-[#C84B31]/20"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)] focus:ring-2 focus:ring-[var(--theme-btn-secondary)]/20"
                 />
                 {supplierSuggestions.length > 0 && (
                   <datalist id="bapari-supplier-suggestions">
@@ -579,53 +579,53 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
             {/* Dual-Pane Workspace: Left = Multi-Product Checkbox Selector, Right = Selected Items (Quantity-Only Input) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               {/* LEFT: Product Catalog Checkbox Selector */}
-              <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-2xs flex flex-col">
-                <div className="px-4 py-3 bg-[#202020] text-white flex items-center justify-between gap-2">
+              <div className="lg:col-span-6 bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3 bg-[var(--theme-btn-primary)] text-white flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="font-sans text-sm font-bold truncate">
                       প্রোডাক্ট নির্বাচন (চেকবক্স)
                     </h4>
-                    <p className="text-[10px] text-[#F9EAE5] mt-0.5">
+                    <p className="text-[10px] text-[var(--theme-accent-soft)] mt-0.5">
                       একসাথে সর্বোচ্চ {toBengaliDigits(MAX_BATCH_ITEMS)}টি প্রোডাক্ট সিলেক্ট করুন
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#C84B31] border border-[#C84B31]/40 text-xs font-bold font-mono-num text-white shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-[var(--theme-btn-secondary)] border border-[var(--theme-btn-secondary)]/40 text-xs font-bold font-mono-num text-white shrink-0">
                     {toBengaliDigits(items.length)}/{toBengaliDigits(MAX_BATCH_ITEMS)}
                   </span>
                 </div>
 
-                <div className="p-3 bg-[#F8F7F4] border-b border-[#E5E1DA] space-y-2">
+                <div className="p-3 bg-[var(--theme-bg)] border-b border-[var(--theme-border)] space-y-2">
                   <div className="relative">
-                    <Search className="w-4 h-4 text-[#68645F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       placeholder="প্রোডাক্টের নাম বা কোড লিখে খুঁজুন..."
                       value={productQuery}
                       onChange={(e) => setProductQuery(e.target.value)}
-                      className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-white pl-9 pr-3 text-xs sm:text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                      className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] pl-9 pr-3 text-xs sm:text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                     />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <label className="inline-flex items-center gap-1.5 font-semibold text-[#202020] cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--theme-heading)] cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={searchAllCategories}
                         onChange={(e) => setSearchAllCategories(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded accent-[#C84B31]"
+                        className="w-3.5 h-3.5 rounded accent-[var(--theme-btn-secondary)]"
                       />
                       <span>সব ক্যাটাগরি দেখান</span>
                     </label>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-[#68645F] font-medium">
+                      <span className="text-[var(--theme-text-secondary)] font-medium">
                         {toBengaliDigits(catalogProducts.length)}টি প্রোডাক্ট
                       </span>
                       {catalogProducts.length > 0 && (
                         <button
                           type="button"
                           onClick={selectAllVisible}
-                          className="font-bold text-[#202020] hover:text-[#C84B31] hover:underline"
+                          className="font-bold text-[var(--theme-heading)] hover:text-[var(--theme-badge)] hover:underline"
                         >
                           সব সিলেক্ট
                         </button>
@@ -644,10 +644,10 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                 </div>
 
                 {/* Scrollable Checkbox Product List */}
-                <div className="max-h-[320px] lg:max-h-[410px] overflow-y-auto divide-y divide-[#F4F1EC]">
+                <div className="max-h-[320px] lg:max-h-[410px] overflow-y-auto divide-y divide-[var(--theme-bg-hover)]">
                   {catalogProducts.length === 0 ? (
                     <div className="p-6 text-center space-y-2.5">
-                      <p className="text-xs text-[#68645F]">
+                      <p className="text-xs text-[var(--theme-text-secondary)]">
                         {productQuery.trim()
                           ? `“${productQuery.trim()}” নামে কোনো প্রোডাক্ট পাওয়া যায়নি।`
                           : 'এই ক্যাটাগরিতে এখনো কোনো প্রোডাক্ট নেই।'}
@@ -656,9 +656,9 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                         <button
                           type="button"
                           onClick={addCustomFallbackProduct}
-                          className="min-h-[34px] px-3 rounded-lg bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1"
+                          className="min-h-[34px] px-3 rounded-lg bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center gap-1"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#C84B31]" />
+                          <Plus className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
                           <span>কাস্টম হিসেবে যোগ করুন</span>
                         </button>
                       )}
@@ -677,23 +677,23 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                           aria-pressed={isChecked}
                           className={`w-full px-3 py-2.5 text-left flex items-center gap-2.5 transition ${
                             isChecked
-                              ? 'bg-[#F9EAE5] hover:bg-[#F9EAE5]'
-                              : 'bg-white hover:bg-[#F8F7F4]'
+                              ? 'bg-[var(--theme-accent-soft)] hover:bg-[var(--theme-accent-soft)]'
+                              : 'bg-white hover:bg-[var(--theme-bg)]'
                           }`}
                         >
                           {/* Checkbox */}
                           <span
                             className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${
                               isChecked
-                                ? 'bg-[#C84B31] border-[#C84B31] text-white shadow-2xs'
-                                : 'bg-white border-[#99938B] text-transparent'
+                                ? 'bg-[var(--theme-btn-secondary)] border-[var(--theme-btn-secondary)] text-white shadow-2xs'
+                                : 'bg-white border-[var(--theme-text-placeholder)] text-transparent'
                             }`}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
 
                           {/* Product Image */}
-                          <div className="w-10 h-10 rounded-lg border border-[#E5E1DA] bg-[#F8F7F4] overflow-hidden shrink-0 flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-bg)] overflow-hidden shrink-0 flex items-center justify-center">
                             {prod.imageDataUrl ? (
                               <img
                                 src={prod.imageDataUrl}
@@ -701,18 +701,18 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <Package className="w-4 h-4 text-[#89847D]" />
+                              <Package className="w-4 h-4 text-[var(--theme-text-muted)]" />
                             )}
                           </div>
 
                           {/* Product Info */}
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs sm:text-sm font-bold text-[#202020] truncate">
+                            <div className="text-xs sm:text-sm font-bold text-[var(--theme-heading)] truncate">
                               {prod.name}
                             </div>
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] font-mono-num mt-0.5">
                               {auto.unitCost > 0 ? (
-                                <span className="font-bold text-[#202020]">
+                                <span className="font-bold text-[var(--theme-heading)]">
                                   ক্রয়: {formatBDT(auto.unitCost)}
                                 </span>
                               ) : (
@@ -720,11 +720,11 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                   ক্রয়মূল্য সেট নেই
                                 </span>
                               )}
-                              <span className="text-[#68645F]">
-                                স্টক: <strong className="text-[#202020]">{toBengaliDigits(currentStock)}</strong>
+                              <span className="text-[var(--theme-text-secondary)]">
+                                স্টক: <strong className="text-[var(--theme-heading)]">{toBengaliDigits(currentStock)}</strong>
                               </span>
                               {auto.sellingPrice !== undefined && auto.sellingPrice > 0 && (
-                                <span className="text-[#68645F]">
+                                <span className="text-[var(--theme-text-secondary)]">
                                   বিক্রয়: {formatBDT(auto.sellingPrice)}
                                 </span>
                               )}
@@ -738,18 +738,18 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
               </div>
 
               {/* RIGHT: Selected Products List (Auto Price Locked + Quantity-Only Input) */}
-              <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden shadow-2xs flex flex-col">
-                <div className="px-4 py-3 bg-[#171717] text-white flex items-center justify-between gap-2">
+              <div className="lg:col-span-6 bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3 bg-[var(--theme-footer-bg)] text-white flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="font-sans text-sm font-bold truncate">
                       নির্বাচিত প্রোডাক্টসমূহ
                     </h4>
-                    <p className="text-[10px] text-[#F9EAE5] mt-0.5">
+                    <p className="text-[10px] text-[var(--theme-accent-soft)] mt-0.5">
                       শুধু এবার ক্রয়ের পরিমাণ লিখুন — মোট হিসাব স্বয়ংক্রিয়
                     </p>
                   </div>
                   <div className="text-right font-mono-num shrink-0">
-                    <div className="text-xs font-bold text-[#C84B31]">
+                    <div className="text-xs font-bold text-[var(--theme-badge)]">
                       {toBengaliDigits(totals.quantity)} পিস
                     </div>
                     <div className="text-[10px] text-white/80">
@@ -767,14 +767,14 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                   </div>
                 )}
 
-                <div className="max-h-[340px] lg:max-h-[430px] overflow-y-auto p-3 space-y-2.5 bg-[#F8F7F4]">
+                <div className="max-h-[340px] lg:max-h-[430px] overflow-y-auto p-3 space-y-2.5 bg-[var(--theme-bg)]">
                   {items.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#C5C0B9] bg-white py-10 px-4 text-center space-y-1.5">
-                      <Package className="w-7 h-7 text-[#89847D] mx-auto" />
-                      <div className="text-xs font-bold text-[#202020]">
+                    <div className="rounded-xl border border-dashed border-[var(--theme-sidebar-text-muted)] bg-white py-10 px-4 text-center space-y-1.5">
+                      <Package className="w-7 h-7 text-[var(--theme-text-muted)] mx-auto" />
+                      <div className="text-xs font-bold text-[var(--theme-heading)]">
                         এখনো কোনো প্রোডাক্ট সিলেক্ট করা হয়নি
                       </div>
-                      <p className="text-[11px] text-[#68645F]">
+                      <p className="text-[11px] text-[var(--theme-text-secondary)]">
                         বাম পাশের তালিকা থেকে চেকবক্সে টিক দিয়ে একসাথে ৫টি, ১০টি বা তার বেশি প্রোডাক্ট নির্বাচন করুন।
                       </p>
                     </div>
@@ -797,10 +797,10 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                       return (
                         <div
                           key={it.itemId}
-                          className="rounded-xl bg-white border border-[#E5E1DA] p-3 space-y-2.5 shadow-2xs"
+                          className="rounded-xl bg-white border border-[var(--theme-border)] p-3 space-y-2.5 shadow-2xs"
                         >
                           <div className="flex items-start gap-2.5">
-                            <div className="w-10 h-10 rounded-lg border border-[#E5E1DA] bg-[#F8F7F4] overflow-hidden shrink-0 flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-bg)] overflow-hidden shrink-0 flex items-center justify-center">
                               {prod?.imageDataUrl ? (
                                 <img
                                   src={prod.imageDataUrl}
@@ -808,19 +808,19 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <Package className="w-4 h-4 text-[#89847D]" />
+                                <Package className="w-4 h-4 text-[var(--theme-text-muted)]" />
                               )}
                             </div>
 
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="text-xs sm:text-sm font-bold text-[#202020] truncate leading-tight">
+                                  <div className="text-xs sm:text-sm font-bold text-[var(--theme-heading)] truncate leading-tight">
                                     {it.productName}
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
                                     {hasSavedCost ? (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F9EAE5] border border-[#C84B31]/25 text-[#202020] font-bold font-mono-num">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]/25 text-[var(--theme-heading)] font-bold font-mono-num">
                                         <Lock className="w-2.5 h-2.5" />
                                         <span>ক্রয়মূল্য: {formatBDT(unitCost)}</span>
                                       </span>
@@ -830,7 +830,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                       </span>
                                     )}
                                     {currentStock !== undefined && (
-                                      <span className="px-1.5 py-0.5 rounded bg-[#F1EFEA] text-[#292929] font-semibold font-mono-num">
+                                      <span className="px-1.5 py-0.5 rounded bg-[var(--theme-bg-soft)] text-[var(--theme-text-primary)] font-semibold font-mono-num">
                                         বর্তমান স্টক: {toBengaliDigits(currentStock)} পিস
                                       </span>
                                     )}
@@ -850,17 +850,17 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                           </div>
 
                           {/* Quantity-Only Control + Line Total (and fallback cost input ONLY if missing/editing) */}
-                          <div className="flex flex-wrap items-end justify-between gap-2.5 pt-2 border-t border-[#F1EFEA]">
+                          <div className="flex flex-wrap items-end justify-between gap-2.5 pt-2 border-t border-[var(--theme-bg-soft)]">
                             <div className="flex items-end gap-2">
                               <div>
-                                <label className="block text-[10px] font-bold text-[#202020] mb-1">
+                                <label className="block text-[10px] font-bold text-[var(--theme-heading)] mb-1">
                                   এবার ক্রয়ের পরিমাণ
                                 </label>
-                                <div className="inline-flex items-center rounded-lg border border-[#C84B31]/45 bg-[#F8F7F4] overflow-hidden">
+                                <div className="inline-flex items-center rounded-lg border border-[var(--theme-btn-secondary)]/45 bg-[var(--theme-bg)] overflow-hidden">
                                   <button
                                     type="button"
                                     onClick={() => stepItemQuantity(it.itemId, -1)}
-                                    className="w-8 h-9 flex items-center justify-center text-[#202020] hover:bg-[#F9EAE5] transition"
+                                    className="w-8 h-9 flex items-center justify-center text-[var(--theme-heading)] hover:bg-[var(--theme-accent-soft)] transition"
                                     aria-label="পরিমাণ কমান"
                                   >
                                     <Minus className="w-3.5 h-3.5" />
@@ -871,12 +871,12 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                     step={1}
                                     value={it.quantity || ''}
                                     onChange={(e) => updateItemQuantity(it.itemId, e.target.value)}
-                                    className="w-14 h-9 bg-white text-center text-xs font-mono-num font-bold text-[#202020] border-x border-[#E5E1DA] focus:outline-none"
+                                    className="w-14 h-9 bg-[var(--theme-input-bg)] text-center text-xs font-mono-num font-bold text-[var(--theme-heading)] border-x border-[var(--theme-border)] focus:outline-none"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => stepItemQuantity(it.itemId, 1)}
-                                    className="w-8 h-9 flex items-center justify-center text-[#202020] hover:bg-[#F9EAE5] transition"
+                                    className="w-8 h-9 flex items-center justify-center text-[var(--theme-heading)] hover:bg-[var(--theme-accent-soft)] transition"
                                     aria-label="পরিমাণ বাড়ান"
                                   >
                                     <Plus className="w-3.5 h-3.5" />
@@ -899,21 +899,21 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                                       updateFallbackUnitCost(it.itemId, e.target.value)
                                     }
                                     placeholder="0"
-                                    className="w-24 h-9 rounded-lg border border-amber-300 bg-amber-50/50 px-2 text-xs font-mono-num font-bold text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                                    className="w-24 h-9 rounded-lg border border-amber-300 bg-amber-50/50 px-2 text-xs font-mono-num font-bold text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                                   />
                                 </div>
                               )}
                             </div>
 
                             <div className="text-right font-mono-num ml-auto">
-                              <div className="text-[10px] text-[#68645F]">
+                              <div className="text-[10px] text-[var(--theme-text-secondary)]">
                                 {formatBDT(unitCost)} × {toBengaliDigits(qty)}
                               </div>
-                              <div className="text-sm font-bold text-[#171717]">
+                              <div className="text-sm font-bold text-[var(--theme-heading)]">
                                 {formatBDT(lineTotal)}
                               </div>
                               {nextStockPreview !== undefined && (
-                                <div className="text-[10px] text-[#C84B31] font-semibold">
+                                <div className="text-[10px] text-[var(--theme-badge)] font-semibold">
                                   নতুন স্টক: {toBengaliDigits(nextStockPreview)} পিস
                                 </div>
                               )}
@@ -928,13 +928,13 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
             </div>
 
             {/* Extra Expenses (Existing fields fully preserved) */}
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4 shadow-2xs space-y-3">
-              <div className="text-xs font-bold text-[#202020]">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="text-xs font-bold text-[var(--theme-heading)]">
                 অতিরিক্ত খরচসমূহ (ঐচ্ছিক)
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#292929] mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--theme-text-primary)] mb-1">
                     পার্সেল / কুরিয়ার (৳)
                   </label>
                   <input
@@ -946,11 +946,11 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                       setParcelCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
                     }
                     placeholder="0"
-                    className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#292929] mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--theme-text-primary)] mb-1">
                     যাতায়াত / পরিবহন (৳)
                   </label>
                   <input
@@ -964,11 +964,11 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                       )
                     }
                     placeholder="0"
-                    className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#292929] mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--theme-text-primary)] mb-1">
                     খাবার / নাস্তা (৳)
                   </label>
                   <input
@@ -980,11 +980,11 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                       setFoodCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
                     }
                     placeholder="0"
-                    className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#292929] mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--theme-text-primary)] mb-1">
                     প্যাকেজিং / অন্যান্য (৳)
                   </label>
                   <input
@@ -996,7 +996,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                       setOtherCost(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
                     }
                     placeholder="0"
-                    className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-2.5 text-sm font-mono-num text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
               </div>
@@ -1006,41 +1006,41 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
                   placeholder="খরচের বিবরণ বা সংক্ষিপ্ত নোট (ঐচ্ছিক)..."
                   value={extraCostNote}
                   onChange={(e) => setExtraCostNote(e.target.value)}
-                  className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs sm:text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs sm:text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
             </div>
           </div>
 
           {/* Sticky Live Grand Total Summary & One Save Purchase Button */}
-          <div className="sticky bottom-0 bg-[#171717] text-white px-4 sm:px-6 py-3.5 border-t border-[#C84B31]/30 space-y-3 shrink-0 shadow-[0_-6px_20px_rgba(32,32,32,0.18)]">
+          <div className="sticky bottom-0 bg-[var(--theme-footer-bg)] text-white px-4 sm:px-6 py-3.5 border-t border-[var(--theme-btn-secondary)]/30 space-y-3 shrink-0 shadow-[0_-6px_20px_rgba(32,37,34,0.18)]">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-              <div className="rounded-xl bg-[#202020]/80 border border-[#C84B31]/15 px-2 py-1.5">
-                <div className="text-[10px] text-[#F9EAE5]">প্রোডাক্টের ধরন</div>
+              <div className="rounded-xl bg-[var(--theme-btn-primary)]/80 border border-[var(--theme-btn-secondary)]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[var(--theme-accent-soft)]">প্রোডাক্টের ধরন</div>
                 <div className="text-sm font-bold font-mono-num text-white">
                   {toBengaliDigits(items.length)}টি
                 </div>
               </div>
-              <div className="rounded-xl bg-[#202020]/80 border border-[#C84B31]/15 px-2 py-1.5">
-                <div className="text-[10px] text-[#F9EAE5]">মোট কেনা পিস</div>
+              <div className="rounded-xl bg-[var(--theme-btn-primary)]/80 border border-[var(--theme-btn-secondary)]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[var(--theme-accent-soft)]">মোট কেনা পিস</div>
                 <div className="text-sm font-bold font-mono-num text-white">
                   {toBengaliDigits(totals.quantity)} পিস
                 </div>
               </div>
-              <div className="rounded-xl bg-[#202020]/80 border border-[#C84B31]/15 px-2 py-1.5">
-                <div className="text-[10px] text-[#F9EAE5]">মোট ক্রয়মূল্য</div>
+              <div className="rounded-xl bg-[var(--theme-btn-primary)]/80 border border-[var(--theme-btn-secondary)]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[var(--theme-accent-soft)]">মোট ক্রয়মূল্য</div>
                 <div className="text-sm font-bold font-mono-num text-white">
                   {formatBDT(totals.productCost)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#202020]/80 border border-[#C84B31]/15 px-2 py-1.5">
-                <div className="text-[10px] text-[#F9EAE5]">অন্যান্য খরচ</div>
+              <div className="rounded-xl bg-[var(--theme-btn-primary)]/80 border border-[var(--theme-btn-secondary)]/15 px-2 py-1.5">
+                <div className="text-[10px] text-[var(--theme-accent-soft)]">অন্যান্য খরচ</div>
                 <div className="text-sm font-bold font-mono-num text-white">
                   {formatBDT(totals.otherExpensesTotal)}
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 rounded-xl bg-[#C84B31] border border-[#C84B31]/60 px-2.5 py-1.5">
-                <div className="text-[10px] text-[#F9EAE5] font-semibold">সর্বমোট (Grand Total)</div>
+              <div className="col-span-2 sm:col-span-1 rounded-xl bg-[var(--theme-btn-secondary)] border border-[var(--theme-btn-secondary)]/60 px-2.5 py-1.5">
+                <div className="text-[10px] text-[var(--theme-accent-soft)] font-semibold">সর্বমোট (Grand Total)</div>
                 <div className="text-base font-bold font-mono-num text-white">
                   {formatBDT(totals.totalCost)}
                 </div>
@@ -1059,7 +1059,7 @@ export const PurchaseFormModal: React.FC<PurchaseFormModalProps> = ({
               <button
                 type="submit"
                 disabled={saving || items.length === 0}
-                className="min-h-[42px] px-6 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition shadow-md"
+                className="min-h-[42px] px-6 rounded-xl bg-[var(--theme-btn-secondary)] hover:bg-[var(--theme-btn-secondary-hover)] disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition shadow-md"
               >
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{isEditing ? 'আপডেট করুন' : 'Save Purchase'}</span>

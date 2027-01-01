@@ -373,24 +373,24 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl mx-auto">
       {/* Header + Invoice Type Switch */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-4">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#202020]">নতুন ইনভয়েস তৈরি করুন</h2>
-            <p className="text-xs text-[#68645F] mt-0.5">
+            <h2 className="text-lg font-bold text-[var(--theme-heading)]">নতুন ইনভয়েস তৈরি করুন</h2>
+            <p className="text-xs text-[var(--theme-text-secondary)] mt-0.5">
               পরবর্তী ইনভয়েস নম্বর:{' '}
-              <span className="font-mono-num font-bold text-[#202020]">{nextInvoicePreview}</span>
+              <span className="font-mono-num font-bold text-[var(--theme-heading)]">{nextInvoicePreview}</span>
             </p>
           </div>
 
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F1EFEA] border border-[#E5E1DA] shrink-0">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] shrink-0">
             <button
               type="button"
               onClick={() => setInvoiceType('simple')}
               className={`min-h-[40px] px-3.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                 invoiceType === 'simple'
-                  ? 'bg-[#202020] text-white shadow-xs'
-                  : 'text-[#68645F] hover:text-[#202020]'
+                  ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                  : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
               }`}
             >
               সাধারণ (Simple)
@@ -400,8 +400,8 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
               onClick={() => setInvoiceType('itemized')}
               className={`min-h-[40px] px-3.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                 invoiceType === 'itemized'
-                  ? 'bg-[#202020] text-white shadow-xs'
-                  : 'text-[#68645F] hover:text-[#202020]'
+                  ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                  : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
               }`}
             >
               পণ্যভিত্তিক (Itemized)
@@ -410,34 +410,34 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         </div>
 
         {/* Date & Time */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F1EFEA]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--theme-bg-soft)]">
           <div>
-            <label className="block text-xs font-semibold text-[#68645F] mb-1">তারিখ (বাংলাদেশ সময়)</label>
+            <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">তারিখ (বাংলাদেশ সময়)</label>
             <input
               type="date"
               value={invoiceDate}
               onChange={(e) => setInvoiceDate(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm font-medium text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#68645F] mb-1">সময়</label>
+            <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">সময়</label>
             <input
               type="time"
               value={invoiceTime}
               onChange={(e) => setInvoiceTime(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-sm font-medium text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
           </div>
         </div>
       </div>
 
       {/* Customer Info */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-3 relative">
+      <div className="bg-[var(--theme-input-bg)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-3 relative">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#202020]">কাস্টমারের তথ্য</h3>
+          <h3 className="text-sm font-bold text-[var(--theme-heading)]">কাস্টমারের তথ্য</h3>
           {selectedCustomerId && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#166534]">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--theme-success)]">
               <UserCheck className="w-3.5 h-3.5" />
               <span>সংরক্ষিত কাস্টমার</span>
             </span>
@@ -446,7 +446,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="relative">
-            <label className="block text-xs font-semibold text-[#68645F] mb-1">
+            <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">
               কাস্টমারের নাম <span className="text-rose-600">*</span>
             </label>
             <input
@@ -460,19 +460,19 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                 setCustomerName(e.target.value);
                 setShowCustomerSuggestions(true);
               }}
-              className="w-full min-h-[46px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[46px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-sm font-medium text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
             {showCustomerSuggestions && matchingCustomers.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 z-20 bg-white rounded-xl border border-[#D8D2C9] shadow-xl overflow-hidden">
+              <div className="absolute left-0 right-0 top-full mt-1 z-20 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border-strong)] shadow-xl overflow-hidden">
                 {matchingCustomers.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectExistingCustomer(c)}
-                    className="w-full px-3.5 py-2.5 text-left text-xs hover:bg-[#F8F7F4] flex items-center justify-between border-b border-[#F1EFEA] last:border-0"
+                    className="w-full px-3.5 py-2.5 text-left text-xs hover:bg-[var(--theme-bg)] flex items-center justify-between border-b border-[var(--theme-bg-soft)] last:border-0"
                   >
-                    <span className="font-bold text-[#202020]">{c.name}</span>
-                    <span className="font-mono-num text-[#68645F]">{c.phone || 'মোবাইল নেই'}</span>
+                    <span className="font-bold text-[var(--theme-heading)]">{c.name}</span>
+                    <span className="font-mono-num text-[var(--theme-text-secondary)]">{c.phone || 'মোবাইল নেই'}</span>
                   </button>
                 ))}
               </div>
@@ -480,14 +480,14 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#68645F] mb-1">মোবাইল নম্বর (ঐচ্ছিক)</label>
+            <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">মোবাইল নম্বর (ঐচ্ছিক)</label>
             <input
               type="tel"
               inputMode="tel"
               placeholder="01XXXXXXXXX"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
-              className="w-full min-h-[46px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
+              className="w-full min-h-[46px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-sm font-mono-num text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
             />
           </div>
         </div>
@@ -495,11 +495,11 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
 
       {/* Invoice Body: Type A vs Type B */}
       {invoiceType === 'simple' ? (
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#202020]">সাধারণ বিক্রয়ের হিসাব</h3>
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[var(--theme-heading)]">সাধারণ বিক্রয়ের হিসাব</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#68645F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">
                 মোট বিক্রয় মূল্য (৳) <span className="text-rose-600">*</span>
               </label>
               <input
@@ -511,17 +511,17 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                 placeholder="০"
                 value={simpleAmount}
                 onChange={(e) => setSimpleAmount(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-base font-bold text-[#202020] tabular-nums focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[48px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-base font-bold text-[var(--theme-heading)] tabular-nums focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#68645F] mb-1">বিবরণ / পণ্যের নাম (ঐচ্ছিক)</label>
+              <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">বিবরণ / পণ্যের নাম (ঐচ্ছিক)</label>
               <input
                 type="text"
                 placeholder="যেমন: চামড়ার লোফার ১ জোড়া"
                 value={simpleDescription}
                 onChange={(e) => setSimpleDescription(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[48px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </div>
           </div>
@@ -530,15 +530,15 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         <div className="space-y-4">
           {/* Barcode Scanner POS Input Bar */}
           {products.length > 0 && (
-            <div className="bg-gradient-to-r from-[#202020] to-[#171717] rounded-2xl p-4 text-white space-y-2.5 shadow-sm">
+            <div className="bg-gradient-to-r from-[var(--theme-btn-primary)] to-[var(--theme-footer-bg)] rounded-2xl p-4 text-white space-y-2.5 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#34312F] border border-[#C84B31]/40 flex items-center justify-center shrink-0">
-                    <Barcode className="w-4 h-4 text-[#C84B31]" />
+                  <div className="w-8 h-8 rounded-lg bg-[var(--theme-btn-primary-hover)] border border-[var(--theme-btn-secondary)]/40 flex items-center justify-center shrink-0">
+                    <Barcode className="w-4 h-4 text-[var(--theme-badge)]" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold truncate">Barcode Scanner POS</div>
-                    <div className="text-[10.5px] text-[#C5C0B9] truncate">
+                    <div className="text-[10.5px] text-[var(--theme-sidebar-text-muted)] truncate">
                       বারকোড স্ক্যান করুন অথবা SKU লিখে Enter চাপুন — ডেটাবেস থেকে সর্বশেষ দাম লোড হবে
                     </div>
                   </div>
@@ -550,7 +550,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                   className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
                 >
                   {scanSoundEnabled ? (
-                    <Volume2 className="w-4 h-4 text-[#C84B31]" />
+                    <Volume2 className="w-4 h-4 text-[var(--theme-badge)]" />
                   ) : (
                     <VolumeX className="w-4 h-4 text-white/60" />
                   )}
@@ -570,12 +570,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                     }
                   }}
                   placeholder="স্ক্যান করুন বা SKU লিখুন (যেমন: SH-001)..."
-                  className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-white px-3.5 text-sm font-mono-num font-bold text-[#202020] placeholder:text-[#68645F] focus:outline-none focus:ring-2 focus:ring-[#C84B31]"
+                  className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-[var(--theme-input-bg)] px-3.5 text-sm font-mono-num font-bold text-[var(--theme-heading)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--theme-btn-secondary)]"
                 />
                 <button
                   type="button"
                   onClick={() => handleBarcodeScanSubmit()}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-[#FFFFFF] text-xs font-extrabold whitespace-nowrap shrink-0 transition"
+                  className="min-h-[44px] px-4 rounded-xl bg-[var(--theme-btn-secondary)] hover:bg-[var(--theme-btn-secondary-hover)] text-[#FFFFFF] text-xs font-extrabold whitespace-nowrap shrink-0 transition"
                 >
                   যোগ করুন
                 </button>
@@ -585,7 +585,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                 <div
                   className={`rounded-xl px-3 py-2 text-xs font-semibold ${
                     scanFeedback.type === 'success'
-                      ? 'bg-[#C84B31]/20 border border-[#C84B31]/40 text-[#D1FAE5]'
+                      ? 'bg-[var(--theme-btn-secondary)]/20 border border-[var(--theme-btn-secondary)]/40 text-[#D1FAE5]'
                       : 'bg-rose-500/25 border border-rose-400/50 text-rose-100'
                   }`}
                 >
@@ -597,28 +597,28 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
 
           {/* Searchable Product Dropdown Selector */}
           {products.length > 0 && (
-            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-2.5">
+            <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-2.5">
               <ProductSelectorDropdown
                 products={products}
                 selectedItems={items}
                 onSelectProduct={handleSelectProduct}
               />
-              <p className="text-[11px] text-[#68645F]">
+              <p className="text-[11px] text-[var(--theme-text-secondary)]">
                 তালিকা থেকে একাধিক জুতা/পণ্য যোগ করতে পারেন। পণ্য বাছাই করার পর নিচে ক্রেতার সাথে দরদাম করে চূড়ান্ত বিক্রয়মূল্য হাতে লিখুন।
               </p>
             </div>
           )}
 
           {/* Selected Invoice Items */}
-          <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-4">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="text-sm font-bold text-[#202020]">
+              <h3 className="text-sm font-bold text-[var(--theme-heading)]">
                 নির্বাচিত পণ্যের তালিকা ({items.length}টি)
               </h3>
               <button
                 type="button"
                 onClick={handleAddManualItemRow}
-                className="min-h-[38px] px-3 rounded-xl bg-[#202020]/10 text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#A93B26]/15"
+                className="min-h-[38px] px-3 rounded-xl bg-[var(--theme-btn-primary)]/10 text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-btn-secondary-hover)]/15"
               >
                 <Plus className="w-4 h-4" />
                 <span>ম্যানুয়াল / অন্যান্য পণ্য যোগ</span>
@@ -626,7 +626,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
             </div>
 
             {items.length === 0 ? (
-              <div className="py-6 px-4 rounded-xl bg-[#F8F7F4] border border-dashed border-[#D8D2C9] text-center text-xs text-[#68645F]">
+              <div className="py-6 px-4 rounded-xl bg-[var(--theme-bg)] border border-dashed border-[var(--theme-border-strong)] text-center text-xs text-[var(--theme-text-secondary)]">
                 উপরের স্টক তালিকা থেকে জুতা/পণ্য বাছাই করুন অথবা "+ ম্যানুয়াল / অন্যান্য পণ্য যোগ" বাটনে চাপুন।
               </div>
             ) : (
@@ -653,7 +653,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className="p-3.5 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] space-y-2.5"
+                      className="p-3.5 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -661,10 +661,10 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                             <img
                               src={liveProd.imageDataUrl}
                               alt={liveProd.name}
-                              className="w-8 h-8 rounded-lg object-cover border border-[#D8D2C9] shrink-0"
+                              className="w-8 h-8 rounded-lg object-cover border border-[var(--theme-border-strong)] shrink-0"
                             />
                           )}
-                          <span className="text-xs font-bold text-[#202020] truncate">
+                          <span className="text-xs font-bold text-[var(--theme-heading)] truncate">
                             পণ্য #{idx + 1}
                             {item.productCode ? ` · ${item.productCode}` : ''}
                           </span>
@@ -695,12 +695,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                             )
                           )
                         }
-                        className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                        className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                       />
 
                       <div className="grid grid-cols-3 gap-2.5 items-end">
                         <div>
-                          <label className="block text-[11px] font-medium text-[#68645F] mb-1">
+                          <label className="block text-[11px] font-medium text-[var(--theme-text-secondary)] mb-1">
                             পরিমাণ {maxStock !== undefined ? `(স্টক: ${maxStock})` : ''}
                           </label>
                           <input
@@ -719,12 +719,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                               )
                             }
                             className={`w-full min-h-[44px] rounded-xl border px-3 text-sm font-semibold text-center tabular-nums bg-white ${
-                              exceedsStock ? 'border-rose-500 text-rose-700' : 'border-[#D8D2C9]'
+                              exceedsStock ? 'border-rose-500 text-rose-700' : 'border-[var(--theme-border-strong)]'
                             }`}
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#202020] mb-1">
+                          <label className="block text-[11px] font-semibold text-[var(--theme-heading)] mb-1">
                             চূড়ান্ত বিক্রয়মূল্য (৳) <span className="text-rose-600">*</span>
                           </label>
                           <input
@@ -742,12 +742,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                                 )
                               )
                             }
-                            className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-bold text-[#202020] text-right tabular-nums"
+                            className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-sm font-bold text-[var(--theme-heading)] text-right tabular-nums"
                           />
                         </div>
-                        <div className="min-h-[44px] rounded-xl bg-white border border-[#E5E1DA] px-3 flex flex-col justify-center text-right">
-                          <span className="text-[10px] text-[#68645F]">লাইন মোট</span>
-                          <span className="text-sm font-bold text-[#202020] tabular-nums">
+                        <div className="min-h-[44px] rounded-xl bg-white border border-[var(--theme-border)] px-3 flex flex-col justify-center text-right">
+                          <span className="text-[10px] text-[var(--theme-text-secondary)]">লাইন মোট</span>
+                          <span className="text-sm font-bold text-[var(--theme-heading)] tabular-nums">
                             {formatBDT(lineTotal)}
                           </span>
                         </div>
@@ -757,7 +757,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                         <div
                           className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 tabular-nums ${
                             previewUnitProfit >= 0
-                              ? 'bg-[#ECFDF5] text-[#166534]'
+                              ? 'bg-[var(--theme-success-bg)] text-[var(--theme-success)]'
                               : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                         >
@@ -783,9 +783,9 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F1EFEA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--theme-bg-soft)]">
               <div>
-                <label className="block text-xs font-semibold text-[#68645F] mb-1">ছাড় / ডিসকাউন্ট (৳)</label>
+                <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">ছাড় / ডিসকাউন্ট (৳)</label>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -794,12 +794,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                   placeholder="০"
                   value={discount}
                   onChange={(e) => setDiscount(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-sm font-bold tabular-nums"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-sm font-bold tabular-nums"
                 />
               </div>
-              <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] px-4 py-2.5 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#68645F]">সর্বমোট (Grand Total)</span>
-                <span className="text-lg font-bold text-[#202020] tabular-nums">
+              <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] px-4 py-2.5 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--theme-text-secondary)]">সর্বমোট (Grand Total)</span>
+                <span className="text-lg font-bold text-[var(--theme-heading)] tabular-nums">
                   {formatBDT(financials.grandTotal)}
                 </span>
               </div>
@@ -809,32 +809,32 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
       )}
 
       {/* Payment Section (Supports Multiple Methods in One Invoice) */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-4">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-[#202020]">পেমেন্ট গ্রহণ (একাধিক মাধ্যম সমর্থিত)</h3>
-            <p className="text-xs text-[#68645F]">ক্যাশ, বিকাশ, নগদ (Nagad), রকেট বা অন্যান্য মাধ্যমে জমা নিন</p>
+            <h3 className="text-sm font-bold text-[var(--theme-heading)]">পেমেন্ট গ্রহণ (একাধিক মাধ্যম সমর্থিত)</h3>
+            <p className="text-xs text-[var(--theme-text-secondary)]">ক্যাশ, বিকাশ, নগদ (Nagad), রকেট বা অন্যান্য মাধ্যমে জমা নিন</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={handleSetFullPaid}
-              className="min-h-[36px] px-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#166534] text-xs font-bold hover:bg-[#D1FAE5]"
+              className="min-h-[36px] px-3 rounded-lg bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-[var(--theme-success)] text-xs font-bold hover:bg-[#D1FAE5]"
             >
               সম্পূর্ণ পরিশোধ
             </button>
             <button
               type="button"
               onClick={handleSetUnpaid}
-              className="min-h-[36px] px-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B42318] text-xs font-bold hover:bg-[#FEE2E2]"
+              className="min-h-[36px] px-3 rounded-lg bg-[var(--theme-error-bg)] border border-[var(--theme-error-border)] text-[var(--theme-error)] text-xs font-bold hover:bg-[#FEE2E2]"
             >
               সম্পূর্ণ বাকি
             </button>
             <button
               type="button"
               onClick={handleAddPaymentRow}
-              className="min-h-[36px] px-3 rounded-lg bg-[#202020]/10 text-[#202020] text-xs font-bold inline-flex items-center gap-1"
+              className="min-h-[36px] px-3 rounded-lg bg-[var(--theme-btn-primary)]/10 text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>আরও মাধ্যম</span>
@@ -846,10 +846,10 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
           {payments.map((pay, idx) => (
             <div
               key={pay.id}
-              className="p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+              className="p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
             >
               <div className="sm:col-span-4">
-                <label className="block text-[11px] font-medium text-[#68645F] mb-1">
+                <label className="block text-[11px] font-medium text-[var(--theme-text-secondary)] mb-1">
                   পেমেন্ট মাধ্যম #{idx + 1}
                 </label>
                 <select
@@ -861,7 +861,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                       )
                     )
                   }
-                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-medium text-[#202020]"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-medium text-[var(--theme-heading)]"
                 >
                   {PAYMENT_METHODS_LIST.map((m) => (
                     <option key={m} value={m}>
@@ -872,7 +872,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
               </div>
 
               <div className="sm:col-span-3">
-                <label className="block text-[11px] font-medium text-[#68645F] mb-1">টাকার পরিমাণ (৳)</label>
+                <label className="block text-[11px] font-medium text-[var(--theme-text-secondary)] mb-1">টাকার পরিমাণ (৳)</label>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -885,12 +885,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                       prev.map((r) => (r.id === pay.id ? { ...r, amount: e.target.value } : r))
                     )
                   }
-                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-bold tabular-nums"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
                 />
               </div>
 
               <div className="sm:col-span-4">
-                <label className="block text-[11px] font-medium text-[#68645F] mb-1">রেফারেন্স / TrxID (ঐচ্ছিক)</label>
+                <label className="block text-[11px] font-medium text-[var(--theme-text-secondary)] mb-1">রেফারেন্স / TrxID (ঐচ্ছিক)</label>
                 <input
                   type="text"
                   placeholder="যেমন: TrxID"
@@ -900,7 +900,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                       prev.map((r) => (r.id === pay.id ? { ...r, reference: e.target.value } : r))
                     )
                   }
-                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm"
                 />
               </div>
 
@@ -926,7 +926,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
               type="checkbox"
               checked={allowAdvance}
               onChange={(e) => setAllowAdvance(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#202020]"
+              className="mt-0.5 h-4 w-4 accent-[var(--theme-btn-primary)]"
             />
             <span>
               <strong>অগ্রিম পেমেন্ট (Advance)</strong> হিসেবে অতিরিক্ত টাকা আলাদাভাবে সংরক্ষণ করতে চাই।
@@ -935,36 +935,36 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#68645F] mb-1">অতিরিক্ত নোট (ঐচ্ছিক)</label>
+          <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">অতিরিক্ত নোট (ঐচ্ছিক)</label>
           <input
             type="text"
             placeholder="যেমন: ক্রেতা পরের সপ্তাহে বাকি টাকা পরিশোধ করবেন"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3.5 text-sm"
+            className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3.5 text-sm"
           />
         </div>
       </div>
 
       {/* Live Summary & Automatic Stamp Preview */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
         <div className="space-y-1.5 text-sm flex-1">
           <div className="flex justify-between max-w-xs">
-            <span className="text-[#68645F]">সর্বমোট বিল:</span>
-            <strong className="text-[#202020] tabular-nums">{formatBDT(financials.grandTotal)}</strong>
+            <span className="text-[var(--theme-text-secondary)]">সর্বমোট বিল:</span>
+            <strong className="text-[var(--theme-heading)] tabular-nums">{formatBDT(financials.grandTotal)}</strong>
           </div>
           <div className="flex justify-between max-w-xs">
-            <span className="text-[#166534]">মোট জমা:</span>
-            <strong className="text-[#166534] tabular-nums">{formatBDT(financials.totalPaid)}</strong>
+            <span className="text-[var(--theme-success)]">মোট জমা:</span>
+            <strong className="text-[var(--theme-success)] tabular-nums">{formatBDT(financials.totalPaid)}</strong>
           </div>
           <div className="flex justify-between max-w-xs">
-            <span className="text-[#B42318]">বকেয়া (Due):</span>
-            <strong className="text-[#B42318] tabular-nums">{formatBDT(financials.dueAmount)}</strong>
+            <span className="text-[var(--theme-error)]">বকেয়া (Due):</span>
+            <strong className="text-[var(--theme-error)] tabular-nums">{formatBDT(financials.dueAmount)}</strong>
           </div>
         </div>
 
         <div className="flex flex-col items-center sm:items-end gap-1">
-          <span className="text-[11px] font-medium text-[#68645F]">স্বয়ংক্রিয় স্ট্যাটাস সিল</span>
+          <span className="text-[11px] font-medium text-[var(--theme-text-secondary)]">স্বয়ংক্রিয় স্ট্যাটাস সিল</span>
           <InvoiceStamp status={financials.status} compact />
         </div>
       </div>
@@ -978,9 +978,9 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full min-h-[52px] rounded-2xl bg-[#202020] text-white text-base font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F] active:scale-[0.99] disabled:opacity-60 transition shadow-sm"
+        className="w-full min-h-[52px] rounded-2xl bg-[var(--theme-btn-primary)] text-white text-base font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] active:scale-[0.99] disabled:opacity-60 transition shadow-sm"
       >
-        <CheckCircle2 className="w-5 h-5 text-[#F2A48E]" />
+        <CheckCircle2 className="w-5 h-5 text-[var(--theme-on-dark-accent)]" />
         <span>{submitting ? 'ইনভয়েস সেভ হচ্ছে...' : 'ইনভয়েস সেভ করুন ও প্রিভিউ দেখুন'}</span>
       </button>
     </form>

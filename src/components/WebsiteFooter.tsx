@@ -134,7 +134,7 @@ export const WebsiteFooter: React.FC<WebsiteFooterProps> = ({
 
   if (!hasAnyUpperSection && !copyright.visible) {
     return isPreview ? (
-      <div className="rounded-2xl border border-dashed border-[#D8D2C9] p-6 text-center text-xs text-[#68645F]">
+      <div className="rounded-2xl border border-dashed border-[var(--theme-border-strong)] p-6 text-center text-xs text-[var(--theme-text-secondary)]">
         Footer-এর সব সেকশন বর্তমানে বন্ধ (Hidden) রয়েছে।
       </div>
     ) : null;
@@ -196,7 +196,14 @@ export const WebsiteFooter: React.FC<WebsiteFooterProps> = ({
   return (
     <footer
       aria-label="ওয়েবসাইট ফুটার"
-      style={{ backgroundColor: design.bgColor, color: design.textColor }}
+      style={
+        isPreview
+          ? { backgroundColor: design.bgColor, color: design.textColor }
+          : {
+              backgroundColor: 'var(--theme-footer-bg, ' + design.bgColor + ')',
+              color: 'var(--theme-footer-text, ' + design.textColor + ')',
+            }
+      }
       className={`w-full border-t border-white/10 ${paddingClass} ${isPreview ? 'rounded-2xl overflow-hidden' : ''}`}
     >
       <div className="max-w-7xl mx-auto">

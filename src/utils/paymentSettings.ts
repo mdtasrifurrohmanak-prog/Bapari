@@ -197,7 +197,7 @@ export const MANUAL_PAYMENT_STATUS_META: Record<
   paid: {
     labelBn: 'Paid (যাচাই সম্পন্ন)',
     labelEn: 'Paid',
-    badgeClass: 'bg-[#ECFDF5] text-[#166534] border-[#6EE7B7]',
+    badgeClass: 'bg-[var(--theme-success-bg)] text-[var(--theme-success)] border-[#6EE7B7]',
     dotColor: 'bg-[#059669]',
   },
   rejected: {

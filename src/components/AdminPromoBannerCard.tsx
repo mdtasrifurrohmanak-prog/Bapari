@@ -106,11 +106,11 @@ const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <label className="text-xs font-bold text-[#202020] flex items-center gap-1.5">
-          <Tag className="w-3.5 h-3.5 text-[#202020]" />
+        <label className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+          <Tag className="w-3.5 h-3.5 text-[var(--theme-heading)]" />
           <span>{label}</span>
         </label>
-        <span className="text-[11px] font-mono-num text-[#68645F]">
+        <span className="text-[11px] font-mono-num text-[var(--theme-text-secondary)]">
           মোট: {skus.length}টি SKU
         </span>
       </div>
@@ -127,7 +127,7 @@ const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
             }
           }}
           placeholder="যেমন: PAN-0001, PAN-0004, PAN-0007"
-          className={`flex-1 min-w-0 rounded-xl border border-[#D8D2C9] bg-white px-3 text-xs sm:text-sm font-mono-num uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:border-[#C84B31] ${
+          className={`flex-1 min-w-0 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-xs sm:text-sm font-mono-num uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:border-[var(--theme-btn-secondary)] ${
             compact ? 'min-h-[38px]' : 'min-h-[42px]'
           }`}
         />
@@ -135,7 +135,7 @@ const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
           type="button"
           onClick={handleAdd}
           disabled={!inputValue.trim()}
-          className={`px-3.5 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-40 transition ${
+          className={`px-3.5 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-40 transition ${
             compact ? 'min-h-[38px]' : 'min-h-[42px]'
           }`}
         >
@@ -144,7 +144,7 @@ const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
         </button>
       </div>
 
-      <p className="text-[10.5px] text-[#68645F] leading-snug">
+      <p className="text-[10.5px] text-[var(--theme-text-secondary)] leading-snug">
         একটি বা কমা দিয়ে একাধিক SKU একসঙ্গে লিখে <strong>Add</strong> চাপুন। কাস্টমারের কাছে ঠিক নিচের ক্রম অনুযায়ী পণ্য দেখাবে।
       </p>
 
@@ -167,7 +167,7 @@ const SkuChipEditor: React.FC<SkuChipEditorProps> = ({
 
             const chipStyle =
               status === 'active'
-                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#166534]'
+                ? 'bg-[var(--theme-success-bg)] border-[var(--theme-success-border)] text-[var(--theme-success)]'
                 : status === 'inactive'
                   ? 'bg-amber-50 border-amber-200 text-amber-900'
                   : 'bg-rose-50 border-rose-200 text-rose-800';
@@ -394,23 +394,23 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+    <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden">
       {/* Header */}
-      <div className="px-5 py-4 bg-[#171717] text-white flex items-center justify-between gap-3">
+      <div className="px-5 py-4 bg-[var(--theme-footer-bg)] text-white flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#202020] border border-[#C84B31]/40 text-[#C84B31] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[var(--theme-btn-primary)] border border-[var(--theme-btn-secondary)]/40 text-[var(--theme-badge)] flex items-center justify-center shrink-0">
             <ImagePlus className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-bold leading-tight">
               হোমপেজ প্রোমোশনাল স্লাইডার (Banner Manager)
             </h3>
-            <p className="text-[11px] text-[#D8D2C9]/85 mt-0.5 leading-snug">
+            <p className="text-[11px] text-[var(--theme-border-strong)]/85 mt-0.5 leading-snug">
               ব্যানার ছবি আপলোড করুন এবং প্রতিটি ব্যানারের সঙ্গে আলাদা Featured Product SKU যুক্ত করুন।
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-[#202020] border border-[#C84B31]/40 text-[#C84B31] text-[11px] font-bold font-mono-num shrink-0">
+        <span className="px-2.5 py-1 rounded-full bg-[var(--theme-btn-primary)] border border-[var(--theme-btn-secondary)]/40 text-[var(--theme-badge)] text-[11px] font-bold font-mono-num shrink-0">
           {banners.filter((b) => b.active).length}/{banners.length}
         </span>
       </div>
@@ -419,13 +419,13 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
         {/* Upload Form */}
         <form
           onSubmit={handleAddBanner}
-          className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 space-y-4"
+          className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-4 space-y-4"
         >
-          <div className="text-xs font-bold text-[#202020]">নতুন ব্যানার যোগ করুন</div>
+          <div className="text-xs font-bold text-[var(--theme-heading)]">নতুন ব্যানার যোগ করুন</div>
 
           {draftImage ? (
             <div className="space-y-2">
-              <div className="relative rounded-xl overflow-hidden border border-[#D8D2C9] bg-white">
+              <div className="relative rounded-xl overflow-hidden border border-[var(--theme-border-strong)] bg-white">
                 <img
                   src={draftImage}
                   alt="নতুন ব্যানার প্রিভিউ"
@@ -433,7 +433,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                 />
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <label className="min-h-[36px] px-3 rounded-lg bg-white border border-[#D8D2C9] text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F1EFEA]">
+                <label className="min-h-[36px] px-3 rounded-lg bg-white border border-[var(--theme-border-strong)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--theme-bg-soft)]">
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>অন্য ছবি নিন</span>
                   <input
@@ -454,14 +454,14 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
               </div>
             </div>
           ) : (
-            <label className="w-full min-h-[110px] rounded-xl border-2 border-dashed border-[#D8D2C9] hover:border-[#C84B31] bg-white flex flex-col items-center justify-center gap-1.5 p-4 text-center cursor-pointer transition">
-              <ImagePlus className="w-6 h-6 text-[#202020]" />
-              <span className="text-xs font-bold text-[#202020]">
+            <label className="w-full min-h-[110px] rounded-xl border-2 border-dashed border-[var(--theme-border-strong)] hover:border-[var(--theme-btn-secondary)] bg-white flex flex-col items-center justify-center gap-1.5 p-4 text-center cursor-pointer transition">
+              <ImagePlus className="w-6 h-6 text-[var(--theme-heading)]" />
+              <span className="text-xs font-bold text-[var(--theme-heading)]">
                 {compressing
                   ? 'ছবি প্রস্তুত হচ্ছে...'
                   : 'ব্যানার ছবি আপলোড করুন (প্রস্তাবিত: ১৬:৬ / চওড়া ছবি)'}
               </span>
-              <span className="text-[11px] text-[#68645F]">
+              <span className="text-[11px] text-[var(--theme-text-secondary)]">
                 JPG, PNG বা WebP · স্বয়ংক্রিয়ভাবে ফ্রি Spark প্ল্যানের উপযোগী সাইজে কম্প্রেস হবে
               </span>
               <input
@@ -475,7 +475,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
           )}
 
           {/* Featured Product SKU Codes (replaces old URL link input) */}
-          <div className="pt-1 border-t border-[#E5E1DA]">
+          <div className="pt-1 border-t border-[var(--theme-border)]">
             <SkuChipEditor
               skus={draftSkus}
               onChange={setDraftSkus}
@@ -486,7 +486,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
           <button
             type="submit"
             disabled={submitting || compressing || !draftImage}
-            className="w-full sm:w-auto min-h-[42px] px-5 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition"
+            className="w-full sm:w-auto min-h-[42px] px-5 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition"
           >
             <ImagePlus className="w-4 h-4" />
             <span>{submitting ? 'সংরক্ষণ হচ্ছে...' : 'ব্যানার সংরক্ষণ করুন'}</span>
@@ -500,7 +500,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
         )}
 
         {message && (
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#166534] flex items-center gap-2">
+          <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-3.5 py-2.5 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{message}</span>
           </div>
@@ -508,12 +508,12 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
 
         {/* Existing Banners List */}
         {banners.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D8D2C9] p-6 text-center text-xs text-[#68645F]">
+          <div className="rounded-xl border border-dashed border-[var(--theme-border-strong)] p-6 text-center text-xs text-[var(--theme-text-secondary)]">
             এখনও কোনো প্রোমোশনাল ব্যানার আপলোড করা হয়নি।
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="text-xs font-bold text-[#202020]">
+            <div className="text-xs font-bold text-[var(--theme-heading)]">
               আপলোডকৃত ব্যানারসমূহ ({banners.length})
             </div>
 
@@ -529,12 +529,12 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                   key={banner.id}
                   className={`rounded-2xl border p-3 sm:p-3.5 space-y-3 transition ${
                     banner.active
-                      ? 'bg-white border-[#E5E1DA]'
-                      : 'bg-[#F8F7F4] border-[#E5E1DA] opacity-75'
+                      ? 'bg-white border-[var(--theme-border)]'
+                      : 'bg-[var(--theme-bg)] border-[var(--theme-border)] opacity-75'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-                    <div className="w-full sm:w-44 aspect-[16/6] rounded-xl overflow-hidden border border-[#E5E1DA] bg-[#F1EFEA] shrink-0">
+                    <div className="w-full sm:w-44 aspect-[16/6] rounded-xl overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-bg-soft)] shrink-0">
                       <img
                         src={banner.imageDataUrl}
                         alt={`ব্যানার ${idx + 1}`}
@@ -544,13 +544,13 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-[#202020]">
+                        <span className="text-xs font-bold text-[var(--theme-heading)]">
                           স্লাইড #{idx + 1}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             banner.active
-                              ? 'bg-[#ECFDF5] text-[#166534] border border-[#A7F3D0]'
+                              ? 'bg-[var(--theme-success-bg)] text-[var(--theme-success)] border border-[var(--theme-success-border)]'
                               : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}
                         >
@@ -560,8 +560,8 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
 
                       {!isEditing && (
                         <div className="space-y-1.5">
-                          <div className="text-[11px] font-semibold text-[#68645F] flex items-center gap-1.5 flex-wrap">
-                            <Tag className="w-3.5 h-3.5 shrink-0 text-[#202020]" />
+                          <div className="text-[11px] font-semibold text-[var(--theme-text-secondary)] flex items-center gap-1.5 flex-wrap">
+                            <Tag className="w-3.5 h-3.5 shrink-0 text-[var(--theme-heading)]" />
                             <span>
                               {bannerSkus.length > 0
                                 ? `Featured SKU (${bannerSkus.length}টি)`
@@ -579,7 +579,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                                   ? 'bg-rose-50 border-rose-200 text-rose-700'
                                   : matched.active === false
                                     ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                    : 'bg-[#F1EFEA] border-[#D8D2C9] text-[#202020]';
+                                    : 'bg-[var(--theme-bg-soft)] border-[var(--theme-border-strong)] text-[var(--theme-heading)]';
                                 return (
                                   <span
                                     key={sku}
@@ -604,7 +604,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           type="button"
                           disabled={isBusy || idx === 0}
                           onClick={() => void handleMove(idx, -1)}
-                          className="min-h-[32px] px-2 rounded-lg border border-[#D8D2C9] bg-white text-[#202020] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                          className="min-h-[32px] px-2 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
                           title="ব্যানার উপরে নিন"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -613,7 +613,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           type="button"
                           disabled={isBusy || idx === banners.length - 1}
                           onClick={() => void handleMove(idx, 1)}
-                          className="min-h-[32px] px-2 rounded-lg border border-[#D8D2C9] bg-white text-[#202020] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                          className="min-h-[32px] px-2 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
                           title="ব্যানার নিচে নিন"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -625,7 +625,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                             setEditingId(banner.id);
                             setEditingSkus(parseBannerFeaturedSkus(banner.linkUrl));
                           }}
-                          className="min-h-[32px] px-2.5 rounded-lg border border-[#C84B31]/30 bg-[#ECFDF5] text-[#202020] text-[11px] font-bold inline-flex items-center gap-1"
+                          className="min-h-[32px] px-2.5 rounded-lg border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-success-bg)] text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1"
                         >
                           <Pencil className="w-3 h-3" />
                           <span>SKU এডিট</span>
@@ -634,7 +634,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleToggleActive(banner)}
-                          className="min-h-[32px] px-2.5 rounded-lg border border-[#D8D2C9] bg-white text-[#202020] text-[11px] font-bold inline-flex items-center gap-1"
+                          className="min-h-[32px] px-2.5 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1"
                         >
                           {banner.active ? (
                             <>
@@ -643,7 +643,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                             </>
                           ) : (
                             <>
-                              <Eye className="w-3 h-3 text-[#166534]" />
+                              <Eye className="w-3 h-3 text-[var(--theme-success)]" />
                               <span>চালু</span>
                             </>
                           )}
@@ -684,7 +684,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
 
                   {/* Per-Banner Isolated SKU Edit Drawer */}
                   {isEditing && (
-                    <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3.5 space-y-3">
+                    <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3.5 space-y-3">
                       {hasLegacyUrl && (
                         <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                           আগের একটি লিঙ্ক সংরক্ষিত ছিল। নতুন SKU যোগ করে সংরক্ষণ করলে সেটি Featured SKU তালিকা দিয়ে আপডেট হবে।
@@ -702,7 +702,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleSaveEditSkus(banner)}
-                          className="min-h-[36px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                          className="min-h-[36px] px-4 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>{isBusy ? 'সংরক্ষণ হচ্ছে...' : 'SKU সংরক্ষণ করুন'}</span>
@@ -713,7 +713,7 @@ export const AdminPromoBannerCard: React.FC<AdminPromoBannerCardProps> = ({
                             setEditingId(null);
                             setEditingSkus([]);
                           }}
-                          className="min-h-[36px] px-3.5 rounded-xl bg-white border border-[#D8D2C9] text-[#202020] text-xs font-bold"
+                          className="min-h-[36px] px-3.5 rounded-xl bg-white border border-[var(--theme-border-strong)] text-[var(--theme-heading)] text-xs font-bold"
                         >
                           বাতিল
                         </button>

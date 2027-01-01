@@ -131,6 +131,12 @@ import {
   saveFloatingSupportSettings,
   subscribeFloatingSupportSettings,
 } from './firebase/supportSettingsStore';
+import {
+  resetThemeSettingsToDefault,
+  saveThemeSettings,
+  subscribeThemeSettings,
+} from './firebase/themeSettingsStore';
+import { useThemeSettings } from './context/themeContext';
 import type { WebsiteFooterSettings } from './types/footer';
 import type { FloatingSupportSettings } from './types/support';
 import { getDefaultFooterSettings } from './utils/footerSettings';
@@ -319,6 +325,7 @@ function isRunningInIframe(): boolean {
 }
 
 function AppShell() {
+  const { savedTheme, setSavedTheme, setActivePanel } = useThemeSettings();
   const [authReady, setAuthReady] = useState(false);
   const [actor, setActor] = useState<UserRoleProfile | null>(null);
   const [customerSession, setCustomerSession] = useState<CustomerSession | null>(null);
@@ -610,6 +617,7 @@ function AppShell() {
     const unsubQuantityDeliveryConfig = subscribeQuantityDeliveryConfig(setQuantityDeliveryConfig);
     const unsubFooterSettings = subscribeFooterSettings(setCloudFooterSettings, undefined, () => {});
     const unsubSupportSettings = subscribeFloatingSupportSettings(setSupportSettings, () => {});
+    const unsubThemeSettings = subscribeThemeSettings(setSavedTheme, () => {});
     const unsubVouchers = subscribeVouchers(setVouchers);
 
     return () => {
@@ -621,9 +629,15 @@ function AppShell() {
       unsubQuantityDeliveryConfig();
       unsubFooterSettings();
       unsubSupportSettings();
+      unsubThemeSettings();
       unsubVouchers();
     };
-  }, []);
+  }, [setSavedTheme]);
+
+  // Keep ThemeProvider root variables & browser theme-color synchronized with the active panel
+  useEffect(() => {
+    setActivePanel(actor ? 'admin' : 'customer');
+  }, [actor, setActivePanel]);
 
   // 1a. Subscribe to unlimited delivery destinations, promo banners & store categories (Owner sees active + inactive; customers see active only)
   useEffect(() => {
@@ -1470,8 +1484,11 @@ function AppShell() {
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-[#202020] text-white flex flex-col items-center justify-center p-6">
-        <div className="w-20 h-20 rounded-2xl bg-white p-2 border-2 border-[#C84B31] shadow-md flex items-center justify-center">
+      <div
+        data-panel="customer"
+        className="min-h-dvh bg-[var(--theme-header-bg)] text-[var(--theme-header-text)] flex flex-col items-center justify-center p-6"
+      >
+        <div className="w-20 h-20 rounded-2xl bg-white p-2 border-2 border-[var(--theme-btn-secondary)] shadow-md flex items-center justify-center">
           <img
             src="/assets/aistudio/AK.BD_b07fe4ff.png"
             alt={settings.shopName}
@@ -1479,7 +1496,7 @@ function AppShell() {
           />
         </div>
         <h1 className="font-display text-lg font-bold tracking-wider mt-4">{settings.shopName}</h1>
-        <p className="text-xs text-[#C5C0B9] mt-1">সিস্টেম লোড হচ্ছে...</p>
+        <p className="text-xs text-[var(--theme-header-text-muted)] mt-1">সিস্টেম লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -1557,10 +1574,13 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F8F7F4] text-[#202020] flex flex-col lg:flex-row">
+    <div
+      data-panel="admin"
+      className="min-h-dvh bg-[var(--theme-bg)] text-[var(--theme-text-primary)] flex flex-col lg:flex-row"
+    >
       {/* Desktop Left Sidebar */}
-      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#202020] text-white border-r border-[#3B3937]">
-        <div className="px-5 py-5 border-b border-white/10">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[var(--theme-sidebar-bg)] text-[var(--theme-sidebar-text)] border-r border-[var(--theme-sidebar-border)]">
+        <div className="px-5 py-5 border-b border-[var(--theme-sidebar-border)]">
           <div className="flex items-center gap-3">
             {settings.logoDataUrl ? (
               <img
@@ -1572,14 +1592,14 @@ function AppShell() {
               <img
                 src="/assets/aistudio/AK.BD_b07fe4ff.png"
                 alt={settings.shopName}
-                className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[#C84B31]/60 shrink-0"
+                className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[var(--theme-btn-secondary)]/60 shrink-0"
               />
             )}
             <div className="min-w-0">
-              <div className="font-display text-sm font-bold tracking-wide truncate text-white">
+              <div className="font-display text-sm font-bold tracking-wide truncate text-[var(--theme-sidebar-text)]">
                 {settings.shopName}
               </div>
-              <div className="text-[10px] tracking-wider text-[#F2A48E] truncate">
+              <div className="text-[10px] tracking-wider text-[var(--theme-on-dark-accent)] truncate">
                 {settings.shopSubtitle}
               </div>
             </div>
@@ -1597,18 +1617,22 @@ function AppShell() {
                 onClick={() => navigateTo(item.id)}
                 className={`w-full min-h-[42px] px-3.5 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
                   active
-                    ? 'bg-[#C84B31] text-white shadow-xs'
-                    : 'text-[#D8D2C9] hover:bg-[#34312F] hover:text-white'
+                    ? 'bg-[var(--theme-btn-secondary)] text-[var(--theme-btn-text)] shadow-xs'
+                    : 'text-[var(--theme-sidebar-text-muted)] hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text)]'
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#C5C0B9]'}`} />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-[var(--theme-btn-text)]' : 'text-[var(--theme-sidebar-text-muted)]'
+                    }`}
+                  />
                   <span className="whitespace-nowrap">{item.label}</span>
                 </span>
                 {item.id === 'orders' && (pendingOrderRequestCount > 0 || stockShortageOrderCount > 0) && (
                   <span
                     className={`text-[11px] font-mono-num font-bold px-1.5 py-0.5 rounded-md leading-none ${
-                      active ? 'bg-white text-[#C84B31]' : 'bg-[#C84B31] text-white'
+                      active ? 'bg-white text-[var(--theme-badge)]' : 'bg-[var(--theme-btn-secondary)] text-white'
                     }`}
                   >
                     {pendingOrderRequestCount + stockShortageOrderCount}
@@ -1625,18 +1649,18 @@ function AppShell() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#3B3937] space-y-2.5">
+        <div className="p-4 border-t border-[var(--theme-header-border)] space-y-2.5">
           <button
             type="button"
             onClick={() => setAdminNotificationsOpen(true)}
             className="w-full min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center justify-between gap-2 transition"
           >
             <span className="flex items-center gap-2">
-              <Bell className="w-3.5 h-3.5 text-[#F2A48E]" />
+              <Bell className="w-3.5 h-3.5 text-[var(--theme-on-dark-accent)]" />
               <span>নোটিফিকেশন</span>
             </span>
             {unreadAdminNotificationCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num leading-none">
+              <span className="px-1.5 py-0.5 rounded-full bg-[var(--theme-btn-secondary)] text-white text-[10px] font-bold font-mono-num leading-none">
                 {unreadAdminNotificationCount > 99 ? '99+' : unreadAdminNotificationCount}
               </span>
             )}
@@ -1652,10 +1676,10 @@ function AppShell() {
               <span>অ্যাপ লক করুন</span>
             </button>
           )}
-          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#D8D2C9]">
+          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--theme-border-strong)]">
             <div className="min-w-0">
               <div className="font-bold truncate text-white">{actor.displayName}</div>
-              <div className="text-[10px] text-[#F2A48E] font-bold">
+              <div className="text-[10px] text-[var(--theme-on-dark-accent)] font-bold">
                 {actor.role === 'owner' ? 'OWNER / ADMIN' : 'STAFF POS'}
               </div>
             </div>
@@ -1676,18 +1700,18 @@ function AppShell() {
       <div className="flex-1 lg:pl-64 flex flex-col min-h-dvh min-w-0 overflow-x-clip">
         <OfflineIndicator />
 
-        {/* Sticky Compact Mobile/Tablet Admin Header (Crisp White Surface) */}
-        <header className="no-print sticky top-0 z-30 bg-white text-[#202020] pt-safe border-b border-[#E5E1DA] lg:hidden">
+        {/* Sticky Compact Mobile/Tablet Admin Header */}
+        <header className="no-print sticky top-0 z-30 bg-[var(--theme-header-bg)] text-[var(--theme-header-text)] pt-safe border-b border-[var(--theme-header-border)] lg:hidden">
           <div className="h-14 px-4 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
               className="min-w-0 text-left"
             >
-              <div className="font-display text-sm font-bold tracking-wide text-[#202020] truncate">
+              <div className="font-display text-sm font-bold tracking-wide text-[var(--theme-header-text)] truncate">
                 {settings.shopName}
               </div>
-              <div className="text-[10px] text-[#68645F] truncate">
+              <div className="text-[10px] text-[var(--theme-header-text-muted)] truncate">
                 {actor.displayName} ({actor.role === 'owner' ? 'মালিক' : 'স্টাফ'})
               </div>
             </button>
@@ -1698,11 +1722,11 @@ function AppShell() {
                 type="button"
                 onClick={() => setAdminNotificationsOpen(true)}
                 aria-label="নোটিফিকেশন"
-                className="relative min-h-[36px] min-w-[36px] rounded-lg bg-[#F8F7F4] border border-[#E5E1DA] hover:bg-[#F4F1EC] flex items-center justify-center text-[#202020]"
+                className="relative min-h-[36px] min-w-[36px] rounded-lg bg-[var(--theme-header-control-bg)] border border-[var(--theme-header-border)] hover:opacity-85 flex items-center justify-center text-[var(--theme-header-text)] transition"
               >
                 <Bell className="w-4 h-4" />
                 {unreadAdminNotificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-white">
+                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--theme-notification)] text-[var(--theme-notification-text)] text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[var(--theme-header-bg)]">
                     {unreadAdminNotificationCount > 99 ? '99+' : unreadAdminNotificationCount}
                   </span>
                 )}
@@ -1712,7 +1736,7 @@ function AppShell() {
                 <button
                   type="button"
                   onClick={() => setIsLocked(true)}
-                  className="min-h-[36px] min-w-[36px] rounded-lg bg-[#F8F7F4] border border-[#E5E1DA] hover:bg-[#F4F1EC] flex items-center justify-center text-[#202020]"
+                  className="min-h-[36px] min-w-[36px] rounded-lg bg-[var(--theme-header-control-bg)] border border-[var(--theme-header-border)] hover:opacity-85 flex items-center justify-center text-[var(--theme-header-text)] transition"
                   aria-label="লক করুন"
                 >
                   <Lock className="w-4 h-4" />
@@ -1739,7 +1763,7 @@ function AppShell() {
                 type="button"
                 onClick={handleRunLocalMigration}
                 disabled={migrating}
-                className="min-h-[40px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#34312F] whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--theme-btn-primary-hover)] whitespace-nowrap shrink-0"
               >
                 <CloudUpload className="w-4 h-4" />
                 <span>{migrating ? 'আপলোড হচ্ছে...' : 'ক্লাউডে সিঙ্ক করুন'}</span>
@@ -1748,7 +1772,7 @@ function AppShell() {
           )}
 
           {migrationNotice && (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
+            <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-4 py-3 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{migrationNotice}</span>
             </div>
@@ -1973,6 +1997,15 @@ function AppShell() {
               onSaveSupportSettings={async (next) => {
                 await saveFloatingSupportSettings(next, actor);
               }}
+              themeSettings={savedTheme}
+              onSaveThemeSettings={async (next) => {
+                const saved = await saveThemeSettings(next, actor);
+                setSavedTheme(saved);
+              }}
+              onResetThemeSettings={async () => {
+                const defaults = await resetThemeSettingsToDefault(actor);
+                setSavedTheme(defaults);
+              }}
               onLockNow={() => setIsLocked(true)}
               onGoToBackup={navigateTo}
             />
@@ -2010,7 +2043,7 @@ function AppShell() {
         </main>
 
         {/* Mobile Fixed Bottom Navigation (5 Thumb-Friendly Tabs) */}
-        <nav className="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E1DA] pb-safe lg:hidden">
+        <nav className="no-print fixed bottom-0 left-0 right-0 z-30 bg-[var(--theme-nav-bg)]/95 backdrop-blur-md border-t border-[var(--theme-nav-border)] pb-safe lg:hidden">
           <div className="grid grid-cols-5 h-16 items-center">
             {[
               { id: 'dashboard' as AppSection, label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
@@ -2026,12 +2059,12 @@ function AppShell() {
                   type="button"
                   onClick={() => navigateTo(tab.id)}
                   className={`relative h-full flex flex-col items-center justify-center gap-0.5 transition ${
-                    active ? 'text-[#202020]' : 'text-[#68645F]'
+                    active ? 'text-[var(--theme-heading)]' : 'text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : ''}`} />
                   {tab.id === 'orders' && pendingOrderRequestCount > 0 && (
-                    <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C84B31] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                    <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--theme-btn-secondary)] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
                       {pendingOrderRequestCount > 9 ? '9+' : pendingOrderRequestCount}
                     </span>
                   )}
@@ -2048,8 +2081,8 @@ function AppShell() {
               className={`h-full flex flex-col items-center justify-center gap-0.5 transition ${
                 mobileMenuOpen ||
                 ['invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup', 'purchases'].includes(activeSection)
-                  ? 'text-[#202020]'
-                  : 'text-[#68645F]'
+                  ? 'text-[var(--theme-heading)]'
+                  : 'text-[var(--theme-text-secondary)]'
               }`}
             >
               <Menu className="w-5 h-5" />
@@ -2062,19 +2095,19 @@ function AppShell() {
       {/* Mobile More Menu Bottom Sheet */}
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-40 flex items-end bg-black/50 backdrop-blur-xs lg:hidden">
-          <div className="w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl border-t border-[#E5E1DA] max-h-[85dvh] overflow-y-auto pb-safe space-y-4">
-            <div className="w-10 h-1.5 bg-[#D8D2C9] rounded-full mx-auto" />
+          <div className="w-full rounded-t-3xl bg-[var(--theme-popup-bg)] p-5 pb-8 shadow-2xl border-t border-[var(--theme-border)] max-h-[85dvh] overflow-y-auto pb-safe space-y-4">
+            <div className="w-10 h-1.5 bg-[var(--theme-border-strong)] rounded-full mx-auto" />
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#202020]">{settings.shopName}</h3>
-                <p className="text-xs text-[#68645F]">
+                <h3 className="text-base font-bold text-[var(--theme-heading)]">{settings.shopName}</h3>
+                <p className="text-xs text-[var(--theme-text-secondary)]">
                   {actor.displayName} · {actor.role === 'owner' ? 'মালিক (Owner)' : 'স্টাফ POS'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#68645F] hover:bg-[#F8F7F4]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg)]"
                 aria-label="মেনু বন্ধ করুন"
               >
                 <X className="w-5 h-5" />
@@ -2092,11 +2125,11 @@ function AppShell() {
                     onClick={() => navigateTo(item.id)}
                     className={`min-h-[54px] p-3 rounded-2xl border text-left flex items-center gap-2.5 transition ${
                       active
-                        ? 'bg-[#202020] text-white border-[#C84B31]'
-                        : 'bg-[#F8F7F4] text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]/40'
+                        ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                        : 'bg-[var(--theme-bg)] text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]/40'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#F2A48E]' : 'text-[#202020]'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[var(--theme-on-dark-accent)]' : 'text-[var(--theme-heading)]'}`} />
                     <span className="text-xs font-bold leading-tight">{item.label}</span>
                   </button>
                 );

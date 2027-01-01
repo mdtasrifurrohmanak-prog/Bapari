@@ -664,6 +664,63 @@ service cloud.firestore {
         && data.updatedByUid.size() <= 128;
     }
 
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidThemePalette(p) {
+      return p is map
+        && p.keys().hasAll([
+          'background', 'headerBg', 'footerBg', 'navBg', 'sidebarBg',
+          'primaryButton', 'secondaryButton', 'buttonText',
+          'cardBg', 'productCardBg',
+          'primaryText', 'secondaryText', 'heading', 'icon',
+          'border', 'inputBg',
+          'notification', 'success', 'warning', 'error', 'badge', 'popupBg'
+        ])
+        && p.keys().hasOnly([
+          'background', 'headerBg', 'footerBg', 'navBg', 'sidebarBg',
+          'primaryButton', 'secondaryButton', 'buttonText',
+          'cardBg', 'productCardBg',
+          'primaryText', 'secondaryText', 'heading', 'icon',
+          'border', 'inputBg',
+          'notification', 'success', 'warning', 'error', 'badge', 'popupBg'
+        ])
+        && isValidHexColor(p.background)
+        && isValidHexColor(p.headerBg)
+        && isValidHexColor(p.footerBg)
+        && isValidHexColor(p.navBg)
+        && isValidHexColor(p.sidebarBg)
+        && isValidHexColor(p.primaryButton)
+        && isValidHexColor(p.secondaryButton)
+        && isValidHexColor(p.buttonText)
+        && isValidHexColor(p.cardBg)
+        && isValidHexColor(p.productCardBg)
+        && isValidHexColor(p.primaryText)
+        && isValidHexColor(p.secondaryText)
+        && isValidHexColor(p.heading)
+        && isValidHexColor(p.icon)
+        && isValidHexColor(p.border)
+        && isValidHexColor(p.inputBg)
+        && isValidHexColor(p.notification)
+        && isValidHexColor(p.success)
+        && isValidHexColor(p.warning)
+        && isValidHexColor(p.error)
+        && isValidHexColor(p.badge)
+        && isValidHexColor(p.popupBg);
+    }
+
+    function isValidThemeSettings(data) {
+      return data.keys().hasAll(['presetId', 'customer', 'admin', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['presetId', 'customer', 'admin', 'updatedAt', 'updatedByUid'])
+        && data.presetId is string && data.presetId.size() >= 1 && data.presetId.size() <= 64
+        && isValidThemePalette(data.customer)
+        && isValidThemePalette(data.admin)
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128;
+    }
+
     function isValidFooterSettings(data) {
       return data.keys().hasAll([
           'shopInfo', 'contactSection', 'quickLinksSection', 'policySection',
@@ -1291,6 +1348,12 @@ service cloud.firestore {
     match /businessSettings/welcomePopup {
       allow get: if true;
       allow create, update: if isOwner() && isValidWelcomePopupSettings(incoming());
+      allow delete: if isOwner();
+    }
+
+    match /businessSettings/theme {
+      allow get: if true;
+      allow create, update: if isOwner() && isValidThemeSettings(incoming());
       allow delete: if isOwner();
     }
 

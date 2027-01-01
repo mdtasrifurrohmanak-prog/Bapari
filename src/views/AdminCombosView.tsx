@@ -45,7 +45,7 @@ const DATE_STATUS_BADGE: Record<
   'active' | 'inactive' | 'scheduled' | 'expired',
   { label: string; className: string }
 > = {
-  active: { label: 'সক্রিয় (Active)', className: 'bg-[#F9EAE5] text-[#202020] border-[#A7F3D0]' },
+  active: { label: 'সক্রিয় (Active)', className: 'bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] border-[var(--theme-success-border)]' },
   inactive: { label: 'বন্ধ (Inactive)', className: 'bg-slate-100 text-slate-700 border-slate-300' },
   scheduled: { label: 'আসন্ন (Scheduled)', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   expired: { label: 'মেয়াদোত্তীর্ণ (Expired)', className: 'bg-rose-50 text-rose-800 border-rose-200' },
@@ -332,16 +332,16 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#202020] text-[#F2A48E] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--theme-btn-primary)] text-[var(--theme-on-dark-accent)] flex items-center justify-center shrink-0">
             <Gift className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#202020]">
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--theme-heading)]">
               Combo Offer Management
             </h2>
-            <p className="text-xs sm:text-sm text-[#68645F] mt-0.5">
+            <p className="text-xs sm:text-sm text-[var(--theme-text-secondary)] mt-0.5">
               একাধিক ক্যাটাগরি ও কাস্টম প্রোডাক্ট সিলেকশনসহ Fixed Price কম্বো অফার তৈরি ও পরিচালনা করুন।
             </p>
           </div>
@@ -350,29 +350,29 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
         <button
           type="button"
           onClick={() => (formOpen ? (resetForm(), setFormOpen(false)) : openCreateForm())}
-          className="min-h-[42px] px-4 rounded-xl bg-[#202020] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F] transition cursor-pointer shrink-0"
+          className="min-h-[42px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] transition cursor-pointer shrink-0"
         >
-          {formOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-[#F2A48E]" />}
+          {formOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />}
           <span>{formOpen ? 'ফর্ম বন্ধ করুন' : 'নতুন কম্বো তৈরি করুন'}</span>
         </button>
       </div>
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5">
-          <p className="text-[11px] font-semibold text-[#68645F]">মোট কম্বো</p>
-          <p className="text-xl sm:text-2xl font-extrabold text-[#202020] font-mono-num mt-0.5">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3.5">
+          <p className="text-[11px] font-semibold text-[var(--theme-text-secondary)]">মোট কম্বো</p>
+          <p className="text-xl sm:text-2xl font-extrabold text-[var(--theme-heading)] font-mono-num mt-0.5">
             {stats.total}
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-[#D8D2C9] p-3.5">
-          <p className="text-[11px] font-semibold text-[#202020]">চলমান (Active)</p>
-          <p className="text-xl sm:text-2xl font-extrabold text-[#202020] font-mono-num mt-0.5">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border-strong)] p-3.5">
+          <p className="text-[11px] font-semibold text-[var(--theme-heading)]">চলমান (Active)</p>
+          <p className="text-xl sm:text-2xl font-extrabold text-[var(--theme-heading)] font-mono-num mt-0.5">
             {stats.activeLive}
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5">
-          <p className="text-[11px] font-semibold text-[#68645F]">বন্ধ / আসন্ন / মেয়াদোত্তীর্ণ</p>
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3.5">
+          <p className="text-[11px] font-semibold text-[var(--theme-text-secondary)]">বন্ধ / আসন্ন / মেয়াদোত্তীর্ণ</p>
           <p className="text-xl sm:text-2xl font-extrabold text-slate-700 font-mono-num mt-0.5">
             {stats.inactiveOrOther}
           </p>
@@ -393,7 +393,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
         </div>
       )}
       {successMsg && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-2.5 text-xs font-semibold text-[#166534] flex items-center gap-2">
+        <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-4 py-2.5 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -403,11 +403,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-[#C84B31]/30 shadow-sm p-4 sm:p-6 space-y-6"
+          className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-btn-secondary)]/30 shadow-sm p-4 sm:p-6 space-y-6"
         >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E1DA]">
-            <h3 className="text-base font-bold text-[#202020] flex items-center gap-2">
-              <Gift className="w-4 h-4 text-[#C84B31]" />
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--theme-border)]">
+            <h3 className="text-base font-bold text-[var(--theme-heading)] flex items-center gap-2">
+              <Gift className="w-4 h-4 text-[var(--theme-badge)]" />
               <span>{editingComboId ? 'কম্বো অফার সম্পাদনা করুন' : 'নতুন কম্বো অফার তৈরি করুন'}</span>
             </h3>
             <button
@@ -416,7 +416,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                 resetForm();
                 setFormOpen(false);
               }}
-              className="text-xs font-semibold text-[#68645F] hover:text-[#202020] cursor-pointer"
+              className="text-xs font-semibold text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)] cursor-pointer"
             >
               বাতিল
             </button>
@@ -427,7 +427,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#292929] mb-1">
+                  <label className="block text-xs font-bold text-[var(--theme-text-primary)] mb-1">
                     Combo Name (কম্বোর নাম) *
                   </label>
                   <input
@@ -437,11 +437,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="যেমন: ঈদ স্পেশাল ফুল কম্বো প্যাকেজ"
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#292929] mb-1">
+                  <label className="block text-xs font-bold text-[var(--theme-text-primary)] mb-1">
                     Fixed Combo Price (নির্ধারিত মূল্য ৳) *
                   </label>
                   <input
@@ -453,13 +453,13 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                     value={fixedPrice}
                     onChange={(e) => setFixedPrice(e.target.value)}
                     placeholder="যেমন: 1499"
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-mono-num font-bold text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm font-mono-num font-bold text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#292929] mb-1">
+                <label className="block text-xs font-bold text-[var(--theme-text-primary)] mb-1">
                   Combo Description (বিবরণ)
                 </label>
                 <textarea
@@ -468,39 +468,39 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="কম্বোতে কী কী থাকছে, কেন এই অফারটি বিশেষ — বিস্তারিত লিখুন..."
-                  className="w-full rounded-xl border border-[#D8D2C9] p-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                  className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <label className="block text-xs font-bold text-[#292929] mb-1">
+                  <label className="block text-xs font-bold text-[var(--theme-text-primary)] mb-1">
                     Start Date (শুরুর তারিখ)
                   </label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-mono-num focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#292929] mb-1">
+                  <label className="block text-xs font-bold text-[var(--theme-text-primary)] mb-1">
                     End Date (শেষের তারিখ)
                   </label>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-mono-num focus:outline-none focus:border-[#C84B31]"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                   />
                 </div>
-                <label className="min-h-[42px] px-3 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] inline-flex items-center gap-2 text-xs font-bold text-[#202020] cursor-pointer">
+                <label className="min-h-[42px] px-3 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] inline-flex items-center gap-2 text-xs font-bold text-[var(--theme-heading)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={active}
                     onChange={(e) => setActive(e.target.checked)}
-                    className="w-4 h-4 accent-[#202020]"
+                    className="w-4 h-4 accent-[var(--theme-btn-primary)]"
                   />
                   <span>{active ? 'Active (চালু)' : 'Inactive (বন্ধ)'}</span>
                 </label>
@@ -509,10 +509,10 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
 
             {/* Cover Image Upload */}
             <div className="space-y-2">
-              <span className="block text-xs font-bold text-[#292929]">
+              <span className="block text-xs font-bold text-[var(--theme-text-primary)]">
                 Combo Cover Image
               </span>
-              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#E5E1DA] bg-[#F1EFEA] flex items-center justify-center">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-bg-soft)] flex items-center justify-center">
                 {coverImageDataUrl ? (
                   <img
                     src={coverImageDataUrl}
@@ -520,14 +520,14 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                     className="w-full h-full object-cover object-center"
                   />
                 ) : (
-                  <div className="text-center text-[#68645F] p-3">
-                    <ImagePlus className="w-7 h-7 mx-auto mb-1 text-[#202020]/60" />
+                  <div className="text-center text-[var(--theme-text-secondary)] p-3">
+                    <ImagePlus className="w-7 h-7 mx-auto mb-1 text-[var(--theme-heading)]/60" />
                     <span className="text-[11px] font-semibold">কভার ছবি আপলোড করুন</span>
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <label className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#F9EAE5] border border-[#C84B31]/25 text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F1EFEA]">
+                <label className="flex-1 min-h-[38px] px-3 rounded-xl bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]/25 text-[var(--theme-heading)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--theme-bg-soft)]">
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>{uploadingCover ? 'প্রসেস হচ্ছে...' : coverImageDataUrl ? 'পরিবর্তন' : 'ছবি বাছাই'}</span>
                   <input
@@ -552,23 +552,23 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
           </div>
 
           {/* 2. Dynamic Product Category Selection Builder */}
-          <div className="space-y-3 pt-4 border-t border-[#E5E1DA]">
+          <div className="space-y-3 pt-4 border-t border-[var(--theme-border)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-sm font-bold text-[#202020] flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-[#202020]" />
+                <h4 className="text-sm font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+                  <Layers className="w-4 h-4 text-[var(--theme-heading)]" />
                   <span>Combo Product Categories (পণ্য সিলেকশন ক্যাটাগরি)</span>
                 </h4>
-                <p className="text-[11px] text-[#68645F] mt-0.5">
+                <p className="text-[11px] text-[var(--theme-text-secondary)] mt-0.5">
                   উদাহরণ: Panjabi (১টি বাধ্যতামূলক), Pajama (১টি বাধ্যতামূলক), Shoes (১টি বাধ্যতামূলক), Watch (১টি ঐচ্ছিক)।
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addCategorySlot}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#34312F] cursor-pointer"
+                className="min-h-[38px] px-3.5 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-btn-primary-hover)] cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-[#F2A48E]" />
+                <Plus className="w-3.5 h-3.5 text-[var(--theme-on-dark-accent)]" />
                 <span>নতুন ক্যাটাগরি যুক্ত করুন</span>
               </button>
             </div>
@@ -579,10 +579,10 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                 return (
                   <div
                     key={slot.id}
-                    className="rounded-2xl border border-[#E5E1DA] bg-[#F8F7F4] p-3.5 sm:p-4 space-y-3"
+                    className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg)] p-3.5 sm:p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-lg bg-[#202020] text-white text-xs font-bold font-mono-num flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[var(--theme-btn-primary)] text-white text-xs font-bold font-mono-num flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
 
@@ -592,11 +592,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                         value={slot.name}
                         onChange={(e) => updateSlotField(slot.id, 'name', e.target.value)}
                         placeholder="ক্যাটাগরির নাম (যেমন: Panjabi, Shoes)"
-                        className="flex-1 min-w-[160px] min-h-[38px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#C84B31]"
+                        className="flex-1 min-w-[160px] min-h-[38px] rounded-lg border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-xs sm:text-sm font-semibold focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                       />
 
-                      <div className="flex items-center gap-1.5 bg-white border border-[#D8D2C9] rounded-lg px-2.5 min-h-[38px]">
-                        <span className="text-[11px] font-semibold text-[#68645F] whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 bg-white border border-[var(--theme-border-strong)] rounded-lg px-2.5 min-h-[38px]">
+                        <span className="text-[11px] font-semibold text-[var(--theme-text-secondary)] whitespace-nowrap">
                           নির্বাচন সংখ্যা:
                         </span>
                         <input
@@ -615,12 +615,12 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                         />
                       </div>
 
-                      <label className="min-h-[38px] px-2.5 rounded-lg border border-[#D8D2C9] bg-white inline-flex items-center gap-1.5 text-[11px] font-bold text-[#202020] cursor-pointer whitespace-nowrap">
+                      <label className="min-h-[38px] px-2.5 rounded-lg border border-[var(--theme-border-strong)] bg-white inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--theme-heading)] cursor-pointer whitespace-nowrap">
                         <input
                           type="checkbox"
                           checked={slot.required}
                           onChange={(e) => updateSlotField(slot.id, 'required', e.target.checked)}
-                          className="w-3.5 h-3.5 accent-[#202020]"
+                          className="w-3.5 h-3.5 accent-[var(--theme-btn-primary)]"
                         />
                         <span>{slot.required ? 'বাধ্যতামূলক' : 'ঐচ্ছিক'}</span>
                       </label>
@@ -631,7 +631,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                           disabled={idx === 0}
                           onClick={() => moveCategorySlot(idx, -1)}
                           title="উপরে নিন"
-                          className="w-8 h-8 rounded-lg border border-[#D8D2C9] bg-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                          className="w-8 h-8 rounded-lg border border-[var(--theme-border-strong)] bg-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -640,7 +640,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                           disabled={idx === categories.length - 1}
                           onClick={() => moveCategorySlot(idx, 1)}
                           title="নিচে নিন"
-                          className="w-8 h-8 rounded-lg border border-[#D8D2C9] bg-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                          className="w-8 h-8 rounded-lg border border-[var(--theme-border-strong)] bg-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -660,7 +660,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                     {/* Selected Product Chips */}
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-[#202020]">
+                        <span className="text-[11px] font-bold text-[var(--theme-heading)]">
                           যুক্ত প্রোডাক্ট: {slot.productIds.length}টি
                           {slot.productIds.length < slot.selectCount && slot.productIds.length > 0 && (
                             <span className="text-amber-700 ml-2">
@@ -674,7 +674,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                             setPickerSearch('');
                             setOpenPickerSlotId(isPickerOpen ? null : slot.id);
                           }}
-                          className="min-h-[34px] px-3 rounded-lg border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#F1EFEA] cursor-pointer"
+                          className="min-h-[34px] px-3 rounded-lg border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-bg-soft)] cursor-pointer"
                         >
                           <Package className="w-3.5 h-3.5" />
                           <span>{isPickerOpen ? 'প্রোডাক্ট পিকার বন্ধ করুন' : 'প্রোডাক্ট যোগ/পরিবর্তন করুন'}</span>
@@ -688,7 +688,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                             return (
                               <div
                                 key={pid}
-                                className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#E5E1DA] px-2 py-1 text-[11px]"
+                                className="inline-flex items-center gap-2 rounded-lg bg-white border border-[var(--theme-border)] px-2 py-1 text-[11px]"
                               >
                                 {prod?.imageDataUrl && (
                                   <img
@@ -697,11 +697,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                                     className="w-6 h-6 rounded object-cover shrink-0"
                                   />
                                 )}
-                                <span className="font-bold text-[#202020] max-w-[140px] truncate">
+                                <span className="font-bold text-[var(--theme-heading)] max-w-[140px] truncate">
                                   {prod ? prod.name : 'অজানা পণ্য'}
                                 </span>
                                 {prod && (
-                                  <span className="text-[10px] font-mono-num text-[#68645F]">
+                                  <span className="text-[10px] font-mono-num text-[var(--theme-text-secondary)]">
                                     (স্টক: {prod.stockQuantity})
                                   </span>
                                 )}
@@ -726,15 +726,15 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
 
                     {/* Inline Searchable Multi-Product Picker */}
                     {isPickerOpen && (
-                      <div className="rounded-xl border border-[#C84B31]/25 bg-white p-3 space-y-2.5">
+                      <div className="rounded-xl border border-[var(--theme-btn-secondary)]/25 bg-white p-3 space-y-2.5">
                         <div className="relative">
-                          <Search className="w-4 h-4 text-[#68645F] absolute left-3 top-1/2 -translate-y-1/2" />
+                          <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
                             value={pickerSearch}
                             onChange={(e) => setPickerSearch(e.target.value)}
                             placeholder="নাম, কোড (SKU) বা ক্যাটাগরি দিয়ে খুঁজুন..."
-                            className="w-full min-h-[38px] rounded-lg border border-[#D8D2C9] pl-9 pr-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                            className="w-full min-h-[38px] rounded-lg border border-[var(--theme-border-strong)] pl-9 pr-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                           />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1">
@@ -747,11 +747,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                                 onClick={() => toggleProductInSlot(slot.id, prod.id)}
                                 className={`text-left rounded-xl border p-2 flex items-center gap-2.5 transition cursor-pointer ${
                                   checked
-                                    ? 'border-[#C84B31] bg-[#F9EAE5]'
-                                    : 'border-[#E5E1DA] bg-white hover:border-[#C84B31]/50'
+                                    ? 'border-[var(--theme-btn-secondary)] bg-[var(--theme-accent-soft)]'
+                                    : 'border-[var(--theme-border)] bg-white hover:border-[var(--theme-btn-secondary)]/50'
                                 }`}
                               >
-                                <div className="w-10 h-10 rounded-lg bg-[#F1EFEA] overflow-hidden shrink-0 border border-[#E5E1DA]">
+                                <div className="w-10 h-10 rounded-lg bg-[var(--theme-bg-soft)] overflow-hidden shrink-0 border border-[var(--theme-border)]">
                                   {prod.imageDataUrl && (
                                     <img
                                       src={prod.imageDataUrl}
@@ -761,18 +761,18 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-[11px] font-bold text-[#202020] truncate">
+                                  <p className="text-[11px] font-bold text-[var(--theme-heading)] truncate">
                                     {prod.name}
                                   </p>
-                                  <p className="text-[10px] text-[#68645F] font-mono-num truncate">
+                                  <p className="text-[10px] text-[var(--theme-text-secondary)] font-mono-num truncate">
                                     {prod.code} · স্টক: {prod.stockQuantity}
                                   </p>
                                 </div>
                                 <div
                                   className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                                     checked
-                                      ? 'bg-[#202020] border-[#C84B31] text-white'
-                                      : 'border-[#D8D2C9] bg-white'
+                                      ? 'bg-[var(--theme-btn-primary)] border-[var(--theme-btn-secondary)] text-white'
+                                      : 'border-[var(--theme-border-strong)] bg-white'
                                   }`}
                                 >
                                   {checked && <Check className="w-3.5 h-3.5" />}
@@ -782,7 +782,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                           })}
                         </div>
                         {filteredPickerProducts.length === 0 && (
-                          <p className="text-xs text-center text-[#68645F] py-3">
+                          <p className="text-xs text-center text-[var(--theme-text-secondary)] py-3">
                             কোনো সক্রিয় প্রোডাক্ট পাওয়া যায়নি।
                           </p>
                         )}
@@ -794,23 +794,23 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E1DA]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--theme-border)]">
             <button
               type="button"
               onClick={() => {
                 resetForm();
                 setFormOpen(false);
               }}
-              className="min-h-[42px] px-4 rounded-xl border border-[#D8D2C9] bg-white text-xs sm:text-sm font-semibold cursor-pointer"
+              className="min-h-[42px] px-4 rounded-xl border border-[var(--theme-border-strong)] bg-white text-xs sm:text-sm font-semibold cursor-pointer"
             >
               বাতিল
             </button>
             <button
               type="submit"
               disabled={saving || uploadingCover}
-              className="min-h-[42px] px-6 rounded-xl bg-[#202020] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#34312F] disabled:opacity-60 cursor-pointer"
+              className="min-h-[42px] px-6 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] disabled:opacity-60 cursor-pointer"
             >
-              <Check className="w-4 h-4 text-[#F2A48E]" />
+              <Check className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />
               <span>
                 {saving
                   ? 'সংরক্ষণ হচ্ছে...'
@@ -825,15 +825,15 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
 
       {/* Existing Combo Offers List */}
       <div className="space-y-3">
-        <h3 className="text-sm font-bold text-[#202020]">
+        <h3 className="text-sm font-bold text-[var(--theme-heading)]">
           তৈরি করা কম্বো অফার তালিকা ({comboOffers.length}টি)
         </h3>
 
         {comboOffers.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-[#D8D2C9] p-10 text-center space-y-2">
-            <Gift className="w-10 h-10 text-[#C84B31]/70 mx-auto" />
-            <p className="text-sm font-bold text-[#202020]">এখনো কোনো কম্বো অফার তৈরি করা হয়নি</p>
-            <p className="text-xs text-[#68645F]">
+          <div className="bg-[var(--theme-card)] rounded-2xl border border-dashed border-[var(--theme-border-strong)] p-10 text-center space-y-2">
+            <Gift className="w-10 h-10 text-[var(--theme-badge)]/70 mx-auto" />
+            <p className="text-sm font-bold text-[var(--theme-heading)]">এখনো কোনো কম্বো অফার তৈরি করা হয়নি</p>
+            <p className="text-xs text-[var(--theme-text-secondary)]">
               "নতুন কম্বো তৈরি করুন" বাটনে ক্লিক করে আপনার প্রথম কাস্টমাইজড কম্বো অফার তৈরি করুন।
             </p>
           </div>
@@ -846,9 +846,9 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
               return (
                 <div
                   key={combo.id}
-                  className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col shadow-xs"
+                  className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden flex flex-col shadow-xs"
                 >
-                  <div className="relative h-40 bg-[#202020] overflow-hidden">
+                  <div className="relative h-40 bg-[var(--theme-btn-primary)] overflow-hidden">
                     {combo.coverImageDataUrl ? (
                       <img
                         src={combo.coverImageDataUrl}
@@ -856,7 +856,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                         className="w-full h-full object-cover object-center"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#F2A48E]/60">
+                      <div className="w-full h-full flex items-center justify-center text-[var(--theme-on-dark-accent)]/60">
                         <Gift className="w-12 h-12" />
                       </div>
                     )}
@@ -870,7 +870,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                       <h4 className="text-sm sm:text-base font-bold truncate drop-shadow">
                         {combo.name}
                       </h4>
-                      <span className="shrink-0 bg-[#C84B31] text-white text-xs font-extrabold font-mono-num px-2.5 py-1 rounded-lg shadow">
+                      <span className="shrink-0 bg-[var(--theme-btn-secondary)] text-white text-xs font-extrabold font-mono-num px-2.5 py-1 rounded-lg shadow">
                         {formatBDT(combo.fixedPrice)}
                       </span>
                     </div>
@@ -878,11 +878,11 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
 
                   <div className="p-4 flex-1 flex flex-col gap-3">
                     {combo.description && (
-                      <p className="text-xs text-[#68645F] line-clamp-2">{combo.description}</p>
+                      <p className="text-xs text-[var(--theme-text-secondary)] line-clamp-2">{combo.description}</p>
                     )}
 
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#292929]">
-                      <Calendar className="w-3.5 h-3.5 text-[#202020] shrink-0" />
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--theme-text-primary)]">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--theme-heading)] shrink-0" />
                       <span>{formatComboValidityBn(combo)}</span>
                     </div>
 
@@ -890,19 +890,19 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                       {combo.categories.map((cat) => (
                         <span
                           key={cat.id}
-                          className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#F1EFEA] border border-[#D8D2C9] text-[#202020]"
+                          className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] text-[var(--theme-heading)]"
                         >
                           {cat.name}: {cat.productIds.length}টি → {cat.selectCount}টি {cat.required ? '*' : '(ঐচ্ছিক)'}
                         </span>
                       ))}
                     </div>
 
-                    <div className="mt-auto pt-3 border-t border-[#F1EFEA] flex items-center justify-between gap-2">
+                    <div className="mt-auto pt-3 border-t border-[var(--theme-bg-soft)] flex items-center justify-between gap-2">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleToggleActive(combo)}
-                        className="min-h-[36px] px-3 rounded-lg border border-[#D8D2C9] bg-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F8F7F4] disabled:opacity-50 cursor-pointer"
+                        className="min-h-[36px] px-3 rounded-lg border border-[var(--theme-border-strong)] bg-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--theme-bg)] disabled:opacity-50 cursor-pointer"
                       >
                         {combo.active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         <span>{combo.active ? 'বন্ধ করুন' : 'চালু করুন'}</span>
@@ -913,7 +913,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => openEditForm(combo)}
-                          className="min-h-[36px] px-3 rounded-lg border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#F1EFEA] cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-lg border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1 hover:bg-[var(--theme-bg-soft)] cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>সম্পাদনা</span>
@@ -932,7 +932,7 @@ export const AdminCombosView: React.FC<AdminCombosViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="min-h-[36px] px-2 rounded-lg border border-[#D8D2C9] bg-white text-xs font-semibold cursor-pointer"
+                              className="min-h-[36px] px-2 rounded-lg border border-[var(--theme-border-strong)] bg-white text-xs font-semibold cursor-pointer"
                             >
                               না
                             </button>

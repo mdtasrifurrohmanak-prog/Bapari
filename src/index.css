@@ -6,53 +6,66 @@
     --font-display: "Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Primary Brand Colors — Porcelain, Black & Burnt Red */
-    --color-porcelain: #F8F7F4;
-    --color-black: #202020;
-    --color-deep-black: #171717;
-    --color-burnt-red: #C84B31;
-    --color-burnt-red-dark: #A93B26;
-    --color-burnt-red-soft: #F9EAE5;
-    --color-burnt-red-on-dark: #F2A48E;
+    /* Centralized Dynamic Theme Defaults — Luxury Minimal (Overridden live by ThemeProvider from Firestore) */
+    --theme-bg: #F7F6F2;
+    --theme-header-bg: #15332F;
+    --theme-footer-bg: #1D2927;
+    --theme-nav-bg: #FFFFFF;
+    --theme-sidebar-bg: #15332F;
+    --theme-btn-primary: #15332F;
+    --theme-btn-secondary: #E6531B;
+    --theme-btn-text: #FFFFFF;
+    --theme-card: #FFFFFF;
+    --theme-product-card: #FFFFFF;
+    --theme-text-primary: #202522;
+    --theme-text-secondary: #777C78;
+    --theme-heading: #15332F;
+    --theme-icon: #15332F;
+    --theme-border: #E8E7E2;
+    --theme-input-bg: #FFFFFF;
+    --theme-notification: #E6531B;
+    --theme-success: #1B6B4F;
+    --theme-warning: #B45309;
+    --theme-error: #B42318;
+    --theme-badge: #C84B31;
+    --theme-popup-bg: #FFFFFF;
 
-    /* Backgrounds & Surfaces */
-    --color-bg-main: #F8F7F4;
-    --color-bg-surface: #FFFFFF;
-    --color-bg-soft: #F1EFEA;
-    --color-bg-hover: #F4F1EC;
-    --color-bg-disabled: #EAE7E1;
-    --color-bg-dark: #202020;
-    --color-bg-dark-hover: #34312F;
-
-    /* Borders */
-    --color-border-primary: #E5E1DA;
-    --color-border-secondary: #D8D2C9;
-    --color-border-dark: #3B3937;
-    --color-border-accent: #C84B31;
-
-    /* Typography */
-    --color-text-heading: #202020;
-    --color-text-body: #292929;
-    --color-text-secondary: #68645F;
-    --color-text-muted: #89847D;
-    --color-text-placeholder: #99938B;
-    --color-text-on-dark: #FFFFFF;
-    --color-text-on-dark-soft: #D8D2C9;
-    --color-text-on-dark-muted: #C5C0B9;
-
-    /* Semantic Status Colors */
-    --color-success-text: #166534;
-    --color-success-bg: #ECFDF5;
-    --color-success-border: #A7F3D0;
-    --color-warning-text: #92400E;
-    --color-warning-bg: #FFFBEB;
-    --color-warning-border: #FDE68A;
-    --color-danger-text: #B42318;
-    --color-danger-bg: #FEF2F2;
-    --color-danger-border: #FECACA;
-    --color-info-text: #1D4ED8;
-    --color-info-bg: #EFF6FF;
-    --color-info-border: #BFDBFE;
+    /* Derived Surfaces, Hover States & Auto-Contrast Chrome */
+    --theme-btn-primary-hover: #214944;
+    --theme-btn-secondary-hover: #C64615;
+    --theme-bg-soft: #EFEEE9;
+    --theme-bg-hover: #E9E8E1;
+    --theme-bg-disabled: #E1E0D9;
+    --theme-border-strong: #CECCC4;
+    --theme-text-muted: #848985;
+    --theme-text-placeholder: #989C99;
+    --theme-accent-soft: #FCEAE3;
+    --theme-accent-soft-text: #B34013;
+    --theme-on-dark-accent: #F4A588;
+    --theme-badge-text: #FFFFFF;
+    --theme-notification-text: #FFFFFF;
+    --theme-success-bg: #EBF5F0;
+    --theme-success-border: #BBDAC9;
+    --theme-warning-bg: #FEF5E7;
+    --theme-warning-border: #F5D0A9;
+    --theme-error-bg: #FCEEEF;
+    --theme-error-border: #F2C4C7;
+    --theme-header-text: #FFFFFF;
+    --theme-header-text-muted: #CFD6D3;
+    --theme-header-border: #2B4B46;
+    --theme-header-control-bg: rgba(255, 255, 255, 0.12);
+    --theme-sidebar-text: #FFFFFF;
+    --theme-sidebar-text-muted: #C7CFCB;
+    --theme-sidebar-border: #2A4945;
+    --theme-sidebar-hover: #214641;
+    --theme-footer-text: #FFFFFF;
+    --theme-footer-text-muted: #C6CCC9;
+    --theme-nav-text: #202522;
+    --theme-nav-text-muted: #777C78;
+    --theme-nav-border: #E8E7E2;
+    --theme-shadow-card: 0 1px 3px rgba(32, 37, 34, 0.08), 0 6px 18px rgba(32, 37, 34, 0.04);
+    --theme-shadow-float: 0 10px 28px rgba(32, 37, 34, 0.16);
+    --theme-glow-accent: rgba(230, 83, 27, 0.28);
   }
 
   html {
@@ -66,8 +79,8 @@
 
   body {
     overscroll-behavior-y: contain;
-    background-color: var(--color-bg-main);
-    color: var(--color-text-body);
+    background-color: var(--theme-bg);
+    color: var(--theme-text-primary);
     overflow-x: clip;
     min-height: 100dvh;
   }

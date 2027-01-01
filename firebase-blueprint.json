@@ -3787,6 +3787,56 @@
         "updatedAt",
         "updatedByUid"
       ]
+    },
+    "ThemePalette": {
+      "title": "ThemePalette",
+      "description": "22 strict hex color tokens (#RRGGBB) controlling a single panel (Customer or Admin).",
+      "type": "object",
+      "properties": {
+        "background": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "headerBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "footerBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "navBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "sidebarBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "primaryButton": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "secondaryButton": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "buttonText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "cardBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "productCardBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "primaryText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "secondaryText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "heading": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "icon": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "border": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "inputBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "notification": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "success": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "warning": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "error": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "badge": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "popupBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 }
+      },
+      "required": [
+        "background", "headerBg", "footerBg", "navBg", "sidebarBg",
+        "primaryButton", "secondaryButton", "buttonText",
+        "cardBg", "productCardBg",
+        "primaryText", "secondaryText", "heading", "icon",
+        "border", "inputBg",
+        "notification", "success", "warning", "error", "badge", "popupBg"
+      ]
+    },
+    "ThemeSettings": {
+      "title": "ThemeSettings",
+      "description": "Centralized Admin-controlled global theme settings for Customer and Admin panels.",
+      "type": "object",
+      "properties": {
+        "presetId": { "type": "string", "maxLength": 64 },
+        "customer": { "$ref": "#/entities/ThemePalette" },
+        "admin": { "$ref": "#/entities/ThemePalette" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["presetId", "customer", "admin", "updatedAt", "updatedByUid"]
     }
   },
   "firestore": {
@@ -4047,6 +4097,12 @@
         "$ref": "#/entities/WelcomePopupSettings"
       },
       "description": "Single welcome popup banner configuration; publicly readable, Owner-only create/update/delete."
+    },
+    "/businessSettings/theme": {
+      "schema": {
+        "$ref": "#/entities/ThemeSettings"
+      },
+      "description": "Centralized global theme configuration for Customer and Admin panels; publicly readable, Owner-only create/update/delete."
     }
   }
 }

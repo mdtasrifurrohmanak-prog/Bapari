@@ -264,15 +264,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       <button
         type="button"
         onClick={onBack}
-        className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] inline-flex items-center gap-1.5 hover:bg-[#F1EFEA] cursor-pointer"
+        className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[var(--theme-border)] text-xs font-bold text-[var(--theme-heading)] inline-flex items-center gap-1.5 hover:bg-[var(--theme-bg-soft)] cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>কম্বো অফারে ফিরুন</span>
       </button>
 
       {/* Hero Banner */}
-      <section className="rounded-3xl overflow-hidden bg-[#202020] text-white border border-[#C84B31]/40 shadow-md grid grid-cols-1 md:grid-cols-[1.05fr_1fr]">
-        <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[260px] bg-[#202020]">
+      <section className="rounded-3xl overflow-hidden bg-[var(--theme-btn-primary)] text-white border border-[var(--theme-btn-secondary)]/40 shadow-md grid grid-cols-1 md:grid-cols-[1.05fr_1fr]">
+        <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[260px] bg-[var(--theme-btn-primary)]">
           {combo.coverImageDataUrl ? (
             <img
               src={combo.coverImageDataUrl}
@@ -280,15 +280,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               className="w-full h-full object-cover object-center"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#F2A48E]/50">
+            <div className="w-full h-full flex items-center justify-center text-[var(--theme-on-dark-accent)]/50">
               <Gift className="w-16 h-16" />
             </div>
           )}
-          <div className="md:hidden absolute inset-0 bg-gradient-to-t from-[#202020] via-transparent to-transparent" />
+          <div className="md:hidden absolute inset-0 bg-gradient-to-t from-[var(--theme-btn-primary)] via-transparent to-transparent" />
         </div>
 
         <div className="p-5 sm:p-7 flex flex-col justify-center gap-3">
-          <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[#C84B31]/20 border border-[#C84B31]/40 text-[#F2A48E] text-[11px] font-bold">
+          <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[var(--theme-btn-secondary)]/20 border border-[var(--theme-btn-secondary)]/40 text-[var(--theme-on-dark-accent)] text-[11px] font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>কাস্টমাইজড কম্বো অফার · Fixed Price</span>
           </div>
@@ -296,45 +296,45 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
           <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">{combo.name}</h1>
 
           {combo.description && (
-            <p className="text-xs sm:text-sm text-[#D8D2C9] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--theme-border-strong)] leading-relaxed">
               {combo.description}
             </p>
           )}
 
           <div className="flex flex-wrap items-baseline gap-3 pt-1">
             <div>
-              <span className="text-[11px] text-[#C5C0B9] block">নির্ধারিত কম্বো মূল্য</span>
-              <span className="text-2xl sm:text-3xl font-extrabold font-mono-num text-[#F2A48E]">
+              <span className="text-[11px] text-[var(--theme-sidebar-text-muted)] block">নির্ধারিত কম্বো মূল্য</span>
+              <span className="text-2xl sm:text-3xl font-extrabold font-mono-num text-[var(--theme-on-dark-accent)]">
                 {formatBDT(combo.fixedPrice)}
               </span>
             </div>
             {savings > 0 && (
               <div className="text-xs">
-                <span className="line-through text-[#C5C0B9] font-mono-num block">
+                <span className="line-through text-[var(--theme-sidebar-text-muted)] font-mono-num block">
                   আলাদা নিলে: {formatBDT(referenceValue)}
                 </span>
-                <span className="text-[#C84B31] font-bold">
+                <span className="text-[var(--theme-badge)] font-bold">
                   আপনার সাশ্রয়: {formatBDT(savings)}!
                 </span>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-[#C5C0B9]">
-            <Calendar className="w-3.5 h-3.5 text-[#F2A48E]" />
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--theme-sidebar-text-muted)]">
+            <Calendar className="w-3.5 h-3.5 text-[var(--theme-on-dark-accent)]" />
             <span>{formatComboValidityBn(combo)}</span>
           </div>
         </div>
       </section>
 
       {/* Live Sticky Selection Progress Bar */}
-      <section className="sticky top-[62px] z-30 rounded-2xl bg-white/95 backdrop-blur border border-[#D8D2C9] shadow-sm p-3 sm:p-4 space-y-2.5">
+      <section className="sticky top-[62px] z-30 rounded-2xl bg-white/95 backdrop-blur border border-[var(--theme-border-strong)] shadow-sm p-3 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs sm:text-sm font-bold text-[#202020] flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-[#202020]" />
+          <div className="text-xs sm:text-sm font-bold text-[var(--theme-heading)] flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-[var(--theme-heading)]" />
             <span>
               আপনার কম্বো নির্বাচন:{' '}
-              <span className="font-mono-num text-[#202020]">
+              <span className="font-mono-num text-[var(--theme-heading)]">
                 {progress.completedRequiredItems}/{progress.totalRequiredItems}
               </span>
             </span>
@@ -342,7 +342,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
           <span
             className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
               progress.allRequiredComplete
-                ? 'bg-[#F9EAE5] text-[#202020]'
+                ? 'bg-[var(--theme-accent-soft)] text-[var(--theme-heading)]'
                 : 'bg-amber-50 text-amber-800'
             }`}
           >
@@ -358,14 +358,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               key={cp.slot.id}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                 cp.isComplete && (!cp.slot.required ? cp.selectedCount > 0 : true)
-                  ? 'bg-[#202020] text-white border-[#C84B31]'
+                  ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
                   : cp.missingVariantCount > 0
                     ? 'bg-rose-50 text-rose-800 border-rose-300'
-                    : 'bg-[#F1EFEA] text-[#292929] border-[#E5E1DA]'
+                    : 'bg-[var(--theme-bg-soft)] text-[var(--theme-text-primary)] border-[var(--theme-border)]'
               }`}
             >
               {cp.isComplete && cp.selectedCount >= (cp.slot.required ? cp.requiredCount : 1) && (
-                <Check className="w-3 h-3 text-[#C84B31]" />
+                <Check className="w-3 h-3 text-[var(--theme-badge)]" />
               )}
               <span>{cp.slot.name}:</span>
               <span className="font-mono-num">
@@ -396,15 +396,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
           return (
             <section
               key={slot.id}
-              className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-4"
+              className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F1EFEA]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--theme-bg-soft)]">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-lg bg-[#202020] text-[#F2A48E] text-xs font-extrabold font-mono-num flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-[var(--theme-btn-primary)] text-[var(--theme-on-dark-accent)] text-xs font-extrabold font-mono-num flex items-center justify-center shrink-0">
                     {slotIdx + 1}
                   </span>
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#202020] flex items-center gap-2 flex-wrap">
+                    <h2 className="text-sm sm:text-base font-bold text-[var(--theme-heading)] flex items-center gap-2 flex-wrap">
                       <span>{slot.name}</span>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -416,7 +416,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                         {slot.required ? 'বাধ্যতামূলক' : 'ঐচ্ছিক'}
                       </span>
                     </h2>
-                    <p className="text-[11px] text-[#68645F]">
+                    <p className="text-[11px] text-[var(--theme-text-secondary)]">
                       {requiredCount === 1
                         ? 'এই ক্যাটাগরি থেকে যেকোনো ১টি পণ্য নির্বাচন করুন (চাইলে পরিবর্তন করা যাবে)'
                         : `এই ক্যাটাগরি থেকে ${requiredCount}টি পণ্য নির্বাচন করুন`}
@@ -427,8 +427,8 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 <span
                   className={`text-xs font-mono-num font-bold px-3 py-1 rounded-xl ${
                     cp.isComplete && cp.selectedCount === requiredCount
-                      ? 'bg-[#F9EAE5] text-[#202020]'
-                      : 'bg-[#F1EFEA] text-[#68645F]'
+                      ? 'bg-[var(--theme-accent-soft)] text-[var(--theme-heading)]'
+                      : 'bg-[var(--theme-bg-soft)] text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   নির্বাচিত: {selectedCount}/{requiredCount}
@@ -436,7 +436,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               </div>
 
               {slotProducts.length === 0 ? (
-                <div className="rounded-xl bg-[#F8F7F4] border border-dashed border-[#D8D2C9] p-6 text-center text-xs text-[#68645F]">
+                <div className="rounded-xl bg-[var(--theme-bg)] border border-dashed border-[var(--theme-border-strong)] p-6 text-center text-xs text-[var(--theme-text-secondary)]">
                   এই ক্যাটাগরিতে বর্তমানে কোনো সক্রিয় পণ্য উপলব্ধ নেই।
                 </div>
               ) : (
@@ -468,15 +468,15 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                         className={`rounded-2xl border overflow-hidden flex flex-col transition ${
                           isSelected
                             ? variantValid
-                              ? 'border-[#C84B31] ring-2 ring-[#C84B31]/20 bg-[#F1EFEA]'
+                              ? 'border-[var(--theme-btn-secondary)] ring-2 ring-[var(--theme-btn-secondary)]/20 bg-[var(--theme-bg-soft)]'
                               : 'border-rose-400 ring-2 ring-rose-200 bg-rose-50/40'
                             : disabled
-                              ? 'border-[#E5E1DA] bg-[#F8F7F4] opacity-65'
-                              : 'border-[#E5E1DA] bg-white hover:border-[#C84B31]/60'
+                              ? 'border-[var(--theme-border)] bg-[var(--theme-bg)] opacity-65'
+                              : 'border-[var(--theme-border)] bg-white hover:border-[var(--theme-btn-secondary)]/60'
                         }`}
                       >
                         {/* Product Image + Gallery trigger */}
-                        <div className="relative aspect-[4/3] bg-[#F1EFEA] overflow-hidden">
+                        <div className="relative aspect-[4/3] bg-[var(--theme-bg-soft)] overflow-hidden">
                           {product.imageDataUrl ? (
                             <img
                               src={product.imageDataUrl}
@@ -485,7 +485,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                               className="w-full h-full object-cover object-center cursor-zoom-in"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[#89847D]">
+                            <div className="w-full h-full flex items-center justify-center text-[var(--theme-text-muted)]">
                               <Package className="w-8 h-8" />
                             </div>
                           )}
@@ -496,28 +496,28 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                             </span>
                           )}
                           {isSelected && (
-                            <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#202020] text-white flex items-center justify-center shadow">
-                              <Check className="w-3.5 h-3.5 text-[#C84B31]" />
+                            <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--theme-btn-primary)] text-white flex items-center justify-center shadow">
+                              <Check className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
                             </span>
                           )}
                         </div>
 
                         <div className="p-2.5 sm:p-3 flex-1 flex flex-col gap-2">
                           <div>
-                            <h3 className="text-xs font-bold text-[#202020] line-clamp-2 leading-snug">
+                            <h3 className="text-xs font-bold text-[var(--theme-heading)] line-clamp-2 leading-snug">
                               {product.name}
                             </h3>
-                            <p className="text-[10px] text-[#68645F] font-mono-num mt-0.5">
+                            <p className="text-[10px] text-[var(--theme-text-secondary)] font-mono-num mt-0.5">
                               কোড: {product.code}
                             </p>
                           </div>
 
                           {/* Color & Size Selector (Shown when selected) */}
                           {isSelected && selectedEntry && structured && (
-                            <div className="space-y-2 pt-1.5 border-t border-[#D8D2C9]">
+                            <div className="space-y-2 pt-1.5 border-t border-[var(--theme-border-strong)]">
                               {hasStructuredSizes(product) && sizes.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-bold text-[#292929]">
+                                  <span className="text-[10px] font-bold text-[var(--theme-text-primary)]">
                                     Size:
                                   </span>
                                   <div className="flex flex-wrap gap-1">
@@ -540,10 +540,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                                           }}
                                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                             active
-                                              ? 'bg-[#202020] text-white border-[#C84B31]'
+                                              ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
                                               : out
                                                 ? 'bg-slate-100 text-slate-400 border-slate-200 line-through cursor-not-allowed'
-                                                : 'bg-white text-[#202020] border-[#D8D2C9] hover:border-[#C84B31]'
+                                                : 'bg-white text-[var(--theme-heading)] border-[var(--theme-border-strong)] hover:border-[var(--theme-btn-secondary)]'
                                           }`}
                                         >
                                           {s}
@@ -556,7 +556,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
 
                               {hasStructuredColors(product) && colorsForSelectedSize.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-bold text-[#292929]">
+                                  <span className="text-[10px] font-bold text-[var(--theme-text-primary)]">
                                     Color:
                                   </span>
                                   <div className="flex flex-wrap gap-1">
@@ -578,10 +578,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                                           }
                                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                             active
-                                              ? 'bg-[#202020] text-white border-[#C84B31]'
+                                              ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
                                               : out
                                                 ? 'bg-slate-100 text-slate-400 border-slate-200 line-through cursor-not-allowed'
-                                                : 'bg-white text-[#202020] border-[#D8D2C9] hover:border-[#C84B31]'
+                                                : 'bg-white text-[var(--theme-heading)] border-[var(--theme-border-strong)] hover:border-[var(--theme-btn-secondary)]'
                                           }`}
                                         >
                                           {color}
@@ -607,14 +607,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                             onClick={() => handleToggleProduct(slot, product)}
                             className={`mt-auto min-h-[36px] w-full rounded-xl text-[11px] font-bold transition cursor-pointer ${
                               isSelected
-                                ? 'bg-[#202020] text-white hover:bg-[#34312F]'
+                                ? 'bg-[var(--theme-btn-primary)] text-white hover:bg-[var(--theme-btn-primary-hover)]'
                                 : !inStock
                                   ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                                   : limitReached
                                     ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
                                     : requiredCount === 1 && selectedCount === 1
-                                      ? 'bg-[#F9EAE5] border border-[#C84B31]/30 text-[#202020] hover:bg-[#F1EFEA]'
-                                      : 'bg-white border border-[#C84B31] text-[#202020] hover:bg-[#A93B26] hover:text-white'
+                                      ? 'bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]/30 text-[var(--theme-heading)] hover:bg-[var(--theme-bg-soft)]'
+                                      : 'bg-white border border-[var(--theme-btn-secondary)] text-[var(--theme-heading)] hover:bg-[var(--theme-btn-secondary-hover)] hover:text-white'
                             }`}
                           >
                             {isSelected
@@ -639,13 +639,13 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
       </div>
 
       {/* Bottom Fixed Combo Order Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#D8D2C9] shadow-[0_-4px_20px_rgba(32,32,32,0.08)]">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[var(--theme-border-strong)] shadow-[0_-4px_20px_rgba(32,37,34,0.08)]">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10.5px] font-semibold text-[#68645F] block">
+            <span className="text-[10.5px] font-semibold text-[var(--theme-text-secondary)] block">
               Fixed Combo Price (অপরিবর্তনীয়)
             </span>
-            <span className="text-lg sm:text-xl font-extrabold font-mono-num text-[#202020]">
+            <span className="text-lg sm:text-xl font-extrabold font-mono-num text-[var(--theme-heading)]">
               {formatBDT(combo.fixedPrice)}
             </span>
           </div>
@@ -654,9 +654,9 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             type="button"
             disabled={!progress.allRequiredComplete}
             onClick={handleOpenCheckout}
-            className="min-h-[44px] px-5 sm:px-7 rounded-xl bg-[#202020] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#34312F] disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer"
+            className="min-h-[44px] px-5 sm:px-7 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#F2A48E]" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />
             <span>
               {progress.allRequiredComplete
                 ? 'Order Now (অর্ডার করুন)'
@@ -673,7 +673,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             <button
               type="button"
               onClick={() => setGalleryProduct(null)}
-              className="w-8 h-8 rounded-full bg-[#F1EFEA] flex items-center justify-center absolute right-3 top-3 z-10 cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[var(--theme-bg-soft)] flex items-center justify-center absolute right-3 top-3 z-10 cursor-pointer"
               aria-label="বন্ধ করুন"
             >
               <X className="w-4 h-4" />
@@ -682,9 +682,9 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
               product={galleryProduct}
             />
             <div>
-              <h3 className="text-sm font-bold text-[#202020]">{galleryProduct.name}</h3>
+              <h3 className="text-sm font-bold text-[var(--theme-heading)]">{galleryProduct.name}</h3>
               {galleryProduct.description && (
-                <p className="text-xs text-[#68645F] mt-1">{galleryProduct.description}</p>
+                <p className="text-xs text-[var(--theme-text-secondary)] mt-1">{galleryProduct.description}</p>
               )}
             </div>
           </div>
@@ -698,24 +698,24 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             onSubmit={handlePlaceComboOrder}
             className="bg-white rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[92dvh] overflow-y-auto p-5 space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E1DA]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--theme-border)]">
               <div>
-                <h3 className="text-base font-bold text-[#202020]">কম্বো অর্ডার সম্পন্ন করুন</h3>
-                <p className="text-[11px] text-[#68645F]">{combo.name}</p>
+                <h3 className="text-base font-bold text-[var(--theme-heading)]">কম্বো অর্ডার সম্পন্ন করুন</h3>
+                <p className="text-[11px] text-[var(--theme-text-secondary)]">{combo.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#F1EFEA] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[var(--theme-bg-soft)] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Selected Items Summary */}
-            <div className="rounded-2xl bg-[#F1EFEA] border border-[#D8D2C9] p-3 space-y-1.5">
-              <p className="text-[11px] font-bold text-[#202020]">আপনার নির্বাচিত পণ্যসমূহ:</p>
-              <div className="divide-y divide-[#E5E1DA] text-xs">
+            <div className="rounded-2xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] p-3 space-y-1.5">
+              <p className="text-[11px] font-bold text-[var(--theme-heading)]">আপনার নির্বাচিত পণ্যসমূহ:</p>
+              <div className="divide-y divide-[var(--theme-border)] text-xs">
                 {progress.categories.map((cp) =>
                   (selections[cp.slot.id] ?? []).map((entry, idx) => {
                     const p = productsById.get(entry.productId);
@@ -725,10 +725,10 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                         className="py-1.5 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <span className="font-bold text-[#202020]">{cp.slot.name}:</span>{' '}
-                          <span className="font-semibold text-[#202020]">{p?.name}</span>
+                          <span className="font-bold text-[var(--theme-heading)]">{cp.slot.name}:</span>{' '}
+                          <span className="font-semibold text-[var(--theme-heading)]">{p?.name}</span>
                         </div>
-                        <span className="text-[10.5px] text-[#68645F] shrink-0">
+                        <span className="text-[10.5px] text-[var(--theme-text-secondary)] shrink-0">
                           {[entry.selectedColor, entry.selectedSize].filter(Boolean).join(' / ') || 'স্ট্যান্ডার্ড'}
                         </span>
                       </div>
@@ -741,7 +741,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             {/* Customer Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-[#292929] flex items-center gap-1 mb-1">
+                <label className="text-[11px] font-bold text-[var(--theme-text-primary)] flex items-center gap-1 mb-1">
                   <User className="w-3 h-3" /> আপনার নাম *
                 </label>
                 <input
@@ -749,11 +749,11 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#292929] mb-1 block">
+                <label className="text-[11px] font-bold text-[var(--theme-text-primary)] mb-1 block">
                   মোবাইল নম্বর *
                 </label>
                 <input
@@ -761,7 +761,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-mono-num focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
             </div>
@@ -769,14 +769,14 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             {/* Delivery Destination & Address */}
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold text-[#292929] flex items-center gap-1 mb-1">
+                <label className="text-[11px] font-bold text-[var(--theme-text-primary)] flex items-center gap-1 mb-1">
                   <MapPin className="w-3 h-3" /> ডেলিভারি এলাকা *
                 </label>
                 <select
                   required
                   value={deliveryDestinationId}
                   onChange={(e) => setDeliveryDestinationId(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs bg-white focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs bg-[var(--theme-input-bg)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 >
                   {deliveryOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -793,7 +793,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="জেলা *"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
                 <input
                   type="text"
@@ -801,7 +801,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="উপজেলা/থানা *"
                   value={upazila}
                   onChange={(e) => setUpazila(e.target.value)}
-                  className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
                 <input
                   type="text"
@@ -809,7 +809,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                   placeholder="গ্রাম/এলাকা *"
                   value={villageArea}
                   onChange={(e) => setVillageArea(e.target.value)}
-                  className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
 
@@ -818,7 +818,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 placeholder="বিস্তারিত ঠিকানা (বাসা/রোড/ল্যান্ডমার্ক)"
                 value={fullAddress}
                 onChange={(e) => setFullAddress(e.target.value)}
-                className="w-full rounded-xl border border-[#D8D2C9] p-2.5 text-xs focus:outline-none focus:border-[#C84B31]"
+                className="w-full rounded-xl border border-[var(--theme-border-strong)] p-2.5 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
 
               <input
@@ -826,25 +826,25 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
                 placeholder="অতিরিক্ত নোট (ঐচ্ছিক)"
                 value={customerNote}
                 onChange={(e) => setCustomerNote(e.target.value)}
-                className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-xs focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
             </div>
 
             {/* Locked Fixed Price Breakdown */}
-            <div className="rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-3.5 text-xs space-y-1.5">
+            <div className="rounded-2xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3.5 text-xs space-y-1.5">
               <div className="flex justify-between font-semibold">
-                <span className="text-[#68645F]">Fixed Combo Price:</span>
-                <span className="font-mono-num text-[#202020]">{formatBDT(combo.fixedPrice)}</span>
+                <span className="text-[var(--theme-text-secondary)]">Fixed Combo Price:</span>
+                <span className="font-mono-num text-[var(--theme-heading)]">{formatBDT(combo.fixedPrice)}</span>
               </div>
               <div className="flex justify-between font-semibold">
-                <span className="text-[#68645F]">ডেলিভারি চার্জ:</span>
-                <span className="font-mono-num text-[#202020]">{formatBDT(deliveryCharge)}</span>
+                <span className="text-[var(--theme-text-secondary)]">ডেলিভারি চার্জ:</span>
+                <span className="font-mono-num text-[var(--theme-heading)]">{formatBDT(deliveryCharge)}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-[#E5E1DA] text-sm font-extrabold text-[#202020]">
+              <div className="flex justify-between pt-2 border-t border-[var(--theme-border)] text-sm font-extrabold text-[var(--theme-heading)]">
                 <span>সর্বমোট (Cash on Delivery):</span>
                 <span className="font-mono-num">{formatBDT(grandTotal)}</span>
               </div>
-              <div className="flex items-center gap-1.5 text-[10.5px] text-[#202020] pt-1">
+              <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--theme-heading)] pt-1">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>অর্ডার কনফার্ম হলে স্টক স্বয়ংক্রিয়ভাবে আপডেট হবে।</span>
               </div>
@@ -859,7 +859,7 @@ export const ComboCustomizationPage: React.FC<ComboCustomizationPageProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[46px] rounded-xl bg-[#202020] text-white text-sm font-bold hover:bg-[#34312F] disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[var(--theme-btn-primary)] text-white text-sm font-bold hover:bg-[var(--theme-btn-primary-hover)] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'অর্ডার জমা হচ্ছে...' : `অর্ডার কনফার্ম করুন (${formatBDT(grandTotal)})`}
             </button>

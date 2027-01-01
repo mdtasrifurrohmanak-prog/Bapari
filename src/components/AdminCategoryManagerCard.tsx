@@ -229,21 +229,21 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F9EAE5] text-[#202020] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-[#202020]">
+            <h3 className="text-sm sm:text-base font-bold text-[var(--theme-heading)]">
               হোমপেজ ক্যাটাগরি ম্যানেজমেন্ট
             </h3>
-            <p className="text-xs text-[#68645F] mt-0.5">
+            <p className="text-xs text-[var(--theme-text-secondary)] mt-0.5">
               নতুন ক্যাটাগরি যোগ করুন, বাংলা ও ইংরেজি নাম দিন, পূর্ণ-কার্ড ছবি আপলোড করুন এবং অবস্থান পরিবর্তন করুন।
             </p>
           </div>
         </div>
-        <span className="text-xs font-mono-num font-bold text-[#202020] bg-[#F9EAE5] px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-center">
+        <span className="text-xs font-mono-num font-bold text-[var(--theme-heading)] bg-[var(--theme-accent-soft)] px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-center">
           মোট: {displayList.length}টি ক্যাটাগরি
         </span>
       </div>
@@ -272,7 +272,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
         </div>
       )}
       {successMsg && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-2.5 text-xs font-semibold text-[#166534] flex items-center gap-2">
+        <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-4 py-2.5 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -281,19 +281,19 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
       {/* Add New Category Form */}
       <form
         onSubmit={handleCreate}
-        className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-4"
+        className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h4 className="text-sm font-bold text-[#202020] flex items-center gap-1.5">
-            <Plus className="w-4 h-4 text-[#202020]" />
+          <h4 className="text-sm font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+            <Plus className="w-4 h-4 text-[var(--theme-heading)]" />
             <span>নতুন ক্যাটাগরি যুক্ত করুন</span>
           </h4>
-          <div className="inline-flex rounded-lg border border-[#D8D2C9] overflow-hidden text-[11px] font-bold">
+          <div className="inline-flex rounded-lg border border-[var(--theme-border-strong)] overflow-hidden text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setPreviewLang('bn')}
               className={`px-2.5 py-1 cursor-pointer ${
-                previewLang === 'bn' ? 'bg-[#202020] text-white' : 'bg-white text-[#68645F]'
+                previewLang === 'bn' ? 'bg-[var(--theme-btn-primary)] text-white' : 'bg-white text-[var(--theme-text-secondary)]'
               }`}
             >
               বাংলা প্রিভিউ
@@ -302,7 +302,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
               type="button"
               onClick={() => setPreviewLang('en')}
               className={`px-2.5 py-1 cursor-pointer ${
-                previewLang === 'en' ? 'bg-[#202020] text-white' : 'bg-white text-[#68645F]'
+                previewLang === 'en' ? 'bg-[var(--theme-btn-primary)] text-white' : 'bg-white text-[var(--theme-text-secondary)]'
               }`}
             >
               EN Preview
@@ -314,7 +314,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#292929] mb-1">
+                <label className="block text-xs font-semibold text-[var(--theme-text-primary)] mb-1">
                   বাংলা নাম (যেমন: বেল্ট, ঘড়ি)
                 </label>
                 <input
@@ -323,11 +323,11 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                   value={newNameBn}
                   onChange={(e) => setNewNameBn(e.target.value)}
                   placeholder="যেমন: জুতা / বেল্ট"
-                  className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#292929] mb-1">
+                <label className="block text-xs font-semibold text-[var(--theme-text-primary)] mb-1">
                   ইংরেজি নাম (যেমন: Belt, Watch)
                 </label>
                 <input
@@ -336,13 +336,13 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                   value={newNameEn}
                   onChange={(e) => setNewNameEn(e.target.value)}
                   placeholder="e.g. Shoes / Belt"
-                  className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] px-3 text-sm focus:outline-none focus:border-[#C84B31]"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <label className="min-h-[42px] px-4 rounded-xl border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] text-xs font-bold inline-flex items-center gap-2 hover:bg-[#F1EFEA] cursor-pointer transition">
+              <label className="min-h-[42px] px-4 rounded-xl border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--theme-bg-soft)] cursor-pointer transition">
                 <ImagePlus className="w-4 h-4" />
                 <span>{uploadingNew ? 'প্রসেস হচ্ছে...' : newImageDataUrl ? 'ছবি পরিবর্তন করুন' : 'ক্যাটাগরির ছবি আপলোড করুন'}</span>
                 <input
@@ -354,28 +354,28 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#292929] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--theme-text-primary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newActive}
                   onChange={(e) => setNewActive(e.target.checked)}
-                  className="w-4 h-4 accent-[#202020]"
+                  className="w-4 h-4 accent-[var(--theme-btn-primary)]"
                 />
                 <span>কাস্টমার সাইটে দেখান</span>
               </label>
             </div>
 
-            <p className="text-[11px] text-[#68645F]">
+            <p className="text-[11px] text-[var(--theme-text-secondary)]">
               যেকোনো একটি ভাষার নাম না দেওয়া থাকলে অন্য ভাষার নাম দেখানো হবে। ছবি স্বয়ংক্রিয়ভাবে কম্প্রেস হয়ে Firebase Spark Free Plan-এর সীমার ভেতর সংরক্ষিত হয়।
             </p>
           </div>
 
           {/* Live Exact-Proportion Card Preview */}
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-semibold text-[#68645F] text-center">
+            <span className="block text-[11px] font-semibold text-[var(--theme-text-secondary)] text-center">
               কার্ড প্রিভিউ
             </span>
-            <div className="relative overflow-hidden rounded-2xl w-full h-[112px] bg-[#202020] border border-[#E5E1DA] shadow-xs mx-auto max-w-[160px]">
+            <div className="relative overflow-hidden rounded-2xl w-full h-[112px] bg-[var(--theme-btn-primary)] border border-[var(--theme-border)] shadow-xs mx-auto max-w-[160px]">
               {newImageDataUrl ? (
                 <img
                   src={newImageDataUrl}
@@ -383,7 +383,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                   className="absolute inset-0 w-full h-full object-cover object-center"
                 />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-[#C5C0B9] text-[11px] gap-1 px-2 text-center">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-[var(--theme-sidebar-text-muted)] text-[11px] gap-1 px-2 text-center">
                   <ImagePlus className="w-5 h-5" />
                   <span>ছবি আপলোড করুন</span>
                 </div>
@@ -411,7 +411,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
           <button
             type="submit"
             disabled={savingNew || uploadingNew}
-            className="min-h-[42px] px-5 rounded-xl bg-[#202020] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#34312F] disabled:opacity-60 cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] disabled:opacity-60 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{savingNew ? 'সংরক্ষণ হচ্ছে...' : 'ক্যাটাগরি যোগ করুন'}</span>
@@ -420,10 +420,10 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
       </form>
 
       {/* Existing Categories List */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 space-y-3">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm font-bold text-[#202020]">বিদ্যমান ক্যাটাগরি তালিকা ও ক্রম</h4>
-          <span className="text-[11px] text-[#68645F]">উপর/নিচ তীর দিয়ে Slider-এর অবস্থান বদলান</span>
+          <h4 className="text-sm font-bold text-[var(--theme-heading)]">বিদ্যমান ক্যাটাগরি তালিকা ও ক্রম</h4>
+          <span className="text-[11px] text-[var(--theme-text-secondary)]">উপর/নিচ তীর দিয়ে Slider-এর অবস্থান বদলান</span>
         </div>
 
         <div className="space-y-2.5">
@@ -437,14 +437,14 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                 key={cat.id}
                 className={`rounded-2xl border p-3 transition ${
                   cat.active === false
-                    ? 'bg-[#F8F7F4] border-[#D8D2C9] opacity-80'
-                    : 'bg-[#F8F7F4] border-[#E5E1DA]'
+                    ? 'bg-[var(--theme-bg)] border-[var(--theme-border-strong)] opacity-80'
+                    : 'bg-[var(--theme-bg)] border-[var(--theme-border)]'
                 }`}
               >
                 {isEditing ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3 items-center">
-                      <div className="relative overflow-hidden rounded-xl h-[86px] w-full sm:w-[120px] bg-[#202020] border border-[#E5E1DA]">
+                      <div className="relative overflow-hidden rounded-xl h-[86px] w-full sm:w-[120px] bg-[var(--theme-btn-primary)] border border-[var(--theme-border)]">
                         <img
                           src={resolveCategoryImageSrc(editImageDataUrl)}
                           alt="Edit preview"
@@ -466,7 +466,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
+                          <label className="block text-[11px] font-semibold text-[var(--theme-text-secondary)] mb-1">
                             বাংলা নাম
                           </label>
                           <input
@@ -474,11 +474,11 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                             maxLength={80}
                             value={editNameBn}
                             onChange={(e) => setEditNameBn(e.target.value)}
-                            className="w-full min-h-[38px] rounded-lg border border-[#D8D2C9] px-2.5 text-xs bg-white"
+                            className="w-full min-h-[38px] rounded-lg border border-[var(--theme-border-strong)] px-2.5 text-xs bg-[var(--theme-input-bg)]"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
+                          <label className="block text-[11px] font-semibold text-[var(--theme-text-secondary)] mb-1">
                             ইংরেজি নাম
                           </label>
                           <input
@@ -486,11 +486,11 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                             maxLength={80}
                             value={editNameEn}
                             onChange={(e) => setEditNameEn(e.target.value)}
-                            className="w-full min-h-[38px] rounded-lg border border-[#D8D2C9] px-2.5 text-xs bg-white"
+                            className="w-full min-h-[38px] rounded-lg border border-[var(--theme-border-strong)] px-2.5 text-xs bg-[var(--theme-input-bg)]"
                           />
                         </div>
                         <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-                          <label className="min-h-[34px] px-3 rounded-lg border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F1EFEA]">
+                          <label className="min-h-[34px] px-3 rounded-lg border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--theme-bg-soft)]">
                             <ImagePlus className="w-3.5 h-3.5" />
                             <span>{uploadingEdit ? 'প্রসেস হচ্ছে...' : 'ছবি পরিবর্তন করুন'}</span>
                             <input
@@ -501,12 +501,12 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                               disabled={uploadingEdit}
                             />
                           </label>
-                          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#292929] cursor-pointer">
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--theme-text-primary)] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={editActive}
                               onChange={(e) => setEditActive(e.target.checked)}
-                              className="w-3.5 h-3.5 accent-[#202020]"
+                              className="w-3.5 h-3.5 accent-[var(--theme-btn-primary)]"
                             />
                             <span>সক্রিয়</span>
                           </label>
@@ -518,7 +518,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="min-h-[36px] px-3 rounded-lg border border-[#D8D2C9] bg-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[36px] px-3 rounded-lg border border-[var(--theme-border-strong)] bg-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>বাতিল</span>
@@ -527,7 +527,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         type="button"
                         onClick={() => handleSaveEdit(cat.id)}
                         disabled={savingEdit || uploadingEdit}
-                        className="min-h-[36px] px-4 rounded-lg bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
+                        className="min-h-[36px] px-4 rounded-lg bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>{savingEdit ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>
@@ -537,7 +537,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                 ) : (
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
                     {/* Thumbnail Preview */}
-                    <div className="relative overflow-hidden rounded-xl w-[84px] h-[64px] shrink-0 bg-[#202020] border border-[#E5E1DA]">
+                    <div className="relative overflow-hidden rounded-xl w-[84px] h-[64px] shrink-0 bg-[var(--theme-btn-primary)] border border-[var(--theme-border)]">
                       <img
                         src={resolveCategoryImageSrc(cat.imageDataUrl)}
                         alt={cat.nameEn || cat.nameBn}
@@ -554,21 +554,21 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                     {/* Names & Status */}
                     <div className="flex-1 min-w-[140px]">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span data-no-translate="true" className="text-sm font-bold text-[#202020]">
+                        <span data-no-translate="true" className="text-sm font-bold text-[var(--theme-heading)]">
                           {cat.nameBn || '—'}
                         </span>
-                        <span className="text-xs text-[#68645F]">/</span>
-                        <span data-no-translate="true" className="text-xs font-semibold text-[#202020]">
+                        <span className="text-xs text-[var(--theme-text-secondary)]">/</span>
+                        <span data-no-translate="true" className="text-xs font-semibold text-[var(--theme-heading)]">
                           {cat.nameEn || '—'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap text-[10px] font-bold">
-                        <span className="text-[#68645F] font-mono-num">#{idx + 1}</span>
+                        <span className="text-[var(--theme-text-secondary)] font-mono-num">#{idx + 1}</span>
                         <span
                           className={`px-2 py-0.5 rounded-full ${
                             cat.active === false
                               ? 'bg-slate-200 text-slate-700'
-                              : 'bg-[#F9EAE5] text-[#202020]'
+                              : 'bg-[var(--theme-accent-soft)] text-[var(--theme-heading)]'
                           }`}
                         >
                           {cat.active === false ? 'লুকানো' : 'সক্রিয়'}
@@ -584,7 +584,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         onClick={() => handleMove(idx, -1)}
                         aria-label="উপরে নিন"
                         title="উপরে নিন"
-                        className="w-8 h-8 rounded-lg border border-[#D8D2C9] bg-white text-[#292929] flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40 cursor-pointer"
+                        className="w-8 h-8 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-primary)] flex items-center justify-center hover:bg-[var(--theme-bg-soft)] disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -594,7 +594,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         onClick={() => handleMove(idx, 1)}
                         aria-label="নিচে নিন"
                         title="নিচে নিন"
-                        className="w-8 h-8 rounded-lg border border-[#D8D2C9] bg-white text-[#292929] flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40 cursor-pointer"
+                        className="w-8 h-8 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-primary)] flex items-center justify-center hover:bg-[var(--theme-bg-soft)] disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -604,7 +604,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         onClick={() => handleToggleActive(cat)}
                         aria-label={cat.active === false ? 'দেখান' : 'লুকান'}
                         title={cat.active === false ? 'দেখান' : 'লুকান'}
-                        className="w-8 h-8 rounded-lg border border-[#D8D2C9] bg-white text-[#292929] flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40 cursor-pointer"
+                        className="w-8 h-8 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-primary)] flex items-center justify-center hover:bg-[var(--theme-bg-soft)] disabled:opacity-40 cursor-pointer"
                       >
                         {cat.active === false ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                       </button>
@@ -614,7 +614,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                         onClick={() => startEdit(cat)}
                         aria-label="সম্পাদনা করুন"
                         title="সম্পাদনা করুন"
-                        className="w-8 h-8 rounded-lg border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40 cursor-pointer"
+                        className="w-8 h-8 rounded-lg border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] flex items-center justify-center hover:bg-[var(--theme-bg-soft)] disabled:opacity-40 cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -632,7 +632,7 @@ export const AdminCategoryManagerCard: React.FC<AdminCategoryManagerCardProps> =
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-8 px-2 rounded-lg border border-[#D8D2C9] bg-white text-[11px] font-semibold cursor-pointer"
+                            className="h-8 px-2 rounded-lg border border-[var(--theme-border-strong)] bg-white text-[11px] font-semibold cursor-pointer"
                           >
                             না
                           </button>

@@ -34,18 +34,18 @@ interface ProfitLedgerViewProps {
 
 function getPaymentStatusDisplay(inv: Invoice | undefined, entryStatus: 'active' | 'cancelled') {
   if (entryStatus === 'cancelled' || inv?.status === 'cancelled') {
-    return { label: 'বাতিলকৃত (CANCELLED)', cls: 'text-[#68645F]' };
+    return { label: 'বাতিলকৃত (CANCELLED)', cls: 'text-[var(--theme-text-secondary)]' };
   }
   if (!inv) {
-    return { label: 'অজানা', cls: 'text-[#68645F]' };
+    return { label: 'অজানা', cls: 'text-[var(--theme-text-secondary)]' };
   }
   if (inv.status === 'paid') {
-    return { label: 'পরিশোধিত (PAID)', cls: 'text-[#166534]' };
+    return { label: 'পরিশোধিত (PAID)', cls: 'text-[var(--theme-success)]' };
   }
   if (inv.status === 'partial') {
-    return { label: 'আংশিক পরিশোধিত (PARTIAL)', cls: 'text-[#92400E]' };
+    return { label: 'আংশিক পরিশোধিত (PARTIAL)', cls: 'text-[var(--theme-warning)]' };
   }
-  return { label: 'অপরিশোধিত (UNPAID)', cls: 'text-[#B42318]' };
+  return { label: 'অপরিশোধিত (UNPAID)', cls: 'text-[var(--theme-error)]' };
 }
 
 export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
@@ -245,14 +245,14 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Filters */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#A93B26]">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--theme-accent-soft-text)]">
               <Lock className="w-3.5 h-3.5" />
               <span>শুধুমাত্র অ্যাডমিন — গোপনীয় হিসাব</span>
             </div>
-            <h2 className="text-lg font-bold text-[#202020] mt-0.5">
+            <h2 className="text-lg font-bold text-[var(--theme-heading)] mt-0.5">
               বিক্রয় ও লাভ-ক্ষতি খতিয়ান (Sales &amp; Profit Ledger)
             </h2>
           </div>
@@ -260,7 +260,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
           <button
             type="button"
             onClick={() => exportProfitLedgerCsv(filtered)}
-            className="min-h-[42px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F] whitespace-nowrap"
+            className="min-h-[42px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] whitespace-nowrap"
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>CSV এক্সপোর্ট</span>
@@ -269,7 +269,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
 
         {/* Date & Month Period Switcher */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap p-1 rounded-xl bg-[#F1EFEA] border border-[#E5E1DA]">
+          <div className="flex flex-wrap p-1 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)]">
             {[
               { id: 'all', label: 'সর্বমোট' },
               { id: 'daily', label: 'দৈনিক' },
@@ -281,7 +281,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                 type="button"
                 onClick={() => setPeriodMode(tab.id as typeof periodMode)}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap ${
-                  periodMode === tab.id ? 'bg-[#202020] text-white' : 'text-[#68645F]'
+                  periodMode === tab.id ? 'bg-[var(--theme-btn-primary)] text-white' : 'text-[var(--theme-text-secondary)]'
                 }`}
               >
                 {tab.label}
@@ -295,7 +295,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
               aria-label="তারিখ নির্বাচন"
               value={filterDate}
               onChange={(e) => setFilterDate(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-semibold"
+              className="min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-semibold"
             />
           )}
 
@@ -306,15 +306,15 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                 aria-label="শুরুর তারিখ"
                 value={filterFromDate}
                 onChange={(e) => setFilterFromDate(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-semibold"
+                className="min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-semibold"
               />
-              <span className="text-xs text-[#68645F] font-semibold">থেকে</span>
+              <span className="text-xs text-[var(--theme-text-secondary)] font-semibold">থেকে</span>
               <input
                 type="date"
                 aria-label="শেষের তারিখ"
                 value={filterToDate}
                 onChange={(e) => setFilterToDate(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-semibold"
+                className="min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-xs font-semibold"
               />
             </div>
           )}
@@ -325,7 +325,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                 aria-label="মাস নির্বাচন"
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(Number(e.target.value))}
-                className="min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-xs font-semibold"
+                className="min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-xs font-semibold"
               >
                 {BENGALI_MONTHS.map((m, i) => (
                   <option key={m} value={i + 1}>
@@ -337,7 +337,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                 aria-label="বছর নির্বাচন"
                 value={filterYear}
                 onChange={(e) => setFilterYear(Number(e.target.value))}
-                className="min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-xs font-semibold font-mono-num"
+                className="min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-xs font-semibold font-mono-num"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -348,12 +348,12 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
             </div>
           )}
 
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#68645F] ml-auto cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-secondary)] ml-auto cursor-pointer">
             <input
               type="checkbox"
               checked={includeCancelled}
               onChange={(e) => setIncludeCancelled(e.target.checked)}
-              className="h-4 w-4 accent-[#202020]"
+              className="h-4 w-4 accent-[var(--theme-btn-primary)]"
             />
             <span>বাতিলকৃত দেখান</span>
           </label>
@@ -365,7 +365,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
             aria-label="পণ্য অনুযায়ী ফিল্টার"
             value={selectedProductKey}
             onChange={(e) => setSelectedProductKey(e.target.value)}
-            className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020]"
+            className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-semibold text-[var(--theme-heading)]"
           >
             <option value="all">সব পণ্য ({productFilterOptions.length})</option>
             {productFilterOptions.map((opt) => (
@@ -379,7 +379,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
             aria-label="কাস্টমার অনুযায়ী ফিল্টার"
             value={selectedCustomerKey}
             onChange={(e) => setSelectedCustomerKey(e.target.value)}
-            className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020]"
+            className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3 text-xs font-semibold text-[var(--theme-heading)]"
           >
             <option value="all">সব কাস্টমার ({customerFilterOptions.length})</option>
             {customerFilterOptions.map((opt) => (
@@ -390,20 +390,20 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
           </select>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-[#68645F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               placeholder="ইনভয়েস নং, পণ্যের নাম/কোড, কাস্টমার..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] pl-9 pr-8 text-xs sm:text-sm"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] pl-9 pr-8 text-xs sm:text-sm"
             />
             {searchText && (
               <button
                 type="button"
                 onClick={() => setSearchText('')}
                 aria-label="খোঁজা মুছুন"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68645F]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -418,8 +418,8 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
             onClick={() => setSelectedMainCategory('all')}
             className={`min-h-[36px] px-3.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition ${
               selectedMainCategory === 'all'
-                ? 'bg-[#202020] text-white border-[#C84B31]'
-                : 'bg-[#F8F7F4] text-[#202020] border-[#E5E1DA]'
+                ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                : 'bg-[var(--theme-bg)] text-[var(--theme-heading)] border-[var(--theme-border)]'
             }`}
           >
             সব ক্যাটাগরি
@@ -431,8 +431,8 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
               onClick={() => setSelectedMainCategory(mc.id)}
               className={`min-h-[36px] px-3.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition ${
                 selectedMainCategory === mc.id
-                  ? 'bg-[#202020] text-white border-[#C84B31]'
-                  : 'bg-[#F8F7F4] text-[#202020] border-[#E5E1DA]'
+                  ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                  : 'bg-[var(--theme-bg)] text-[var(--theme-heading)] border-[var(--theme-border)]'
               }`}
             >
               {mc.labelBn} ({mc.labelEn})
@@ -453,15 +453,15 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
               onClick={() => setSelectedMainCategory(isSelected ? 'all' : mc.id)}
               className={`rounded-2xl border p-3.5 text-left transition ${
                 isSelected
-                  ? 'bg-[#202020] text-white border-[#C84B31]'
-                  : 'bg-white text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]/40'
+                  ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
+                  : 'bg-white text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]/40'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold">{getCategoryMeta(mc.id).fullLabel}</span>
                 <span
                   className={`text-[11px] font-semibold tabular-nums ${
-                    isSelected ? 'text-[#F2A48E]' : 'text-[#68645F]'
+                    isSelected ? 'text-[var(--theme-on-dark-accent)]' : 'text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   {st.qty}টি বিক্রি
@@ -472,10 +472,10 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                 <span
                   className={`text-xs font-bold ${
                     isSelected
-                      ? 'text-[#F2A48E]'
+                      ? 'text-[var(--theme-on-dark-accent)]'
                       : st.profit >= 0
-                        ? 'text-[#166534]'
-                        : 'text-[#B42318]'
+                        ? 'text-[var(--theme-success)]'
+                        : 'text-[var(--theme-error)]'
                   }`}
                 >
                   লাভ: {formatBDT(st.profit)}
@@ -488,88 +488,88 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
 
       {/* Compact Profit & Loss Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3">
-          <div className="text-[11px] text-[#68645F]">মোট বিক্রয় (পণ্য)</div>
-          <div className="text-base sm:text-lg font-bold text-[#202020] mt-0.5 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3">
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট বিক্রয় (পণ্য)</div>
+          <div className="text-base sm:text-lg font-bold text-[var(--theme-heading)] mt-0.5 tabular-nums">
             {formatBDT(summary.totalSales)}
           </div>
-          <div className="text-[11px] text-[#68645F]">{summary.totalProductsSold}টি পণ্য</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">{summary.totalProductsSold}টি পণ্য</div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3">
-          <div className="text-[11px] text-[#68645F]">মোট ক্রয়মূল্য</div>
-          <div className="text-base sm:text-lg font-bold text-[#202020] mt-0.5 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3">
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট ক্রয়মূল্য</div>
+          <div className="text-base sm:text-lg font-bold text-[var(--theme-heading)] mt-0.5 tabular-nums">
             {formatBDT(summary.totalPurchaseCost)}
           </div>
-          <div className="text-[11px] text-[#68645F]">রেকর্ড: {filtered.length}টি</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">রেকর্ড: {filtered.length}টি</div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3">
-          <div className="text-[11px] text-[#68645F]">মোট লাভ</div>
-          <div className="text-base sm:text-lg font-bold text-[#166534] mt-0.5 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3">
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট লাভ</div>
+          <div className="text-base sm:text-lg font-bold text-[var(--theme-success)] mt-0.5 tabular-nums">
             {formatBDT(summary.totalProfitOnly)}
           </div>
-          <div className="text-[11px] text-[#68645F]">লাভজনক বিক্রয়</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">লাভজনক বিক্রয়</div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3">
-          <div className="text-[11px] text-[#68645F]">মোট লোকসান</div>
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3">
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট লোকসান</div>
           <div
             className={`text-base sm:text-lg font-bold mt-0.5 tabular-nums ${
-              summary.totalLossOnly > 0 ? 'text-[#B42318]' : 'text-[#68645F]'
+              summary.totalLossOnly > 0 ? 'text-[var(--theme-error)]' : 'text-[var(--theme-text-secondary)]'
             }`}
           >
             {summary.totalLossOnly > 0 ? `-${formatBDT(summary.totalLossOnly)}` : formatBDT(0)}
           </div>
-          <div className="text-[11px] text-[#68645F]">ক্রয়মূল্যের নিচে</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">ক্রয়মূল্যের নিচে</div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3">
-          <div className="text-[11px] text-[#68645F]">মোট ডিসকাউন্ট</div>
-          <div className="text-base sm:text-lg font-bold text-[#92400E] mt-0.5 tabular-nums">
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-3">
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট ডিসকাউন্ট</div>
+          <div className="text-base sm:text-lg font-bold text-[var(--theme-warning)] mt-0.5 tabular-nums">
             {formatBDT(summary.totalDiscounts)}
           </div>
-          <div className="text-[11px] text-[#68645F]">{summary.invoiceCount}টি ইনভয়েস</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">{summary.invoiceCount}টি ইনভয়েস</div>
         </div>
         <div
           className={`rounded-2xl border p-3 ${
             summary.netProfitAfterDiscount >= 0
-              ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+              ? 'bg-[var(--theme-success-bg)] border-[var(--theme-success-border)]'
               : 'bg-rose-50 border-rose-200'
           }`}
         >
-          <div className="text-[11px] font-semibold text-[#202020]">
+          <div className="text-[11px] font-semibold text-[var(--theme-heading)]">
             {summary.netProfitAfterDiscount >= 0 ? 'নিট লাভ' : 'নিট ক্ষতি'}
           </div>
           <div
             className={`text-base sm:text-lg font-bold mt-0.5 tabular-nums ${
-              summary.netProfitAfterDiscount >= 0 ? 'text-[#166534]' : 'text-[#B42318]'
+              summary.netProfitAfterDiscount >= 0 ? 'text-[var(--theme-success)]' : 'text-[var(--theme-error)]'
             }`}
           >
             {formatBDT(summary.netProfitAfterDiscount)}
           </div>
-          <div className="text-[11px] text-[#68645F]">ডিসকাউন্ট ও ক্ষতি বাদে</div>
+          <div className="text-[11px] text-[var(--theme-text-secondary)]">ডিসকাউন্ট ও ক্ষতি বাদে</div>
         </div>
       </div>
 
       {/* Separate Cash Collected vs Outstanding Dues Strip */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[#68645F]">
-          <strong className="text-[#202020]">আদায় ও বকেয়া পৃথক হিসাব:</strong> প্রতিটি সারিতে ক্লিক/ট্যাপ করলে বিস্তারিত ও কাস্টমারের তথ্য দেখাবে।
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[var(--theme-text-secondary)]">
+          <strong className="text-[var(--theme-heading)]">আদায় ও বকেয়া পৃথক হিসাব:</strong> প্রতিটি সারিতে ক্লিক/ট্যাপ করলে বিস্তারিত ও কাস্টমারের তথ্য দেখাবে।
         </span>
         <div className="flex flex-wrap items-center gap-3.5 tabular-nums">
           <span>
-            বিল: <strong className="text-[#202020]">{formatBDT(summary.invoicedGrandTotal)}</strong>
+            বিল: <strong className="text-[var(--theme-heading)]">{formatBDT(summary.invoicedGrandTotal)}</strong>
           </span>
           <span>
-            আদায়: <strong className="text-[#166534]">{formatBDT(summary.totalCollected)}</strong>
+            আদায়: <strong className="text-[var(--theme-success)]">{formatBDT(summary.totalCollected)}</strong>
           </span>
           <span>
-            বকেয়া: <strong className="text-[#B42318]">{formatBDT(summary.totalDue)}</strong>
+            বকেয়া: <strong className="text-[var(--theme-error)]">{formatBDT(summary.totalDue)}</strong>
           </span>
         </div>
       </div>
 
       {/* Compact Line-by-Line Scrollable Sales & Profit Table */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] overflow-hidden">
         {/* Compact Column Header */}
-        <div className="bg-[#202020] text-white px-2.5 sm:px-4 py-2.5 grid grid-cols-[minmax(0,1.65fr)_minmax(54px,0.75fr)_minmax(54px,0.75fr)_minmax(74px,0.9fr)] items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-bold">
+        <div className="bg-[var(--theme-btn-primary)] text-white px-2.5 sm:px-4 py-2.5 grid grid-cols-[minmax(0,1.65fr)_minmax(54px,0.75fr)_minmax(54px,0.75fr)_minmax(74px,0.9fr)] items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-bold">
           <div className="truncate">পণ্য</div>
           <div className="text-right">ক্রয়</div>
           <div className="text-right">বিক্রয়</div>
@@ -577,9 +577,9 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#68645F]">কোনো বিক্রয় রেকর্ড পাওয়া যায়নি।</div>
+          <div className="p-8 text-center text-sm text-[var(--theme-text-secondary)]">কোনো বিক্রয় রেকর্ড পাওয়া যায়নি।</div>
         ) : (
-          <div className="max-h-[62vh] overflow-y-auto divide-y divide-[#E5E1DA]">
+          <div className="max-h-[62vh] overflow-y-auto divide-y divide-[var(--theme-border)]">
             {filtered.map((entry) => {
               const inv = invoiceMap.get(entry.invoiceId);
               const isExpanded = expandedEntryId === entry.id;
@@ -605,12 +605,12 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                     onClick={() => toggleExpand(entry.id)}
                     aria-expanded={isExpanded}
                     className={`w-full min-h-[48px] px-2.5 sm:px-4 py-2 text-left grid grid-cols-[minmax(0,1.65fr)_minmax(54px,0.75fr)_minmax(54px,0.75fr)_minmax(74px,0.9fr)] items-center gap-1.5 sm:gap-3 transition ${
-                      isExpanded ? 'bg-[#F1EFEA]' : 'bg-white hover:bg-[#F8F7F4] active:bg-[#F4F1EC]'
+                      isExpanded ? 'bg-[var(--theme-bg-soft)]' : 'bg-white hover:bg-[var(--theme-bg)] active:bg-[var(--theme-bg-hover)]'
                     }`}
                   >
                     {/* Thumbnail + Product Name */}
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#F1EFEA] border border-[#E5E1DA] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden shrink-0 flex items-center justify-center">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -619,19 +619,19 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <Package className="w-3.5 h-3.5 text-[#68645F]" />
+                          <Package className="w-3.5 h-3.5 text-[var(--theme-text-secondary)]" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-semibold text-[#202020] truncate">
+                        <div className="text-xs sm:text-sm font-semibold text-[var(--theme-heading)] truncate">
                           {entry.productName}
                           {entry.quantity > 1 && (
-                            <span className="font-mono-num text-[11px] font-bold text-[#202020] ml-1">
+                            <span className="font-mono-num text-[11px] font-bold text-[var(--theme-heading)] ml-1">
                               ×{entry.quantity}
                             </span>
                           )}
                           {entry.status === 'cancelled' && (
-                            <span className="text-[10px] font-bold text-[#B42318] ml-1">
+                            <span className="text-[10px] font-bold text-[var(--theme-error)] ml-1">
                               (বাতিল)
                             </span>
                           )}
@@ -640,12 +640,12 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                     </div>
 
                     {/* Purchase Cost */}
-                    <div className="text-right text-[11px] sm:text-xs font-medium text-[#292929] tabular-nums truncate">
+                    <div className="text-right text-[11px] sm:text-xs font-medium text-[var(--theme-text-primary)] tabular-nums truncate">
                       {formatBDT(entry.totalPurchaseCost)}
                     </div>
 
                     {/* Final Selling Price */}
-                    <div className="text-right text-[11px] sm:text-xs font-semibold text-[#202020] tabular-nums truncate">
+                    <div className="text-right text-[11px] sm:text-xs font-semibold text-[var(--theme-heading)] tabular-nums truncate">
                       {formatBDT(entry.totalSellingAmount)}
                     </div>
 
@@ -653,25 +653,25 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                     <div className="flex items-center justify-end gap-1 tabular-nums">
                       <span
                         className={`text-[11px] sm:text-xs font-bold truncate ${
-                          !isLoss ? 'text-[#166534]' : 'text-[#B42318]'
+                          !isLoss ? 'text-[var(--theme-success)]' : 'text-[var(--theme-error)]'
                         }`}
                       >
                         {entry.grossProfit > 0 ? `+${formatBDT(entry.grossProfit)}` : formatBDT(entry.grossProfit)}
                       </span>
                       {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#202020] shrink-0" />
+                        <ChevronUp className="w-3.5 h-3.5 text-[var(--theme-heading)] shrink-0" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#89847D] shrink-0" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[var(--theme-text-muted)] shrink-0" />
                       )}
                     </div>
                   </button>
 
                   {/* Expanded Sales Details Panel */}
                   {isExpanded && (
-                    <div className="bg-[#F8F7F4] border-t border-[#E5E1DA] px-3 sm:px-5 py-3.5 space-y-3.5">
+                    <div className="bg-[var(--theme-bg)] border-t border-[var(--theme-border)] px-3 sm:px-5 py-3.5 space-y-3.5">
                       {/* Full Product Identity */}
                       <div className="flex items-start gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-white border border-[#E5E1DA] overflow-hidden shrink-0 flex items-center justify-center">
+                        <div className="w-12 h-12 rounded-xl bg-white border border-[var(--theme-border)] overflow-hidden shrink-0 flex items-center justify-center">
                           {thumbUrl ? (
                             <img
                               src={thumbUrl}
@@ -680,17 +680,17 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <Package className="w-5 h-5 text-[#68645F]" />
+                            <Package className="w-5 h-5 text-[var(--theme-text-secondary)]" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold text-[#202020] leading-snug">
+                          <div className="text-sm font-bold text-[var(--theme-heading)] leading-snug">
                             {entry.productName}
                           </div>
-                          <div className="text-xs text-[#68645F] mt-0.5 flex flex-wrap items-center gap-x-2">
+                          <div className="text-xs text-[var(--theme-text-secondary)] mt-0.5 flex flex-wrap items-center gap-x-2">
                             <span>
                               কোড:{' '}
-                              <strong className="font-mono-num text-[#202020]">
+                              <strong className="font-mono-num text-[var(--theme-heading)]">
                                 {entry.productCode || 'N/A'}
                               </strong>
                             </span>
@@ -705,50 +705,50 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                       </div>
 
                       {/* Unit & Total Financials Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-white rounded-xl border border-[#E5E1DA] p-3 text-xs tabular-nums">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] p-3 text-xs tabular-nums">
                         <div>
-                          <div className="text-[11px] text-[#68645F]">ক্রয়মূল্য (একক)</div>
-                          <div className="font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">ক্রয়মূল্য (একক)</div>
+                          <div className="font-bold text-[var(--theme-heading)] mt-0.5">
                             {formatBDT(entry.purchaseCostPerUnit)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">চূড়ান্ত বিক্রয়মূল্য (একক)</div>
-                          <div className="font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">চূড়ান্ত বিক্রয়মূল্য (একক)</div>
+                          <div className="font-bold text-[var(--theme-heading)] mt-0.5">
                             {formatBDT(entry.finalSellingPricePerUnit)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">
                             {unitProfit >= 0 ? 'একক লাভ' : 'একক ক্ষতি'}
                           </div>
                           <div
                             className={`font-bold mt-0.5 ${
-                              unitProfit >= 0 ? 'text-[#166534]' : 'text-[#B42318]'
+                              unitProfit >= 0 ? 'text-[var(--theme-success)]' : 'text-[var(--theme-error)]'
                             }`}
                           >
                             {unitProfit > 0 ? `+${formatBDT(unitProfit)}` : formatBDT(unitProfit)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">মোট ক্রয়মূল্য</div>
-                          <div className="font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট ক্রয়মূল্য</div>
+                          <div className="font-bold text-[var(--theme-heading)] mt-0.5">
                             {formatBDT(entry.totalPurchaseCost)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">মোট বিক্রয়মূল্য</div>
-                          <div className="font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোট বিক্রয়মূল্য</div>
+                          <div className="font-bold text-[var(--theme-heading)] mt-0.5">
                             {formatBDT(entry.totalSellingAmount)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">
                             {!isLoss ? 'মোট লাভ' : 'মোট লোকসান'}
                           </div>
                           <div
                             className={`font-bold mt-0.5 ${
-                              !isLoss ? 'text-[#166534]' : 'text-[#B42318]'
+                              !isLoss ? 'text-[var(--theme-success)]' : 'text-[var(--theme-error)]'
                             }`}
                           >
                             {entry.grossProfit > 0
@@ -759,47 +759,47 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                       </div>
 
                       {/* Linked Customer, Invoice & Payment Details */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-white rounded-xl border border-[#E5E1DA] p-3 text-xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] p-3 text-xs">
                         <div>
-                          <div className="text-[11px] text-[#68645F]">কাস্টমারের নাম</div>
-                          <div className="font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">কাস্টমারের নাম</div>
+                          <div className="font-bold text-[var(--theme-heading)] mt-0.5">
                             {inv?.customerName || entry.customerName}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">মোবাইল নম্বর</div>
-                          <div className="font-mono-num font-semibold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">মোবাইল নম্বর</div>
+                          <div className="font-mono-num font-semibold text-[var(--theme-heading)] mt-0.5">
                             {inv?.customerPhone || entry.customerPhone || 'দেওয়া হয়নি'}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">ইনভয়েস নম্বর</div>
-                          <div className="font-mono-num font-bold text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">ইনভয়েস নম্বর</div>
+                          <div className="font-mono-num font-bold text-[var(--theme-heading)] mt-0.5">
                             {entry.invoiceNumber}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">বিক্রয়ের তারিখ ও সময়</div>
-                          <div className="font-medium text-[#202020] mt-0.5">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">বিক্রয়ের তারিখ ও সময়</div>
+                          <div className="font-medium text-[var(--theme-heading)] mt-0.5">
                             {formatBanglaDate(entry.saleDate)} · {formatTime12h(entry.saleTime)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#68645F]">পেমেন্ট স্ট্যাটাস</div>
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">পেমেন্ট স্ট্যাটাস</div>
                           <div className={`font-bold mt-0.5 ${payStatus.cls}`}>
                             {payStatus.label}
                           </div>
                         </div>
                         <div className="tabular-nums">
-                          <div className="text-[11px] text-[#68645F]">জমা ও বকেয়া</div>
-                          <div className="mt-0.5 font-semibold text-[#202020]">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">জমা ও বকেয়া</div>
+                          <div className="mt-0.5 font-semibold text-[var(--theme-heading)]">
                             জমা:{' '}
-                            <span className="text-[#166534]">
+                            <span className="text-[var(--theme-success)]">
                               {inv ? formatBDT(inv.totalPaid) : '—'}
                             </span>
                             {' · '}
                             বাকি:{' '}
-                            <span className="text-[#B42318]">
+                            <span className="text-[var(--theme-error)]">
                               {inv ? formatBDT(inv.dueAmount) : '—'}
                             </span>
                           </div>
@@ -809,7 +809,7 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                       {/* View Original Customer Invoice Button */}
                       <div className="flex items-center justify-between gap-2 pt-0.5">
                         {entry.invoiceDiscount > 0 ? (
-                          <span className="text-[11px] text-[#92400E] font-medium tabular-nums">
+                          <span className="text-[11px] text-[var(--theme-warning)] font-medium tabular-nums">
                             ইনভয়েস ডিসকাউন্ট: {formatBDT(entry.invoiceDiscount)}
                           </span>
                         ) : (
@@ -822,9 +822,9 @@ export const ProfitLedgerView: React.FC<ProfitLedgerViewProps> = ({
                             e.stopPropagation();
                             if (inv) onSelectInvoice(inv);
                           }}
-                          className="min-h-[44px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[#34312F] disabled:opacity-50 whitespace-nowrap"
+                          className="min-h-[44px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] disabled:opacity-50 whitespace-nowrap"
                         >
-                          <Eye className="w-4 h-4 text-[#F2A48E]" />
+                          <Eye className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />
                           <span>ইনভয়েস দেখুন (View Invoice)</span>
                         </button>
                       </div>

@@ -136,8 +136,8 @@ export const ORDER_STATUS_META: Record<
   DELIVERED: {
     labelBn: 'ডেলিভারি সম্পন্ন',
     shortBn: 'ডেলিভার্ড',
-    badgeClass: 'bg-[#F9EAE5] text-[#202020] border-[#D8D2C9]',
-    dotColor: 'bg-[#202020]',
+    badgeClass: 'bg-[var(--theme-accent-soft)] text-[var(--theme-heading)] border-[var(--theme-border-strong)]',
+    dotColor: 'bg-[var(--theme-btn-primary)]',
   },
   CUSTOMER_CANCELLED: {
     labelBn: 'কাস্টমার বাতিল করেছেন',
@@ -239,7 +239,7 @@ export const RETURN_STATUS_META: Record<
   'NONE' | 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED',
   { labelBn: string; className: string }
 > = {
-  NONE: { labelBn: 'কোনো রিটার্ন নেই', className: 'bg-[#F1EFEA] text-[#68645F] border-[#E5E1DA]' },
+  NONE: { labelBn: 'কোনো রিটার্ন নেই', className: 'bg-[var(--theme-bg-soft)] text-[var(--theme-text-secondary)] border-[var(--theme-border)]' },
   REQUESTED: { labelBn: 'রিটার্ন রিকোয়েস্ট পর্যালোচনাধীন', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   APPROVED: { labelBn: 'রিটার্ন অনুমোদিত', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   REJECTED: { labelBn: 'রিটার্ন প্রত্যাখ্যাত', className: 'bg-rose-50 text-rose-800 border-rose-200' },
@@ -250,7 +250,7 @@ export const REFUND_STATUS_META: Record<
   'none' | 'pending' | 'refunded',
   { labelBn: string; className: string }
 > = {
-  none: { labelBn: 'প্রযোজ্য নয়', className: 'bg-[#F1EFEA] text-[#68645F] border-[#E5E1DA]' },
+  none: { labelBn: 'প্রযোজ্য নয়', className: 'bg-[var(--theme-bg-soft)] text-[var(--theme-text-secondary)] border-[var(--theme-border)]' },
   pending: { labelBn: 'রিফান্ড প্রক্রিয়াধীন', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   refunded: { labelBn: 'রিফান্ড সম্পন্ন', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
 };

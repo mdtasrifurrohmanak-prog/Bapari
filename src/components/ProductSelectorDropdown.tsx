@@ -98,7 +98,7 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-xs font-bold text-[#202020] mb-1.5">
+      <label className="block text-xs font-bold text-[var(--theme-heading)] mb-1.5">
         পণ্য বাছাই করুন (Select Product)
       </label>
 
@@ -108,24 +108,24 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
         onClick={handleToggle}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full min-h-[48px] px-3.5 py-2 rounded-xl border bg-[#F8F7F4] text-left flex items-center justify-between gap-3 transition ${
+        className={`w-full min-h-[48px] px-3.5 py-2 rounded-xl border bg-[var(--theme-bg)] text-left flex items-center justify-between gap-3 transition ${
           open
-            ? 'border-[#C84B31] ring-2 ring-[#C84B31]/15 bg-white'
-            : 'border-[#D8D2C9] hover:border-[#C84B31]'
+            ? 'border-[var(--theme-btn-secondary)] ring-2 ring-[var(--theme-btn-secondary)]/15 bg-white'
+            : 'border-[var(--theme-border-strong)] hover:border-[var(--theme-btn-secondary)]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <Package className="w-4 h-4 text-[#202020] shrink-0" />
-          <span className="text-sm font-semibold text-[#202020] truncate">
+          <Package className="w-4 h-4 text-[var(--theme-heading)] shrink-0" />
+          <span className="text-sm font-semibold text-[var(--theme-heading)] truncate">
             পণ্য বাছাই করুন (Select Product)
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-medium text-[#68645F] tabular-nums hidden sm:inline">
+          <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] tabular-nums hidden sm:inline">
             {activeProducts.length}টি পণ্য
           </span>
           <ChevronDown
-            className={`w-5 h-5 text-[#202020] transition-transform duration-200 ${
+            className={`w-5 h-5 text-[var(--theme-heading)] transition-transform duration-200 ${
               open ? 'rotate-180' : ''
             }`}
           />
@@ -137,19 +137,19 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
         <div
           role="listbox"
           aria-label="পণ্য তালিকা"
-          className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl border border-[#D8D2C9] bg-white shadow-2xl overflow-hidden"
+          className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl border border-[var(--theme-border-strong)] bg-white shadow-2xl overflow-hidden"
         >
           {/* Sticky Search Input at Top of Dropdown */}
-          <div className="p-2.5 border-b border-[#E5E1DA] bg-[#F8F7F4]">
+          <div className="p-2.5 border-b border-[var(--theme-border)] bg-[var(--theme-bg)]">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#68645F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="পণ্যের নাম বা কোড লিখে খুঁজুন..."
-                className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white pl-9 pr-9 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
+                className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] pl-9 pr-9 text-sm text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
               />
               {searchQuery && (
                 <button
@@ -159,7 +159,7 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                     searchInputRef.current?.focus();
                   }}
                   aria-label="খোঁজা মুছুন"
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#68645F] hover:text-[#202020]"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -170,7 +170,7 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                 type="button"
                 onClick={() => setMainCatFilter('all')}
                 className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
-                  mainCatFilter === 'all' ? 'bg-[#202020] text-white' : 'bg-white border border-[#E5E1DA] text-[#68645F]'
+                  mainCatFilter === 'all' ? 'bg-[var(--theme-btn-primary)] text-white' : 'bg-white border border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
                 }`}
               >
                 সব
@@ -181,7 +181,7 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                   type="button"
                   onClick={() => setMainCatFilter(mc.id)}
                   className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
-                    mainCatFilter === mc.id ? 'bg-[#202020] text-white' : 'bg-white border border-[#E5E1DA] text-[#68645F]'
+                    mainCatFilter === mc.id ? 'bg-[var(--theme-btn-primary)] text-white' : 'bg-white border border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
                   }`}
                 >
                   {mc.labelBn}
@@ -191,9 +191,9 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
           </div>
 
           {/* Scrollable Product Options */}
-          <div className="max-h-72 overflow-y-auto divide-y divide-[#F1EFEA]">
+          <div className="max-h-72 overflow-y-auto divide-y divide-[var(--theme-bg-soft)]">
             {filteredProducts.length === 0 ? (
-              <div className="py-6 px-4 text-center text-xs text-[#68645F]">
+              <div className="py-6 px-4 text-center text-xs text-[var(--theme-text-secondary)]">
                 "{searchQuery}" অনুযায়ী কোনো পণ্য পাওয়া যায়নি।
               </div>
             ) : (
@@ -214,12 +214,12 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                       outOfStock
                         ? 'bg-slate-50/70 opacity-55 cursor-not-allowed'
                         : alreadyAddedQty > 0
-                        ? 'bg-[#F1EFEA] hover:bg-[#F1EFEA]'
-                        : 'bg-white hover:bg-[#F8F7F4] active:bg-[#F1EFEA]'
+                        ? 'bg-[var(--theme-bg-soft)] hover:bg-[var(--theme-bg-soft)]'
+                        : 'bg-white hover:bg-[var(--theme-bg)] active:bg-[var(--theme-bg-soft)]'
                     }`}
                   >
                     {/* Small Product Thumbnail */}
-                    <div className="w-10 h-10 rounded-lg bg-[#F1EFEA] border border-[#E5E1DA] overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden shrink-0 flex items-center justify-center">
                       {prod.imageDataUrl ? (
                         <img
                           src={prod.imageDataUrl}
@@ -228,17 +228,17 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Package className="w-4 h-4 text-[#68645F]" />
+                        <Package className="w-4 h-4 text-[var(--theme-text-secondary)]" />
                       )}
                     </div>
 
                     {/* Product Name & Code */}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#202020] truncate">
+                      <div className="text-sm font-bold text-[var(--theme-heading)] truncate">
                         {prod.name}
                       </div>
-                      <div className="text-xs text-[#68645F] truncate flex items-center gap-1.5">
-                        <span className="font-mono-num font-semibold text-[#202020]">
+                      <div className="text-xs text-[var(--theme-text-secondary)] truncate flex items-center gap-1.5">
+                        <span className="font-mono-num font-semibold text-[var(--theme-heading)]">
                           {prod.code}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -263,16 +263,16 @@ export const ProductSelectorDropdown: React.FC<ProductSelectorDropdownProps> = (
                       <div
                         className={`text-xs font-bold ${
                           outOfStock
-                            ? 'text-[#B42318]'
+                            ? 'text-[var(--theme-error)]'
                             : lowStock
-                            ? 'text-[#92400E]'
-                            : 'text-[#166534]'
+                            ? 'text-[var(--theme-warning)]'
+                            : 'text-[var(--theme-success)]'
                         }`}
                       >
                         {outOfStock ? 'স্টক শেষ' : `স্টক: ${prod.stockQuantity}`}
                       </div>
                       {alreadyAddedQty > 0 && (
-                        <div className="text-[11px] font-semibold text-[#202020]">
+                        <div className="text-[11px] font-semibold text-[var(--theme-heading)]">
                           ইনভয়েসে: {alreadyAddedQty}টি
                         </div>
                       )}

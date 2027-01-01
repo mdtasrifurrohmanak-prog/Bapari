@@ -122,13 +122,13 @@ const OrderHistoryBlock: React.FC<{ requestDocId: string }> = ({ requestDocId })
 
   if (loading) {
     return (
-      <div className="text-[11px] text-[#68645F] py-2">ইতিহাস লোড হচ্ছে...</div>
+      <div className="text-[11px] text-[var(--theme-text-secondary)] py-2">ইতিহাস লোড হচ্ছে...</div>
     );
   }
 
   if (entries.length === 0) {
     return (
-      <div className="text-[11px] text-[#68645F] py-2">কোনো স্ট্যাটাস ইতিহাস নেই।</div>
+      <div className="text-[11px] text-[var(--theme-text-secondary)] py-2">কোনো স্ট্যাটাস ইতিহাস নেই।</div>
     );
   }
 
@@ -137,12 +137,12 @@ const OrderHistoryBlock: React.FC<{ requestDocId: string }> = ({ requestDocId })
       {entries.map((entry) => (
         <div
           key={entry.id}
-          className="flex items-start gap-2.5 text-[11px] text-[#292929] bg-[#F8F7F4] border border-[#F1EFEA] rounded-xl px-3 py-2"
+          className="flex items-start gap-2.5 text-[11px] text-[var(--theme-text-primary)] bg-[var(--theme-bg)] border border-[var(--theme-bg-soft)] rounded-xl px-3 py-2"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#202020] mt-1.5 shrink-0" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--theme-btn-primary)] mt-1.5 shrink-0" />
           <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="font-semibold text-[#202020] leading-snug">{entry.note}</div>
-            <div className="text-[10.5px] text-[#68645F] flex flex-wrap items-center gap-x-2">
+            <div className="font-semibold text-[var(--theme-heading)] leading-snug">{entry.note}</div>
+            <div className="text-[10.5px] text-[var(--theme-text-secondary)] flex flex-wrap items-center gap-x-2">
               <span>{formatBanglaTimestamp(entry.createdAt)}</span>
               {entry.actorName && <span>· {entry.actorName}</span>}
             </div>
@@ -704,13 +704,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
     };
 
     return (
-      <div className="max-w-md mx-auto bg-white rounded-2xl border border-[#E5E1DA] p-6 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#F1EFEA] text-[#202020] flex items-center justify-center mx-auto">
+      <div className="max-w-md mx-auto bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-6 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] flex items-center justify-center mx-auto">
           <ShoppingBag className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-[#202020]">আমার অর্ডার দেখতে মোবাইল নম্বর দিন</h2>
-          <p className="text-xs text-[#68645F] leading-relaxed">
+          <h2 className="text-base font-bold text-[var(--theme-heading)]">আমার অর্ডার দেখতে মোবাইল নম্বর দিন</h2>
+          <p className="text-xs text-[var(--theme-text-secondary)] leading-relaxed">
             আপনি বর্তমানে গেস্ট হিসেবে ব্রাউজ করছেন। আগের বা নতুন অর্ডার দেখতে আপনার মোবাইল নম্বরটি দিন অথবা পণ্য তালিকা দেখুন।
           </p>
         </div>
@@ -724,7 +724,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
               setGuestPhoneInput(e.target.value);
               if (guestPhoneError) setGuestPhoneError('');
             }}
-            className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3.5 text-sm font-mono-num font-semibold text-[#202020] focus:bg-white focus:outline-none focus:border-[#C84B31]"
+            className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3.5 text-sm font-mono-num font-semibold text-[var(--theme-heading)] focus:bg-[var(--theme-input-bg)] focus:outline-none focus:border-[var(--theme-btn-secondary)]"
           />
           {guestPhoneError && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
@@ -733,16 +733,16 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           )}
           <button
             type="submit"
-            className="w-full min-h-[44px] rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition"
+            className="w-full min-h-[44px] rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition"
           >
-            <Phone className="w-4 h-4 text-[#F2A48E]" />
+            <Phone className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />
             <span>অর্ডার দেখুন</span>
           </button>
         </form>
         <button
           type="button"
           onClick={onBrowseProducts}
-          className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white hover:bg-[#F8F7F4] text-[#68645F] text-xs font-semibold transition"
+          className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white hover:bg-[var(--theme-bg)] text-[var(--theme-text-secondary)] text-xs font-semibold transition"
         >
           পণ্য তালিকা দেখুন
         </button>
@@ -753,13 +753,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
   return (
     <div className="space-y-4">
       {/* Header Strip */}
-      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-[#202020]" />
-            <h1 className="text-base sm:text-lg font-bold text-[#202020]">আমার অর্ডার ও রিকোয়েস্ট</h1>
+            <ShoppingBag className="w-4 h-4 text-[var(--theme-heading)]" />
+            <h1 className="text-base sm:text-lg font-bold text-[var(--theme-heading)]">আমার অর্ডার ও রিকোয়েস্ট</h1>
           </div>
-          <p className="text-xs text-[#68645F]">
+          <p className="text-xs text-[var(--theme-text-secondary)]">
             দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হলে এখান থেকে পর্যালোচনা ও কনফার্ম করতে পারবেন।
           </p>
         </div>
@@ -782,12 +782,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             }}
             aria-label="মুছে ফেলা ইনভয়েস (Recycle Bin)"
             title="মুছে ফেলা ইনভয়েস (Recycle Bin)"
-            className="min-h-[38px] px-3 rounded-xl bg-[#F1EFEA] hover:bg-[#F4F1EC] border border-[#D8D2C9] text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition"
+            className="min-h-[38px] px-3 rounded-xl bg-[var(--theme-bg-soft)] hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-border-strong)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>রিসাইকেল বিন</span>
             {recoverableTrashCount > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num inline-flex items-center justify-center leading-none">
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--theme-btn-secondary)] text-white text-[10px] font-bold font-mono-num inline-flex items-center justify-center leading-none">
                 {recoverableTrashCount}
               </span>
             )}
@@ -799,7 +799,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
         <div
           className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 ${
             trashNotice.type === 'ok'
-              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#166534]'
+              ? 'bg-[var(--theme-success-bg)] border-[var(--theme-success-border)] text-[var(--theme-success)]'
               : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
@@ -824,16 +824,16 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             onClick={() => setFilter(tab.key)}
             className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition inline-flex items-center gap-1.5 ${
               filter === tab.key
-                ? 'bg-[#202020] text-white border-[#C84B31]'
+                ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-secondary)]'
                 : tab.highlight
                   ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
-                  : 'bg-white text-[#68645F] border-[#E5E1DA] hover:text-[#202020]'
+                  : 'bg-white text-[var(--theme-text-secondary)] border-[var(--theme-border)] hover:text-[var(--theme-heading)]'
             }`}
           >
             <span>{tab.label}</span>
             <span
               className={`font-mono-num text-[11px] px-1.5 py-0.5 rounded-md ${
-                filter === tab.key ? 'bg-white/20 text-white' : 'bg-[#F1EFEA] text-[#202020]'
+                filter === tab.key ? 'bg-white/20 text-white' : 'bg-[var(--theme-bg-soft)] text-[var(--theme-heading)]'
               }`}
             >
               {tab.count}
@@ -845,37 +845,37 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
       {/* Cancelled Tab Multi-Select Delete Bar (Deep Emerald Green, White & Black Theme) */}
       {filter === 'cancelled' && cancelledVisibleIds.length > 0 && (
         !cancelMultiSelect ? (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#F1EFEA] border border-[#D8D2C9] px-3.5 py-2.5 text-xs text-[#292929]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] px-3.5 py-2.5 text-xs text-[var(--theme-text-primary)]">
             <span>
-              একাধিক বাতিল ইনভয়েস ডিলিট করতে যেকোনোটিতে <strong className="text-[#171717]">Long Press</strong> করুন বা সিলেক্ট বাটনে ক্লিক করুন।
+              একাধিক বাতিল ইনভয়েস ডিলিট করতে যেকোনোটিতে <strong className="text-[var(--theme-heading)]">Long Press</strong> করুন বা সিলেক্ট বাটনে ক্লিক করুন।
             </span>
             <button
               type="button"
               onClick={() => setCancelMultiSelect(true)}
-              className="min-h-[36px] px-3.5 rounded-xl bg-[#171717] hover:bg-[#A93B26] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
+              className="min-h-[36px] px-3.5 rounded-xl bg-[var(--theme-footer-bg)] hover:bg-[var(--theme-btn-secondary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-[#C84B31]" />
+              <CheckSquare className="w-3.5 h-3.5 text-[var(--theme-badge)]" />
               <span>একাধিক সিলেক্ট</span>
             </button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#171717] border border-[#3B3937] px-3.5 py-3 text-xs text-white shadow-[0_8px_24px_rgba(32,32,32,0.18)]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[var(--theme-footer-bg)] border border-[var(--theme-header-border)] px-3.5 py-3 text-xs text-white shadow-[0_8px_24px_rgba(32,37,34,0.18)]">
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() =>
                   setSelectedCancelReqIds(allCancelledSelected ? [] : cancelledVisibleIds)
                 }
-                className="min-h-[36px] px-3 rounded-xl bg-[#34312F] hover:bg-[#34312F] border border-[#C84B31]/50 text-white font-bold inline-flex items-center gap-1.5 transition"
+                className="min-h-[36px] px-3 rounded-xl bg-[var(--theme-btn-primary-hover)] hover:bg-[var(--theme-btn-primary-hover)] border border-[var(--theme-btn-secondary)]/50 text-white font-bold inline-flex items-center gap-1.5 transition"
               >
                 {allCancelledSelected ? (
-                  <CheckSquare className="w-4 h-4 text-[#C84B31]" />
+                  <CheckSquare className="w-4 h-4 text-[var(--theme-badge)]" />
                 ) : (
-                  <Square className="w-4 h-4 text-[#F9EAE5]" />
+                  <Square className="w-4 h-4 text-[var(--theme-accent-soft)]" />
                 )}
                 <span>{allCancelledSelected ? 'Deselect All' : 'Select All'}</span>
               </button>
-              <span className="font-semibold text-[#D8D2C9] font-mono-num">
+              <span className="font-semibold text-[var(--theme-border-strong)] font-mono-num">
                 নির্বাচিত: <strong className="text-white">{validSelectedCancelIds.length}</strong> / {cancelledVisibleIds.length}
               </span>
             </div>
@@ -910,33 +910,33 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
 
       {/* Empty State */}
       {visibleOrderRequests.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-10 text-center space-y-3">
-          <ShoppingBag className="w-10 h-10 text-[#89847D] mx-auto" />
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-10 text-center space-y-3">
+          <ShoppingBag className="w-10 h-10 text-[var(--theme-text-muted)] mx-auto" />
           <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-bold text-[#202020]">
+            <h2 className="text-sm sm:text-base font-bold text-[var(--theme-heading)]">
               এখনও কোনো অর্ডার রিকোয়েস্ট নেই
             </h2>
-            <p className="text-xs text-[#68645F] max-w-md mx-auto leading-relaxed">
+            <p className="text-xs text-[var(--theme-text-secondary)] max-w-md mx-auto leading-relaxed">
               পণ্য তালিকা থেকে পছন্দের পণ্যে <strong>“অর্ডার রিকোয়েস্ট”</strong> বাটনে ক্লিক করে রিকোয়েস্ট পাঠান। WhatsApp-এ দাম আলোচনা শেষে দোকান থেকে চূড়ান্ত মূল্য পাঠানো হবে।
             </p>
           </div>
           <button
             type="button"
             onClick={onBrowseProducts}
-            className="min-h-[42px] px-5 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center gap-2 transition"
+            className="min-h-[42px] px-5 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-2 transition"
           >
             <Package className="w-4 h-4" />
             <span>পণ্য তালিকা দেখুন</span>
           </button>
         </div>
       ) : filteredRequests.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-8 text-center space-y-1.5">
-          <Package className="w-7 h-7 text-[#89847D] mx-auto" />
-          <p className="text-xs font-semibold text-[#202020]">এই তালিকায় কোনো অর্ডার পাওয়া যায়নি</p>
+        <div className="bg-[var(--theme-card)] rounded-2xl border border-[var(--theme-border)] p-8 text-center space-y-1.5">
+          <Package className="w-7 h-7 text-[var(--theme-text-muted)] mx-auto" />
+          <p className="text-xs font-semibold text-[var(--theme-heading)]">এই তালিকায় কোনো অর্ডার পাওয়া যায়নি</p>
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className="text-xs font-bold text-[#202020] hover:underline"
+            className="text-xs font-bold text-[var(--theme-heading)] hover:underline"
           >
             সব অর্ডার দেখুন
           </button>
@@ -1001,20 +1001,20 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 }}
                 className={`bg-white rounded-2xl border overflow-hidden shadow-xs transition touch-pan-y ${
                   isSelectedCancel
-                    ? 'border-[#C84B31] ring-2 ring-[#C84B31]/30 select-none'
+                    ? 'border-[var(--theme-btn-secondary)] ring-2 ring-[var(--theme-btn-secondary)]/30 select-none'
                     : isAwaiting
                       ? 'border-blue-300 ring-1 ring-blue-100'
-                      : 'border-[#E5E1DA]'
+                      : 'border-[var(--theme-border)]'
                 }`}
               >
                 {/* Top Meta Bar */}
                 <div
                   className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${
                     isSelectedCancel
-                      ? 'bg-[#ECFDF5] border-[#F9EAE5]'
+                      ? 'bg-[var(--theme-success-bg)] border-[var(--theme-accent-soft)]'
                       : isAwaiting
                         ? 'bg-blue-50/70 border-blue-200'
-                        : 'bg-[#F8F7F4] border-[#E5E1DA]'
+                        : 'bg-[var(--theme-bg)] border-[var(--theme-border)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
@@ -1029,21 +1029,21 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                         className="p-0.5 rounded-md hover:bg-[#D1FAE5]"
                       >
                         {isSelectedCancel ? (
-                          <CheckSquare className="w-5 h-5 text-[#171717]" />
+                          <CheckSquare className="w-5 h-5 text-[var(--theme-heading)]" />
                         ) : (
-                          <Square className="w-5 h-5 text-[#68645F]" />
+                          <Square className="w-5 h-5 text-[var(--theme-text-secondary)]" />
                         )}
                       </button>
                     )}
-                    <span className="font-mono-num font-bold text-[#202020]">
+                    <span className="font-mono-num font-bold text-[var(--theme-heading)]">
                       {req.requestId}
                     </span>
                     {orderNum && (
-                      <span className="font-mono-num font-bold text-[#202020] bg-white border border-[#E5E1DA] px-2 py-0.5 rounded-md text-[11px]">
+                      <span className="font-mono-num font-bold text-[var(--theme-heading)] bg-white border border-[var(--theme-border)] px-2 py-0.5 rounded-md text-[11px]">
                         অর্ডার: {orderNum}
                       </span>
                     )}
-                    <span className="text-[11px] text-[#68645F] inline-flex items-center gap-1">
+                    <span className="text-[11px] text-[var(--theme-text-secondary)] inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {formatBanglaTimestamp(req.requestedAt)}
                     </span>
@@ -1070,7 +1070,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 <div className="p-4 sm:p-5 space-y-4">
                   {/* Product & Delivery Info */}
                   <div className="flex items-start gap-3.5">
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#F1EFEA] border border-[#E5E1DA] overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden flex items-center justify-center shrink-0">
                       {req.productImageDataUrl ? (
                         <img
                           src={req.productImageDataUrl}
@@ -1078,37 +1078,37 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Footprints className="w-7 h-7 text-[#89847D]" />
+                        <Footprints className="w-7 h-7 text-[var(--theme-text-muted)]" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-[#202020] leading-snug">
+                      <h3 className="text-sm sm:text-base font-bold text-[var(--theme-heading)] leading-snug">
                         {req.productName}
                       </h3>
-                      <div className="text-xs text-[#68645F] flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="text-xs text-[var(--theme-text-secondary)] flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span>
-                          কোড: <strong className="font-mono-num text-[#202020]">{req.productCode}</strong>
+                          কোড: <strong className="font-mono-num text-[var(--theme-heading)]">{req.productCode}</strong>
                         </span>
-                        <span>· পরিমাণ: <strong className="text-[#202020]">{req.quantity}টি</strong></span>
+                        <span>· পরিমাণ: <strong className="text-[var(--theme-heading)]">{req.quantity}টি</strong></span>
                         {(linkedOrder?.selectedSize || req.selectedSize) && (
-                          <span className="inline-flex items-center rounded-md bg-[#F1EFEA] border border-[#D8D2C9] px-2 py-0.5 text-[11px] font-bold text-[#202020]">
+                          <span className="inline-flex items-center rounded-md bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] px-2 py-0.5 text-[11px] font-bold text-[var(--theme-heading)]">
                             সাইজ: {linkedOrder?.selectedSize || req.selectedSize}
                           </span>
                         )}
                         {(linkedOrder?.selectedColor || req.selectedColor) && (
-                          <span className="inline-flex items-center rounded-md bg-[#F1EFEA] border border-[#D8D2C9] px-2 py-0.5 text-[11px] font-bold text-[#202020]">
+                          <span className="inline-flex items-center rounded-md bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] px-2 py-0.5 text-[11px] font-bold text-[var(--theme-heading)]">
                             রঙ: {linkedOrder?.selectedColor || req.selectedColor}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#292929] flex items-start gap-1.5 pt-0.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#202020] shrink-0 mt-0.5" />
+                      <div className="text-xs text-[var(--theme-text-primary)] flex items-start gap-1.5 pt-0.5">
+                        <MapPin className="w-3.5 h-3.5 text-[var(--theme-heading)] shrink-0 mt-0.5" />
                         <span>
                           <strong>{req.customerName}</strong> ({req.customerPhone}) — {req.deliveryAddress}
                         </span>
                       </div>
                       {req.customerNote && (
-                        <div className="text-[11px] text-[#68645F] bg-[#F8F7F4] border border-[#F1EFEA] rounded-lg px-2.5 py-1.5">
+                        <div className="text-[11px] text-[var(--theme-text-secondary)] bg-[var(--theme-bg)] border border-[var(--theme-bg-soft)] rounded-lg px-2.5 py-1.5">
                           আপনার নোট: {req.customerNote}
                         </div>
                       )}
@@ -1116,53 +1116,53 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   </div>
 
                   {req.isCartOrder && Array.isArray(req.cartItems) && req.cartItems.length > 0 && (
-                    <div className="rounded-xl border border-[#D8D2C9] bg-[#F1EFEA] p-3 space-y-2 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#202020]">
+                    <div className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg-soft)] p-3 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[var(--theme-heading)]">
                         <span>অর্ডারকৃত পণ্যসমূহ ({req.cartItems.length}টি আইটেম · মোট {req.totalItemQuantity ?? req.quantity}টি পিস)</span>
                         {req.deliveryRuleLabel && (
-                          <span className="text-[10.5px] font-semibold text-[#68645F]">{req.deliveryRuleLabel}</span>
+                          <span className="text-[10.5px] font-semibold text-[var(--theme-text-secondary)]">{req.deliveryRuleLabel}</span>
                         )}
                       </div>
-                      <div className="divide-y divide-[#E5E1DA] bg-white rounded-lg border border-[#E5E1DA] px-2.5">
+                      <div className="divide-y divide-[var(--theme-border)] bg-white rounded-lg border border-[var(--theme-border)] px-2.5">
                         {req.cartItems.map((ci, ciIdx) => (
                           <div key={`${ci.productId}_${ciIdx}`} className="py-1.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="font-bold text-[#202020] truncate">{ci.productName}</p>
-                              <p className="text-[10.5px] text-[#68645F] tabular-nums">
+                              <p className="font-bold text-[var(--theme-heading)] truncate">{ci.productName}</p>
+                              <p className="text-[10.5px] text-[var(--theme-text-secondary)] tabular-nums">
                                 কোড: {ci.productCode}
                                 {ci.selectedSize && ` · সাইজ: ${ci.selectedSize}`}
                                 {ci.selectedColor && ` · রঙ: ${ci.selectedColor}`}
                                 {` · পরিমাণ: ${ci.quantity}টি`}
                               </p>
                             </div>
-                            <span className="font-bold text-[#202020] tabular-nums shrink-0">
+                            <span className="font-bold text-[var(--theme-heading)] tabular-nums shrink-0">
                               {ci.unitPrice > 0 ? formatBDT(ci.lineTotal) : 'আলোচনা সাপেক্ষে'}
                             </span>
                           </div>
                         ))}
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#292929] tabular-nums">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[var(--theme-text-primary)] tabular-nums">
                         <span>পণ্যের মূল্য: {formatBDT(req.subtotal ?? req.adminFinalPrice)} · ডেলিভারি চার্জ: {formatBDT(req.deliveryCharge)}</span>
-                        <span className="text-xs font-extrabold text-[#202020]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
+                        <span className="text-xs font-extrabold text-[var(--theme-heading)]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
                       </div>
                     </div>
                   )}
 
                   {req.isComboOrder && Array.isArray(req.comboItems) && req.comboItems.length > 0 && (
-                    <div className="rounded-xl border border-[#C84B31] bg-[#F9EAE5] p-3 space-y-2 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#A93B26]">
+                    <div className="rounded-xl border border-[var(--theme-btn-secondary)] bg-[var(--theme-accent-soft)] p-3 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[var(--theme-accent-soft-text)]">
                         <span>কম্বো অফার: {req.comboName || req.productName}</span>
-                        <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#F9EAE5] border border-[#C84B31]">
+                        <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[var(--theme-accent-soft)] border border-[var(--theme-btn-secondary)]">
                           {req.comboItems.length}টি পণ্য
                         </span>
                       </div>
-                      <div className="divide-y divide-[#F9EAE5] bg-white rounded-lg border border-[#F9EAE5] px-2.5">
+                      <div className="divide-y divide-[var(--theme-accent-soft)] bg-white rounded-lg border border-[var(--theme-accent-soft)] px-2.5">
                         {req.comboItems.map((ci, ciIdx) => (
                           <div key={`${ci.categoryId}_${ci.productId}_${ciIdx}`} className="py-1.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="text-[10px] font-bold text-[#A93B26] block">{ci.categoryName}</span>
-                              <p className="font-bold text-[#202020] truncate">{ci.productName}</p>
-                              <p className="text-[10.5px] text-[#68645F] tabular-nums">
+                              <span className="text-[10px] font-bold text-[var(--theme-accent-soft-text)] block">{ci.categoryName}</span>
+                              <p className="font-bold text-[var(--theme-heading)] truncate">{ci.productName}</p>
+                              <p className="text-[10.5px] text-[var(--theme-text-secondary)] tabular-nums">
                                 কোড: {ci.productCode}
                                 {ci.selectedSize && ` · সাইজ: ${ci.selectedSize}`}
                                 {ci.selectedColor && ` · রঙ: ${ci.selectedColor}`}
@@ -1171,11 +1171,11 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           </div>
                         ))}
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#292929] tabular-nums">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[var(--theme-text-primary)] tabular-nums">
                         <span>
                           ফিক্সড কম্বো প্রাইস: {formatBDT(req.comboFixedPrice ?? req.adminFinalPrice)} · ডেলিভারি চার্জ: {formatBDT(req.deliveryCharge)}
                         </span>
-                        <span className="text-xs font-extrabold text-[#202020]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
+                        <span className="text-xs font-extrabold text-[var(--theme-heading)]">সর্বমোট: {formatBDT(req.finalTotal)}</span>
                       </div>
                     </div>
                   )}
@@ -1198,7 +1198,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     );
                     return (
                     <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs text-[#166534]">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-3.5 py-2.5 text-xs text-[var(--theme-success)]">
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2 font-semibold flex-wrap">
                           <FileText className="w-4 h-4 shrink-0" />
@@ -1210,13 +1210,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             )}
                           </span>
                           {cIsManual ? (
-                            <span className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-white border border-[#E5E1DA] text-[10.5px] font-bold text-[#202020]">
+                            <span className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-white border border-[var(--theme-border)] text-[10.5px] font-bold text-[var(--theme-heading)]">
                               <PaymentBrandMark brandKey={cBrandKey} size="sm" />
                               <span>{cManualName || cPayMethod.toUpperCase()}</span>
                             </span>
                           ) : (
                             req.orderType === 'direct' && (
-                              <span className="px-1.5 py-0.5 rounded bg-white border border-[#A7F3D0] text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-white border border-[var(--theme-success-border)] text-[10px] font-bold">
                                 Cash on Delivery
                               </span>
                             )
@@ -1279,7 +1279,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             e.stopPropagation();
                             setInvoiceTarget({ req, order: linkedOrder });
                           }}
-                          className="min-h-[34px] px-3 rounded-lg bg-[#202020] hover:bg-[#34312F] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0"
+                          className="min-h-[34px] px-3 rounded-lg bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>ইনভয়েস দেখুন</span>
@@ -1313,7 +1313,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             }}
                             title="বাতিল ইনভয়েস স্থায়ীভাবে মুছুন"
                             aria-label="বাতিল ইনভয়েস ডিলিট করুন"
-                            className="min-h-[34px] min-w-[34px] rounded-lg bg-white border border-[#E5E1DA] hover:border-rose-300 hover:bg-rose-50 text-rose-700 inline-flex items-center justify-center shrink-0 transition"
+                            className="min-h-[34px] min-w-[34px] rounded-lg bg-white border border-[var(--theme-border)] hover:border-rose-300 hover:bg-rose-50 text-rose-700 inline-flex items-center justify-center shrink-0 transition"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1344,12 +1344,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     <div
                       className={`rounded-2xl border p-4 space-y-3 ${
                         isAwaiting
-                          ? 'bg-[#F8F7F4] border-blue-200'
-                          : 'bg-[#F8F7F4] border-[#E5E1DA]'
+                          ? 'bg-[var(--theme-bg)] border-blue-200'
+                          : 'bg-[var(--theme-bg)] border-[var(--theme-border)]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs sm:text-sm font-bold text-[#202020]">
+                        <div className="text-xs sm:text-sm font-bold text-[var(--theme-heading)]">
                           {isAwaiting
                             ? 'চূড়ান্ত অর্ডার পর্যালোচনা (দোকান থেকে নির্ধারিত মূল্য)'
                             : 'নির্ধারিত চূড়ান্ত মূল্য বিবরণী'}
@@ -1362,42 +1362,42 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                       </div>
 
                       <div className="space-y-1.5 text-xs sm:text-sm">
-                        <div className="flex items-center justify-between text-[#292929]">
+                        <div className="flex items-center justify-between text-[var(--theme-text-primary)]">
                           <span>পণ্যের চূড়ান্ত একক দাম</span>
                           <span className="font-mono-num font-semibold">{formatBDT(breakdown.unitPrice)}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[#292929]">
+                        <div className="flex items-center justify-between text-[var(--theme-text-primary)]">
                           <span>
                             পণ্যের মোট মূল্য ({breakdown.quantity} × {formatBDT(breakdown.unitPrice)})
                           </span>
                           <span className="font-mono-num font-semibold">{formatBDT(breakdown.productTotal)}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[#292929]">
+                        <div className="flex items-center justify-between text-[var(--theme-text-primary)]">
                           <span>ডেলিভারি চার্জ</span>
                           <span className="font-mono-num font-semibold">{formatBDT(breakdown.deliveryCharge)}</span>
                         </div>
                         {breakdown.discount > 0 && (
-                          <div className="flex items-center justify-between text-[#166534]">
+                          <div className="flex items-center justify-between text-[var(--theme-success)]">
                             <span>ডিসকাউন্ট (ছাড়)</span>
                             <span className="font-mono-num font-semibold">− {formatBDT(breakdown.discount)}</span>
                           </div>
                         )}
-                        <div className="pt-2 border-t border-[#D8D2C9] flex items-center justify-between text-sm sm:text-base font-bold text-[#202020]">
+                        <div className="pt-2 border-t border-[var(--theme-border-strong)] flex items-center justify-between text-sm sm:text-base font-bold text-[var(--theme-heading)]">
                           <span>সর্বমোট প্রদেয় মূল্য</span>
                           <span className="font-mono-num">{formatBDT(breakdown.finalTotal)}</span>
                         </div>
                       </div>
 
                       {req.adminNote && (
-                        <div className="rounded-xl bg-white border border-[#E5E1DA] p-2.5 text-xs text-[#292929]">
-                          <strong className="text-[#202020]">দোকানের নোট:</strong> {req.adminNote}
+                        <div className="rounded-xl bg-white border border-[var(--theme-border)] p-2.5 text-xs text-[var(--theme-text-primary)]">
+                          <strong className="text-[var(--theme-heading)]">দোকানের নোট:</strong> {req.adminNote}
                         </div>
                       )}
 
                       {isAwaiting && req.offerExpiry && (
                         <div
                           className={`text-[11px] flex items-center gap-1.5 font-semibold ${
-                            expired ? 'text-rose-700' : 'text-[#68645F]'
+                            expired ? 'text-rose-700' : 'text-[var(--theme-text-secondary)]'
                           }`}
                         >
                           <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -1411,7 +1411,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
 
                       {isAwaiting && (
                         <div className="pt-1 space-y-2.5">
-                          <p className="text-[11px] text-[#292929]">
+                          <p className="text-[11px] text-[var(--theme-text-primary)]">
                             উপরের দাম, ডেলিভারি চার্জ ও ঠিকানা সঠিক থাকলে <strong>“অর্ডার কনফার্ম করুন”</strong> বাটনে ক্লিক করুন। আপনি দাম পরিবর্তন করতে পারবেন না — পরিবর্তন চাইলে দোকানে যোগাযোগ করুন।
                           </p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1419,7 +1419,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                               type="button"
                               disabled={isConfirmBusy || expired}
                               onClick={() => handleConfirmOrder(req)}
-                              className="min-h-[46px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="min-h-[46px] px-4 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <CheckCircle2 className="w-4 h-4 shrink-0" />
                               <span>
@@ -1478,7 +1478,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     </div>
                   )}
                   {okMsg && (
-                    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
+                    <div className="rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] p-3 text-xs font-semibold text-[var(--theme-success)] flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>{okMsg}</span>
                     </div>
@@ -1487,8 +1487,8 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   {/* Customer Cancel Action for CONFIRMED / PROCESSING / READY_FOR_DELIVERY (until SHIPPED) */}
                   {linkedOrder && !isCancelled && effectiveStatus !== 'DELIVERED' && (
                     canCustomerCancelStatus(effectiveStatus) ? (
-                      <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                        <p className="text-[11.5px] text-[#68645F]">
+                      <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <p className="text-[11.5px] text-[var(--theme-text-secondary)]">
                           কুরিয়ারে পাঠানোর আগ পর্যন্ত যেকোনো সময় আপনি এই অর্ডারটি বাতিল করতে পারবেন।
                         </p>
                         <button
@@ -1555,16 +1555,16 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
 
                     if (retStatus === 'NONE') {
                       return remainingMs > 0 ? (
-                        <div className="rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] p-3.5 space-y-2.5 text-xs">
+                        <div className="rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] p-3.5 space-y-2.5 text-xs">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                             <div className="space-y-0.5">
-                              <div className="font-bold text-[#202020] flex items-center gap-1.5">
+                              <div className="font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
                                 <RotateCcw className="w-4 h-4 shrink-0" />
                                 <span>২৪ ঘণ্টা রিটার্ন পলিসি চালু আছে</span>
                               </div>
-                              <p className="text-[11px] text-[#292929]">
+                              <p className="text-[11px] text-[var(--theme-text-primary)]">
                                 অবশিষ্ট সময়:{' '}
-                                <strong className="font-mono-num text-[#202020]">
+                                <strong className="font-mono-num text-[var(--theme-heading)]">
                                   {formatRemainingDurationBn(remainingMs)}
                                 </strong>
                                 {' · '}ফেরতযোগ্য পণ্যের মূল্য: <strong>{formatBDT(refundable)}</strong> (মূল ডেলিভারি চার্জ অফেরতযোগ্য; রিটার্ন কুরিয়ার চার্জ Bapari Shop বহন করবে)।
@@ -1578,7 +1578,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                                 setReturnNote('');
                                 setReturnError('');
                               }}
-                              className="min-h-[38px] px-3.5 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                              className="min-h-[38px] px-3.5 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>রিটার্ন রিকোয়েস্ট করুন</span>
@@ -1586,17 +1586,17 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] px-3.5 py-2.5 text-[11px] text-[#68645F]">
+                        <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] px-3.5 py-2.5 text-[11px] text-[var(--theme-text-secondary)]">
                           ডেলিভারি সম্পন্ন হওয়ার ২৪ ঘণ্টা সময়সীমা শেষ হয়ে যাওয়ায় সাধারণ রিটার্ন রিকোয়েস্ট বন্ধ আছে। বিশেষ প্রয়োজনে দোকানের সাথে যোগাযোগ করুন।
                         </div>
                       );
                     }
 
                     return (
-                      <div className="rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] p-3.5 space-y-2.5 text-xs">
+                      <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] p-3.5 space-y-2.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="font-bold text-[#202020] flex items-center gap-1.5">
-                            <RotateCcw className="w-4 h-4 text-[#202020]" />
+                          <div className="font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
+                            <RotateCcw className="w-4 h-4 text-[var(--theme-heading)]" />
                             <span>রিটার্ন ও রিফান্ড তথ্য</span>
                             {linkedOrder.returnOverride24h && (
                               <span className="rounded bg-purple-50 border border-purple-200 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">
@@ -1609,7 +1609,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           </span>
                         </div>
                         {linkedOrder.returnReason && (
-                          <div className="text-[#292929]">
+                          <div className="text-[var(--theme-text-primary)]">
                             <strong>রিটার্নের কারণ:</strong> {linkedOrder.returnReason}
                             {linkedOrder.returnNote ? ` — ${linkedOrder.returnNote}` : ''}
                           </div>
@@ -1620,7 +1620,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           </div>
                         )}
                         {linkedOrder.returnCourierNote && (
-                          <div className="text-[11px] font-semibold text-[#202020]">
+                          <div className="text-[11px] font-semibold text-[var(--theme-heading)]">
                             {linkedOrder.returnCourierNote}
                           </div>
                         )}
@@ -1629,10 +1629,10 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             <strong>প্রত্যাখ্যানের কারণ:</strong> {linkedOrder.returnRejectReason}
                           </div>
                         )}
-                        <div className="pt-2 border-t border-[#E5E1DA] flex flex-wrap items-center justify-between gap-2 tabular-nums">
-                          <div className="text-[11px] text-[#68645F]">
+                        <div className="pt-2 border-t border-[var(--theme-border)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">
                             ফেরতযোগ্য পণ্যের মূল্য:{' '}
-                            <strong className="text-[#202020]">
+                            <strong className="text-[var(--theme-heading)]">
                               {formatBDT(linkedOrder.refundAmount ?? refundable)}
                             </strong>
                             {' · '}মূল ডেলিভারি চার্জ ({formatBDT(linkedOrder.deliveryCharge)}) অফেরতযোগ্য
@@ -1655,7 +1655,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
 
                   {/* Order Journey — 5-Stage Order Tracking UI */}
                   {!isCancelled && (
-                    <div className="pt-2 border-t border-[#F1EFEA]">
+                    <div className="pt-2 border-t border-[var(--theme-bg-soft)]">
                       <OrderJourneyTracker
                         orderId={orderNum || req.requestId}
                         status={effectiveStatus}
@@ -1705,12 +1705,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   )}
 
                   {/* Collapsible Immutable History */}
-                  <div className="pt-2 border-t border-[#F1EFEA]">
+                  <div className="pt-2 border-t border-[var(--theme-bg-soft)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => toggleHistory(req.id)}
-                        className="text-xs font-bold text-[#202020] inline-flex items-center gap-1.5 hover:underline"
+                        className="text-xs font-bold text-[var(--theme-heading)] inline-flex items-center gap-1.5 hover:underline"
                       >
                         <History className="w-3.5 h-3.5" />
                         <span>স্ট্যাটাস ইতিহাস</span>
@@ -1726,7 +1726,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                           href={formatCustomerHelpTelHref(shopPhone)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[11px] font-bold text-[#68645F] hover:text-[#202020] inline-flex items-center gap-1"
+                          className="text-[11px] font-bold text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)] inline-flex items-center gap-1"
                         >
                           <Phone className="w-3 h-3" />
                           <span>সাহায্যের জন্য কল করুন</span>
@@ -1750,7 +1750,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           onClick={() => !cancelling && setCancelTarget(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
@@ -1771,7 +1771,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
               </button>
             </div>
             <div className="p-5 space-y-4">
-              <p className="text-xs sm:text-sm text-[#292929] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--theme-text-primary)] leading-relaxed">
                 আপনি কি নিশ্চিত যে <strong>{cancelTarget.req.productName}</strong> অর্ডারটি বাতিল করতে চান?
                 {cancelTarget.order
                   ? ' কুরিয়ারে পাঠানোর আগেই বাতিল করা হচ্ছে — অর্ডারের স্টক স্বয়ংক্রিয়ভাবে দোকানে ফেরত যাবে।'
@@ -1779,13 +1779,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
               </p>
 
               <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[#202020]">বাতিলের কারণ (ঐচ্ছিক)</span>
+                <span className="font-bold text-[var(--theme-heading)]">বাতিলের কারণ (ঐচ্ছিক)</span>
                 <textarea
                   rows={2}
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   placeholder="যেমন: ভুল সাইজ অর্ডার করেছি / আপাতত নিচ্ছি না"
-                  className="w-full rounded-xl border border-[#D8D2C9] p-3 text-sm focus:outline-none focus:border-rose-600"
+                  className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm focus:outline-none focus:border-rose-600"
                 />
               </label>
 
@@ -1800,7 +1800,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   type="button"
                   disabled={cancelling}
                   onClick={() => setCancelTarget(null)}
-                  className="min-h-[42px] rounded-xl bg-[#F1EFEA] text-[#202020] text-xs font-bold hover:bg-[#E5E1DA]"
+                  className="min-h-[42px] rounded-xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold hover:bg-[var(--theme-border)]"
                 >
                   ফিরে যান
                 </button>
@@ -1832,13 +1832,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             onClick={() => !submittingReturn && setReturnTarget(null)}
           >
             <div
-              className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden"
+              className="w-full max-w-md rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-4 bg-[#202020] text-white flex items-center justify-between gap-3">
+              <div className="px-5 py-4 bg-[var(--theme-btn-primary)] text-white flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold truncate">রিটার্ন রিকোয়েস্ট জমা দিন</h3>
-                  <p className="text-[11px] text-[#F2A48E] font-mono-num">{order.orderNumber}</p>
+                  <p className="text-[11px] text-[var(--theme-on-dark-accent)] font-mono-num">{order.orderNumber}</p>
                 </div>
                 <button
                   type="button"
@@ -1861,11 +1861,11 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="font-bold text-[#202020]">রিটার্নের কারণ *</span>
+                  <span className="font-bold text-[var(--theme-heading)]">রিটার্নের কারণ *</span>
                   <select
                     value={returnReason}
                     onChange={(e) => setReturnReason(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm"
+                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm"
                   >
                     {RETURN_REASONS.map((reason) => (
                       <option key={reason} value={reason}>
@@ -1876,13 +1876,13 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-bold text-[#202020]">বিস্তারিত নোট (ঐচ্ছিক)</span>
+                  <span className="font-bold text-[var(--theme-heading)]">বিস্তারিত নোট (ঐচ্ছিক)</span>
                   <textarea
                     rows={3}
                     value={returnNote}
                     onChange={(e) => setReturnNote(e.target.value)}
                     placeholder="পণ্যের সমস্যা বা বিস্তারিত তথ্য লিখুন..."
-                    className="w-full rounded-xl border border-[#D8D2C9] p-3 text-sm"
+                    className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm"
                   />
                 </label>
 
@@ -1897,7 +1897,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     type="button"
                     disabled={submittingReturn}
                     onClick={() => setReturnTarget(null)}
-                    className="min-h-[42px] rounded-xl bg-[#F1EFEA] text-[#202020] text-xs font-bold"
+                    className="min-h-[42px] rounded-xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold"
                   >
                     বাতিল
                   </button>
@@ -1905,7 +1905,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     type="button"
                     disabled={submittingReturn}
                     onClick={handleSubmitReturn}
-                    className="min-h-[42px] rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold disabled:opacity-60"
+                    className="min-h-[42px] rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold disabled:opacity-60"
                   >
                     {submittingReturn ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট পাঠান'}
                   </button>
@@ -1946,12 +1946,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
             onClick={() => setInvoiceTarget(null)}
           >
             <div
-              className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] max-h-[90dvh] flex flex-col overflow-hidden"
+              className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] max-h-[90dvh] flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-4 bg-[#202020] text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="px-5 py-4 bg-[var(--theme-btn-primary)] text-white flex items-center justify-between gap-3 shrink-0">
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#F2A48E] font-bold">BAPARI SHOP · কাস্টমার ইনভয়েস</div>
+                  <div className="text-[11px] text-[var(--theme-on-dark-accent)] font-bold">BAPARI SHOP · কাস্টমার ইনভয়েস</div>
                   <h3 className="text-sm sm:text-base font-bold font-mono-num truncate">{invNo}</h3>
                 </div>
                 <button
@@ -1965,78 +1965,78 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
               </div>
 
               <div className="p-5 overflow-y-auto space-y-4 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E1DA]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--theme-border)]">
                   <div>
-                    <div className="text-[11px] text-[#68645F]">কাস্টমার</div>
-                    <div className="font-bold text-sm text-[#202020]">{req.customerName}</div>
-                    <div className="font-mono-num text-[#68645F]">{req.customerPhone}</div>
+                    <div className="text-[11px] text-[var(--theme-text-secondary)]">কাস্টমার</div>
+                    <div className="font-bold text-sm text-[var(--theme-heading)]">{req.customerName}</div>
+                    <div className="font-mono-num text-[var(--theme-text-secondary)]">{req.customerPhone}</div>
                   </div>
                   <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold ${payMeta.className}`}>
                     {payMeta.labelBn}
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3 space-y-1">
-                  <div className="text-[11px] font-semibold text-[#68645F]">ডেলিভারি ঠিকানা</div>
-                  <div className="text-[#202020]">{req.deliveryAddress}</div>
+                <div className="rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] p-3 space-y-1">
+                  <div className="text-[11px] font-semibold text-[var(--theme-text-secondary)]">ডেলিভারি ঠিকানা</div>
+                  <div className="text-[var(--theme-heading)]">{req.deliveryAddress}</div>
                 </div>
 
                 {/* Product & Financial Breakdown */}
-                <div className="rounded-xl border border-[#E5E1DA] overflow-hidden">
-                  <div className="bg-[#F1EFEA] px-3.5 py-2 font-bold text-[#202020]">পণ্যের বিবরণ</div>
+                <div className="rounded-xl border border-[var(--theme-border)] overflow-hidden">
+                  <div className="bg-[var(--theme-bg-soft)] px-3.5 py-2 font-bold text-[var(--theme-heading)]">পণ্যের বিবরণ</div>
                   <div className="p-3.5 space-y-2">
                     <div className="flex justify-between gap-2">
                       <div>
-                        <div className="font-bold text-[#202020]">{req.productName}</div>
-                        <div className="text-[11px] text-[#68645F] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <div className="font-bold text-[var(--theme-heading)]">{req.productName}</div>
+                        <div className="text-[11px] text-[var(--theme-text-secondary)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span>কোড: {req.productCode} · পরিমাণ: {req.quantity}টি</span>
                           {(order?.selectedSize || req.selectedSize) && (
-                            <span className="font-bold text-[#202020]">
+                            <span className="font-bold text-[var(--theme-heading)]">
                               · সাইজ: {order?.selectedSize || req.selectedSize}
                             </span>
                           )}
                           {(order?.selectedColor || req.selectedColor) && (
-                            <span className="font-bold text-[#202020]">
+                            <span className="font-bold text-[var(--theme-heading)]">
                               · রঙ: {order?.selectedColor || req.selectedColor}
                             </span>
                           )}
                         </div>
                       </div>
-                      <span className="font-mono-num font-bold text-[#202020] shrink-0">
+                      <span className="font-mono-num font-bold text-[var(--theme-heading)] shrink-0">
                         {formatBDT(calc.productTotal)}
                       </span>
                     </div>
 
-                    <div className="pt-2 border-t border-[#F1EFEA] space-y-1.5 tabular-nums">
-                      <div className="flex justify-between text-[#68645F]">
+                    <div className="pt-2 border-t border-[var(--theme-bg-soft)] space-y-1.5 tabular-nums">
+                      <div className="flex justify-between text-[var(--theme-text-secondary)]">
                         <span>পণ্যের মূল্য ({req.quantity} × {formatBDT(calc.unitPrice)})</span>
-                        <span className="font-mono-num font-semibold text-[#202020]">{formatBDT(calc.productTotal)}</span>
+                        <span className="font-mono-num font-semibold text-[var(--theme-heading)]">{formatBDT(calc.productTotal)}</span>
                       </div>
-                      <div className="flex justify-between text-[#68645F]">
+                      <div className="flex justify-between text-[var(--theme-text-secondary)]">
                         <span>ডেলিভারি চার্জ</span>
-                        <span className="font-mono-num font-semibold text-[#202020]">{formatBDT(calc.deliveryCharge)}</span>
+                        <span className="font-mono-num font-semibold text-[var(--theme-heading)]">{formatBDT(calc.deliveryCharge)}</span>
                       </div>
                       {calc.otherCharges > 0 && (
-                        <div className="flex justify-between text-[#68645F]">
+                        <div className="flex justify-between text-[var(--theme-text-secondary)]">
                           <span>অন্যান্য চার্জ</span>
-                          <span className="font-mono-num font-semibold text-[#202020]">{formatBDT(calc.otherCharges)}</span>
+                          <span className="font-mono-num font-semibold text-[var(--theme-heading)]">{formatBDT(calc.otherCharges)}</span>
                         </div>
                       )}
                       {calc.discount > 0 && (
-                        <div className="flex justify-between text-[#166534]">
+                        <div className="flex justify-between text-[var(--theme-success)]">
                           <span>ছাড় / ডিসকাউন্ট</span>
                           <span className="font-mono-num font-semibold">− {formatBDT(calc.discount)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between pt-2 border-t border-[#D8D2C9] text-sm font-bold text-[#202020]">
+                      <div className="flex justify-between pt-2 border-t border-[var(--theme-border-strong)] text-sm font-bold text-[var(--theme-heading)]">
                         <span>মোট বিল (Total Amount)</span>
                         <span className="font-mono-num">{formatBDT(calc.finalTotal)}</span>
                       </div>
-                      <div className="flex justify-between text-[#166534] font-bold">
+                      <div className="flex justify-between text-[var(--theme-success)] font-bold">
                         <span>পরিশোধিত (Paid Amount)</span>
                         <span className="font-mono-num">{formatBDT(totalPaid)}</span>
                       </div>
-                      <div className="flex justify-between text-[#B42318] font-bold text-sm">
+                      <div className="flex justify-between text-[var(--theme-error)] font-bold text-sm">
                         <span>বকেয়া (Due Amount)</span>
                         <span className="font-mono-num">{formatBDT(dueAmount)}</span>
                       </div>
@@ -2045,12 +2045,12 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 </div>
 
                 {/* Read-Only Payment History */}
-                <div className="rounded-xl border border-[#E5E1DA] overflow-hidden">
-                  <div className="bg-[#F1EFEA] px-3.5 py-2 font-bold text-[#202020]">
+                <div className="rounded-xl border border-[var(--theme-border)] overflow-hidden">
+                  <div className="bg-[var(--theme-bg-soft)] px-3.5 py-2 font-bold text-[var(--theme-heading)]">
                     পেমেন্ট হিস্ট্রি (Payment History)
                   </div>
                   {history.length === 0 ? (
-                    <div className="p-3.5 text-[#68645F] text-center">
+                    <div className="p-3.5 text-[var(--theme-text-secondary)] text-center">
                       {(order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'pending_verification'
                         ? `আপনার পাঠানো পেমেন্ট তথ্য${(order?.manualPaymentTrxId ?? req.manualPaymentTrxId) ? ` (TrxID: ${order?.manualPaymentTrxId ?? req.manualPaymentTrxId})` : ''} যাচাইয়ের অপেক্ষায় রয়েছে (Pending Verification)।`
                         : (order?.manualPaymentStatus ?? req.manualPaymentStatus) === 'paid'
@@ -2060,23 +2060,23 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                             : 'এখনও কোনো পেমেন্ট রেকর্ড যুক্ত হয়নি। (Cash on Delivery হলে পণ্য হাতে পেয়ে পরিশোধ করবেন।)'}
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#F1EFEA]">
+                    <div className="divide-y divide-[var(--theme-bg-soft)]">
                       {history.map((p) => (
                         <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-bold text-[#202020]">
+                            <div className="font-bold text-[var(--theme-heading)]">
                               {PAYMENT_METHOD_META[p.method]?.labelBn ?? p.method}
                             </div>
-                            <div className="text-[11px] text-[#68645F]">
+                            <div className="text-[11px] text-[var(--theme-text-secondary)]">
                               {p.paymentDate}
                               {p.paymentTime ? ` · ${p.paymentTime}` : ''}
                               {p.reference ? ` · TrxID: ${p.reference}` : ''}
                             </div>
                             {p.note && (
-                              <div className="text-[11px] text-[#68645F] truncate">{p.note}</div>
+                              <div className="text-[11px] text-[var(--theme-text-secondary)] truncate">{p.note}</div>
                             )}
                           </div>
-                          <span className="font-mono-num font-bold text-[#166534] shrink-0">
+                          <span className="font-mono-num font-bold text-[var(--theme-success)] shrink-0">
                             {formatBDT(p.amount)}
                           </span>
                         </div>
@@ -2088,7 +2088,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setInvoiceTarget(null)}
-                  className="w-full min-h-[42px] rounded-xl bg-[#202020] text-white font-bold hover:bg-[#34312F]"
+                  className="w-full min-h-[42px] rounded-xl bg-[var(--theme-btn-primary)] text-white font-bold hover:bg-[var(--theme-btn-primary-hover)]"
                 >
                   বন্ধ করুন
                 </button>
@@ -2105,15 +2105,15 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           onClick={() => !softDeleting && setSoftDeleteTarget(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#171717] text-white flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-[var(--theme-footer-bg)] text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-bold truncate">
                   ইনভয়েস Recycle Bin-এ পাঠান
                 </h3>
-                <p className="text-[11px] text-[#C84B31] font-mono-num">
+                <p className="text-[11px] text-[var(--theme-badge)] font-mono-num">
                   {softDeleteTarget.invoiceNumber}
                 </p>
               </div>
@@ -2127,11 +2127,11 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#292929]">
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[var(--theme-text-primary)]">
               <p className="leading-relaxed">
                 <strong>{softDeleteTarget.req.productName}</strong>-এর ইনভয়েসটি মুছে ফেললে এটি সরাসরি স্থায়ীভাবে ডিলিট হবে না — বরং <strong>Recycle Bin-এ ৭ দিনের জন্য</strong> সংরক্ষিত থাকবে।
               </p>
-              <div className="rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] p-3 text-xs text-[#202020]">
+              <div className="rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] p-3 text-xs text-[var(--theme-heading)]">
                 ৭ দিনের মধ্যে যেকোনো সময় এটি <strong>Recover</strong> করে ফিরে পেতে পারবেন। ৭ দিন পর এটি স্বয়ংক্রিয়ভাবে স্থায়ীভাবে মুছে যাবে।
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -2139,7 +2139,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   type="button"
                   disabled={softDeleting}
                   onClick={() => setSoftDeleteTarget(null)}
-                  className="min-h-[42px] rounded-xl bg-[#F1EFEA] text-[#202020] text-xs font-bold hover:bg-[#E5E1DA]"
+                  className="min-h-[42px] rounded-xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold hover:bg-[var(--theme-border)]"
                 >
                   ফিরে যান
                 </button>
@@ -2170,10 +2170,10 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#171717] text-white flex items-center justify-between gap-3 border-b border-[#3B3937]">
+            <div className="px-5 py-4 bg-[var(--theme-footer-bg)] text-white flex items-center justify-between gap-3 border-b border-[var(--theme-header-border)]">
               <div className="min-w-0 flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 flex items-center justify-center shrink-0">
                   <Trash2 className="w-4 h-4" />
@@ -2182,7 +2182,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                   <h3 className="text-sm sm:text-base font-bold">
                     বাতিল ইনভয়েস স্থায়ীভাবে মুছুন
                   </h3>
-                  <p className="text-[11px] text-[#F9EAE5] font-mono-num">
+                  <p className="text-[11px] text-[var(--theme-accent-soft)] font-mono-num">
                     নির্বাচিত: {singleCancelDeleteId ? 1 : validSelectedCancelIds.length}টি ইনভয়েস
                   </p>
                 </div>
@@ -2201,15 +2201,15 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs sm:text-sm text-[#202020]">
-              <p className="leading-relaxed text-[#292929]">
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-[var(--theme-heading)]">
+              <p className="leading-relaxed text-[var(--theme-text-primary)]">
                 আপনি কি নিশ্চিত যে আপনার নির্বাচিত{' '}
-                <strong className="text-[#171717]">
+                <strong className="text-[var(--theme-heading)]">
                   {singleCancelDeleteId ? 1 : validSelectedCancelIds.length}টি বাতিল ইনভয়েস
                 </strong>{' '}
                 স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
               </p>
-              <div className="rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] p-3 text-xs text-[#202020]">
+              <div className="rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] p-3 text-xs text-[var(--theme-heading)]">
                 <strong>নিরাপত্তা নিশ্চয়তা:</strong> এতে মূল অর্ডার রেকর্ড, স্টক, পেমেন্ট বা হিসাব কোনোভাবেই পরিবর্তন হবে না।
               </div>
               {bulkCancelError && (
@@ -2227,7 +2227,7 @@ export const CustomerOrdersSection: React.FC<CustomerOrdersSectionProps> = ({
                     setSingleCancelDeleteId(null);
                     setBulkCancelError('');
                   }}
-                  className="min-h-[44px] rounded-xl bg-[#F1EFEA] text-[#202020] text-xs font-bold hover:bg-[#E5E1DA] transition"
+                  className="min-h-[44px] rounded-xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold hover:bg-[var(--theme-border)] transition"
                 >
                   ফিরে যান
                 </button>

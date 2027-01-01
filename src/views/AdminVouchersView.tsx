@@ -428,7 +428,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-black px-2.5 py-0.5 rounded-lg bg-[#171717] text-[#C84B31]">
+              <span className="font-mono text-sm font-black px-2.5 py-0.5 rounded-lg bg-[var(--theme-footer-bg)] text-[var(--theme-badge)]">
                 {v.code}
               </span>
               <span
@@ -563,9 +563,9 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-3xl bg-[#171717] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-[#C84B31]">
+      <div className="rounded-3xl bg-[var(--theme-footer-bg)] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-[var(--theme-btn-secondary)]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#202020] text-[#C84B31] text-xs font-bold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--theme-btn-primary)] text-[var(--theme-badge)] text-xs font-bold mb-2">
             <Ticket className="w-3.5 h-3.5" />
             <span>BAPARI SHOP · Voucher &amp; Promo System (100% Free Plan)</span>
           </div>
@@ -585,7 +585,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             });
             setShowForm(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C84B31] hover:bg-emerald-400 text-white font-extrabold text-sm shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--theme-btn-secondary)] hover:bg-emerald-400 text-white font-extrabold text-sm shadow-sm"
         >
           <Plus className="w-4 h-4" />
           নতুন ভাউচার / কোড
@@ -628,7 +628,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
                 active
-                  ? 'bg-[#171717] text-[#C84B31] border-[#3B3937]'
+                  ? 'bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] border-[var(--theme-header-border)]'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
               }`}
             >
@@ -872,7 +872,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#171717] text-[#C84B31] text-sm font-extrabold disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] text-sm font-extrabold disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {busy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
@@ -988,7 +988,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
 
           <div className="space-y-3">
             {rewardRules.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+              <div className="bg-[var(--theme-card)] rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
                 এখনো কোনো অটো রিওয়ার্ড রুল চালু নেই। উপরের যেকোনো টেমপ্লেটে ক্লিক করে আপনার পছন্দমতো শর্তে সেভ করুন।
               </div>
             ) : (
@@ -1032,7 +1032,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                 <select
                   value={delAdvType}
                   onChange={(e) => setDelAdvType(e.target.value as DiscountValueType)}
-                  className="rounded-xl border border-emerald-300 bg-white px-2.5 py-2 text-xs font-bold"
+                  className="rounded-xl border border-emerald-300 bg-[var(--theme-input-bg)] px-2.5 py-2 text-xs font-bold"
                 >
                   <option value="fixed">৳</option>
                   <option value="percent">%</option>
@@ -1043,7 +1043,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                   max={delAdvType === 'percent' ? 100 : undefined}
                   value={delAdvVal}
                   onChange={(e) => setDelAdvVal(e.target.value)}
-                  className="flex-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-bold"
+                  className="flex-1 rounded-xl border border-emerald-300 bg-[var(--theme-input-bg)] px-3 py-2 text-sm font-bold"
                 />
               </div>
             </div>
@@ -1055,7 +1055,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                 <select
                   value={fullAdvType}
                   onChange={(e) => setFullAdvType(e.target.value as DiscountValueType)}
-                  className="rounded-xl border border-emerald-400 bg-white px-2.5 py-2 text-xs font-bold"
+                  className="rounded-xl border border-emerald-400 bg-[var(--theme-input-bg)] px-2.5 py-2 text-xs font-bold"
                 >
                   <option value="fixed">৳</option>
                   <option value="percent">%</option>
@@ -1066,7 +1066,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                   max={fullAdvType === 'percent' ? 100 : undefined}
                   value={fullAdvVal}
                   onChange={(e) => setFullAdvVal(e.target.value)}
-                  className="flex-1 rounded-xl border border-emerald-400 bg-white px-3 py-2 text-sm font-bold"
+                  className="flex-1 rounded-xl border border-emerald-400 bg-[var(--theme-input-bg)] px-3 py-2 text-sm font-bold"
                 />
               </div>
             </div>
@@ -1086,7 +1086,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171717] text-[#C84B31] font-extrabold text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] font-extrabold text-sm"
             >
               <Check className="w-4 h-4" />
               {busy ? 'সংরক্ষণ হচ্ছে...' : 'সেটিংস সেভ করুন'}
@@ -1205,7 +1205,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171717] text-[#C84B31] font-extrabold text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--theme-footer-bg)] text-[var(--theme-badge)] font-extrabold text-sm"
             >
               <Gift className="w-4 h-4" />
               {busy ? 'পাঠানো হচ্ছে...' : 'গিফট ভাউচার পাঠান'}
@@ -1313,9 +1313,9 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                 sub: `ভাউচার/প্রোমো ৳${Math.round(reportStats.totalBenefitDiscount)} · অগ্রিম ছাড় ৳${Math.round(reportStats.totalPaymentDiscount)}`,
               },
             ].map((k) => (
-              <div key={k.label} className="bg-white rounded-2xl border border-slate-200 p-4">
+              <div key={k.label} className="bg-[var(--theme-card)] rounded-2xl border border-slate-200 p-4">
                 <div className="text-xs font-bold text-slate-500">{k.label}</div>
-                <div className="text-2xl font-black text-[#171717] mt-1">{k.val}</div>
+                <div className="text-2xl font-black text-[var(--theme-heading)] mt-1">{k.val}</div>
                 <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">{k.sub}</div>
               </div>
             ))}
@@ -1341,7 +1341,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                   <tbody>
                     {reportStats.byPromo.map((row) => (
                       <tr key={row.code} className="border-b border-slate-100">
-                        <td className="py-2 font-mono font-bold text-[#171717]">{row.code}</td>
+                        <td className="py-2 font-mono font-bold text-[var(--theme-heading)]">{row.code}</td>
                         <td className="py-2 text-center font-bold">{row.count}</td>
                         <td className="py-2 text-right font-bold text-emerald-700">
                           ৳{Math.round(row.totalDiscount)}

@@ -169,12 +169,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointerGlow((p) => ({ ...p, visible: false }))}
-      className="relative min-h-dvh overflow-hidden bg-[#171717] flex items-center justify-center p-4 select-none"
+      className="relative min-h-dvh overflow-hidden bg-[var(--theme-footer-bg)] flex items-center justify-center p-4 select-none"
     >
-      {/* Layered Editorial Black & Burnt Red Ambient Canvas */}
+      {/* Layered Luxury Minimal Dark Green & Charcoal Ambient Canvas */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_18%,rgba(52,49,47,0.85),transparent_52%),radial-gradient(circle_at_82%_82%,rgba(200,75,49,0.18),transparent_48%),linear-gradient(160deg,#111111_0%,#202020_55%,#141312_100%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_18%,rgba(33,73,68,0.85),transparent_52%),radial-gradient(circle_at_82%_82%,rgba(230,83,27,0.16),transparent_48%),linear-gradient(160deg,#0F2623_0%,#15332F_52%,#1D2927_100%)]"
       />
 
       {/* Pointer-Tracking Spotlight */}
@@ -183,7 +183,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         className="pointer-events-none fixed inset-0 transition-opacity duration-300"
         style={{
           opacity: pointerGlow.visible ? 1 : 0,
-          background: `radial-gradient(300px circle at ${pointerGlow.x}px ${pointerGlow.y}px, rgba(200, 75, 49, 0.14), transparent 72%)`,
+          background: `radial-gradient(300px circle at ${pointerGlow.x}px ${pointerGlow.y}px, rgba(230,83,27, 0.14), transparent 72%)`,
         }}
       />
 
@@ -197,13 +197,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 left: r.x,
                 top: r.y,
                 background: r.onLightSurface
-                  ? 'radial-gradient(circle, rgba(200,75,49,0.28) 0%, rgba(32,32,32,0.10) 55%, transparent 75%)'
-                  : 'radial-gradient(circle, rgba(242,164,142,0.38) 0%, rgba(200,75,49,0.14) 55%, transparent 75%)',
+                  ? 'radial-gradient(circle, rgba(230,83,27,0.28) 0%, rgba(32,37,34,0.10) 55%, transparent 75%)'
+                  : 'radial-gradient(circle, rgba(242,164,142,0.38) 0%, rgba(230,83,27,0.14) 55%, transparent 75%)',
               }}
             />
             <span
               className={`animate-tap-ring absolute w-20 h-20 rounded-full border-2 ${
-                r.onLightSurface ? 'border-[#C84B31]/70' : 'border-[#C84B31]/80'
+                r.onLightSurface ? 'border-[var(--theme-btn-secondary)]/70' : 'border-[var(--theme-btn-secondary)]/80'
               }`}
               style={{ left: r.x, top: r.y }}
             />
@@ -214,11 +214,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
       {/* Compact Centered Premium Login Card */}
       <div
         ref={cardRef}
-        className="relative z-10 w-full max-w-[360px] rounded-[24px] bg-white/98 backdrop-blur-md text-[#202020] p-5 sm:p-6 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.65)] border border-[#C84B31]/45 space-y-4 transition-transform duration-150"
+        className="relative z-10 w-full max-w-[360px] rounded-[24px] bg-white/98 backdrop-blur-md text-[var(--theme-heading)] p-5 sm:p-6 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.65)] border border-[var(--theme-btn-secondary)]/45 space-y-4 transition-transform duration-150"
       >
         {/* Official BAPARI Brand Logo */}
         <div className="text-center space-y-2">
-          <div className="mx-auto w-[236px] sm:w-[260px] h-[112px] sm:h-[124px] overflow-hidden flex items-center justify-center rounded-2xl bg-white border border-[#C84B31]/40 shadow-xs transition-transform duration-150 active:scale-95 hover:scale-[1.02]">
+          <div className="mx-auto w-[236px] sm:w-[260px] h-[112px] sm:h-[124px] overflow-hidden flex items-center justify-center rounded-2xl bg-white border border-[var(--theme-btn-secondary)]/40 shadow-xs transition-transform duration-150 active:scale-95 hover:scale-[1.02]">
             <img
               src={OFFICIAL_LOGIN_LOGO}
               alt={settings.shopName}
@@ -226,16 +226,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
               className="w-[320px] h-[320px] sm:w-[356px] sm:h-[356px] max-w-none shrink-0 object-contain translate-y-[4px] pointer-events-none"
             />
           </div>
-          <h1 className="font-display text-lg font-bold tracking-wider text-[#202020]">
+          <h1 className="font-display text-lg font-bold tracking-wider text-[var(--theme-heading)]">
             {settings.shopName}
           </h1>
-          <p className="text-[11px] font-medium text-[#68645F]">
+          <p className="text-[11px] font-medium text-[var(--theme-text-secondary)]">
             Bapari Shop · জুতা · পাঞ্জাবি · থ্রি পিস
           </p>
         </div>
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F1EFEA] border border-[#E5E1DA]">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)]">
           <button
             type="button"
             onClick={() => {
@@ -245,8 +245,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
             }}
             className={`min-h-[38px] px-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-150 active:scale-[0.97] ${
               loginMode === 'customer'
-                ? 'bg-[#202020] text-white shadow-sm'
-                : 'text-[#68645F] hover:text-[#202020]'
+                ? 'bg-[var(--theme-btn-primary)] text-white shadow-sm'
+                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
             }`}
           >
             <Phone className="w-3.5 h-3.5 shrink-0" />
@@ -260,8 +260,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
             }}
             className={`min-h-[38px] px-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-150 active:scale-[0.97] ${
               loginMode === 'staff'
-                ? 'bg-[#202020] text-white shadow-sm'
-                : 'text-[#68645F] hover:text-[#202020]'
+                ? 'bg-[var(--theme-btn-primary)] text-white shadow-sm'
+                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -275,7 +275,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <div>
                 <label
                   htmlFor="customer-phone-input"
-                  className="block text-[11px] font-semibold text-[#68645F] mb-1"
+                  className="block text-[11px] font-semibold text-[var(--theme-text-secondary)] mb-1"
                 >
                   মোবাইল নম্বর
                 </label>
@@ -291,7 +291,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     setPhoneInput(e.target.value);
                     if (phoneError) setPhoneError('');
                   }}
-                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3.5 text-sm font-mono-num font-semibold text-[#202020] transition duration-150 focus:bg-white focus:outline-none focus:border-[#C84B31] focus:ring-4 focus:ring-[#C84B31]/20"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3.5 text-sm font-mono-num font-semibold text-[var(--theme-heading)] transition duration-150 focus:bg-[var(--theme-input-bg)] focus:outline-none focus:border-[var(--theme-btn-secondary)] focus:ring-4 focus:ring-[var(--theme-btn-secondary)]/20"
                 />
               </div>
 
@@ -303,33 +303,33 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[#202020] via-[#34312F] to-[#171717] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] transition-all duration-150 shadow-[0_8px_20px_-6px_rgba(32,32,32,0.55)]"
+                className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[var(--theme-btn-primary)] via-[var(--theme-btn-primary-hover)] to-[var(--theme-footer-bg)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] transition-all duration-150 shadow-[0_8px_20px_-6px_rgba(32,37,34,0.55)]"
               >
-                <Phone className="w-4 h-4 text-[#F2A48E]" />
+                <Phone className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />
                 <span>লগইন করুন</span>
               </button>
             </form>
 
             <div className="flex items-center gap-2.5">
-              <div className="h-px flex-1 bg-[#E5E1DA]" />
-              <span className="text-[11px] font-semibold text-[#68645F]">অথবা</span>
-              <div className="h-px flex-1 bg-[#E5E1DA]" />
+              <div className="h-px flex-1 bg-[var(--theme-border)]" />
+              <span className="text-[11px] font-semibold text-[var(--theme-text-secondary)]">অথবা</span>
+              <div className="h-px flex-1 bg-[var(--theme-border)]" />
             </div>
 
             <button
               type="button"
               onClick={onCustomerGuestLogin}
-              className="w-full min-h-[44px] rounded-xl border border-[#C84B31]/30 bg-[#F1EFEA] hover:bg-[#F1EFEA] text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-2 active:scale-[0.97] transition-all duration-150"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--theme-btn-secondary)]/30 bg-[var(--theme-bg-soft)] hover:bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold inline-flex items-center justify-center gap-2 active:scale-[0.97] transition-all duration-150"
             >
               <UserRound className="w-4 h-4" />
               <span>গেস্ট হিসেবে প্রবেশ করুন (নম্বর ছাড়া)</span>
             </button>
           </div>
         ) : verifyingEmailLink ? (
-          <div className="rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] p-4 text-center space-y-2">
-            <RefreshCw className="w-6 h-6 text-[#202020] mx-auto animate-spin" />
-            <p className="text-xs font-bold text-[#202020]">আপনার Gmail যাচাই করা হচ্ছে...</p>
-            <p className="text-[11px] text-[#68645F]">অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন</p>
+          <div className="rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border-strong)] p-4 text-center space-y-2">
+            <RefreshCw className="w-6 h-6 text-[var(--theme-heading)] mx-auto animate-spin" />
+            <p className="text-xs font-bold text-[var(--theme-heading)]">আপনার Gmail যাচাই করা হচ্ছে...</p>
+            <p className="text-[11px] text-[var(--theme-text-secondary)]">অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন</p>
           </div>
         ) : sessionConflictEmail && onTakeOverSession ? (
           <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5 text-center">
@@ -345,16 +345,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
               type="button"
               onClick={handleTakeOverClick}
               disabled={submitting}
-              className="w-full min-h-[44px] rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F] active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
             >
-              {submitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-[#F2A48E]" />}
+              {submitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-[var(--theme-on-dark-accent)]" />}
               <span>{submitting ? 'আগের ডিভাইস লগআউট হচ্ছে...' : 'অন্য ডিভাইস লগআউট করে এখানে লগইন করুন'}</span>
             </button>
             <button
               type="button"
               onClick={onSignOut}
               disabled={submitting}
-              className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white text-[#68645F] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#F8F7F4] active:scale-[0.97] transition-all duration-150"
+              className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-secondary)] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-bg)] active:scale-[0.97] transition-all duration-150"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>অন্য Gmail ব্যবহার করুন</span>
@@ -381,7 +381,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div>
               <label
                 htmlFor="authorized-gmail-input"
-                className="block text-[11px] font-semibold text-[#68645F] mb-1"
+                className="block text-[11px] font-semibold text-[var(--theme-text-secondary)] mb-1"
               >
                 লিংক নিশ্চিত করতে আপনার Gmail লিখুন
               </label>
@@ -400,7 +400,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   setGmailInput(e.target.value);
                   if (gmailError) setGmailError('');
                 }}
-                className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3.5 text-sm font-mono-num font-semibold text-[#202020] transition duration-150 focus:bg-white focus:outline-none focus:border-[#C84B31] focus:ring-4 focus:ring-[#C84B31]/20"
+                className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] px-3.5 text-sm font-mono-num font-semibold text-[var(--theme-heading)] transition duration-150 focus:bg-[var(--theme-input-bg)] focus:outline-none focus:border-[var(--theme-btn-secondary)] focus:ring-4 focus:ring-[var(--theme-btn-secondary)]/20"
               />
             </div>
 
@@ -413,7 +413,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[#202020] via-[#34312F] to-[#171717] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
+              className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[var(--theme-btn-primary)] via-[var(--theme-btn-primary-hover)] to-[var(--theme-footer-bg)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] disabled:opacity-60 transition-all duration-150"
             >
               <span>{submitting ? 'যাচাই হচ্ছে...' : 'Gmail নিশ্চিত করুন'}</span>
             </button>
@@ -421,14 +421,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <button
               type="button"
               onClick={onResetEmailLoginState}
-              className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] bg-white text-[#68645F] text-xs font-semibold hover:bg-[#F8F7F4]"
+              className="w-full min-h-[38px] rounded-xl border border-[var(--theme-border-strong)] bg-white text-[var(--theme-text-secondary)] text-xs font-semibold hover:bg-[var(--theme-bg)]"
             >
               বাতিল করুন
             </button>
           </form>
         ) : (
           <div className="space-y-3">
-            <p className="text-[11px] text-[#68645F] text-center leading-relaxed bg-[#F1EFEA] border border-[#E5E1DA] rounded-xl px-3 py-2">
+            <p className="text-[11px] text-[var(--theme-text-secondary)] text-center leading-relaxed bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] rounded-xl px-3 py-2">
               শুধুমাত্র অনুমোদিত Gmail দিয়ে সরাসরি প্রবেশ করুন — ইমেইলে কোনো মেসেজ বা লিংক পাঠানো হবে না। এক সময়ে একটি ডিভাইসেই লগইন থাকবে।
             </p>
 
@@ -442,10 +442,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
               type="button"
               onClick={handleGoogleLoginClick}
               disabled={submitting}
-              className="w-full min-h-[48px] rounded-xl bg-white border-2 border-[#C84B31]/25 hover:border-[#C84B31] hover:bg-[#F8F7F4] text-[#202020] text-sm font-bold inline-flex items-center justify-center gap-2.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-150 shadow-xs"
+              className="w-full min-h-[48px] rounded-xl bg-white border-2 border-[var(--theme-btn-secondary)]/25 hover:border-[var(--theme-btn-secondary)] hover:bg-[var(--theme-bg)] text-[var(--theme-heading)] text-sm font-bold inline-flex items-center justify-center gap-2.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-150 shadow-xs"
             >
               {submitting ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-[#202020]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[var(--theme-heading)]" />
               ) : (
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
