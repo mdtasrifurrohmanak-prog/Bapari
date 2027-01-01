@@ -428,7 +428,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-black px-2.5 py-0.5 rounded-lg bg-[#071A12] text-[#42C995]">
+              <span className="font-mono text-sm font-black px-2.5 py-0.5 rounded-lg bg-[#171717] text-[#C84B31]">
                 {v.code}
               </span>
               <span
@@ -563,9 +563,9 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-3xl bg-[#071A12] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-[#0D3B26]">
+      <div className="rounded-3xl bg-[#171717] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-[#C84B31]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D3B26] text-[#42C995] text-xs font-bold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#202020] text-[#C84B31] text-xs font-bold mb-2">
             <Ticket className="w-3.5 h-3.5" />
             <span>BAPARI SHOP · Voucher &amp; Promo System (100% Free Plan)</span>
           </div>
@@ -585,7 +585,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             });
             setShowForm(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#42C995] hover:bg-emerald-400 text-[#071A12] font-extrabold text-sm shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C84B31] hover:bg-emerald-400 text-white font-extrabold text-sm shadow-sm"
         >
           <Plus className="w-4 h-4" />
           নতুন ভাউচার / কোড
@@ -628,7 +628,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
                 active
-                  ? 'bg-[#071A12] text-[#42C995] border-[#071A12]'
+                  ? 'bg-[#171717] text-[#C84B31] border-[#3B3937]'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
               }`}
             >
@@ -872,7 +872,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#071A12] text-[#42C995] text-sm font-extrabold disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#171717] text-[#C84B31] text-sm font-extrabold disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {busy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
@@ -1086,7 +1086,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#071A12] text-[#42C995] font-extrabold text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171717] text-[#C84B31] font-extrabold text-sm"
             >
               <Check className="w-4 h-4" />
               {busy ? 'সংরক্ষণ হচ্ছে...' : 'সেটিংস সেভ করুন'}
@@ -1205,7 +1205,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#071A12] text-[#42C995] font-extrabold text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171717] text-[#C84B31] font-extrabold text-sm"
             >
               <Gift className="w-4 h-4" />
               {busy ? 'পাঠানো হচ্ছে...' : 'গিফট ভাউচার পাঠান'}
@@ -1315,7 +1315,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
             ].map((k) => (
               <div key={k.label} className="bg-white rounded-2xl border border-slate-200 p-4">
                 <div className="text-xs font-bold text-slate-500">{k.label}</div>
-                <div className="text-2xl font-black text-[#071A12] mt-1">{k.val}</div>
+                <div className="text-2xl font-black text-[#171717] mt-1">{k.val}</div>
                 <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">{k.sub}</div>
               </div>
             ))}
@@ -1341,7 +1341,7 @@ export const AdminVouchersView: React.FC<AdminVouchersViewProps> = ({
                   <tbody>
                     {reportStats.byPromo.map((row) => (
                       <tr key={row.code} className="border-b border-slate-100">
-                        <td className="py-2 font-mono font-bold text-[#071A12]">{row.code}</td>
+                        <td className="py-2 font-mono font-bold text-[#171717]">{row.code}</td>
                         <td className="py-2 text-center font-bold">{row.count}</td>
                         <td className="py-2 text-right font-bold text-emerald-700">
                           ৳{Math.round(row.totalDiscount)}

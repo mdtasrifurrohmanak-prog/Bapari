@@ -119,12 +119,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] max-h-[92dvh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8E4]">
+      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E5E1DA]">
           <div>
-            <h3 className="text-base font-bold text-[#0F1F17]">পেমেন্ট আপডেট (Payment Update)</h3>
-            <p className="text-xs text-[#52665C] mt-0.5 flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono-num font-semibold text-[#0D3B26]">{invoice.invoiceNumber}</span>
+            <h3 className="text-base font-bold text-[#202020]">পেমেন্ট আপডেট (Payment Update)</h3>
+            <p className="text-xs text-[#68645F] mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <span className="font-mono-num font-semibold text-[#202020]">{invoice.invoiceNumber}</span>
               <span>· {invoice.customerName}</span>
             </p>
           </div>
@@ -132,7 +132,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#52665C] hover:bg-[#F7F9F8]"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#68645F] hover:bg-[#F8F7F4]"
             aria-label="বন্ধ করুন"
           >
             <X className="w-5 h-5" />
@@ -141,27 +141,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
 
         <form onSubmit={handleSave} className="overflow-y-auto p-5 space-y-4">
           {/* Summary Strip */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F7F9F8] p-3 border border-[#E2E8E4] text-center">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F8F7F4] p-3 border border-[#E5E1DA] text-center">
             <div>
-              <div className="text-[11px] text-[#52665C]">মোট বিল</div>
-              <div className="text-sm font-bold text-[#0F1F17] tabular-nums">{formatBDT(invoice.grandTotal)}</div>
+              <div className="text-[11px] text-[#68645F]">মোট বিল</div>
+              <div className="text-sm font-bold text-[#202020] tabular-nums">{formatBDT(invoice.grandTotal)}</div>
             </div>
             <div>
-              <div className="text-[11px] text-[#52665C]">মোট জমা</div>
-              <div className="text-sm font-bold text-[#15803D] tabular-nums">{formatBDT(invoice.totalPaid)}</div>
+              <div className="text-[11px] text-[#68645F]">মোট জমা</div>
+              <div className="text-sm font-bold text-[#166534] tabular-nums">{formatBDT(invoice.totalPaid)}</div>
             </div>
             <div>
-              <div className="text-[11px] text-[#52665C]">বর্তমান বকেয়া</div>
-              <div className="text-sm font-bold text-[#B91C1C] tabular-nums">{formatBDT(invoice.dueAmount)}</div>
+              <div className="text-[11px] text-[#68645F]">বর্তমান বকেয়া</div>
+              <div className="text-sm font-bold text-[#B42318] tabular-nums">{formatBDT(invoice.dueAmount)}</div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#52665C] bg-[#FAFBFB] border border-[#E2E8E4] rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between text-[11px] text-[#68645F] bg-[#F8F7F4] border border-[#E5E1DA] rounded-xl px-3 py-2">
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#0D3B26]" />
+              <Clock className="w-3.5 h-3.5 text-[#202020]" />
               <span>অটো তারিখ ও সময় (Asia/Dhaka)</span>
             </span>
-            <span className="font-mono-num font-bold text-[#0F1F17]">
+            <span className="font-mono-num font-bold text-[#202020]">
               {todayDhaka} · {currentTimeDhaka}
             </span>
           </div>
@@ -169,11 +169,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
           {/* Payment Method Rows */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0F1F17]">পেমেন্ট মাধ্যম ও পরিমাণ</span>
+              <span className="text-xs font-semibold text-[#202020]">পেমেন্ট মাধ্যম ও পরিমাণ</span>
               <button
                 type="button"
                 onClick={handleAddRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D3B26] hover:text-[#145335] min-h-[36px] px-2.5 rounded-lg bg-[#0D3B26]/8"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#202020] hover:text-[#34312F] min-h-[36px] px-2.5 rounded-lg bg-[#202020]/8"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>আরও মাধ্যম যোগ</span>
@@ -181,14 +181,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
             </div>
 
             {rows.map((row, idx) => (
-              <div key={row.key} className="p-3.5 rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] space-y-3">
+              <div key={row.key} className="p-3.5 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#52665C]">পেমেন্ট #{idx + 1}</span>
+                  <span className="text-xs font-semibold text-[#68645F]">পেমেন্ট #{idx + 1}</span>
                   {rows.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleRemoveRow(row.key)}
-                      className="text-xs text-[#B91C1C] hover:underline inline-flex items-center gap-1"
+                      className="text-xs text-[#B42318] hover:underline inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>বাদ দিন</span>
@@ -198,11 +198,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">পেমেন্ট মাধ্যম</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">পেমেন্ট মাধ্যম</label>
                     <select
                       value={row.method}
                       onChange={(e) => handleChangeRow(row.key, { method: e.target.value as PaymentMethod })}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#C84B31]"
                     >
                       {PAYMENT_METHODS_LIST.map((m) => (
                         <option key={m} value={m}>
@@ -213,7 +213,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">প্রাপ্ত টাকার পরিমাণ (৳)</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">প্রাপ্ত টাকার পরিমাণ (৳)</label>
                     <input
                       type="number"
                       inputMode="decimal"
@@ -222,41 +222,41 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
                       placeholder="০"
                       value={row.amount}
                       onChange={(e) => handleChangeRow(row.key, { amount: e.target.value })}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-bold text-[#0F1F17] tabular-nums focus:outline-none focus:border-[#0D3B26]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-bold text-[#202020] tabular-nums focus:outline-none focus:border-[#C84B31]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">পেমেন্টের তারিখ</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">পেমেন্টের তারিখ</label>
                     <input
                       type="date"
                       value={row.paymentDate}
                       onChange={(e) => handleChangeRow(row.key, { paymentDate: e.target.value })}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">TrxID / রেফারেন্স (ঐচ্ছিক)</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">TrxID / রেফারেন্স (ঐচ্ছিক)</label>
                     <input
                       type="text"
                       placeholder="যেমন: BH8723K9"
                       value={row.reference}
                       onChange={(e) => handleChangeRow(row.key, { reference: e.target.value })}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-mono-num text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm font-mono-num text-[#202020] focus:outline-none focus:border-[#C84B31]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#52665C] mb-1">পেমেন্ট নোট / মন্তব্য (ঐচ্ছিক)</label>
+                  <label className="block text-xs font-medium text-[#68645F] mb-1">পেমেন্ট নোট / মন্তব্য (ঐচ্ছিক)</label>
                   <input
                     type="text"
                     placeholder="যেমন: ডেলিভারি ম্যানের মাধ্যমে সংগ্রহ / ব্যাংক রিসিপ্ট"
                     value={row.note}
                     onChange={(e) => handleChangeRow(row.key, { note: e.target.value })}
-                    className="w-full min-h-[42px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                    className="w-full min-h-[42px] rounded-xl border border-[#D8D2C9] bg-white px-3 text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
                   />
                 </div>
               </div>
@@ -264,14 +264,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
           </div>
 
           {/* Live Calculation Footer */}
-          <div className="rounded-xl bg-[#0D3B26]/6 border border-[#0D3B26]/15 p-3.5 space-y-1.5 text-sm">
+          <div className="rounded-xl bg-[#202020]/6 border border-[#C84B31]/15 p-3.5 space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <span className="text-[#52665C]">এখন জমা হচ্ছে</span>
-              <strong className="text-[#0D3B26] tabular-nums">{formatBDT(totalEntering)}</strong>
+              <span className="text-[#68645F]">এখন জমা হচ্ছে</span>
+              <strong className="text-[#202020] tabular-nums">{formatBDT(totalEntering)}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#52665C]">জমার পর অবশিষ্ট বকেয়া</span>
-              <strong className={remainingAfter > 0 ? 'text-[#B45309] tabular-nums' : 'text-[#15803D] tabular-nums'}>
+              <span className="text-[#68645F]">জমার পর অবশিষ্ট বকেয়া</span>
+              <strong className={remainingAfter > 0 ? 'text-[#92400E] tabular-nums' : 'text-[#166534] tabular-nums'}>
                 {formatBDT(remainingAfter)}
               </strong>
             </div>
@@ -288,7 +288,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
                   type="checkbox"
                   checked={allowAdvance}
                   onChange={(e) => setAllowAdvance(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#0D3B26]"
+                  className="mt-0.5 h-4 w-4 accent-[#202020]"
                 />
                 <span>
                   <strong>অগ্রিম পেমেন্ট (Advance)</strong> হিসেবে অতিরিক্ত টাকা আলাদাভাবে রেকর্ড করতে চাই।
@@ -308,14 +308,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, onClose, on
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="flex-1 min-h-[46px] rounded-xl border border-[#CBD5E1] bg-white text-sm font-semibold text-[#334155] hover:bg-[#F7F9F8]"
+              className="flex-1 min-h-[46px] rounded-xl border border-[#D8D2C9] bg-white text-sm font-semibold text-[#292929] hover:bg-[#F8F7F4]"
             >
               বাতিল
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 min-h-[46px] rounded-xl bg-[#0D3B26] text-sm font-semibold text-white hover:bg-[#145335] disabled:opacity-60 transition"
+              className="flex-1 min-h-[46px] rounded-xl bg-[#202020] text-sm font-semibold text-white hover:bg-[#34312F] disabled:opacity-60 transition"
             >
               {submitting ? 'সংরক্ষণ হচ্ছে...' : 'Submit Payment'}
             </button>

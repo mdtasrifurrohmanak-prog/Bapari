@@ -112,7 +112,7 @@ export function normalizeManualPaymentSettings(
       accentColor:
         typeof m.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(m.accentColor.trim())
           ? m.accentColor.trim()
-          : '#0D3B26',
+          : '#202020',
       enabled: m.enabled !== false,
       isCustom: Boolean(m.isCustom),
     });
@@ -197,7 +197,7 @@ export const MANUAL_PAYMENT_STATUS_META: Record<
   paid: {
     labelBn: 'Paid (যাচাই সম্পন্ন)',
     labelEn: 'Paid',
-    badgeClass: 'bg-[#ECFDF5] text-[#065F46] border-[#6EE7B7]',
+    badgeClass: 'bg-[#ECFDF5] text-[#166534] border-[#6EE7B7]',
     dotColor: 'bg-[#059669]',
   },
   rejected: {
@@ -239,7 +239,7 @@ export function getBrandPalette(brandKey: ManualPaymentBrandKey, customAccent?: 
     case 'upay':
       return {
         primary: '#0056A3',
-        softBg: '#F0F6FC',
+        softBg: '#F1EFEA',
         softBorder: '#93C5FD',
         text: '#1E3A8A',
       };
@@ -253,12 +253,12 @@ export function getBrandPalette(brandKey: ManualPaymentBrandKey, customAccent?: 
     case 'custom':
     default: {
       const hex =
-        customAccent && /^#[0-9a-fA-F]{6}$/.test(customAccent) ? customAccent : '#0D3B26';
+        customAccent && /^#[0-9a-fA-F]{6}$/.test(customAccent) ? customAccent : '#202020';
       return {
         primary: hex,
-        softBg: '#F4F8F5',
-        softBorder: '#CBE0D3',
-        text: '#0D3B26',
+        softBg: '#F1EFEA',
+        softBorder: '#D8D2C9',
+        text: '#202020',
       };
     }
   }

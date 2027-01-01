@@ -183,28 +183,28 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
         aria-label="Delivery Confirmation"
         className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
           isConfirmed
-            ? 'bg-[#071A12] border-[#1E573F] text-white'
-            : 'bg-white border-[#0D3B26]/25 text-[#0F1F17] shadow-xs'
+            ? 'bg-[#171717] border-[#34312F] text-white'
+            : 'bg-white border-[#C84B31]/25 text-[#202020] shadow-xs'
         }`}
       >
         {!isConfirmed ? (
           <div className="space-y-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#071A12] text-[#42C995] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#171717] text-[#C84B31] flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0 space-y-1">
-                <h4 className="font-sans text-sm sm:text-base font-bold text-[#0F1F17] leading-snug">
+                <h4 className="font-sans text-sm sm:text-base font-bold text-[#202020] leading-snug">
                   আপনি কি আপনার অর্ডারটি বুঝে পেয়েছেন?
                 </h4>
-                <p className="text-xs sm:text-[13px] text-[#374151] leading-relaxed">
+                <p className="text-xs sm:text-[13px] text-[#292929] leading-relaxed">
                   পণ্যটি ভালোভাবে পরীক্ষা করে তারপর কনফার্ম করুন।
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F3F8F5] border border-[#CFE2D7] px-3.5 py-2.5 text-xs text-[#0D3B26] leading-relaxed flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-[#0D3B26] shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] px-3.5 py-2.5 text-xs text-[#202020] leading-relaxed flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-[#202020] shrink-0 mt-0.5" />
               <span>
                 <strong>বিশেষ নির্দেশনা:</strong> পণ্যে কোনো ধরনের সমস্যা থাকলে পণ্য গ্রহণের ২৪ ঘণ্টার মধ্যে আমাদের বিদ্যমান রিটার্ন সিস্টেমের মাধ্যমে আবেদন করুন।
               </span>
@@ -220,30 +220,30 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
               type="button"
               disabled={confirming}
               onClick={handleConfirmReceived}
-              className="w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-[#0D3B26] hover:bg-[#071A12] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed shadow-xs"
+              className="w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-[#202020] hover:bg-[#171717] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed shadow-xs"
             >
-              <CheckCircle2 className="w-4 h-4 text-[#42C995] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#C84B31] shrink-0" />
               <span>{confirming ? 'নিশ্চিত হচ্ছে...' : 'Confirm Received'}</span>
             </button>
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#176B50] border border-[#42C995]/60 text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#C84B31] border border-[#C84B31]/60 text-white flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="space-y-0.5">
                 <div className="text-xs sm:text-sm font-bold text-white tracking-[0.01em]">
                   Received by Customer
                 </div>
-                <p className="text-[11.5px] text-[#A8E6CB]">
+                <p className="text-[11.5px] text-[#F9EAE5]">
                   আপনি পণ্যটি বুঝে পাওয়ার বিষয়টি নিশ্চিত করেছেন।
                 </p>
               </div>
             </div>
             {confirmedAtValue && (
-              <div className="text-[11px] text-[#C8F0DF] inline-flex items-center gap-1.5 tabular-nums pl-12 sm:pl-0 shrink-0">
-                <Clock className="w-3.5 h-3.5 text-[#42C995] shrink-0" />
+              <div className="text-[11px] text-[#D8D2C9] inline-flex items-center gap-1.5 tabular-nums pl-12 sm:pl-0 shrink-0">
+                <Clock className="w-3.5 h-3.5 text-[#C84B31] shrink-0" />
                 <span>{formatBanglaTimestamp(confirmedAtValue)}</span>
               </div>
             )}
@@ -256,15 +256,15 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
         <section
           ref={reviewSectionRef}
           aria-label="Product Review"
-          className="rounded-2xl bg-white border border-[#DCE5DF] p-4 sm:p-5 space-y-4"
+          className="rounded-2xl bg-white border border-[#E5E1DA] p-4 sm:p-5 space-y-4"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#EEF2EF]">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#F1EFEA]">
             <div className="space-y-0.5">
-              <h4 className="font-sans text-sm sm:text-base font-bold text-[#0F1F17]">
+              <h4 className="font-sans text-sm sm:text-base font-bold text-[#202020]">
                 আপনার কেনা পণ্যের রিভিউ দিন।
               </h4>
-              <p className="text-[11.5px] text-[#52665C]">
-                অর্ডার আইডি: <span className="font-mono-num font-bold text-[#0D3B26]">{order.orderNumber}</span>
+              <p className="text-[11.5px] text-[#68645F]">
+                অর্ডার আইডি: <span className="font-mono-num font-bold text-[#202020]">{order.orderNumber}</span>
                 {' · '}
                 <span>মতামত দেওয়া সম্পূর্ণ ঐচ্ছিক</span>
               </p>
@@ -284,11 +284,11 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
               return (
                 <div
                   key={reviewKey}
-                  className="rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] p-3.5 sm:p-4 space-y-3"
+                  className="rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] p-3.5 sm:p-4 space-y-3"
                 >
                   {/* Product Header */}
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-white border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-white border border-[#E5E1DA] overflow-hidden flex items-center justify-center shrink-0">
                       {prod.productImageDataUrl && !failedImages[prod.productId] ? (
                         <img
                           src={prod.productImageDataUrl}
@@ -300,14 +300,14 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Footprints className="w-5 h-5 text-[#94A3B8]" />
+                        <Footprints className="w-5 h-5 text-[#89847D]" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-bold text-[#0F1F17] truncate">
+                      <div className="text-xs sm:text-sm font-bold text-[#202020] truncate">
                         {prod.productName}
                       </div>
-                      <div className="text-[11px] text-[#52665C] font-mono-num">
+                      <div className="text-[11px] text-[#68645F] font-mono-num">
                         {order.orderNumber}
                         {prod.productCode ? ` · ${prod.productCode}` : ''}
                       </div>
@@ -323,12 +323,12 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                               key={star}
                               className={`w-4 h-4 ${
                                 star <= savedReview.rating
-                                  ? 'fill-[#C9A227] text-[#C9A227]'
-                                  : 'text-[#CBD5E1]'
+                                  ? 'fill-[#C84B31] text-[#C84B31]'
+                                  : 'text-[#D8D2C9]'
                               }`}
                             />
                           ))}
-                          <span className="ml-1 text-xs font-bold text-[#065F46]">
+                          <span className="ml-1 text-xs font-bold text-[#166534]">
                             রিভিউ জমা হয়েছে
                           </span>
                         </div>
@@ -338,7 +338,7 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#0F1F17] leading-relaxed whitespace-pre-wrap break-words">
+                      <p className="text-xs text-[#202020] leading-relaxed whitespace-pre-wrap break-words">
                         {savedReview.comment}
                       </p>
                     </div>
@@ -346,7 +346,7 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                     <div className="space-y-3">
                       {/* 1-5 Star Rating */}
                       <div className="space-y-1">
-                        <div className="text-xs font-semibold text-[#0F1F17]">
+                        <div className="text-xs font-semibold text-[#202020]">
                           রেটিং নির্বাচন করুন (১–৫ স্টার)
                         </div>
                         <div
@@ -373,20 +373,20 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                                     [prod.productId]: '',
                                   }));
                                 }}
-                                className="p-1.5 rounded-lg hover:bg-white transition focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                                className="p-1.5 rounded-lg hover:bg-white transition focus-visible:outline-2 focus-visible:outline-[#202020]"
                               >
                                 <Star
                                   className={`w-6 h-6 transition-colors ${
                                     active
-                                      ? 'fill-[#C9A227] text-[#C9A227]'
-                                      : 'text-[#94A3B8]'
+                                      ? 'fill-[#C84B31] text-[#C84B31]'
+                                      : 'text-[#89847D]'
                                   }`}
                                 />
                               </button>
                             );
                           })}
                           {selectedRating > 0 && (
-                            <span className="ml-1 text-xs font-bold text-[#0D3B26] font-mono-num">
+                            <span className="ml-1 text-xs font-bold text-[#202020] font-mono-num">
                               {selectedRating}/5
                             </span>
                           )}
@@ -395,7 +395,7 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
 
                       {/* Review Text Box */}
                       <label className="block space-y-1">
-                        <span className="text-xs font-semibold text-[#0F1F17]">
+                        <span className="text-xs font-semibold text-[#202020]">
                           আপনার মতামত লিখুন
                         </span>
                         <textarea
@@ -413,9 +413,9 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                             }
                           }}
                           placeholder="আপনার মতামত লিখুন..."
-                          className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#0F1F17] focus:outline-none focus:border-[#0D3B26]"
+                          className="w-full rounded-xl border border-[#D8D2C9] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#202020] focus:outline-none focus:border-[#C84B31]"
                         />
-                        <div className="text-right text-[10.5px] text-[#64748B] tabular-nums">
+                        <div className="text-right text-[10.5px] text-[#68645F] tabular-nums">
                           {commentText.length}/1000
                         </div>
                       </label>
@@ -430,9 +430,9 @@ export const DeliveryConfirmationAndReview: React.FC<DeliveryConfirmationAndRevi
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSubmitReview(prod)}
-                        className="w-full sm:w-auto min-h-[42px] px-5 rounded-xl bg-[#071A12] hover:bg-[#0D3B26] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full sm:w-auto min-h-[42px] px-5 rounded-xl bg-[#171717] hover:bg-[#A93B26] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <Star className="w-4 h-4 text-[#42C995] shrink-0" />
+                        <Star className="w-4 h-4 text-[#C84B31] shrink-0" />
                         <span>{isBusy ? 'জমা হচ্ছে...' : 'রিভিউ জমা দিন'}</span>
                       </button>
                     </div>

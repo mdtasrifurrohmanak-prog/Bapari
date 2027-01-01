@@ -14,7 +14,7 @@ function renderInlineBold(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-bold text-[#0F1F17]">
+        <strong key={idx} className="font-bold text-[#202020]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -31,20 +31,20 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
 
   if (blocks.length === 0) {
     return (
-      <p className="text-sm text-[#52665C]">
+      <p className="text-sm text-[#68645F]">
         এই পেজে এখনো কোনো তথ্য যোগ করা হয়নি।
       </p>
     );
   }
 
   return (
-    <div className={`space-y-4 text-sm sm:text-[15px] text-[#283B32] leading-relaxed ${className}`}>
+    <div className={`space-y-4 text-sm sm:text-[15px] text-[#292929] leading-relaxed ${className}`}>
       {blocks.map((block, idx) => {
         if (block.type === 'h2') {
           return (
             <h2
               key={idx}
-              className="text-lg sm:text-xl font-bold text-[#0D3B26] pt-2 first:pt-0 leading-snug"
+              className="text-lg sm:text-xl font-bold text-[#202020] pt-2 first:pt-0 leading-snug"
             >
               {renderInlineBold(block.text)}
             </h2>
@@ -54,7 +54,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
           return (
             <h3
               key={idx}
-              className="text-base font-bold text-[#0F1F17] pt-1 leading-snug"
+              className="text-base font-bold text-[#202020] pt-1 leading-snug"
             >
               {renderInlineBold(block.text)}
             </h3>
@@ -62,7 +62,7 @@ export const PolicyContentRenderer: React.FC<PolicyContentRendererProps> = ({
         }
         if (block.type === 'ul') {
           return (
-            <ul key={idx} className="space-y-1.5 list-disc pl-5 marker:text-[#0D3B26]">
+            <ul key={idx} className="space-y-1.5 list-disc pl-5 marker:text-[#202020]">
               {block.items.map((item, itemIdx) => (
                 <li key={itemIdx} className="leading-relaxed">
                   {renderInlineBold(item)}

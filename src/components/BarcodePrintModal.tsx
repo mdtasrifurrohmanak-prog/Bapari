@@ -174,14 +174,14 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
       onClick={() => !printing && onClose()}
     >
       <div
-        className="w-full max-w-4xl max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-white border border-[#E2E8E4] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-white border border-[#E5E1DA] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[#171717] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#183528] border border-[#42C995]/40 flex items-center justify-center shrink-0">
-              <Barcode className="w-4 h-4 text-[#42C995]" />
+            <div className="w-9 h-9 rounded-xl bg-[#34312F] border border-[#C84B31]/40 flex items-center justify-center shrink-0">
+              <Barcode className="w-4 h-4 text-[#C84B31]" />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold truncate">
@@ -189,7 +189,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                   ? `বারকোড ও প্রিন্ট — ${previewProduct.name}`
                   : `একাধিক বারকোড প্রিন্ট (${effectiveProducts.length}টি পণ্য)`}
               </h3>
-              <p className="text-[11px] text-[#B8D4C5] truncate">
+              <p className="text-[11px] text-[#C5C0B9] truncate">
                 Code 128 · শুধুমাত্র ইউনিক SKU সংরক্ষিত (বিক্রয়মূল্য লাইভ ডেটাবেস থেকে নেওয়া হয়, ক্রয়মূল্য কখনো দেখায় না)
               </p>
             </div>
@@ -207,14 +207,14 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
         <div className="overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Live Label Preview & Quick Actions */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="rounded-2xl bg-[#F3F5F4] border border-[#DCE5DF] p-5 flex flex-col items-center justify-center gap-3 min-h-[250px]">
-              <div className="text-[11px] font-bold text-[#52665C]">
+            <div className="rounded-2xl bg-[#F1EFEA] border border-[#E5E1DA] p-5 flex flex-col items-center justify-center gap-3 min-h-[250px]">
+              <div className="text-[11px] font-bold text-[#68645F]">
                 লাইভ প্রিন্ট প্রিভিউ ({wMm} × {hMm} mm · {config.orientation === 'landscape' ? 'Landscape' : 'Portrait'})
               </div>
 
               {previewDataUrl ? (
                 <div
-                  className="bg-white rounded-md shadow-md border border-[#CBD5E1] overflow-hidden flex items-center justify-center"
+                  className="bg-white rounded-md shadow-md border border-[#D8D2C9] overflow-hidden flex items-center justify-center"
                   style={{
                     maxWidth: '100%',
                     width: wMm >= hMm ? '300px' : '200px',
@@ -227,19 +227,19 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                   />
                 </div>
               ) : (
-                <div className="text-xs text-[#64748B]">প্রিভিউ তৈরি হচ্ছে...</div>
+                <div className="text-xs text-[#68645F]">প্রিভিউ তৈরি হচ্ছে...</div>
               )}
 
               {previewProduct && (
-                <div className="text-[11px] text-[#475569] text-center space-y-0.5">
+                <div className="text-[11px] text-[#68645F] text-center space-y-0.5">
                   <div>
-                    SKU: <span className="font-mono-num font-bold text-[#0D3B26]">{previewProduct.code}</span>
+                    SKU: <span className="font-mono-num font-bold text-[#202020]">{previewProduct.code}</span>
                     {' · '}
-                    বারকোড: <span className="font-mono-num font-bold text-[#0F1F17]">{getProductBarcodeValue(previewProduct)}</span>
+                    বারকোড: <span className="font-mono-num font-bold text-[#202020]">{getProductBarcodeValue(previewProduct)}</span>
                   </div>
                   {parsePositivePrice(previewProduct.sellingPrice) !== undefined && (
                     <div>
-                      বিক্রয়মূল্য: <strong className="text-[#0D3B26]">{formatBDT(parsePositivePrice(previewProduct.sellingPrice)!)}</strong>
+                      বিক্রয়মূল্য: <strong className="text-[#202020]">{formatBDT(parsePositivePrice(previewProduct.sellingPrice)!)}</strong>
                     </div>
                   )}
                 </div>
@@ -252,7 +252,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               </div>
             )}
             {statusMsg && (
-              <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46]">
+              <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#166534]">
                 {statusMsg}
               </div>
             )}
@@ -263,7 +263,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                 type="button"
                 disabled={downloading}
                 onClick={handleDownloadPng}
-                className="min-h-[40px] px-3 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F7F9F8] text-xs font-bold text-[#0F1F17] inline-flex items-center justify-center gap-1.5"
+                className="min-h-[40px] px-3 rounded-xl border border-[#D8D2C9] bg-white hover:bg-[#F8F7F4] text-xs font-bold text-[#202020] inline-flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>PNG ডাউনলোড</span>
@@ -271,7 +271,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadSvg}
-                className="min-h-[40px] px-3 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F7F9F8] text-xs font-bold text-[#0F1F17] inline-flex items-center justify-center gap-1.5"
+                className="min-h-[40px] px-3 rounded-xl border border-[#D8D2C9] bg-white hover:bg-[#F8F7F4] text-xs font-bold text-[#202020] inline-flex items-center justify-center gap-1.5"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
                 <span>SVG বারকোড</span>
@@ -289,7 +289,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               )}
             </div>
 
-            <div className="rounded-xl bg-[#F6FAF7] border border-[#DCE5DF] p-3 text-[11px] text-[#475569] leading-relaxed">
+            <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3 text-[11px] text-[#68645F] leading-relaxed">
               <strong>USB / Bluetooth থার্মাল প্রিন্টার:</strong> ব্রাউজার প্রিন্ট ডায়ালগের মাধ্যমে থার্মাল ও সাধারণ উভয় প্রিন্টারেই প্রিন্ট করা যাবে। সরাসরি USB/Bluetooth ড্রাইভার না থাকলে ডায়ালগ থেকে আপনার প্রিন্টার নির্বাচন করে "Scale: 100%" / "Margins: None" সেট করুন।
             </div>
           </div>
@@ -298,7 +298,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
           <div className="lg:col-span-6 space-y-4 text-xs">
             {/* Label Size Presets */}
             <div className="space-y-2">
-              <div className="font-bold text-[#0F1F17]">লেবেল সাইজ নির্বাচন করুন</div>
+              <div className="font-bold text-[#202020]">লেবেল সাইজ নির্বাচন করুন</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {BARCODE_LABEL_PRESETS.map((preset) => {
                   const active = config.presetId === preset.id;
@@ -309,8 +309,8 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       onClick={() => handleSelectPreset(preset.id)}
                       className={`min-h-[38px] px-2 rounded-xl border font-bold transition ${
                         active
-                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                          : 'bg-white text-[#0F1F17] border-[#CBD5E1] hover:bg-[#F7F9F8]'
+                          ? 'bg-[#202020] text-white border-[#C84B31]'
+                          : 'bg-white text-[#202020] border-[#D8D2C9] hover:bg-[#F8F7F4]'
                       }`}
                     >
                       {preset.label}
@@ -322,7 +322,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               {config.presetId === 'custom' && (
                 <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <label className="space-y-1">
-                    <span className="text-[11px] font-semibold text-[#52665C]">প্রস্থ / Width (mm)</span>
+                    <span className="text-[11px] font-semibold text-[#68645F]">প্রস্থ / Width (mm)</span>
                     <input
                       type="number"
                       min={20}
@@ -331,11 +331,11 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       onChange={(e) =>
                         setConfig((c) => ({ ...c, widthMm: Math.max(20, Number(e.target.value) || 50) }))
                       }
-                      className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num"
+                      className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-mono-num"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] font-semibold text-[#52665C]">উচ্চতা / Height (mm)</span>
+                    <span className="text-[11px] font-semibold text-[#68645F]">উচ্চতা / Height (mm)</span>
                     <input
                       type="number"
                       min={15}
@@ -344,7 +344,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       onChange={(e) =>
                         setConfig((c) => ({ ...c, heightMm: Math.max(15, Number(e.target.value) || 30) }))
                       }
-                      className="w-full min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num"
+                      className="w-full min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-mono-num"
                     />
                   </label>
                 </div>
@@ -354,15 +354,15 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
             {/* Orientation & Margin */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <div className="font-bold text-[#0F1F17]">লেআউট (Orientation)</div>
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F0F4F1] border border-[#DCE5DF]">
+                <div className="font-bold text-[#202020]">লেআউট (Orientation)</div>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F1EFEA] border border-[#E5E1DA]">
                   <button
                     type="button"
                     onClick={() => setConfig((c) => ({ ...c, orientation: 'landscape' }))}
                     className={`min-h-[32px] rounded-lg font-bold text-[11px] ${
                       config.orientation === 'landscape'
-                        ? 'bg-[#0D3B26] text-white'
-                        : 'text-[#52665C]'
+                        ? 'bg-[#202020] text-white'
+                        : 'text-[#68645F]'
                     }`}
                   >
                     Landscape
@@ -372,8 +372,8 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                     onClick={() => setConfig((c) => ({ ...c, orientation: 'portrait' }))}
                     className={`min-h-[32px] rounded-lg font-bold text-[11px] ${
                       config.orientation === 'portrait'
-                        ? 'bg-[#0D3B26] text-white'
-                        : 'text-[#52665C]'
+                        ? 'bg-[#202020] text-white'
+                        : 'text-[#68645F]'
                     }`}
                   >
                     Portrait
@@ -382,7 +382,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               </div>
 
               <label className="space-y-1.5">
-                <div className="font-bold text-[#0F1F17]">মার্জিন (mm)</div>
+                <div className="font-bold text-[#202020]">মার্জিন (mm)</div>
                 <input
                   type="number"
                   step="0.5"
@@ -395,14 +395,14 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       marginMm: Math.max(0.5, Math.min(8, Number(e.target.value) || 1.5)),
                     }))
                   }
-                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num"
+                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-mono-num"
                 />
               </label>
             </div>
 
             {/* Show / Hide Fields */}
             <div className="space-y-2">
-              <div className="font-bold text-[#0F1F17]">লেবেলে যা দেখাবে (Show / Hide)</div>
+              <div className="font-bold text-[#202020]">লেবেলে যা দেখাবে (Show / Hide)</div>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
@@ -415,7 +415,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                 ).map(([key, label]) => (
                   <label
                     key={key}
-                    className="flex items-center gap-2 rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] px-3 py-2 cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] px-3 py-2 cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -423,9 +423,9 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       onChange={(e) =>
                         setConfig((c) => ({ ...c, [key]: e.target.checked }))
                       }
-                      className="h-4 w-4 accent-[#0D3B26]"
+                      className="h-4 w-4 accent-[#202020]"
                     />
-                    <span className="font-semibold text-[#0F1F17]">{label}</span>
+                    <span className="font-semibold text-[#202020]">{label}</span>
                   </label>
                 ))}
               </div>
@@ -434,7 +434,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
             {/* Print Quantities */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#0F1F17]">
+                <span className="font-bold text-[#202020]">
                   প্রিন্ট সংখ্যা (মোট {totalLabels}টি লেবেল)
                 </span>
                 {effectiveProducts.length > 1 && (
@@ -447,25 +447,25 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                       });
                       setQuantities(next);
                     }}
-                    className="text-[11px] font-bold text-[#0D3B26] hover:underline"
+                    className="text-[11px] font-bold text-[#202020] hover:underline"
                   >
                     স্টক অনুযায়ী সেট করুন
                   </button>
                 )}
               </div>
 
-              <div className="max-h-40 overflow-y-auto rounded-xl border border-[#DCE5DF] divide-y divide-[#F1F5F3]">
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-[#E5E1DA] divide-y divide-[#F1EFEA]">
                 {effectiveProducts.map((prod, idx) => (
                   <div
                     key={prod.id}
                     onClick={() => setPreviewIdx(idx)}
                     className={`px-3 py-2 flex items-center justify-between gap-2 cursor-pointer ${
-                      idx === previewIdx ? 'bg-[#ECFDF5]' : 'bg-white hover:bg-[#F7F9F8]'
+                      idx === previewIdx ? 'bg-[#ECFDF5]' : 'bg-white hover:bg-[#F8F7F4]'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-[#0F1F17] truncate">{prod.name}</div>
-                      <div className="text-[10.5px] font-mono-num text-[#52665C]">
+                      <div className="font-bold text-[#202020] truncate">{prod.name}</div>
+                      <div className="text-[10.5px] font-mono-num text-[#68645F]">
                         {getProductBarcodeValue(prod)} · স্টক: {prod.stockQuantity}
                       </div>
                     </div>
@@ -481,7 +481,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
                           [prod.id]: Math.max(0, Math.min(200, parseInt(e.target.value, 10) || 0)),
                         }))
                       }
-                      className="w-16 min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-center font-mono-num font-bold"
+                      className="w-16 min-h-[34px] rounded-lg border border-[#D8D2C9] bg-white px-2 text-center font-mono-num font-bold"
                     />
                   </div>
                 ))}
@@ -492,9 +492,9 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({
               type="button"
               disabled={printing || totalLabels === 0}
               onClick={handlePrint}
-              className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 transition"
+              className="w-full min-h-[46px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 transition"
             >
-              <Printer className="w-4 h-4 text-[#E5C158]" />
+              <Printer className="w-4 h-4 text-[#F2A48E]" />
               <span>
                 {printing ? 'প্রিন্ট তৈরি হচ্ছে...' : `${totalLabels}টি বারকোড লেবেল প্রিন্ট করুন`}
               </span>

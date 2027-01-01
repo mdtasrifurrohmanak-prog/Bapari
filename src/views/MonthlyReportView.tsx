@@ -160,50 +160,50 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
           style={{
             width: '794px',
             backgroundColor: '#FFFFFF',
-            color: '#0F1F17',
+            color: '#202020',
             padding: '32px',
             fontFamily: FONT_FAMILY_SANS,
             boxSizing: 'border-box',
           }}
         >
-          <div style={{ borderBottom: '2.5px solid #0D3B26', paddingBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ borderBottom: '2.5px solid #202020', paddingBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div>
-              <h1 style={{ margin: 0, ...BRAND_DISPLAY_STYLE, fontSize: '22px', letterSpacing: '0.02em', color: '#0D3B26' }}>{settings.shopName}</h1>
-              <div style={{ fontSize: '12px', color: '#52665C', marginTop: '2px' }}>
+              <h1 style={{ margin: 0, ...BRAND_DISPLAY_STYLE, fontSize: '22px', letterSpacing: '0.02em', color: '#202020' }}>{settings.shopName}</h1>
+              <div style={{ fontSize: '12px', color: '#68645F', marginTop: '2px' }}>
                 {settings.ownerName} {settings.phone ? `· ${settings.phone}` : ''}
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#0D3B26' }}>মাসিক বিক্রয় ও আদায় রিপোর্ট</div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#9A7815' }}>{monthLabel}</div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#202020' }}>মাসিক বিক্রয় ও আদায় রিপোর্ট</div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#A93B26' }}>{monthLabel}</div>
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginTop: '18px' }}>
-            <div style={{ padding: '12px', backgroundColor: '#F7F9F8', border: '1px solid #DCE5DF', borderRadius: '8px' }}>
-              <div style={{ fontSize: '11px', color: '#52665C' }}>মোট মাসিক বিক্রয়</div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#0D3B26', marginTop: '4px' }}>{formatBDT(data.totalMonthlySales)}</div>
+            <div style={{ padding: '12px', backgroundColor: '#F8F7F4', border: '1px solid #E5E1DA', borderRadius: '8px' }}>
+              <div style={{ fontSize: '11px', color: '#68645F' }}>মোট মাসিক বিক্রয়</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#202020', marginTop: '4px' }}>{formatBDT(data.totalMonthlySales)}</div>
             </div>
-            <div style={{ padding: '12px', backgroundColor: '#F7F9F8', border: '1px solid #DCE5DF', borderRadius: '8px' }}>
-              <div style={{ fontSize: '11px', color: '#52665C' }}>মাসে মোট আদায় (নগদ/ডিজিটাল)</div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#15803D', marginTop: '4px' }}>{formatBDT(data.totalCollectedInMonth)}</div>
+            <div style={{ padding: '12px', backgroundColor: '#F8F7F4', border: '1px solid #E5E1DA', borderRadius: '8px' }}>
+              <div style={{ fontSize: '11px', color: '#68645F' }}>মাসে মোট আদায় (নগদ/ডিজিটাল)</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#166534', marginTop: '4px' }}>{formatBDT(data.totalCollectedInMonth)}</div>
             </div>
-            <div style={{ padding: '12px', backgroundColor: '#F7F9F8', border: '1px solid #DCE5DF', borderRadius: '8px' }}>
-              <div style={{ fontSize: '11px', color: '#52665C' }}>মাসের ইনভয়েস থেকে বকেয়া</div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#B91C1C', marginTop: '4px' }}>{formatBDT(data.totalOutstandingDues)}</div>
+            <div style={{ padding: '12px', backgroundColor: '#F8F7F4', border: '1px solid #E5E1DA', borderRadius: '8px' }}>
+              <div style={{ fontSize: '11px', color: '#68645F' }}>মাসের ইনভয়েস থেকে বকেয়া</div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#B42318', marginTop: '4px' }}>{formatBDT(data.totalOutstandingDues)}</div>
             </div>
           </div>
 
-          <div style={{ marginTop: '16px', fontSize: '12.5px', display: 'flex', gap: '20px', color: '#374151' }}>
+          <div style={{ marginTop: '16px', fontSize: '12.5px', display: 'flex', gap: '20px', color: '#292929' }}>
             <span>সক্রিয় ইনভয়েস: <strong>{data.activeInvoices.length}টি</strong></span>
             <span>মোট ডিসকাউন্ট: <strong>{formatBDT(data.totalDiscounts)}</strong></span>
             <span>বাতিলকৃত: <strong>{data.cancelledCount}টি</strong></span>
           </div>
 
-          <h3 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '13.5px', color: '#0D3B26' }}>দৈনিক বিক্রয় ও আদায় বিবরণী</h3>
+          <h3 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '13.5px', color: '#202020' }}>দৈনিক বিক্রয় ও আদায় বিবরণী</h3>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#0D3B26', color: '#FFFFFF' }}>
+              <tr style={{ backgroundColor: '#202020', color: '#FFFFFF' }}>
                 <th style={{ padding: '7px 8px', textAlign: 'left' }}>তারিখ</th>
                 <th style={{ padding: '7px 8px', textAlign: 'center' }}>ইনভয়েস</th>
                 <th style={{ padding: '7px 8px', textAlign: 'right' }}>বিক্রয়</th>
@@ -213,12 +213,12 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             </thead>
             <tbody>
               {data.dailyBreakdown.map((row) => (
-                <tr key={row.date} style={{ borderBottom: '1px solid #E2E8E4' }}>
+                <tr key={row.date} style={{ borderBottom: '1px solid #E5E1DA' }}>
                   <td style={{ padding: '6px 8px' }}>{formatBanglaDate(row.date)}</td>
                   <td style={{ padding: '6px 8px', textAlign: 'center' }}>{row.invoiceCount}</td>
                   <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>{formatBDT(row.sales)}</td>
-                  <td style={{ padding: '6px 8px', textAlign: 'right', color: '#15803D', fontWeight: 700 }}>{formatBDT(row.collected)}</td>
-                  <td style={{ padding: '6px 8px', textAlign: 'right', color: '#B91C1C' }}>{formatBDT(row.dueFromInvoices)}</td>
+                  <td style={{ padding: '6px 8px', textAlign: 'right', color: '#166534', fontWeight: 700 }}>{formatBDT(row.collected)}</td>
+                  <td style={{ padding: '6px 8px', textAlign: 'right', color: '#B42318' }}>{formatBDT(row.dueFromInvoices)}</td>
                 </tr>
               ))}
             </tbody>
@@ -227,18 +227,18 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Controls Header */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#0F1F17]">মাসিক বিক্রয় রিপোর্ট</h2>
-            <p className="text-xs text-[#52665C] mt-0.5">{monthLabel}</p>
+            <h2 className="text-lg font-bold text-[#202020]">মাসিক বিক্রয় রিপোর্ট</h2>
+            <p className="text-xs text-[#68645F] mt-0.5">{monthLabel}</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-semibold"
+              className="min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-semibold"
             >
               {BENGALI_MONTHS.map((m, idx) => (
                 <option key={m} value={idx + 1}>
@@ -250,7 +250,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-semibold font-mono-num"
+              className="min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-semibold font-mono-num"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -263,7 +263,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
               type="button"
               onClick={handleExportPdf}
               disabled={exportingPdf}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335]"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#34312F]"
             >
               <Download className="w-4 h-4" />
               <span>{exportingPdf ? 'তৈরি হচ্ছে...' : 'PDF'}</span>
@@ -272,9 +272,9 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="min-h-[42px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8]"
+              className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F8F7F4]"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#0D3B26]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#202020]" />
               <span>CSV</span>
             </button>
           </div>
@@ -283,41 +283,41 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">মাসের মোট ইনভয়েস বিক্রয়</div>
-          <div className="text-xl font-bold text-[#0D3B26] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">মাসের মোট ইনভয়েস বিক্রয়</div>
+          <div className="text-xl font-bold text-[#202020] mt-1 tabular-nums">
             {formatBDT(data.totalMonthlySales)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">
+          <div className="text-[11px] text-[#68645F] mt-1">
             সক্রিয় বিল: {data.activeInvoices.length}টি · বাতিল: {data.cancelledCount}টি
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">এই মাসে মোট আদায়কৃত টাকা</div>
-          <div className="text-xl font-bold text-[#15803D] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">এই মাসে মোট আদায়কৃত টাকা</div>
+          <div className="text-xl font-bold text-[#166534] mt-1 tabular-nums">
             {formatBDT(data.totalCollectedInMonth)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">পেমেন্ট তারিখ অনুযায়ী প্রকৃত আদায়</div>
+          <div className="text-[11px] text-[#68645F] mt-1">পেমেন্ট তারিখ অনুযায়ী প্রকৃত আদায়</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">এই মাসের ইনভয়েস থেকে বকেয়া</div>
-          <div className="text-xl font-bold text-[#B91C1C] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">এই মাসের ইনভয়েস থেকে বকেয়া</div>
+          <div className="text-xl font-bold text-[#B42318] mt-1 tabular-nums">
             {formatBDT(data.totalOutstandingDues)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">মোট ডিসকাউন্ট: {formatBDT(data.totalDiscounts)}</div>
+          <div className="text-[11px] text-[#68645F] mt-1">মোট ডিসকাউন্ট: {formatBDT(data.totalDiscounts)}</div>
         </div>
       </div>
 
       {/* Method Breakdown */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-        <h3 className="text-xs font-bold text-[#52665C] mb-3">মাধ্যম অনুযায়ী মাসিক আদায়</h3>
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+        <h3 className="text-xs font-bold text-[#68645F] mb-3">মাধ্যম অনুযায়ী মাসিক আদায়</h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {PAYMENT_METHODS_LIST.map((m) => (
-            <div key={m} className="rounded-xl bg-[#F7F9F8] border border-[#E2E8E4] p-3">
-              <div className="text-[11px] text-[#52665C]">{PAYMENT_METHOD_META[m].shortLabel}</div>
-              <div className="text-sm font-bold text-[#0F1F17] mt-1 tabular-nums">
+            <div key={m} className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3">
+              <div className="text-[11px] text-[#68645F]">{PAYMENT_METHOD_META[m].shortLabel}</div>
+              <div className="text-sm font-bold text-[#202020] mt-1 tabular-nums">
                 {formatBDT(data.methodTotals[m])}
               </div>
             </div>
@@ -326,16 +326,16 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Daily Breakdown Table */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E8E4]">
-          <h3 className="text-sm font-bold text-[#0F1F17]">দিনভিত্তিক বিক্রয় ও আদায়</h3>
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E5E1DA]">
+          <h3 className="text-sm font-bold text-[#202020]">দিনভিত্তিক বিক্রয় ও আদায়</h3>
         </div>
         {data.dailyBreakdown.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#52665C]">এই মাসে কোনো লেনদেন পাওয়া যায়নি।</div>
+          <div className="p-8 text-center text-sm text-[#68645F]">এই মাসে কোনো লেনদেন পাওয়া যায়নি।</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
-              <thead className="bg-[#FAFBFB] text-[#52665C] border-b border-[#E2E8E4]">
+              <thead className="bg-[#F8F7F4] text-[#68645F] border-b border-[#E5E1DA]">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-semibold">তারিখ</th>
                   <th className="px-3 py-2.5 text-center font-semibold">বিল</th>
@@ -344,20 +344,20 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   <th className="px-4 py-2.5 text-right font-semibold">বকেয়া</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F3]">
+              <tbody className="divide-y divide-[#F1EFEA]">
                 {data.dailyBreakdown.map((row) => (
-                  <tr key={row.date} className="hover:bg-[#F7F9F8]">
-                    <td className="px-4 py-2.5 font-medium text-[#0F1F17] whitespace-nowrap">
+                  <tr key={row.date} className="hover:bg-[#F8F7F4]">
+                    <td className="px-4 py-2.5 font-medium text-[#202020] whitespace-nowrap">
                       {formatBanglaDate(row.date)}
                     </td>
                     <td className="px-3 py-2.5 text-center tabular-nums">{row.invoiceCount}</td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#0D3B26]">
+                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#202020]">
                       {formatBDT(row.sales)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#15803D]">
+                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[#166534]">
                       {formatBDT(row.collected)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#B91C1C]">
+                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#B42318]">
                       {formatBDT(row.dueFromInvoices)}
                     </td>
                   </tr>
@@ -369,27 +369,27 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </div>
 
       {/* Monthly Invoices List */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E8E4]">
-          <h3 className="text-sm font-bold text-[#0F1F17]">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E5E1DA]">
+          <h3 className="text-sm font-bold text-[#202020]">
             এই মাসের সকল ইনভয়েস ({data.monthAllInvoices.length})
           </h3>
         </div>
         {data.monthAllInvoices.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#52665C]">এই মাসে কোনো ইনভয়েস নেই।</div>
+          <div className="p-8 text-center text-sm text-[#68645F]">এই মাসে কোনো ইনভয়েস নেই।</div>
         ) : (
-          <div className="divide-y divide-[#F1F5F3]">
+          <div className="divide-y divide-[#F1EFEA]">
             {data.monthAllInvoices.map((inv) => (
               <button
                 key={inv.id}
                 type="button"
                 onClick={() => onSelectInvoice(inv)}
-                className="w-full px-4 py-3 text-left hover:bg-[#F7F9F8] flex items-center justify-between gap-3"
+                className="w-full px-4 py-3 text-left hover:bg-[#F8F7F4] flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</div>
-                  <div className="text-xs text-[#52665C] mt-0.5">
-                    <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
+                  <div className="text-sm font-bold text-[#202020] truncate">{inv.customerName}</div>
+                  <div className="text-xs text-[#68645F] mt-0.5">
+                    <span className="font-mono-num font-semibold text-[#202020]">{inv.invoiceNumber}</span>
                     {' · '}
                     <span>{formatBanglaDate(inv.invoiceDate)}</span>
                   </div>
@@ -402,7 +402,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   >
                     {formatBDT(inv.grandTotal)}
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#52665C]">
+                  <div className="text-[11px] tabular-nums text-[#68645F]">
                     {inv.status === 'cancelled' ? 'বাতিল (VOID)' : `জমা ${formatBDT(inv.totalPaid)}`}
                   </div>
                 </div>

@@ -48,7 +48,7 @@ export async function saveManualPaymentSettings(
       accountNumber: m.accountNumber.trim().slice(0, 30),
       paymentType: (m.paymentType || 'Send Money').trim().slice(0, 40),
       brandKey: m.brandKey,
-      accentColor: /^#[0-9a-fA-F]{6}$/.test(m.accentColor) ? m.accentColor : '#0D3B26',
+      accentColor: /^#[0-9a-fA-F]{6}$/.test(m.accentColor) ? m.accentColor : '#202020',
       enabled: Boolean(m.enabled),
       isCustom: Boolean(m.isCustom),
     })),

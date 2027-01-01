@@ -29,17 +29,17 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       }
 
       return (
-        <div className="min-h-dvh bg-[#F7F9F8] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-[#E2E8E4] p-6 text-center space-y-4 shadow-sm">
+        <div className="min-h-dvh bg-[#F8F7F4] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-[#E5E1DA] p-6 text-center space-y-4 shadow-sm">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-base font-bold text-[#0F1F17]">কিছু একটা সমস্যা হয়েছে</h2>
-            <p className="text-xs text-[#52665C] leading-relaxed break-words">{friendly}</p>
+            <h2 className="text-base font-bold text-[#202020]">কিছু একটা সমস্যা হয়েছে</h2>
+            <p className="text-xs text-[#68645F] leading-relaxed break-words">{friendly}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[44px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[#145335]"
+              className="min-h-[44px] px-5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[#34312F]"
             >
               <RefreshCw className="w-4 h-4" />
               <span>অ্যাপ রিলোড করুন</span>

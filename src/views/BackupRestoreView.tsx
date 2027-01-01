@@ -162,35 +162,35 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
       {/* Cloud Sync Explanation Banner */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0D3B26]/10 text-[#0D3B26] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#202020]/10 text-[#202020] flex items-center justify-center shrink-0">
             <Cloud className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0F1F17]">ব্যাকআপ, এক্সপোর্ট ও রিস্টোর (Owner Only)</h2>
-            <p className="text-xs text-[#52665C] leading-relaxed mt-1">
+            <h2 className="text-lg font-bold text-[#202020]">ব্যাকআপ, এক্সপোর্ট ও রিস্টোর (Owner Only)</h2>
+            <p className="text-xs text-[#68645F] leading-relaxed mt-1">
               আপনার সব ইনভয়েস, পণ্যের তালিকা, গোপন ক্রয়মূল্য, লাভ-ক্ষতি খতিয়ান ও কাস্টমারের তথ্য রিয়েল-টাইম Firebase Cloud Firestore-এ সংরক্ষিত আছে। তবুও নিজস্ব আর্কাইভ বা অ্যাকাউন্টিংয়ের জন্য JSON ব্যাকআপ এবং Excel-উপযোগী CSV এক্সপোর্ট করতে পারেন।
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-[#F1F5F3] text-center">
-          <div className="p-2.5 rounded-xl bg-[#F7F9F8]">
-            <div className="text-[11px] text-[#52665C]">মোট ইনভয়েস</div>
-            <div className="text-base font-bold text-[#0D3B26] tabular-nums">{invoices.length}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-[#F1EFEA] text-center">
+          <div className="p-2.5 rounded-xl bg-[#F8F7F4]">
+            <div className="text-[11px] text-[#68645F]">মোট ইনভয়েস</div>
+            <div className="text-base font-bold text-[#202020] tabular-nums">{invoices.length}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F7F9F8]">
-            <div className="text-[11px] text-[#52665C]">পণ্য (SKU)</div>
-            <div className="text-base font-bold text-[#0D3B26] tabular-nums">{products.length}</div>
+          <div className="p-2.5 rounded-xl bg-[#F8F7F4]">
+            <div className="text-[11px] text-[#68645F]">পণ্য (SKU)</div>
+            <div className="text-base font-bold text-[#202020] tabular-nums">{products.length}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F7F9F8]">
-            <div className="text-[11px] text-[#52665C]">কাস্টমার</div>
-            <div className="text-base font-bold text-[#0D3B26] tabular-nums">{customers.length}</div>
+          <div className="p-2.5 rounded-xl bg-[#F8F7F4]">
+            <div className="text-[11px] text-[#68645F]">কাস্টমার</div>
+            <div className="text-base font-bold text-[#202020] tabular-nums">{customers.length}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F7F9F8]">
-            <div className="text-[11px] text-[#52665C]">শেষ ব্যাকআপ</div>
-            <div className="text-xs font-bold text-[#0F1F17] mt-1">
+          <div className="p-2.5 rounded-xl bg-[#F8F7F4]">
+            <div className="text-[11px] text-[#68645F]">শেষ ব্যাকআপ</div>
+            <div className="text-xs font-bold text-[#202020] mt-1">
               {settings.lastBackupAt ? formatBanglaTimestamp(settings.lastBackupAt).split(',')[0] : 'নেই'}
             </div>
           </div>
@@ -198,7 +198,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
       </div>
 
       {statusMsg && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusMsg}</span>
         </div>
@@ -211,14 +211,14 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
       )}
 
       {/* Export Section */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-3">
-        <h3 className="text-sm font-bold text-[#0F1F17]">ডেটা এক্সপোর্ট ও ব্যাকআপ</h3>
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-3">
+        <h3 className="text-sm font-bold text-[#202020]">ডেটা এক্সপোর্ট ও ব্যাকআপ</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
             onClick={handleExportJson}
             disabled={busy}
-            className="min-h-[48px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#145335]"
+            className="min-h-[48px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F]"
           >
             <Download className="w-4 h-4" />
             <span>পূর্ণাঙ্গ JSON ব্যাকআপ</span>
@@ -227,39 +227,39 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
           <button
             type="button"
             onClick={() => exportInvoicesCsv(invoices)}
-            className="min-h-[48px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#F7F9F8]"
+            className="min-h-[48px] px-4 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#F8F7F4]"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#0D3B26]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#202020]" />
             <span>সব ইনভয়েস CSV</span>
           </button>
 
           <button
             type="button"
             onClick={() => exportCustomersCsv(customers)}
-            className="min-h-[48px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#F7F9F8]"
+            className="min-h-[48px] px-4 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#F8F7F4]"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#0D3B26]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#202020]" />
             <span>সব কাস্টমার CSV</span>
           </button>
 
           <button
             type="button"
             onClick={() => exportProfitLedgerCsv(salesProfitLedger)}
-            className="min-h-[48px] px-4 rounded-xl border border-[#C9A227]/50 bg-[#FFFBEB] text-[#9A7815] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#FEF3C7]"
+            className="min-h-[48px] px-4 rounded-xl border border-[#C84B31]/50 bg-[#FFFBEB] text-[#A93B26] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#FEF3C7]"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#9A7815]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#A93B26]" />
             <span>লাভ-ক্ষতি CSV</span>
           </button>
         </div>
       </div>
 
       {/* Restore Section */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-3">
-        <h3 className="text-sm font-bold text-[#0F1F17]">ব্যাকআপ থেকে ক্লাউডে রিস্টোর (JSON Import)</h3>
-        <p className="text-xs text-[#52665C]">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-3">
+        <h3 className="text-sm font-bold text-[#202020]">ব্যাকআপ থেকে ক্লাউডে রিস্টোর (JSON Import)</h3>
+        <p className="text-xs text-[#68645F]">
           পূর্বে সংরক্ষিত <code className="font-mono-num">.json</code> (v1 বা v2) ব্যাকআপ ফাইল নির্বাচন করুন। ফাইলটি সম্পূর্ণ যাচাই করার পরই রিস্টোর হবে।
         </p>
-        <label className="min-h-[48px] px-5 rounded-xl border-2 border-dashed border-[#0D3B26]/35 bg-[#F7F9F8] text-[#0D3B26] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-[#0D3B26]/5 w-full sm:w-auto">
+        <label className="min-h-[48px] px-5 rounded-xl border-2 border-dashed border-[#C84B31]/35 bg-[#F8F7F4] text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-[#A93B26]/5 w-full sm:w-auto">
           <RotateCcw className="w-4 h-4" />
           <span>JSON ব্যাকআপ ফাইল নির্বাচন করুন</span>
           <input type="file" accept="application/json,.json" onChange={handlePickRestoreFile} className="hidden" />
@@ -272,7 +272,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
           <AlertTriangle className="w-4 h-4" />
           <h3 className="text-sm font-bold">সতর্কতামূলক অংশ (সকল বা আংশিক ইনভেন্টরি ও কাস্টমার রিসেট)</h3>
         </div>
-        <p className="text-xs text-[#52665C]">
+        <p className="text-xs text-[#68645F]">
           মালিক চাইলে নিচের যেকোনো একটি বা সবগুলো অংশ একসাথে মুছে ফেলতে (রিসেট করতে) পারবেন। শুরু করার আগে JSON ব্যাকআপ সংরক্ষণ করে নেওয়া নিরাপদ।
         </p>
 
@@ -301,7 +301,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                 salesProfitLedger: false,
               })
             }
-            className="min-h-[34px] px-3 rounded-lg bg-[#F7F9F8] border border-[#CBD5E1] text-[#0F1F17] text-xs font-semibold hover:bg-[#EDF2EF]"
+            className="min-h-[34px] px-3 rounded-lg bg-[#F8F7F4] border border-[#D8D2C9] text-[#202020] text-xs font-semibold hover:bg-[#F1EFEA]"
           >
             শুধু ইনভেন্টরি ও স্টক
           </button>
@@ -315,15 +315,15 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                 salesProfitLedger: false,
               })
             }
-            className="min-h-[34px] px-3 rounded-lg bg-[#F7F9F8] border border-[#CBD5E1] text-[#0F1F17] text-xs font-semibold hover:bg-[#EDF2EF]"
+            className="min-h-[34px] px-3 rounded-lg bg-[#F8F7F4] border border-[#D8D2C9] text-[#202020] text-xs font-semibold hover:bg-[#F1EFEA]"
           >
             শুধু কাস্টমার তালিকা
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] cursor-pointer">
-            <span className="flex items-center gap-2 font-semibold text-[#0F1F17]">
+          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] cursor-pointer">
+            <span className="flex items-center gap-2 font-semibold text-[#202020]">
               <input
                 type="checkbox"
                 checked={clearTargets.products}
@@ -332,11 +332,11 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               />
               <span>পণ্য ও ক্রয়মূল্য</span>
             </span>
-            <span className="font-mono-num text-[#52665C] font-bold">{products.length}টি</span>
+            <span className="font-mono-num text-[#68645F] font-bold">{products.length}টি</span>
           </label>
 
-          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] cursor-pointer">
-            <span className="flex items-center gap-2 font-semibold text-[#0F1F17]">
+          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] cursor-pointer">
+            <span className="flex items-center gap-2 font-semibold text-[#202020]">
               <input
                 type="checkbox"
                 checked={clearTargets.stockMovements}
@@ -345,11 +345,11 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               />
               <span>স্টক চলাচলের ইতিহাস</span>
             </span>
-            <span className="font-mono-num text-[#52665C] font-bold">{stockMovements.length}টি</span>
+            <span className="font-mono-num text-[#68645F] font-bold">{stockMovements.length}টি</span>
           </label>
 
-          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] cursor-pointer">
-            <span className="flex items-center gap-2 font-semibold text-[#0F1F17]">
+          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] cursor-pointer">
+            <span className="flex items-center gap-2 font-semibold text-[#202020]">
               <input
                 type="checkbox"
                 checked={clearTargets.customers}
@@ -358,11 +358,11 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               />
               <span>কাস্টমার তালিকা</span>
             </span>
-            <span className="font-mono-num text-[#52665C] font-bold">{customers.length} জন</span>
+            <span className="font-mono-num text-[#68645F] font-bold">{customers.length} জন</span>
           </label>
 
-          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] cursor-pointer">
-            <span className="flex items-center gap-2 font-semibold text-[#0F1F17]">
+          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] cursor-pointer">
+            <span className="flex items-center gap-2 font-semibold text-[#202020]">
               <input
                 type="checkbox"
                 checked={clearTargets.salesProfitLedger}
@@ -371,7 +371,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               />
               <span>লাভ-ক্ষতি খতিয়ান</span>
             </span>
-            <span className="font-mono-num text-[#52665C] font-bold">{salesProfitLedger.length}টি</span>
+            <span className="font-mono-num text-[#68645F] font-bold">{salesProfitLedger.length}টি</span>
           </label>
         </div>
 
@@ -389,9 +389,9 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
       {/* Restore Confirmation Modal */}
       {pendingRestore && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E2E8E4] space-y-4">
-            <h3 className="text-base font-bold text-[#0F1F17]">ক্লাউড রিস্টোর নিশ্চিত করুন</h3>
-            <div className="p-3.5 rounded-xl bg-[#F7F9F8] border border-[#DCE5DF] text-xs space-y-1.5">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E5E1DA] space-y-4">
+            <h3 className="text-base font-bold text-[#202020]">ক্লাউড রিস্টোর নিশ্চিত করুন</h3>
+            <div className="p-3.5 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] text-xs space-y-1.5">
               <div>দোকান: <strong>{pendingRestore.settings.shopName}</strong></div>
               <div>ইনভয়েস সংখ্যা: <strong>{pendingRestore.invoices.length}টি</strong></div>
               <div>কাস্টমার সংখ্যা: <strong>{pendingRestore.customers.length} জন</strong></div>
@@ -405,7 +405,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingRestore(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
+                className="flex-1 min-h-[44px] rounded-xl border border-[#D8D2C9] text-sm font-semibold"
               >
                 বাতিল
               </button>
@@ -413,7 +413,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                 type="button"
                 onClick={handleConfirmRestore}
                 disabled={busy}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#0D3B26] text-white text-sm font-bold"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#202020] text-white text-sm font-bold"
               >
                 {busy ? 'রিস্টোর হচ্ছে...' : 'রিস্টোর নিশ্চিত করুন'}
               </button>
@@ -425,18 +425,18 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
       {/* Clear Confirmation Modal */}
       {showClearConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E2E8E4] space-y-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E5E1DA] space-y-4">
             <h3 className="text-base font-bold text-rose-700">তথ্য ডিলিটের চূড়ান্ত নিশ্চিতকরণ</h3>
-            <p className="text-xs text-[#52665C]">
+            <p className="text-xs text-[#68645F]">
               নিচের নির্বাচিত তথ্যগুলো স্থায়ীভাবে মুছে যাবে:
             </p>
-            <ul className="text-xs text-[#0F1F17] bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1 list-disc list-inside font-semibold">
+            <ul className="text-xs text-[#202020] bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1 list-disc list-inside font-semibold">
               {clearTargets.products && <li>পণ্য ও ক্রয়মূল্য ({products.length}টি)</li>}
               {clearTargets.stockMovements && <li>স্টক চলাচলের ইতিহাস ({stockMovements.length}টি)</li>}
               {clearTargets.customers && <li>কাস্টমার তালিকা ({customers.length} জন)</li>}
               {clearTargets.salesProfitLedger && <li>লাভ-ক্ষতি খতিয়ান ({salesProfitLedger.length}টি)</li>}
             </ul>
-            <p className="text-xs text-[#52665C]">
+            <p className="text-xs text-[#68645F]">
               নিশ্চিত করতে নিচের ঘরে <strong className="font-mono-num">DELETE</strong> লিখুন:
             </p>
             <input
@@ -444,7 +444,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               placeholder="DELETE"
               value={clearConfirmText}
               onChange={(e) => setClearConfirmText(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-mono-num"
+              className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-mono-num"
             />
             <div className="flex gap-3">
               <button
@@ -453,7 +453,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                   setShowClearConfirm(false);
                   setClearConfirmText('');
                 }}
-                className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
+                className="flex-1 min-h-[44px] rounded-xl border border-[#D8D2C9] text-sm font-semibold"
               >
                 বাতিল
               </button>

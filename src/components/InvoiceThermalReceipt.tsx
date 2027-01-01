@@ -142,7 +142,7 @@ export const InvoiceThermalReceipt: React.FC<InvoiceThermalReceiptProps> = ({
                 style={{
                   marginBottom: idx === invoice.items.length - 1 ? 0 : '6px',
                   paddingBottom: idx === invoice.items.length - 1 ? 0 : '5px',
-                  borderBottom: idx === invoice.items.length - 1 ? 'none' : '1px dotted #9CA3AF',
+                  borderBottom: idx === invoice.items.length - 1 ? 'none' : '1px dotted #99938B',
                 }}
               >
                 <div style={{ fontWeight: 700, wordBreak: 'break-word' }}>

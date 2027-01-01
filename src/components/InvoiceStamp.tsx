@@ -19,13 +19,13 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          border: compact ? '2.5px solid #15803D' : '3.5px solid #15803D',
+          border: compact ? '2.5px solid #166534' : '3.5px solid #166534',
           borderRadius: '10px',
           padding: compact ? '6px 14px' : '10px 22px',
           backgroundColor: 'rgba(22, 163, 74, 0.06)',
           transform: 'rotate(-5deg)',
           boxShadow: 'inset 0 0 0 2px rgba(21, 128, 61, 0.25)',
-          color: '#15803D',
+          color: '#166534',
           userSelect: 'none',
         }}
       >
@@ -38,7 +38,7 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
             fontWeight: 800,
             letterSpacing: '0.08em',
             lineHeight: 1.1,
-            color: '#15803D',
+            color: '#166534',
           }}
         >
           <span>✓</span>
@@ -70,13 +70,13 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          border: compact ? '2.5px solid #B45309' : '3.5px solid #B45309',
+          border: compact ? '2.5px solid #92400E' : '3.5px solid #92400E',
           borderRadius: '10px',
           padding: compact ? '6px 14px' : '10px 20px',
           backgroundColor: 'rgba(217, 119, 6, 0.07)',
           transform: 'rotate(-4deg)',
           boxShadow: 'inset 0 0 0 2px rgba(180, 83, 9, 0.22)',
-          color: '#B45309',
+          color: '#92400E',
           userSelect: 'none',
         }}
       >
@@ -86,7 +86,7 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
             fontWeight: 800,
             letterSpacing: '0.08em',
             lineHeight: 1.1,
-            color: '#B45309',
+            color: '#92400E',
           }}
         >
           PARTIAL PAID
@@ -116,13 +116,13 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          border: compact ? '2.5px solid #B91C1C' : '3.5px solid #B91C1C',
+          border: compact ? '2.5px solid #B42318' : '3.5px solid #B42318',
           borderRadius: '10px',
           padding: compact ? '6px 14px' : '10px 22px',
           backgroundColor: 'rgba(220, 38, 38, 0.06)',
           transform: 'rotate(-4deg)',
           boxShadow: 'inset 0 0 0 2px rgba(185, 28, 28, 0.22)',
-          color: '#B91C1C',
+          color: '#B42318',
           userSelect: 'none',
         }}
       >
@@ -132,7 +132,7 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
             fontWeight: 800,
             letterSpacing: '0.1em',
             lineHeight: 1.1,
-            color: '#B91C1C',
+            color: '#B42318',
           }}
         >
           UNPAID
@@ -145,7 +145,7 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
             fontSize: compact ? '9px' : '10px',
             fontWeight: 700,
             letterSpacing: '0.06em',
-            color: '#991B1B',
+            color: '#B42318',
           }}
         >
           অপরিশোধিত · সম্পূর্ণ বকেয়া
@@ -161,12 +161,12 @@ export const InvoiceStamp: React.FC<InvoiceStampProps> = ({ status, compact = fa
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        border: '3px solid #475569',
+        border: '3px solid #68645F',
         borderRadius: '10px',
         padding: compact ? '6px 14px' : '9px 20px',
         backgroundColor: 'rgba(71, 85, 105, 0.08)',
         transform: 'rotate(-4deg)',
-        color: '#475569',
+        color: '#68645F',
         userSelect: 'none',
       }}
     >

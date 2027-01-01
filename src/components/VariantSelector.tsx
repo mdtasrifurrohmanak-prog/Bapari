@@ -82,32 +82,32 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     return (
       <div className="grid grid-cols-3 gap-2.5">
         <label className="space-y-1 text-xs">
-          <span className="font-semibold text-[#52665C]">সাইজ</span>
+          <span className="font-semibold text-[#68645F]">সাইজ</span>
           <input
             type="text"
             value={selectedSize}
             onChange={(e) => onSelectSize(e.target.value)}
             placeholder="যেমন: 42 / L"
-            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm focus:outline-none focus:border-[#0D3B26]"
+            className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-2.5 text-sm focus:outline-none focus:border-[#C84B31]"
           />
         </label>
         <label className="space-y-1 text-xs">
-          <span className="font-semibold text-[#52665C]">রঙ</span>
+          <span className="font-semibold text-[#68645F]">রঙ</span>
           <input
             type="text"
             value={selectedColor}
             onChange={(e) => onSelectColor(e.target.value)}
             placeholder="যেমন: কালো"
-            className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-2.5 text-sm focus:outline-none focus:border-[#0D3B26]"
+            className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-2.5 text-sm focus:outline-none focus:border-[#C84B31]"
           />
         </label>
         <div className="space-y-1 text-xs">
-          <span className="font-semibold text-[#52665C] block">পরিমাণ *</span>
-          <div className="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden h-[40px] bg-white">
+          <span className="font-semibold text-[#68645F] block">পরিমাণ *</span>
+          <div className="flex items-center border border-[#D8D2C9] rounded-xl overflow-hidden h-[40px] bg-white">
             <button
               type="button"
               onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
-              className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3]"
+              className="w-9 h-full flex items-center justify-center hover:bg-[#F1EFEA]"
               aria-label="কমান"
             >
               <Minus className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
             <button
               type="button"
               onClick={() => onQuantityChange(Math.min(100, quantity + 1))}
-              className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3]"
+              className="w-9 h-full flex items-center justify-center hover:bg-[#F1EFEA]"
               aria-label="বাড়ান"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -128,17 +128,17 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
   }
 
   return (
-    <div className="rounded-2xl border border-[#DCE5DF] bg-[#F7F9F8] p-3.5 space-y-3">
+    <div className="rounded-2xl border border-[#E5E1DA] bg-[#F8F7F4] p-3.5 space-y-3">
       {/* Step 1: Size Selection (exact owner insertion order) */}
       {trackSizes && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#0F1F17]">
-              <Ruler className="w-3.5 h-3.5 text-[#0D3B26]" />
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#202020]">
+              <Ruler className="w-3.5 h-3.5 text-[#202020]" />
               <span>১. সাইজ নির্বাচন করুন *</span>
             </span>
             {selectedSize && (
-              <span className="font-bold text-[#0D3B26]">নির্বাচিত: {selectedSize}</span>
+              <span className="font-bold text-[#202020]">নির্বাচিত: {selectedSize}</span>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -163,8 +163,8 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                     isOut
                       ? 'border-rose-200 bg-rose-50/70 text-rose-400 line-through cursor-not-allowed'
                       : active
-                        ? 'border-[#0D3B26] bg-[#0D3B26] text-white shadow-sm'
-                        : 'border-[#CBD5E1] bg-white text-[#0F1F17] hover:border-[#0D3B26]'
+                        ? 'border-[#C84B31] bg-[#202020] text-white shadow-sm'
+                        : 'border-[#D8D2C9] bg-white text-[#202020] hover:border-[#C84B31]'
                   }`}
                 >
                   <span>{size}</span>
@@ -180,16 +180,16 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
       {trackColors && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#0F1F17]">
-              <Palette className="w-3.5 h-3.5 text-[#0D3B26]" />
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#202020]">
+              <Palette className="w-3.5 h-3.5 text-[#202020]" />
               <span>{trackSizes ? '২. রঙ নির্বাচন করুন *' : 'রঙ নির্বাচন করুন *'}</span>
             </span>
             {selectedColor && (
-              <span className="font-bold text-[#0D3B26]">নির্বাচিত: {selectedColor}</span>
+              <span className="font-bold text-[#202020]">নির্বাচিত: {selectedColor}</span>
             )}
           </div>
           {trackSizes && !selectedSize ? (
-            <p className="text-[11px] text-[#52665C]">
+            <p className="text-[11px] text-[#68645F]">
               প্রথমে একটি সাইজ নির্বাচন করুন, তারপর এই সাইজের উপলব্ধ রঙ দেখাবে।
             </p>
           ) : (
@@ -207,8 +207,8 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                       isOut
                         ? 'border-rose-200 bg-rose-50/70 text-rose-400 line-through cursor-not-allowed'
                         : active
-                          ? 'border-[#0D3B26] bg-[#0D3B26] text-white shadow-sm'
-                          : 'border-[#CBD5E1] bg-white text-[#0F1F17] hover:border-[#0D3B26]'
+                          ? 'border-[#C84B31] bg-[#202020] text-white shadow-sm'
+                          : 'border-[#D8D2C9] bg-white text-[#202020] hover:border-[#C84B31]'
                     }`}
                   >
                     <span>{color}</span>
@@ -217,7 +217,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                     ) : (
                       <span
                         className={`text-[10px] font-semibold tabular-nums ${
-                          active ? 'text-[#F2D779]' : 'text-[#15803D]'
+                          active ? 'text-[#F2A48E]' : 'text-[#166534]'
                         }`}
                       >
                         ({stock})
@@ -232,13 +232,13 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
       )}
 
       {/* Live Stock Indicator + Quantity Stepper */}
-      <div className="pt-2 border-t border-[#DCE5DF] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="pt-2 border-t border-[#E5E1DA] flex flex-wrap items-center justify-between gap-2.5">
         <div className="text-xs">
           {selectedVariantStock !== null && (
             <span
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold tabular-nums ${
                 selectedVariantStock > 0
-                  ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#15803D]'
+                  ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#166534]'
                   : 'bg-rose-50 border border-rose-200 text-rose-700'
               }`}
             >
@@ -250,13 +250,13 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-semibold text-[#52665C]">পরিমাণ *</span>
-          <div className="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden h-[38px] bg-white w-28">
+          <span className="font-semibold text-[#68645F]">পরিমাণ *</span>
+          <div className="flex items-center border border-[#D8D2C9] rounded-xl overflow-hidden h-[38px] bg-white w-28">
             <button
               type="button"
               disabled={quantity <= 1}
               onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
-              className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3] disabled:opacity-40"
+              className="w-9 h-full flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40"
               aria-label="কমান"
             >
               <Minus className="w-3.5 h-3.5" />
@@ -266,7 +266,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
               type="button"
               disabled={maxQty > 0 ? quantity >= maxQty : true}
               onClick={() => onQuantityChange(Math.min(Math.max(1, maxQty), quantity + 1))}
-              className="w-9 h-full flex items-center justify-center hover:bg-[#F1F5F3] disabled:opacity-40"
+              className="w-9 h-full flex items-center justify-center hover:bg-[#F1EFEA] disabled:opacity-40"
               aria-label="বাড়ান"
             >
               <Plus className="w-3.5 h-3.5" />

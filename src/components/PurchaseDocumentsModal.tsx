@@ -224,26 +224,26 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0A1529]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#171717]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[92vh] bg-white rounded-3xl border border-[#E5E9F0] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[92vh] bg-white rounded-3xl border border-[#E5E1DA] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0F1F3A] text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0 border-b border-[#C9A24B]/30">
+        <div className="bg-[#202020] text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0 border-b border-[#C84B31]/30">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[#E8C973] text-[11px] font-semibold tracking-wide">
+            <div className="flex items-center gap-2 text-[#F2A48E] text-[11px] font-semibold tracking-wide">
               <Paperclip className="w-3.5 h-3.5" />
               <span>ক্যাশ মেমো ও পার্সেল ডকুমেন্ট</span>
             </div>
             <h3 className="text-base sm:text-lg font-bold truncate mt-0.5">
               {purchase.supplierName}
             </h3>
-            <p className="text-xs text-[#C6D1E2] mt-0.5">
+            <p className="text-xs text-[#D8D2C9] mt-0.5">
               {formatBanglaDate(purchase.purchaseDate)} • {purchase.category} • মোট খরচ:{' '}
-              <span className="font-mono-num font-bold text-[#E8C973]">
+              <span className="font-mono-num font-bold text-[#F2A48E]">
                 {formatBDT(purchase.totalCost)}
               </span>
             </p>
@@ -259,13 +259,13 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7F8FB]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F8F7F4]">
           {/* Upload Panel */}
-          <div className="bg-white rounded-2xl border border-[#E5E9F0] p-4 space-y-3">
+          <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h4 className="text-sm font-bold text-[#0F1F3A]">নতুন ডকুমেন্ট আপলোড</h4>
-                <p className="text-xs text-[#5B6B82]">
+                <h4 className="text-sm font-bold text-[#202020]">নতুন ডকুমেন্ট আপলোড</h4>
+                <p className="text-xs text-[#68645F]">
                   একাধিক ছবি (JPEG, PNG, WebP) অথবা PDF (সর্বোচ্চ ৩ MB) আপলোড করা যাবে।
                 </p>
               </div>
@@ -274,7 +274,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as PurchaseDocType)}
                   disabled={uploading}
-                  className="min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F7F8FB] px-3 text-xs font-semibold text-[#0F1F3A] focus:outline-none focus:border-[#0F1F3A]"
+                  className="min-h-[40px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-xs font-semibold text-[#202020] focus:outline-none focus:border-[#202020]"
                 >
                   {PURCHASE_DOC_TYPES_LIST.map((t) => (
                     <option key={t} value={t}>
@@ -286,7 +286,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#0F1F3A] hover:bg-[#162B4E] disabled:opacity-60 text-[#E8C973] text-xs font-bold inline-flex items-center gap-2 transition"
+                  className="min-h-[40px] px-4 rounded-xl bg-[#202020] hover:bg-[#202020] disabled:opacity-60 text-[#F2A48E] text-xs font-bold inline-flex items-center gap-2 transition"
                 >
                   {uploading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -308,14 +308,14 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
 
             {uploading && (
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-[#0D3B26] font-semibold">
+                <div className="flex items-center justify-between text-[11px] text-[#202020] font-semibold">
                   <span className="truncate pr-2">{uploadStatusText}</span>
                   <span className="font-mono-num shrink-0">{uploadProgress}%</span>
                 </div>
                 <progress
                   value={uploadProgress}
                   max={100}
-                  className="w-full h-2 rounded-full overflow-hidden accent-[#C9A227] bg-[#E2E8E4]"
+                  className="w-full h-2 rounded-full overflow-hidden accent-[#C84B31] bg-[#E5E1DA]"
                 />
               </div>
             )}
@@ -335,13 +335,13 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
 
           {/* Inline Preview Area (shown only after clicking Preview) */}
           {previewDoc && (
-            <div className="bg-white rounded-2xl border border-[#C9A227]/50 overflow-hidden shadow-sm">
-              <div className="px-4 py-2.5 bg-[#FFFBEB] border-b border-[#F2D779]/60 flex items-center justify-between gap-2">
+            <div className="bg-white rounded-2xl border border-[#C84B31]/50 overflow-hidden shadow-sm">
+              <div className="px-4 py-2.5 bg-[#FFFBEB] border-b border-[#C84B31]/60 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#0F1F17] truncate">
+                  <div className="text-xs font-bold text-[#202020] truncate">
                     প্রিভিউ: {previewDoc.fileName}
                   </div>
-                  <div className="text-[11px] text-[#52665C]">
+                  <div className="text-[11px] text-[#68645F]">
                     {PURCHASE_DOC_TYPE_META[previewDoc.docType]?.labelBn} •{' '}
                     {formatFileSize(previewDoc.fileSize)}
                   </div>
@@ -350,7 +350,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDownload(previewDoc)}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#0D3B26] text-white text-[11px] font-bold inline-flex items-center gap-1"
+                    className="min-h-[34px] px-3 rounded-lg bg-[#202020] text-white text-[11px] font-bold inline-flex items-center gap-1"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>ডাউনলোড</span>
@@ -358,7 +358,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   <button
                     type="button"
                     onClick={closePreview}
-                    className="min-h-[34px] min-w-[34px] rounded-lg border border-[#E2E8E4] bg-white text-[#52665C] flex items-center justify-center hover:bg-slate-50"
+                    className="min-h-[34px] min-w-[34px] rounded-lg border border-[#E5E1DA] bg-white text-[#68645F] flex items-center justify-center hover:bg-slate-50"
                     aria-label="প্রিভিউ বন্ধ করুন"
                   >
                     <X className="w-4 h-4" />
@@ -368,7 +368,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
 
               <div className="p-3 flex items-center justify-center bg-slate-50 min-h-[220px]">
                 {loadingPreview ? (
-                  <div className="flex flex-col items-center gap-2 text-[#0D3B26] py-8">
+                  <div className="flex flex-col items-center gap-2 text-[#202020] py-8">
                     <Loader2 className="w-6 h-6 animate-spin" />
                     <span className="text-xs font-semibold">ডকুমেন্ট লোড হচ্ছে...</span>
                   </div>
@@ -376,16 +376,16 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   <img
                     src={previewUrl}
                     alt={previewDoc.fileName}
-                    className="max-h-[420px] w-auto rounded-lg border border-[#E2E8E4] object-contain bg-white"
+                    className="max-h-[420px] w-auto rounded-lg border border-[#E5E1DA] object-contain bg-white"
                   />
                 ) : previewUrl && previewDoc.mimeType === 'application/pdf' ? (
                   <div className="w-full space-y-2">
                     <iframe
                       src={previewUrl}
                       title={previewDoc.fileName}
-                      className="w-full h-[420px] rounded-lg border border-[#E2E8E4] bg-white"
+                      className="w-full h-[420px] rounded-lg border border-[#E5E1DA] bg-white"
                     />
-                    <p className="text-[11px] text-[#52665C] text-center">
+                    <p className="text-[11px] text-[#68645F] text-center">
                       মোবাইল ব্রাউজারে PDF দেখা না গেলে উপরের <strong>ডাউনলোড</strong> বাটনে ক্লিক করে খুলুন।
                     </p>
                   </div>
@@ -395,30 +395,30 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
           )}
 
           {/* Attached Documents List */}
-          <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8E4] flex items-center justify-between">
-              <h4 className="text-sm font-bold text-[#0F1F17]">
+          <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E5E1DA] flex items-center justify-between">
+              <h4 className="text-sm font-bold text-[#202020]">
                 সংযুক্ত ডকুমেন্ট তালিকা ({docs.length})
               </h4>
             </div>
 
             {loadingDocs ? (
-              <div className="p-8 flex items-center justify-center gap-2 text-[#52665C] text-xs font-medium">
-                <Loader2 className="w-4 h-4 animate-spin text-[#0D3B26]" />
+              <div className="p-8 flex items-center justify-center gap-2 text-[#68645F] text-xs font-medium">
+                <Loader2 className="w-4 h-4 animate-spin text-[#202020]" />
                 <span>ডকুমেন্ট তালিকা লোড হচ্ছে...</span>
               </div>
             ) : docs.length === 0 ? (
               <div className="p-8 text-center space-y-1.5">
-                <Paperclip className="w-7 h-7 text-[#94A3B8] mx-auto" />
-                <p className="text-sm font-semibold text-[#334155]">
+                <Paperclip className="w-7 h-7 text-[#89847D] mx-auto" />
+                <p className="text-sm font-semibold text-[#292929]">
                   এখনও কোনো ডকুমেন্ট আপলোড করা হয়নি
                 </p>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#68645F]">
                   উপরের বাটন থেকে ক্যাশ মেমো, পার্সেল বা কুরিয়ার রসিদ আপলোড করুন।
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-[#E2E8E4]">
+              <ul className="divide-y divide-[#E5E1DA]">
                 {docs.map((meta) => {
                   const typeMeta = PURCHASE_DOC_TYPE_META[meta.docType] ?? PURCHASE_DOC_TYPE_META.other;
                   const isPdf = meta.mimeType === 'application/pdf';
@@ -428,14 +428,14 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                   return (
                     <li
                       key={meta.id}
-                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F7F9F8]/60 transition"
+                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8F7F4]/60 transition"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div
                           className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                             isPdf
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-emerald-50 text-[#0D3B26] border-emerald-200'
+                              : 'bg-emerald-50 text-[#202020] border-emerald-200'
                           }`}
                         >
                           {isPdf ? (
@@ -445,7 +445,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[#0F1F17] truncate">
+                          <div className="text-sm font-bold text-[#202020] truncate">
                             {meta.fileName}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -454,10 +454,10 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                             >
                               {typeMeta.labelBn}
                             </span>
-                            <span className="text-[11px] font-mono-num text-[#52665C]">
+                            <span className="text-[11px] font-mono-num text-[#68645F]">
                               {formatFileSize(meta.fileSize)}
                             </span>
-                            <span className="text-[11px] text-[#64748B]">
+                            <span className="text-[11px] text-[#68645F]">
                               • {formatBanglaTimestamp(meta.createdAt)}
                             </span>
                           </div>
@@ -469,7 +469,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handlePreview(meta)}
-                          className="min-h-[36px] px-3 rounded-lg bg-[#0D3B26]/10 hover:bg-[#0D3B26]/15 text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                          className="min-h-[36px] px-3 rounded-lg bg-[#202020]/10 hover:bg-[#A93B26]/15 text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 transition"
                         >
                           {isBusy && previewDoc?.id === meta.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -482,7 +482,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleDownload(meta)}
-                          className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[#0F1F17] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                          className="min-h-[36px] px-3 rounded-lg border border-[#D8D2C9] bg-white hover:bg-slate-50 text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 transition"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>ডাউনলোড</span>
@@ -501,7 +501,7 @@ export const PurchaseDocumentsModal: React.FC<PurchaseDocumentsModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="min-h-[36px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#52665C] text-[11px] font-bold"
+                              className="min-h-[36px] px-2.5 rounded-lg border border-[#D8D2C9] bg-white text-[#68645F] text-[11px] font-bold"
                             >
                               বাতিল
                             </button>

@@ -384,15 +384,15 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
       </div>
 
       <div className="no-print fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4">
-        <div className="w-full max-w-4xl h-[94dvh] sm:h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#F7F9F8] shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden">
+        <div className="w-full max-w-4xl h-[94dvh] sm:h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#F8F7F4] shadow-2xl border border-[#E5E1DA] flex flex-col overflow-hidden">
           {/* Top Modal Header */}
-          <div className="bg-[#0D3B26] text-white px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-[#202020] text-white px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="font-mono-num text-base sm:text-lg font-bold truncate">{invoice.invoiceNumber}</h2>
-                <span className="text-xs text-[#F2D779]">· {invoice.customerName}</span>
+                <span className="text-xs text-[#F2A48E]">· {invoice.customerName}</span>
               </div>
-              <p className="text-xs text-[#B8D4C5] truncate">
+              <p className="text-xs text-[#C5C0B9] truncate">
                 {invoice.status === 'paid'
                   ? 'সম্পূর্ণ পরিশোধিত'
                   : invoice.status === 'partial'
@@ -414,12 +414,12 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           {/* Primary 4-Button Smart Action Toolbar + Existing Invoice Management Actions */}
-          <div className="bg-white border-b border-[#E2E8E4] px-3 sm:px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          <div className="bg-white border-b border-[#E5E1DA] px-3 sm:px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
             <button
               type="button"
               onClick={handleDownloadPdf}
               disabled={busyAction !== null}
-              className="min-h-[38px] px-3 rounded-xl bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#145335] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl bg-[#202020] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#34312F] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{busyAction === 'download' ? 'তৈরি হচ্ছে...' : 'Download PDF'}</span>
@@ -429,7 +429,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={busyAction !== null}
-              className="min-h-[38px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F8F7F4] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{busyAction === 'print' ? 'প্রস্তুত হচ্ছে...' : 'Print Invoice'}</span>
@@ -439,7 +439,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               type="button"
               onClick={() => handleOpenShare('whatsapp')}
               disabled={busyAction !== null}
-              className="min-h-[38px] px-3 rounded-xl bg-[#16A34A] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#15803D] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl bg-[#16A34A] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#166534] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>{busyAction === 'whatsapp' ? 'লিংক তৈরি...' : 'WhatsApp Share'}</span>
@@ -455,12 +455,12 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <span>{busyAction === 'messenger' ? 'লিংক তৈরি...' : 'Messenger Share'}</span>
             </button>
 
-            <div className="h-5 w-px bg-[#E2E8E4] shrink-0 mx-0.5" />
+            <div className="h-5 w-px bg-[#E5E1DA] shrink-0 mx-0.5" />
 
             <button
               type="button"
               onClick={() => setShowLabelModal(true)}
-              className="min-h-[38px] px-3 rounded-xl border border-[#0D3B26]/30 bg-[#E7F4EC] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D8EDE1] whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl border border-[#C84B31]/30 bg-[#F9EAE5] text-[#202020] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F1EFEA] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Truck className="w-3.5 h-3.5" />
               <span>Print Label</span>
@@ -470,7 +470,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(true)}
-                className="min-h-[38px] px-3 rounded-xl bg-[#C9A227] text-[#082819] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#d8b23b] whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3 rounded-xl bg-[#C84B31] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#C84B31] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Wallet className="w-3.5 h-3.5" />
                 <span>Payment Update</span>
@@ -481,7 +481,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowEditMode((v) => !v)}
-                className="min-h-[38px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F7F9F8] whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3 rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F8F7F4] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>{showEditMode ? 'প্রিভিউ দেখুন' : 'সংশোধন / ফেরত'}</span>
@@ -506,9 +506,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
           {/* Print Size & Orientation Selector Bar */}
           {!showEditMode && (
-            <div className="bg-[#F4F8F5] border-b border-[#DCE6DF] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="bg-[#F1EFEA] border-b border-[#E5E1DA] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                <span className="text-[11px] font-bold text-[#0D3B26] whitespace-nowrap mr-1">
+                <span className="text-[11px] font-bold text-[#202020] whitespace-nowrap mr-1">
                   Print Size:
                 </span>
                 {INVOICE_PAPER_PRESETS.map((preset) => {
@@ -520,8 +520,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       onClick={() => handleSelectPreset(preset.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap shrink-0 cursor-pointer border ${
                         active
-                          ? 'bg-[#0D3B26] text-white border-[#0D3B26] shadow-xs'
-                          : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0D3B26]/50'
+                          ? 'bg-[#202020] text-white border-[#C84B31] shadow-xs'
+                          : 'bg-white text-[#292929] border-[#D8D2C9] hover:border-[#C84B31]/50'
                       }`}
                     >
                       {preset.label}
@@ -532,7 +532,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
               <div className="flex items-center gap-2 flex-wrap">
                 {paperConfig.presetId === 'custom' && (
-                  <div className="flex items-center gap-1 text-[11px] text-[#334155]">
+                  <div className="flex items-center gap-1 text-[11px] text-[#292929]">
                     <input
                       type="number"
                       min={40}
@@ -545,7 +545,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           widthMm: Number(e.target.value) || 40,
                         }))
                       }
-                      className="w-14 h-7 rounded-md border border-[#CBD5E1] bg-white px-1.5 text-center tabular-nums text-[11px]"
+                      className="w-14 h-7 rounded-md border border-[#D8D2C9] bg-white px-1.5 text-center tabular-nums text-[11px]"
                     />
                     <span>×</span>
                     <input
@@ -560,21 +560,21 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           heightMm: Number(e.target.value) || 60,
                         }))
                       }
-                      className="w-14 h-7 rounded-md border border-[#CBD5E1] bg-white px-1.5 text-center tabular-nums text-[11px]"
+                      className="w-14 h-7 rounded-md border border-[#D8D2C9] bg-white px-1.5 text-center tabular-nums text-[11px]"
                     />
-                    <span className="text-[#64748B]">mm</span>
+                    <span className="text-[#68645F]">mm</span>
                   </div>
                 )}
 
                 {activePreset.supportsOrientation && !effectivePaper.isThermal && (
-                  <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-white overflow-hidden">
+                  <div className="inline-flex rounded-lg border border-[#D8D2C9] bg-white overflow-hidden">
                     <button
                       type="button"
                       onClick={() => handleSetOrientation('portrait')}
                       className={`px-2 py-1 text-[10px] font-semibold cursor-pointer ${
                         paperConfig.orientation === 'portrait'
-                          ? 'bg-[#0D3B26] text-white'
-                          : 'text-[#475569] hover:bg-[#F1F5F3]'
+                          ? 'bg-[#202020] text-white'
+                          : 'text-[#68645F] hover:bg-[#F1EFEA]'
                       }`}
                     >
                       Portrait
@@ -584,8 +584,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       onClick={() => handleSetOrientation('landscape')}
                       className={`px-2 py-1 text-[10px] font-semibold cursor-pointer ${
                         paperConfig.orientation === 'landscape'
-                          ? 'bg-[#0D3B26] text-white'
-                          : 'text-[#475569] hover:bg-[#F1F5F3]'
+                          ? 'bg-[#202020] text-white'
+                          : 'text-[#68645F] hover:bg-[#F1EFEA]'
                       }`}
                     >
                       Landscape
@@ -593,7 +593,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   </div>
                 )}
 
-                <span className="text-[10px] font-semibold text-[#52665C] tabular-nums">
+                <span className="text-[10px] font-semibold text-[#68645F] tabular-nums">
                   {effectivePaper.isThermal
                     ? `${effectivePaper.wMm}mm Thermal`
                     : `${effectivePaper.wMm} × ${effectivePaper.hMm} mm`}
@@ -603,7 +603,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           )}
 
           {toast && (
-            <div className="bg-[#ECFDF5] border-b border-[#A7F3D0] px-4 py-2 text-xs font-medium text-[#065F46] flex items-center gap-2 shrink-0">
+            <div className="bg-[#ECFDF5] border-b border-[#A7F3D0] px-4 py-2 text-xs font-medium text-[#166534] flex items-center gap-2 shrink-0">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{toast}</span>
             </div>
@@ -612,50 +612,50 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-5">
             {showEditMode && isOwner ? (
-              <form onSubmit={handleSaveEdit} className="bg-white rounded-2xl border border-[#E2E8E4] p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+              <form onSubmit={handleSaveEdit} className="bg-white rounded-2xl border border-[#E5E1DA] p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
                 <div>
-                  <h3 className="text-base font-bold text-[#0F1F17]">ইনভয়েস সংশোধন বা পণ্য ফেরত (Owner)</h3>
-                  <p className="text-[11px] text-[#52665C] mt-0.5">
+                  <h3 className="text-base font-bold text-[#202020]">ইনভয়েস সংশোধন বা পণ্য ফেরত (Owner)</h3>
+                  <p className="text-[11px] text-[#68645F] mt-0.5">
                     কোনো পণ্যের পরিমাণ কমালে বা বাদ দিলে স্টকে স্বয়ংক্রিয়ভাবে ফেরত যোগ হবে ও লাভ-ক্ষতি খতিয়ান আপডেট হবে।
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">কাস্টমারের নাম *</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">কাস্টমারের নাম *</label>
                     <input
                       type="text"
                       required
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">মোবাইল নম্বর</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">মোবাইল নম্বর</label>
                     <input
                       type="tel"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">ইনভয়েস তারিখ</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">ইনভয়েস তারিখ</label>
                     <input
                       type="date"
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">সময়</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">সময়</label>
                     <input
                       type="time"
                       value={editTime}
                       onChange={(e) => setEditTime(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                     />
                   </div>
                 </div>
@@ -663,30 +663,30 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 {invoice.invoiceType === 'simple' ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#52665C] mb-1">মোট বিক্রয় মূল্য (৳) *</label>
+                      <label className="block text-xs font-medium text-[#68645F] mb-1">মোট বিক্রয় মূল্য (৳) *</label>
                       <input
                         type="number"
                         step="any"
                         required
                         value={editSimpleTotal}
                         onChange={(e) => setEditSimpleTotal(e.target.value)}
-                        className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold tabular-nums"
+                        className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-bold tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#52665C] mb-1">বিবরণ (ঐচ্ছিক)</label>
+                      <label className="block text-xs font-medium text-[#68645F] mb-1">বিবরণ (ঐচ্ছিক)</label>
                       <input
                         type="text"
                         value={editSimpleDesc}
                         onChange={(e) => setEditSimpleDesc(e.target.value)}
-                        className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                        className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                       />
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#0F1F17]">পণ্যের তালিকা</span>
+                      <span className="text-xs font-semibold text-[#202020]">পণ্যের তালিকা</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -695,7 +695,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                             { id: generateId(), description: '', quantity: '1', unitPrice: '0' },
                           ])
                         }
-                        className="text-xs font-semibold text-[#0D3B26] inline-flex items-center gap-1"
+                        className="text-xs font-semibold text-[#202020] inline-flex items-center gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" /> পণ্য যোগ
                       </button>
@@ -711,7 +711,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                               prev.map((row) => (row.id === it.id ? { ...row, description: e.target.value } : row))
                             )
                           }
-                          className="col-span-5 min-h-[42px] rounded-lg border border-[#CBD5E1] px-2.5 text-xs"
+                          className="col-span-5 min-h-[42px] rounded-lg border border-[#D8D2C9] px-2.5 text-xs"
                         />
                         <input
                           type="number"
@@ -723,7 +723,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                               prev.map((row) => (row.id === it.id ? { ...row, quantity: e.target.value } : row))
                             )
                           }
-                          className="col-span-2 min-h-[42px] rounded-lg border border-[#CBD5E1] px-2 text-xs text-center tabular-nums"
+                          className="col-span-2 min-h-[42px] rounded-lg border border-[#D8D2C9] px-2 text-xs text-center tabular-nums"
                         />
                         <input
                           type="number"
@@ -735,7 +735,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                               prev.map((row) => (row.id === it.id ? { ...row, unitPrice: e.target.value } : row))
                             )
                           }
-                          className="col-span-3 min-h-[42px] rounded-lg border border-[#CBD5E1] px-2 text-xs text-right tabular-nums"
+                          className="col-span-3 min-h-[42px] rounded-lg border border-[#D8D2C9] px-2 text-xs text-right tabular-nums"
                         />
                         <div className="col-span-2 flex items-center justify-end gap-1 text-xs font-semibold tabular-nums">
                           <span>{formatBDT(mulMoney(parseFloat(it.quantity) || 0, parseFloat(it.unitPrice) || 0))}</span>
@@ -757,23 +757,23 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">ছাড় / ডিসকাউন্ট (৳)</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">ছাড় / ডিসকাউন্ট (৳)</label>
                     <input
                       type="number"
                       step="any"
                       min="0"
                       value={editDiscount}
                       onChange={(e) => setEditDiscount(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm tabular-nums"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52665C] mb-1">নোট (ঐচ্ছিক)</label>
+                    <label className="block text-xs font-medium text-[#68645F] mb-1">নোট (ঐচ্ছিক)</label>
                     <input
                       type="text"
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm"
+                      className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3 text-sm"
                     />
                   </div>
                 </div>
@@ -786,14 +786,14 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowEditMode(false)}
-                    className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold"
+                    className="flex-1 min-h-[44px] rounded-xl border border-[#D8D2C9] text-sm font-semibold"
                   >
                     বাতিল
                   </button>
                   <button
                     type="submit"
                     disabled={savingEdit}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#0D3B26] text-white text-sm font-semibold"
+                    className="flex-1 min-h-[44px] rounded-xl bg-[#202020] text-white text-sm font-semibold"
                   >
                     {savingEdit ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}
                   </button>
@@ -805,7 +805,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <div className="overflow-x-auto pb-2">
                   {effectivePaper.isThermal ? (
                     <div
-                      className="mx-auto shadow-md rounded-lg overflow-hidden border border-[#E2E8E4] bg-white"
+                      className="mx-auto shadow-md rounded-lg overflow-hidden border border-[#E5E1DA] bg-white"
                       style={{ width: `${offscreenWidthPx}px` }}
                     >
                       <InvoiceThermalReceipt
@@ -854,8 +854,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 )}
 
                 {/* Audit Trail */}
-                <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 max-w-[794px] mx-auto">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#0D3B26] mb-3">
+                <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 max-w-[794px] mx-auto">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#202020] mb-3">
                     <History className="w-4 h-4" />
                     <span>অডিট ও পরিবর্তনের ইতিহাস</span>
                   </div>
@@ -863,10 +863,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     {invoice.auditHistory.map((entry) => (
                       <li
                         key={entry.id}
-                        className="text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2 border-b border-[#F1F5F3] last:border-0 last:pb-0"
+                        className="text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2 border-b border-[#F1EFEA] last:border-0 last:pb-0"
                       >
-                        <span className="text-[#0F1F17] font-medium">{entry.summary}</span>
-                        <span className="text-[#52665C] shrink-0">{formatBanglaTimestamp(entry.timestamp)}</span>
+                        <span className="text-[#202020] font-medium">{entry.summary}</span>
+                        <span className="text-[#68645F] shrink-0">{formatBanglaTimestamp(entry.timestamp)}</span>
                       </li>
                     ))}
                   </ul>
@@ -882,7 +882,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={handleConfirmCancel}
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E2E8E4] space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-[#E5E1DA] space-y-4"
           >
             <div className="flex items-start gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
@@ -890,16 +890,16 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-rose-700">ইনভয়েস বাতিল (VOID) নিশ্চিত করুন</h3>
-                <p className="text-[11px] text-[#52665C] mt-0.5">
-                  ইনভয়েস: <strong className="font-mono-num text-[#0F1F17]">{invoice.invoiceNumber}</strong> ·{' '}
+                <p className="text-[11px] text-[#68645F] mt-0.5">
+                  ইনভয়েস: <strong className="font-mono-num text-[#202020]">{invoice.invoiceNumber}</strong> ·{' '}
                   {invoice.customerName}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-3 text-xs text-[#374151] space-y-1.5 leading-relaxed">
-              <p className="font-semibold text-[#0F1F17]">বাতিল করলে স্বয়ংক্রিয়ভাবে যা ঘটবে:</p>
-              <ul className="list-disc pl-4 space-y-1 text-[#52665C]">
+            <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-3 text-xs text-[#292929] space-y-1.5 leading-relaxed">
+              <p className="font-semibold text-[#202020]">বাতিল করলে স্বয়ংক্রিয়ভাবে যা ঘটবে:</p>
+              <ul className="list-disc pl-4 space-y-1 text-[#68645F]">
                 <li>ইনভয়েসটি ডিলিট না হয়ে <strong>CANCELLED (VOID)</strong> হিসেবে সংরক্ষিত থাকবে।</li>
                 <li>বিক্রয়মূল্য <strong className="tabular-nums">{formatBDT(invoice.grandTotal)}</strong> ড্যাশবোর্ড ও সকল রিপোর্টের মোট বিক্রয় থেকে বাদ যাবে।</li>
                 {invoice.items.some((i) => i.productId) && (
@@ -915,7 +915,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F1F17] mb-1">
+              <label className="block text-xs font-bold text-[#202020] mb-1">
                 ইনভয়েস বাতিলের কারণ লিখুন *
               </label>
               <textarea
@@ -928,7 +928,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   if (cancelError) setCancelError('');
                 }}
                 disabled={cancelling}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm focus:outline-none focus:border-rose-600"
+                className="w-full rounded-xl border border-[#D8D2C9] px-3 py-2.5 text-sm focus:outline-none focus:border-rose-600"
               />
             </div>
 
@@ -943,7 +943,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 type="button"
                 disabled={cancelling}
                 onClick={() => setShowCancelConfirm(false)}
-                className="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] text-sm font-semibold disabled:opacity-60"
+                className="flex-1 min-h-[44px] rounded-xl border border-[#D8D2C9] text-sm font-semibold disabled:opacity-60"
               >
                 ফিরে যান
               </button>
@@ -999,8 +999,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
       {/* WhatsApp & Messenger Official Share Modal (NO window.open, NO false account verification) */}
       {shareModal && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden">
-            <div className="bg-[#0D3B26] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden">
+            <div className="bg-[#202020] text-white px-5 py-3.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {shareModal.mode === 'whatsapp' ? (
                   <MessageCircle className="w-5 h-5 text-[#4ADE80] shrink-0" />
@@ -1022,22 +1022,22 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="rounded-xl bg-[#F4F8F5] border border-[#DCE6DF] p-3 text-xs text-[#0F1F17] space-y-1">
+              <div className="rounded-xl bg-[#F1EFEA] border border-[#E5E1DA] p-3 text-xs text-[#202020] space-y-1">
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#52665C]">ইনভয়েস নং:</span>
+                  <span className="text-[#68645F]">ইনভয়েস নং:</span>
                   <strong className="font-mono-num">{invoice.invoiceNumber}</strong>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#52665C]">কাস্টমার:</span>
+                  <span className="text-[#68645F]">কাস্টমার:</span>
                   <strong>{invoice.customerName}</strong>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#52665C]">মোট বিল:</span>
-                  <strong className="tabular-nums text-[#0D3B26]">{formatBDT(invoice.grandTotal)}</strong>
+                  <span className="text-[#68645F]">মোট বিল:</span>
+                  <strong className="tabular-nums text-[#202020]">{formatBDT(invoice.grandTotal)}</strong>
                 </div>
                 {shareModal.mode === 'whatsapp' && (
-                  <div className="flex justify-between gap-2 pt-1 border-t border-[#DCE6DF]">
-                    <span className="text-[#52665C]">মোবাইল নম্বর:</span>
+                  <div className="flex justify-between gap-2 pt-1 border-t border-[#E5E1DA]">
+                    <span className="text-[#68645F]">মোবাইল নম্বর:</span>
                     <strong className="font-mono-num">
                       {shareModal.waPhone ? `+${shareModal.waPhone}` : 'পাওয়া যায়নি / সঠিক নয়'}
                     </strong>
@@ -1047,8 +1047,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
               {shareModal.shareUrl && (
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-[#0F1F17] flex items-center gap-1">
-                    <Link2 className="w-3.5 h-3.5 text-[#0D3B26]" />
+                  <label className="text-[11px] font-bold text-[#202020] flex items-center gap-1">
+                    <Link2 className="w-3.5 h-3.5 text-[#202020]" />
                     <span>সিকিউর কাস্টমার ইনভয়েস লিংক</span>
                   </label>
                   <div className="flex items-center gap-2">
@@ -1056,25 +1056,25 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       type="text"
                       readOnly
                       value={shareModal.shareUrl}
-                      className="flex-1 min-w-0 h-9 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-[11px] text-[#334155] font-mono"
+                      className="flex-1 min-w-0 h-9 rounded-lg border border-[#D8D2C9] bg-[#F8F7F4] px-2.5 text-[11px] text-[#292929] font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => handleCopyShareLink(shareModal.shareUrl)}
-                      className="h-9 px-3 rounded-lg bg-[#0D3B26] text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#145335] shrink-0 cursor-pointer"
+                      className="h-9 px-3 rounded-lg bg-[#202020] text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#34312F] shrink-0 cursor-pointer"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedLink ? 'কপিড' : 'কপি'}</span>
                     </button>
                   </div>
-                  <p className="text-[10px] text-[#64748B]">
+                  <p className="text-[10px] text-[#68645F]">
                     এই লিংকে কোনো ক্রয়মূল্য বা অ্যাডমিন তথ্য নেই। ইনভয়েস বাতিল করলে লিংকটি স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যাবে।
                   </p>
                 </div>
               )}
 
               {shareModal.mode === 'whatsapp' && (
-                <p className="text-[11px] text-[#475569] bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <p className="text-[11px] text-[#68645F] bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                   {shareModal.waPhone
                     ? 'বাটনে ক্লিক করলে অফিসিয়াল WhatsApp চ্যাট খুলবে — মেসেজটি নিজে যাচাই করে Send করুন। (এই নম্বরে WhatsApp অ্যাকাউন্ট আছে কি না তা স্বয়ংক্রিয়ভাবে যাচাই করা হয় না।)'
                     : 'কাস্টমারের সঠিক ফোন নম্বর সংরক্ষিত নেই। বাটনে ক্লিক করলে WhatsApp খুলবে, যেখানে আপনি কাস্টমার বেছে নিয়ে মেসেজ পাঠাতে পারবেন।'}
@@ -1082,7 +1082,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               )}
 
               {shareModal.mode === 'messenger' && (
-                <p className="text-[11px] text-[#475569] bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+                <p className="text-[11px] text-[#68645F] bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
                   অফিসিয়াল শেয়ার ডায়ালগ খুলবে অথবা উপরের লিংকটি কপি করে কাস্টমারের Messenger ইনবক্সে পেস্ট করুন।
                 </p>
               )}
@@ -1093,7 +1093,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     href={shareModal.waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[42px] rounded-xl bg-[#16A34A] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#15803D]"
+                    className="w-full min-h-[42px] rounded-xl bg-[#16A34A] text-white text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#166534]"
                   >
                     <MessageCircle className="w-4 h-4" />
                     <span>WhatsApp চ্যাট খুলুন</span>
@@ -1116,7 +1116,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   type="button"
                   onClick={handleAttachPdfViaWebShare}
                   disabled={busyAction !== null}
-                  className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white text-[#0F1F17] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#F7F9F8] disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] bg-white text-[#202020] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#F8F7F4] disabled:opacity-60 cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>

@@ -41,7 +41,7 @@ const LOGO_FRAME_CLASSES: Record<
  */
 export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
   brandKey,
-  accentColor = '#0D3B26',
+  accentColor = '#202020',
   size = 'md',
 }) => {
   const s = SIZE_CLASSES[size];
@@ -75,7 +75,7 @@ export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
   if (brandKey === 'cod') {
     return (
       <div
-        className={`${s.box} bg-[#0D3B26] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(13,59,38,0.22)]`}
+        className={`${s.box} bg-[#202020] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(32,32,32,0.22)]`}
         aria-label="Cash on Delivery"
       >
         <Banknote className={s.icon} />
@@ -86,7 +86,7 @@ export const PaymentBrandMark: React.FC<PaymentBrandMarkProps> = ({
   return (
     <div
       className={`${s.box} text-white flex items-center justify-center shrink-0 shadow-xs`}
-      style={{ backgroundColor: /^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : '#0D3B26' }}
+      style={{ backgroundColor: /^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : '#202020' }}
       aria-label="Manual Payment"
     >
       <Smartphone className={s.icon} />

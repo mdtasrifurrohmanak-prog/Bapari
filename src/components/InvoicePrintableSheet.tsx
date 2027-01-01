@@ -32,11 +32,11 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
       style={{
         width: '794px',
         backgroundColor: '#FFFFFF',
-        color: '#0F1F17',
+        color: '#202020',
         fontFamily: FONT_FAMILY_SANS,
         padding: '32px 36px',
         boxSizing: 'border-box',
-        border: '1px solid #E2E8E4',
+        border: '1px solid #E5E1DA',
       }}
     >
       {/* Top Luxury Forest Green & Gold Header Band */}
@@ -46,7 +46,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           justifyContent: 'space-between',
           alignItems: 'flex-start',
           paddingBottom: '20px',
-          borderBottom: '2.5px solid #0D3B26',
+          borderBottom: '2.5px solid #202020',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', maxWidth: '62%' }}>
@@ -59,7 +59,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 height: '68px',
                 objectFit: 'contain',
                 borderRadius: '10px',
-                border: '1px solid #E2E8E4',
+                border: '1px solid #E5E1DA',
                 backgroundColor: '#FFFFFF',
                 padding: '4px',
               }}
@@ -73,7 +73,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 height: '64px',
                 objectFit: 'contain',
                 borderRadius: '10px',
-                border: '1px solid #E2E8E4',
+                border: '1px solid #E5E1DA',
                 backgroundColor: '#ffffff',
                 padding: '4px',
                 flexShrink: 0,
@@ -88,7 +88,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 margin: 0,
                 ...BRAND_DISPLAY_STYLE,
                 fontSize: '26px',
-                color: '#0D3B26',
+                color: '#202020',
                 letterSpacing: '0.025em',
                 lineHeight: 1.15,
               }}
@@ -99,7 +99,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: '#9A7815',
+                color: '#A93B26',
                 letterSpacing: '0.12em',
                 marginTop: '2px',
               }}
@@ -107,7 +107,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               {settings.shopSubtitle || 'জুতা · পাঞ্জাবি · থ্রি পিস'}
             </div>
 
-            <div style={{ marginTop: '8px', fontSize: '12.5px', color: '#374151', lineHeight: 1.55 }}>
+            <div style={{ marginTop: '8px', fontSize: '12.5px', color: '#292929', lineHeight: 1.55 }}>
               {settings.ownerName && (
                 <div>
                   <strong>প্রোপ্রাইটর:</strong> {settings.ownerName}
@@ -132,7 +132,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           <div
             style={{
               display: 'inline-block',
-              backgroundColor: '#0D3B26',
+              backgroundColor: '#202020',
               color: '#FFFFFF',
               padding: '6px 14px',
               borderRadius: '6px',
@@ -143,41 +143,41 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           >
             ক্যাশ মেমো / INVOICE
           </div>
-          <div style={{ marginTop: '10px', fontSize: '13px', lineHeight: 1.65, color: '#1F2937' }}>
+          <div style={{ marginTop: '10px', fontSize: '13px', lineHeight: 1.65, color: '#292929' }}>
             <div>
-              <span style={{ color: '#52665C' }}>ইনভয়েস নং: </span>
-              <strong style={{ fontFamily: FONT_FAMILY_MONO, color: '#0D3B26', fontSize: '14px' }}>
+              <span style={{ color: '#68645F' }}>ইনভয়েস নং: </span>
+              <strong style={{ fontFamily: FONT_FAMILY_MONO, color: '#202020', fontSize: '14px' }}>
                 {invoice.invoiceNumber}
               </strong>
             </div>
             <div>
-              <span style={{ color: '#52665C' }}>তারিখ: </span>
+              <span style={{ color: '#68645F' }}>তারিখ: </span>
               <strong>{formatBanglaDate(invoice.invoiceDate)}</strong>
             </div>
             <div>
-              <span style={{ color: '#52665C' }}>সময়: </span>
+              <span style={{ color: '#68645F' }}>সময়: </span>
               <span>{formatTime12h(invoice.invoiceTime)} (বাংলাদেশ সময়)</span>
             </div>
             {invoice.orderRequestId && (
               <div>
-                <span style={{ color: '#52665C' }}>রিকোয়েস্ট: </span>
-                <strong style={{ fontFamily: FONT_FAMILY_MONO, fontSize: '12px', color: '#0F1F17' }}>
+                <span style={{ color: '#68645F' }}>রিকোয়েস্ট: </span>
+                <strong style={{ fontFamily: FONT_FAMILY_MONO, fontSize: '12px', color: '#202020' }}>
                   {invoice.orderRequestId}
                 </strong>
               </div>
             )}
             {invoice.orderStatus && (
               <div>
-                <span style={{ color: '#52665C' }}>অর্ডার স্ট্যাটাস: </span>
-                <strong style={{ color: '#0D3B26', fontSize: '12px' }}>
+                <span style={{ color: '#68645F' }}>অর্ডার স্ট্যাটাস: </span>
+                <strong style={{ color: '#202020', fontSize: '12px' }}>
                   {ORDER_STATUS_META[invoice.orderStatus]?.shortBn ?? invoice.orderStatus}
                 </strong>
               </div>
             )}
             {invoice.deliveryOption && (
               <div>
-                <span style={{ color: '#52665C' }}>ডেলিভারি: </span>
-                <span style={{ color: '#0F1F17', fontSize: '12px', fontWeight: 600 }}>
+                <span style={{ color: '#68645F' }}>ডেলিভারি: </span>
+                <span style={{ color: '#202020', fontSize: '12px', fontWeight: 600 }}>
                   {invoice.deliveryOption}
                 </span>
               </div>
@@ -191,8 +191,8 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         style={{
           marginTop: '18px',
           padding: '12px 16px',
-          backgroundColor: '#F7F9F8',
-          border: '1px solid #DCE5DF',
+          backgroundColor: '#F8F7F4',
+          border: '1px solid #E5E1DA',
           borderRadius: '8px',
           display: 'flex',
           justifyContent: 'space-between',
@@ -201,23 +201,23 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         }}
       >
         <div>
-          <div style={{ fontSize: '11px', color: '#52665C', fontWeight: 600 }}>কাস্টমারের তথ্য</div>
-          <div style={{ fontSize: '15px', fontWeight: 700, color: '#0F1F17', marginTop: '2px' }}>
+          <div style={{ fontSize: '11px', color: '#68645F', fontWeight: 600 }}>কাস্টমারের তথ্য</div>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#202020', marginTop: '2px' }}>
             {invoice.customerName}
           </div>
           {invoice.deliveryAddress && (
-            <div style={{ fontSize: '12px', color: '#374151', marginTop: '3px', lineHeight: 1.45 }}>
+            <div style={{ fontSize: '12px', color: '#292929', marginTop: '3px', lineHeight: 1.45 }}>
               <strong>ডেলিভারি ঠিকানা:</strong> {invoice.deliveryAddress}
             </div>
           )}
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontSize: '11px', color: '#52665C', fontWeight: 600 }}>মোবাইল নম্বর</div>
+          <div style={{ fontSize: '11px', color: '#68645F', fontWeight: 600 }}>মোবাইল নম্বর</div>
           <div
             style={{
               fontSize: '14px',
               fontWeight: 600,
-              color: '#0F1F17',
+              color: '#202020',
               marginTop: '2px',
               fontFamily: FONT_FAMILY_MONO,
             }}
@@ -225,7 +225,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             {invoice.customerPhone || 'দেওয়া হয়নি'}
           </div>
           {invoice.orderId && (
-            <div style={{ fontSize: '10.5px', color: '#52665C', marginTop: '4px', fontFamily: FONT_FAMILY_MONO }}>
+            <div style={{ fontSize: '10.5px', color: '#68645F', marginTop: '4px', fontFamily: FONT_FAMILY_MONO }}>
               অর্ডার আইডি: {invoice.orderId.slice(0, 18)}
             </div>
           )}
@@ -237,7 +237,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         {invoice.invoiceType === 'itemized' ? (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#0D3B26', color: '#FFFFFF' }}>
+              <tr style={{ backgroundColor: '#202020', color: '#FFFFFF' }}>
                 <th style={{ padding: '9px 10px', textAlign: 'left', width: '44px' }}>ক্রমিক</th>
                 <th style={{ padding: '9px 10px', textAlign: 'left' }}>পণ্যের বিবরণ</th>
                 <th style={{ padding: '9px 10px', textAlign: 'center', width: '76px' }}>পরিমাণ</th>
@@ -250,14 +250,14 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 <tr
                   key={item.id}
                   style={{
-                    borderBottom: '1px solid #E2E8E4',
-                    backgroundColor: idx % 2 === 1 ? '#FAFBFB' : '#FFFFFF',
+                    borderBottom: '1px solid #E5E1DA',
+                    backgroundColor: idx % 2 === 1 ? '#F8F7F4' : '#FFFFFF',
                   }}
                 >
-                  <td style={{ padding: '9px 10px', color: '#52665C', fontVariantNumeric: 'tabular-nums' }}>
+                  <td style={{ padding: '9px 10px', color: '#68645F', fontVariantNumeric: 'tabular-nums' }}>
                     {idx + 1}
                   </td>
-                  <td style={{ padding: '9px 10px', fontWeight: 600, color: '#0F1F17' }}>
+                  <td style={{ padding: '9px 10px', fontWeight: 600, color: '#202020' }}>
                     <div>{item.description}</div>
                     {((item.selectedSize && !item.description.includes(item.selectedSize)) ||
                       (item.selectedColor && !item.description.includes(item.selectedColor))) && (
@@ -266,7 +266,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                           marginTop: '3px',
                           fontSize: '11px',
                           fontWeight: 600,
-                          color: '#0D3B26',
+                          color: '#202020',
                           display: 'flex',
                           flexWrap: 'wrap',
                           gap: '8px',
@@ -316,14 +316,14 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#0D3B26', color: '#FFFFFF' }}>
+              <tr style={{ backgroundColor: '#202020', color: '#FFFFFF' }}>
                 <th style={{ padding: '9px 12px', textAlign: 'left' }}>বিক্রয়ের বিবরণ (সাধারণ ইনভয়েস)</th>
                 <th style={{ padding: '9px 12px', textAlign: 'right', width: '150px' }}>মোট মূল্য</th>
               </tr>
             </thead>
             <tbody>
-              <tr style={{ borderBottom: '1px solid #E2E8E4' }}>
-                <td style={{ padding: '12px', fontWeight: 600, color: '#0F1F17' }}>
+              <tr style={{ borderBottom: '1px solid #E5E1DA' }}>
+                <td style={{ padding: '12px', fontWeight: 600, color: '#202020' }}>
                   {invoice.simpleDescription || 'জুতা বিক্রয় বাবদ মোট বিল'}
                 </td>
                 <td
@@ -358,22 +358,22 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             style={{
               fontSize: '12.5px',
               fontWeight: 700,
-              color: '#0D3B26',
+              color: '#202020',
               marginBottom: '8px',
               paddingBottom: '4px',
-              borderBottom: '1px solid #DCE5DF',
+              borderBottom: '1px solid #E5E1DA',
             }}
           >
             পেমেন্টের বিবরণ ও ইতিহাস
           </div>
           {invoice.payments.length === 0 ? (
-            <div style={{ fontSize: '12.5px', color: '#991B1B', padding: '6px 0' }}>
+            <div style={{ fontSize: '12.5px', color: '#B42318', padding: '6px 0' }}>
               এখনও কোনো টাকা জমা দেওয়া হয়নি।
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
               <thead>
-                <tr style={{ color: '#52665C', borderBottom: '1px solid #E2E8E4' }}>
+                <tr style={{ color: '#68645F', borderBottom: '1px solid #E5E1DA' }}>
                   <th style={{ padding: '5px 4px', textAlign: 'left' }}>তারিখ</th>
                   <th style={{ padding: '5px 4px', textAlign: 'left' }}>মাধ্যম</th>
                   <th style={{ padding: '5px 4px', textAlign: 'left' }}>রেফারেন্স</th>
@@ -382,20 +382,20 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               </thead>
               <tbody>
                 {invoice.payments.map((p) => (
-                  <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F3' }}>
-                    <td style={{ padding: '6px 4px', color: '#374151' }}>
+                  <tr key={p.id} style={{ borderBottom: '1px solid #F1EFEA' }}>
+                    <td style={{ padding: '6px 4px', color: '#292929' }}>
                       <div>{formatBanglaDate(p.paymentDate)}</div>
                       {p.paymentTime && (
-                        <div style={{ fontSize: '10px', color: '#64748B' }}>{p.paymentTime}</div>
+                        <div style={{ fontSize: '10px', color: '#68645F' }}>{p.paymentTime}</div>
                       )}
                     </td>
-                    <td style={{ padding: '6px 4px', fontWeight: 600, color: '#0F1F17' }}>
+                    <td style={{ padding: '6px 4px', fontWeight: 600, color: '#202020' }}>
                       {PAYMENT_METHOD_META[p.method].labelBn}
                     </td>
-                    <td style={{ padding: '6px 4px', color: '#52665C' }}>
+                    <td style={{ padding: '6px 4px', color: '#68645F' }}>
                       <div>{p.reference || '—'}</div>
                       {p.note && (
-                        <div style={{ fontSize: '10px', color: '#64748B' }}>{p.note}</div>
+                        <div style={{ fontSize: '10px', color: '#68645F' }}>{p.note}</div>
                       )}
                     </td>
                     <td
@@ -404,7 +404,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                         textAlign: 'right',
                         fontWeight: 700,
                         fontVariantNumeric: 'tabular-nums',
-                        color: '#0D3B26',
+                        color: '#202020',
                       }}
                     >
                       {formatBDT(p.amount)}
@@ -420,11 +420,11 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               style={{
                 marginTop: '10px',
                 padding: '8px 10px',
-                backgroundColor: '#FAFBFB',
-                border: '1px solid #E2E8E4',
+                backgroundColor: '#F8F7F4',
+                border: '1px solid #E5E1DA',
                 borderRadius: '6px',
                 fontSize: '12px',
-                color: '#374151',
+                color: '#292929',
               }}
             >
               <strong>মন্তব্য:</strong> {invoice.notes}
@@ -440,7 +440,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
                 border: '1px solid #FECACA',
                 borderRadius: '6px',
                 fontSize: '12px',
-                color: '#991B1B',
+                color: '#B42318',
                 lineHeight: 1.5,
               }}
             >
@@ -466,8 +466,8 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         <div
           style={{
             width: '270px',
-            backgroundColor: '#F7F9F8',
-            border: '1px solid #DCE5DF',
+            backgroundColor: '#F8F7F4',
+            border: '1px solid #E5E1DA',
             borderRadius: '8px',
             padding: '12px 14px',
             flexShrink: 0,
@@ -476,7 +476,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           {((invoice.deliveryCharge ?? 0) > 0 || (invoice.otherCharges ?? 0) > 0) ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-                <span style={{ color: '#52665C' }}>পণ্যের মূল্য</span>
+                <span style={{ color: '#68645F' }}>পণ্যের মূল্য</span>
                 <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
                   {formatBDT(
                     Math.max(
@@ -488,16 +488,16 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               </div>
               {(invoice.deliveryCharge ?? 0) > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-                  <span style={{ color: '#52665C' }}>ডেলিভারি চার্জ</span>
-                  <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ color: '#68645F' }}>ডেলিভারি চার্জ</span>
+                  <strong style={{ color: '#202020', fontVariantNumeric: 'tabular-nums' }}>
                     + {formatBDT(invoice.deliveryCharge ?? 0)}
                   </strong>
                 </div>
               )}
               {(invoice.otherCharges ?? 0) > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-                  <span style={{ color: '#52665C' }}>অন্যান্য চার্জ</span>
-                  <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ color: '#68645F' }}>অন্যান্য চার্জ</span>
+                  <strong style={{ color: '#202020', fontVariantNumeric: 'tabular-nums' }}>
                     + {formatBDT(invoice.otherCharges ?? 0)}
                   </strong>
                 </div>
@@ -505,14 +505,14 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             </>
           ) : (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-              <span style={{ color: '#52665C' }}>মোট (Subtotal)</span>
+              <span style={{ color: '#68645F' }}>মোট (Subtotal)</span>
               <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatBDT(invoice.subtotal)}</strong>
             </div>
           )}
           {invoice.discount > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '4px 0' }}>
-              <span style={{ color: '#52665C' }}>ছাড় (Discount)</span>
-              <strong style={{ color: '#B45309', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ color: '#68645F' }}>ছাড় (Discount)</span>
+              <strong style={{ color: '#92400E', fontVariantNumeric: 'tabular-nums' }}>
                 - {formatBDT(invoice.discount)}
               </strong>
             </div>
@@ -524,9 +524,9 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
               fontSize: '15px',
               padding: '7px 0',
               marginTop: '4px',
-              borderTop: '1px solid #CBD5E1',
-              borderBottom: '1px solid #CBD5E1',
-              color: invoice.status === 'cancelled' ? '#64748B' : '#0D3B26',
+              borderTop: '1px solid #D8D2C9',
+              borderBottom: '1px solid #D8D2C9',
+              color: invoice.status === 'cancelled' ? '#68645F' : '#202020',
               textDecoration: invoice.status === 'cancelled' ? 'line-through' : 'none',
             }}
           >
@@ -534,18 +534,18 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
             <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatBDT(invoice.grandTotal)}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px', padding: '6px 0 3px' }}>
-            <span style={{ color: '#15803D', fontWeight: 600 }}>মোট পরিশোধিত</span>
-            <strong style={{ color: '#15803D', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ color: '#166534', fontWeight: 600 }}>মোট পরিশোধিত</span>
+            <strong style={{ color: '#166534', fontVariantNumeric: 'tabular-nums' }}>
               {formatBDT(invoice.totalPaid)}
             </strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14.5px', padding: '4px 0' }}>
-            <span style={{ color: invoice.dueAmount > 0 ? '#B91C1C' : '#0F1F17', fontWeight: 700 }}>
+            <span style={{ color: invoice.dueAmount > 0 ? '#B42318' : '#202020', fontWeight: 700 }}>
               বকেয়া (Due)
             </span>
             <strong
               style={{
-                color: invoice.dueAmount > 0 ? '#B91C1C' : '#15803D',
+                color: invoice.dueAmount > 0 ? '#B42318' : '#166534',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
@@ -554,8 +554,8 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
           </div>
           {invoice.advanceAmount > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', padding: '3px 0' }}>
-              <span style={{ color: '#0D3B26', fontWeight: 600 }}>অগ্রিম জমা</span>
-              <strong style={{ color: '#0D3B26', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ color: '#202020', fontWeight: 600 }}>অগ্রিম জমা</span>
+              <strong style={{ color: '#202020', fontVariantNumeric: 'tabular-nums' }}>
                 {formatBDT(invoice.advanceAmount)}
               </strong>
             </div>
@@ -568,7 +568,7 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         style={{
           marginTop: '28px',
           paddingTop: '18px',
-          borderTop: '1.5px dashed #CBD5E1',
+          borderTop: '1.5px dashed #D8D2C9',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -576,16 +576,16 @@ export const InvoicePrintableSheet: React.FC<InvoicePrintableSheetProps> = ({
         }}
       >
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0D3B26' }}>
+          <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#202020' }}>
             {settings.invoiceFooter || 'ধন্যবাদ! আপনার আবার আসার আমন্ত্রণ রইল।'}
           </div>
-          <div style={{ fontSize: '11.5px', color: '#52665C', marginTop: '4px' }}>
+          <div style={{ fontSize: '11.5px', color: '#68645F', marginTop: '4px' }}>
             <span
               className="font-display"
               style={{
                 ...BRAND_DISPLAY_STYLE,
                 letterSpacing: '0.02em',
-                color: '#0D3B26',
+                color: '#202020',
               }}
             >
               {settings.shopName || 'Bapari Shop'}

@@ -863,9 +863,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   }
 
   return (
-    <div className="min-h-dvh bg-[#F7F9F8] text-[#0F1F17] flex flex-col">
+    <div className="min-h-dvh bg-[#F8F7F4] text-[#202020] flex flex-col">
       {/* Top Bar Contract: Single Row, Unchanged Logo & Name, Right-side 3 Icons on Mobile */}
-      <header className="sticky top-0 z-30 bg-[#082819] text-white border-b border-[#145335] pt-safe">
+      <header className="sticky top-0 z-30 bg-[#202020] text-white border-b border-[#3B3937] pt-safe">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
           {/* Zone 1: Brand Wordmark (Unchanged) */}
           <button
@@ -878,7 +878,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             }}
             className="flex items-center gap-2.5 min-w-0 text-left shrink-0"
           >
-            <div className="w-9 h-9 rounded-lg bg-white border border-[#C9A227]/40 p-1 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#C84B31]/40 p-1 flex items-center justify-center shrink-0">
               <img
                 src={brandLogoSrc}
                 alt={settings.shopName}
@@ -904,8 +904,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 activeTab === 'catalog' ||
                 activeTab === 'all-products' ||
                 activeTab === 'banner-collection'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+                  ? 'border-[#C84B31] text-[#F2A48E]'
+                  : 'border-transparent text-[#D8D2C9] hover:text-white'
               }`}
             >
               পণ্য তালিকা
@@ -915,17 +915,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               onClick={() => switchTab('orders')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'orders'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+                  ? 'border-[#C84B31] text-[#F2A48E]'
+                  : 'border-transparent text-[#D8D2C9] hover:text-white'
               }`}
             >
               <span>অর্ডার ট্র্যাকিং</span>
               {awaitingConfirmationCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num leading-none">
                   {awaitingConfirmationCount}
                 </span>
               ) : activeTrackingCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#183528] border border-[#42C995]/50 text-[#42C995] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#34312F] border border-[#C84B31]/50 text-[#F2A48E] text-[10px] font-bold font-mono-num leading-none">
                   {activeTrackingCount}
                 </span>
               ) : null}
@@ -935,13 +935,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               onClick={() => switchTab('vouchers')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'vouchers'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+                  ? 'border-[#C84B31] text-[#F2A48E]'
+                  : 'border-transparent text-[#D8D2C9] hover:text-white'
               }`}
             >
               <span>ভাউচার</span>
               {activeVoucherCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#42C995] text-[#071A12] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-[#FFFFFF] text-[10px] font-bold font-mono-num leading-none">
                   {activeVoucherCount}
                 </span>
               )}
@@ -954,13 +954,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               }}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'combos'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+                  ? 'border-[#C84B31] text-[#F2A48E]'
+                  : 'border-transparent text-[#D8D2C9] hover:text-white'
               }`}
             >
               <span>কম্বো অফার</span>
               {liveComboOffers.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num leading-none">
                   {liveComboOffers.length}
                 </span>
               )}
@@ -970,8 +970,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               onClick={() => switchTab('about')}
               className={`py-1.5 border-b-2 transition whitespace-nowrap shrink-0 ${
                 activeTab === 'about'
-                  ? 'border-[#C9A227] text-[#F2D779]'
-                  : 'border-transparent text-[#C8DDD2] hover:text-white'
+                  ? 'border-[#C84B31] text-[#F2A48E]'
+                  : 'border-transparent text-[#D8D2C9] hover:text-white'
               }`}
             >
               আমাদের শপ সম্পর্কে
@@ -993,7 +993,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               aria-expanded={searchOpen}
               className={`min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
                 searchOpen
-                  ? 'bg-[#42C995] text-[#071A12]'
+                  ? 'bg-[#C84B31] text-[#FFFFFF]'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
             >
@@ -1006,17 +1006,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               aria-label="উইশলিস্ট (পছন্দের পণ্য)"
               className={`relative min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
                 activeTab === 'wishlist'
-                  ? 'bg-[#42C995] text-[#071A12]'
+                  ? 'bg-[#C84B31] text-[#FFFFFF]'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
             >
               <Heart
                 className={`w-4 h-4 ${
-                  activeTab === 'wishlist' ? 'fill-[#071A12]' : wishlistedProducts.length > 0 ? 'fill-[#42C995] text-[#42C995]' : ''
+                  activeTab === 'wishlist' ? 'fill-[#FFFFFF]' : wishlistedProducts.length > 0 ? 'fill-[#C84B31] text-[#C84B31]' : ''
                 }`}
               />
               {wishlistedProducts.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#42C995] text-[#071A12] text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C84B31] text-[#FFFFFF] text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#3B3937]">
                   {wishlistedProducts.length > 99 ? '99+' : wishlistedProducts.length}
                 </span>
               )}
@@ -1028,13 +1028,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               aria-label="শপিং কার্ট"
               className={`relative min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center transition shrink-0 ${
                 activeTab === 'cart'
-                  ? 'bg-[#C9A227] text-[#082819]'
+                  ? 'bg-[#C84B31] text-white'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
             >
               <ShoppingCart className="w-4 h-4" />
               {totalCartQuantity > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C84B31] text-white text-[9.5px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#3B3937]">
                   {totalCartQuantity > 99 ? '99+' : totalCartQuantity}
                 </span>
               )}
@@ -1047,7 +1047,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               title={customerProfile ? `প্রোফাইল: ${customerProfile.name}` : 'প্রোফাইল / লগইন'}
               className={`min-h-[38px] min-w-[38px] md:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shrink-0 ${
                 customerProfile
-                  ? 'bg-[#183528] border border-[#42C995]/50 text-[#42C995] hover:bg-[#1E4433]'
+                  ? 'bg-[#34312F] border border-[#C84B31]/50 text-[#F2A48E] hover:bg-[#3B3937]'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
             >
@@ -1067,7 +1067,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#082819]">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#3B3937]">
                     {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
                   </span>
                 )}
@@ -1087,10 +1087,10 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
         {/* Expandable Search Bar (Toggled by Header Search Icon) */}
         {searchOpen && (
-          <div className="border-t border-[#145335] bg-[#0B3120] px-4 sm:px-6 py-2.5">
+          <div className="border-t border-[#E5E1DA] bg-[#F1EFEA] px-4 sm:px-6 py-2.5">
             <div className="max-w-6xl mx-auto flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#8BB3A0] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#99938B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={headerSearchInputRef}
                   type="search"
@@ -1110,14 +1110,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     }
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-full min-h-[40px] rounded-xl bg-white text-[#0F1F17] pl-9 pr-8 text-sm placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#42C995]"
+                  className="w-full min-h-[40px] rounded-xl bg-white border border-[#E5E1DA] text-[#202020] pl-9 pr-8 text-sm placeholder:text-[#99938B] focus:outline-none focus:border-[#C84B31] focus:ring-2 focus:ring-[#F9EAE5]"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="লেখা মুছুন"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#64748B] hover:text-[#0F1F17]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#68645F] hover:text-[#202020]"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1129,7 +1129,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   setSearch('');
                   setSearchOpen(false);
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-3 rounded-xl bg-white border border-[#E5E1DA] hover:bg-[#EAE7E1] text-[#202020] text-xs font-bold whitespace-nowrap shrink-0 transition"
               >
                 বন্ধ
               </button>
@@ -1159,14 +1159,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
         {/* Compact Live Order Tracking Shortcut when customer has active orders */}
         {activeTab === 'catalog' && activeTrackingCount > 0 && awaitingConfirmationCount === 0 && (
-          <div className="rounded-2xl bg-[#071A12] border border-[#1B4232] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
-            <div className="text-xs text-[#C8F0DF] font-semibold">
-              আপনার <strong className="text-[#42C995] font-mono-num">{activeTrackingCount}টি</strong> অর্ডার চলমান রয়েছে — সরাসরি লাইভ <strong className="text-white">Order Journey</strong> দেখুন।
+          <div className="rounded-2xl bg-[#171717] border border-[#3B3937] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
+            <div className="text-xs text-[#D8D2C9] font-semibold">
+              আপনার <strong className="text-[#F2A48E] font-mono-num">{activeTrackingCount}টি</strong> অর্ডার চলমান রয়েছে — সরাসরি লাইভ <strong className="text-white">Order Journey</strong> দেখুন।
             </div>
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
-              className="min-h-[36px] px-4 rounded-xl bg-[#176B50] hover:bg-[#1E8262] border border-[#42C995]/60 text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
+              className="min-h-[36px] px-4 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] border border-[#C84B31]/60 text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
             >
               অর্ডার ট্র্যাক করুন
             </button>
@@ -1174,7 +1174,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         )}
 
         {orderSubmittedNotice && (
-          <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[#065F46]">
+          <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[#166534]">
             <div className="flex items-center gap-2 font-semibold">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{orderSubmittedNotice}</span>
@@ -1186,14 +1186,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   setOrderSubmittedNotice('');
                   setActiveTab('orders');
                 }}
-                className="min-h-[32px] px-3 rounded-lg bg-[#0D3B26] text-white font-bold"
+                className="min-h-[32px] px-3 rounded-lg bg-[#202020] text-white font-bold"
               >
                 আমার অর্ডার দেখুন
               </button>
               <button
                 type="button"
                 onClick={() => setOrderSubmittedNotice('')}
-                className="text-[#065F46] hover:underline font-bold"
+                className="text-[#166534] hover:underline font-bold"
               >
                 বন্ধ
               </button>
@@ -1218,7 +1218,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             {/* 2. Three Compact Side-by-Side Categories (Strictly NO product counts) */}
             <section aria-label="ক্যাটাগরিসমূহ" className="space-y-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs sm:text-sm font-bold text-[#0F1F17]">ক্যাটাগরি</h2>
+                <h2 className="text-xs sm:text-sm font-bold text-[#202020]">ক্যাটাগরি</h2>
                 {mainCategory !== 'all' && (
                   <button
                     type="button"
@@ -1227,7 +1227,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       setCategoryFilter('all');
                       setSearch('');
                     }}
-                    className="text-xs font-semibold text-[#0D3B26] inline-flex items-center gap-1 hover:underline"
+                    className="text-xs font-semibold text-[#202020] inline-flex items-center gap-1 hover:underline"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>হোমে ফিরুন</span>
@@ -1251,14 +1251,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               <section aria-label="কম্বো অফার" className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-[#0D3B26] text-[#F2D779] flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-xl bg-[#202020] text-[#F2A48E] flex items-center justify-center shrink-0">
                       <Gift className="w-4 h-4" />
                     </span>
                     <div>
-                      <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] leading-tight">
+                      <h2 className="text-sm sm:text-base font-bold text-[#202020] leading-tight">
                         কাস্টমাইজেবল কম্বো অফার
                       </h2>
-                      <p className="text-[11px] text-[#52665C]">
+                      <p className="text-[11px] text-[#68645F]">
                         নিজের পছন্দমতো পণ্য, সাইজ ও রঙ সাজিয়ে ফিক্সড প্রাইসে অর্ডার করুন
                       </p>
                     </div>
@@ -1269,7 +1269,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       setSelectedComboId(null);
                       switchTab('combos');
                     }}
-                    className="text-xs font-bold text-[#0D3B26] hover:underline whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+                    className="text-xs font-bold text-[#202020] hover:underline whitespace-nowrap shrink-0 inline-flex items-center gap-1"
                   >
                     <span>সব দেখুন</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1293,9 +1293,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           switchTab('combos');
                         }
                       }}
-                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/60 hover:shadow-md transition cursor-pointer"
+                      className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/60 hover:shadow-md transition cursor-pointer"
                     >
-                      <div className="relative aspect-[16/9] w-full bg-[#0D3B26] overflow-hidden flex items-center justify-center">
+                      <div className="relative aspect-[16/9] w-full bg-[#202020] overflow-hidden flex items-center justify-center">
                         {combo.coverImageDataUrl ? (
                           <img
                             src={combo.coverImageDataUrl}
@@ -1304,33 +1304,33 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
                           />
                         ) : (
-                          <Gift className="w-10 h-10 text-[#F2D779]/80" />
+                          <Gift className="w-10 h-10 text-[#F2A48E]/80" />
                         )}
-                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C9A227] text-[#082819] text-[10.5px] font-bold shadow-xs">
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C84B31] text-white text-[10.5px] font-bold shadow-xs">
                           কম্বো অফার
                         </span>
-                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#082819]/90 text-[#F2D779] text-xs font-extrabold font-mono-num border border-[#C9A227]/40">
+                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#202020]/90 text-[#F2A48E] text-xs font-extrabold font-mono-num border border-[#C84B31]/40">
                           {formatBDT(combo.fixedPrice)}
                         </span>
                       </div>
                       <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                         <div className="space-y-1">
-                          <h3 className="text-sm font-bold text-[#0F1F17] line-clamp-1 group-hover:text-[#0D3B26]">
+                          <h3 className="text-sm font-bold text-[#202020] line-clamp-1 group-hover:text-[#202020]">
                             {combo.name}
                           </h3>
                           {combo.description && (
-                            <p className="text-[11.5px] text-[#52665C] line-clamp-2">
+                            <p className="text-[11.5px] text-[#68645F] line-clamp-2">
                               {combo.description}
                             </p>
                           )}
-                          <div className="text-[10.5px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <div className="text-[10.5px] text-[#68645F] flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span>{combo.categories.length}টি ক্যাটাগরি</span>
                             <span>·</span>
                             <span>{formatComboValidityBn(combo)}</span>
                           </div>
                         </div>
-                        <span className="w-full min-h-[38px] rounded-xl bg-[#0D3B26] group-hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
-                          <Gift className="w-3.5 h-3.5 text-[#F2D779]" />
+                        <span className="w-full min-h-[38px] rounded-xl bg-[#202020] group-hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
+                          <Gift className="w-3.5 h-3.5 text-[#F2A48E]" />
                           <span>কম্বো সাজান</span>
                         </span>
                       </div>
@@ -1351,9 +1351,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       setCategoryFilter('all');
                       switchTab('all-products');
                     }}
-                    className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition shadow-xs"
+                    className="min-h-[40px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition shadow-xs"
                   >
-                    <LayoutGrid className="w-4 h-4 text-[#42C995] shrink-0" />
+                    <LayoutGrid className="w-4 h-4 text-[#C84B31] shrink-0" />
                     <span>সব প্রোডাক্ট দেখুন</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
@@ -1364,20 +1364,20 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     {[1, 2, 3, 4].map((idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl bg-white border border-[#E2E8E4] overflow-hidden animate-pulse"
+                        className="rounded-2xl bg-white border border-[#E5E1DA] overflow-hidden animate-pulse"
                       >
-                        <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                        <div className="aspect-[4/3] bg-[#F1EFEA]" />
                         <div className="p-3 space-y-2">
-                          <div className="h-3 w-20 bg-[#EEF2EF] rounded" />
-                          <div className="h-3.5 w-3/4 bg-[#E2E8E4] rounded" />
+                          <div className="h-3 w-20 bg-[#F1EFEA] rounded" />
+                          <div className="h-3.5 w-3/4 bg-[#E5E1DA] rounded" />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : featuredProducts.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-6 text-center space-y-2">
-                    <Star className="w-6 h-6 text-[#C9A227]/70 mx-auto" />
-                    <p className="text-xs font-semibold text-[#0F1F17]">
+                  <div className="bg-white rounded-2xl border border-dashed border-[#D8D2C9] p-6 text-center space-y-2">
+                    <Star className="w-6 h-6 text-[#C84B31]/70 mx-auto" />
+                    <p className="text-xs font-semibold text-[#202020]">
                       এখনও কোনো স্টার (Featured) পণ্য নির্বাচন করা হয়নি
                     </p>
                     <button
@@ -1387,7 +1387,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         setCategoryFilter('all');
                         switchTab('all-products');
                       }}
-                      className="text-xs font-bold text-[#0D3B26] hover:underline"
+                      className="text-xs font-bold text-[#202020] hover:underline"
                     >
                       সব প্রোডাক্ট দেখুন
                     </button>
@@ -1410,9 +1410,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               setSelectedProduct(product);
                             }
                           }}
-                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                          className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                         >
-                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
                               <img
                                 src={product.imageDataUrl}
@@ -1424,9 +1424,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
-                              <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                              <Footprints className="w-8 h-8 text-[#89847D]" />
                             )}
-                            <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                            <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#202020]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2A48E]">
                               {catMeta.labelBn}
                             </span>
                             <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
@@ -1440,11 +1440,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
                                 className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
                                   isWishlisted
-                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                    : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                                    ? 'bg-[#202020] border-[#C84B31] text-[#F2A48E]'
+                                    : 'bg-white/90 border-[#E5E1DA] text-[#68645F] hover:text-[#202020]'
                                 }`}
                               >
-                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#F2A48E]' : ''}`} />
                               </button>
                               <button
                                 type="button"
@@ -1455,7 +1455,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 onKeyDown={(e) => e.stopPropagation()}
                                 aria-label="কার্টে যোগ করুন"
                                 title="কার্টে যোগ করুন"
-                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                               >
                                 <ShoppingCart className="w-4 h-4" />
                               </button>
@@ -1463,14 +1463,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                               {product.name}
                             </h3>
 
-                            <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                            <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                     {formatBDT(getSellingPrice(product)!)}
                                   </span>
                                 ) : (
@@ -1480,7 +1480,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 )}
                                 <span
                                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                    product.inStock ? 'text-[#166534]' : 'text-rose-700'
                                   }`}
                                 >
                                   {product.inStock ? (
@@ -1498,7 +1498,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   openOrderFlow(product);
                                 }}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                               >
                                 <ShoppingBag className="w-3 h-3 shrink-0" />
                                 <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -1516,11 +1516,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             {/* Category Search & Product List (Shown when a Category is Selected on Home) */}
             {mainCategory !== 'all' && (
               <div className="space-y-4">
-                <section className="bg-white rounded-2xl border border-[#E2E8E4] p-3.5 sm:p-4 space-y-3">
+                <section className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h2
                       data-no-translate="true"
-                      className="text-sm sm:text-base font-bold text-[#0F1F17]"
+                      className="text-sm sm:text-base font-bold text-[#202020]"
                     >
                       {selectedStoreCategory
                         ? getCategoryDisplayName(selectedStoreCategory, lang)
@@ -1535,8 +1535,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       data-no-translate="true"
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                         categoryFilter === 'all'
-                          ? 'bg-[#0D3B26] text-white'
-                          : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                          ? 'bg-[#202020] text-white'
+                          : 'bg-[#F1EFEA] text-[#68645F] hover:text-[#202020]'
                       }`}
                     >
                       {lang === 'en' ? 'All ' : 'সব '}
@@ -1551,8 +1551,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         onClick={() => setCategoryFilter(cat)}
                         className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                           categoryFilter === cat
-                            ? 'bg-[#0D3B26] text-white'
-                            : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                            ? 'bg-[#202020] text-white'
+                            : 'bg-[#F1EFEA] text-[#68645F] hover:text-[#202020]'
                         }`}
                       >
                         {cat}
@@ -1563,8 +1563,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       onClick={() => setInStockOnly((v) => !v)}
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border transition ${
                         inStockOnly
-                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                          : 'bg-white text-[#52665C] border-[#CBD5E1] hover:text-[#0F1F17]'
+                          ? 'bg-[#202020] text-white border-[#C84B31]'
+                          : 'bg-white text-[#68645F] border-[#D8D2C9] hover:text-[#202020]'
                       }`}
                     >
                       শুধু স্টকে আছে
@@ -1581,21 +1581,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     {[1, 2, 3, 4].map((idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl bg-white border border-[#E2E8E4] overflow-hidden animate-pulse"
+                        className="rounded-2xl bg-white border border-[#E5E1DA] overflow-hidden animate-pulse"
                       >
-                        <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                        <div className="aspect-[4/3] bg-[#F1EFEA]" />
                         <div className="p-3 space-y-2">
-                          <div className="h-3 w-20 bg-[#EEF2EF] rounded" />
-                          <div className="h-4 w-3/4 bg-[#E2E8E4] rounded" />
+                          <div className="h-3 w-20 bg-[#F1EFEA] rounded" />
+                          <div className="h-4 w-3/4 bg-[#E5E1DA] rounded" />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : filteredProducts.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-2">
-                    <Package className="w-8 h-8 text-[#94A3B8] mx-auto" />
-                    <p className="text-sm font-semibold text-[#0F1F17]">কোনো পণ্য পাওয়া যায়নি</p>
-                    <p className="text-xs text-[#52665C]">
+                  <div className="bg-white rounded-2xl border border-[#E5E1DA] p-10 text-center space-y-2">
+                    <Package className="w-8 h-8 text-[#89847D] mx-auto" />
+                    <p className="text-sm font-semibold text-[#202020]">কোনো পণ্য পাওয়া যায়নি</p>
+                    <p className="text-xs text-[#68645F]">
                       অন্য নাম, কোড বা ফিল্টার দিয়ে খুঁজে দেখুন।
                     </p>
                   </div>
@@ -1616,9 +1616,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               setSelectedProduct(product);
                             }
                           }}
-                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                          className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                         >
-                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
                               <img
                                 src={product.imageDataUrl}
@@ -1630,7 +1630,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
-                              <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                              <Footprints className="w-8 h-8 text-[#89847D]" />
                             )}
                             <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                               <button
@@ -1643,11 +1643,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
                                 className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
                                   isWishlisted
-                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                    : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                                    ? 'bg-[#202020] border-[#C84B31] text-[#F2A48E]'
+                                    : 'bg-white/90 border-[#E5E1DA] text-[#68645F] hover:text-[#202020]'
                                 }`}
                               >
-                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#F2A48E]' : ''}`} />
                               </button>
                               <button
                                 type="button"
@@ -1658,7 +1658,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 onKeyDown={(e) => e.stopPropagation()}
                                 aria-label="কার্টে যোগ করুন"
                                 title="কার্টে যোগ করুন"
-                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                               >
                                 <ShoppingCart className="w-4 h-4" />
                               </button>
@@ -1666,14 +1666,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                               {product.name}
                             </h3>
 
-                            <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                            <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                     {formatBDT(getSellingPrice(product)!)}
                                   </span>
                                 ) : (
@@ -1683,7 +1683,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 )}
                                 <span
                                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                    product.inStock ? 'text-[#166534]' : 'text-rose-700'
                                   }`}
                                 >
                                   {product.inStock ? (
@@ -1701,7 +1701,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   openOrderFlow(product);
                                 }}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                               >
                                 <ShoppingBag className="w-3 h-3 shrink-0" />
                                 <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -1719,11 +1719,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             {/* Storefront Intro Card */}
             <section
               aria-label="আমাদের কালেকশন ও যোগাযোগ"
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#082819] via-[#0D3B26] to-[#134D32] text-white border border-[#1B5E3E] border-t-2 border-t-[#C9A227] p-5 sm:p-7 shadow-sm"
+              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#202020] via-[#202020] to-[#34312F] text-white border border-[#34312F] border-t-2 border-t-[#C84B31] p-5 sm:p-7 shadow-sm"
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C9A227]/12 blur-2xl"
+                className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C84B31]/12 blur-2xl"
               />
               <div
                 aria-hidden="true"
@@ -1732,21 +1732,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
               <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="text-[11px] font-bold tracking-wider text-[#F2D779] flex items-center gap-2">
-                    <span className="inline-block w-5 h-[1.5px] bg-[#C9A227]" />
+                  <div className="text-[11px] font-bold tracking-wider text-[#F2A48E] flex items-center gap-2">
+                    <span className="inline-block w-5 h-[1.5px] bg-[#C84B31]" />
                     <span>আমাদের কালেকশন · সরাসরি যোগাযোগ</span>
                   </div>
                   <h1 className="font-display text-lg sm:text-2xl font-bold text-white leading-snug">
                     {settings.shopName} — আমাদের কালেকশন
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#D3E5DB] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#D8D2C9] leading-relaxed">
                     জুতা, পাঞ্জাবি ও থ্রি পিসের সকল ডিজাইন, সাইজ, রঙ ও স্টকের অবস্থা দেখুন। পণ্যের মূল্য জানতে দোকানে সরাসরি আসুন বা ফোনে ও WhatsApp-এ যোগাযোগ করুন।
                   </p>
                   {shopPhone && (
-                    <div className="pt-0.5 text-xs text-[#E8F3EC] flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#F2D779] shrink-0" />
+                    <div className="pt-0.5 text-xs text-[#F1EFEA] flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-[#F2A48E] shrink-0" />
                       <span>শপ নম্বর:</span>
-                      <span className="font-mono-num font-bold text-[#F2D779] tracking-wide">
+                      <span className="font-mono-num font-bold text-[#F2A48E] tracking-wide">
                         {shopPhone}
                       </span>
                     </div>
@@ -1760,7 +1760,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         href={shopTelHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap flex-1"
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap flex-1"
                       >
                         <Phone className="w-4 h-4 shrink-0" />
                         <span>শপে কল করুন</span>
@@ -1771,7 +1771,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         href={generalWhatsAppUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap flex-1"
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#16A34A] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap flex-1"
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>WhatsApp</span>
@@ -1784,11 +1784,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           </div>
         ) : activeTab === 'all-products' ? (
           <div className="space-y-4">
-            <section className="bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4 space-y-3">
+            <section className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4 space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <LayoutGrid className="w-4 h-4 text-[#0D3B26]" />
-                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">সব পণ্য</h2>
+                  <LayoutGrid className="w-4 h-4 text-[#202020]" />
+                  <h2 className="text-sm sm:text-base font-bold text-[#202020]">সব পণ্য</h2>
                 </div>
                 <button
                   type="button"
@@ -1798,7 +1798,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     setSearch('');
                     switchTab('catalog');
                   }}
-                  className="text-xs font-semibold text-[#0D3B26] inline-flex items-center gap-1 hover:underline"
+                  className="text-xs font-semibold text-[#202020] inline-flex items-center gap-1 hover:underline"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>হোম</span>
@@ -1814,8 +1814,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   }}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                     mainCategory === 'all'
-                      ? 'bg-[#0D3B26] text-white'
-                      : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                      ? 'bg-[#202020] text-white'
+                      : 'bg-[#F1EFEA] text-[#68645F] hover:text-[#202020]'
                   }`}
                 >
                   {lang === 'en' ? 'All' : 'সব'}
@@ -1831,8 +1831,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     }}
                     className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                       mainCategory === cat.id
-                        ? 'bg-[#0D3B26] text-white'
-                        : 'bg-[#F0F4F1] text-[#52665C] hover:text-[#0F1F17]'
+                        ? 'bg-[#202020] text-white'
+                        : 'bg-[#F1EFEA] text-[#68645F] hover:text-[#202020]'
                     }`}
                   >
                     {getCategoryDisplayName(cat, lang)}
@@ -1843,8 +1843,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   onClick={() => setInStockOnly((v) => !v)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border transition ${
                     inStockOnly
-                      ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                      : 'bg-white text-[#52665C] border-[#CBD5E1] hover:text-[#0F1F17]'
+                      ? 'bg-[#202020] text-white border-[#C84B31]'
+                      : 'bg-white text-[#68645F] border-[#D8D2C9] hover:text-[#202020]'
                   }`}
                 >
                   শুধু স্টকে আছে
@@ -1861,21 +1861,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 {[1, 2, 3, 4].map((idx) => (
                   <div
                     key={idx}
-                    className="rounded-2xl bg-white border border-[#E2E8E4] overflow-hidden animate-pulse"
+                    className="rounded-2xl bg-white border border-[#E5E1DA] overflow-hidden animate-pulse"
                   >
-                    <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                    <div className="aspect-[4/3] bg-[#F1EFEA]" />
                     <div className="p-3 space-y-2">
-                      <div className="h-3 w-20 bg-[#EEF2EF] rounded" />
-                      <div className="h-4 w-3/4 bg-[#E2E8E4] rounded" />
+                      <div className="h-3 w-20 bg-[#F1EFEA] rounded" />
+                      <div className="h-4 w-3/4 bg-[#E5E1DA] rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-10 text-center space-y-2">
-                <Package className="w-8 h-8 text-[#94A3B8] mx-auto" />
-                <p className="text-sm font-semibold text-[#0F1F17]">কোনো পণ্য পাওয়া যায়নি</p>
-                <p className="text-xs text-[#52665C]">
+              <div className="bg-white rounded-2xl border border-[#E5E1DA] p-10 text-center space-y-2">
+                <Package className="w-8 h-8 text-[#89847D] mx-auto" />
+                <p className="text-sm font-semibold text-[#202020]">কোনো পণ্য পাওয়া যায়নি</p>
+                <p className="text-xs text-[#68645F]">
                   অন্য নাম, কোড বা ক্যাটাগরি নির্বাচন করে দেখুন।
                 </p>
               </div>
@@ -1897,9 +1897,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           setSelectedProduct(product);
                         }
                       }}
-                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                      className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                     >
-                      <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                      <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                         {hasImage ? (
                           <img
                             src={product.imageDataUrl}
@@ -1911,9 +1911,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
-                          <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                          <Footprints className="w-8 h-8 text-[#89847D]" />
                         )}
-                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#202020]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2A48E]">
                           {catMeta.labelBn}
                         </span>
                         <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
@@ -1927,11 +1927,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
                             className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
                               isWishlisted
-                                ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                : 'bg-white/90 border-[#DCE5DF] text-[#52665C] hover:text-[#0D3B26]'
+                                ? 'bg-[#202020] border-[#C84B31] text-[#F2A48E]'
+                                : 'bg-white/90 border-[#E5E1DA] text-[#68645F] hover:text-[#202020]'
                             }`}
                           >
-                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#F2A48E]' : ''}`} />
                           </button>
                           <button
                             type="button"
@@ -1942,7 +1942,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             onKeyDown={(e) => e.stopPropagation()}
                             aria-label="কার্টে যোগ করুন"
                             title="কার্টে যোগ করুন"
-                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                           >
                             <ShoppingCart className="w-4 h-4" />
                           </button>
@@ -1950,14 +1950,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       </div>
 
                       <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                           {product.name}
                         </h3>
 
-                        <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                        <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                           <div className="flex items-center justify-between gap-1">
                             {hasFixedPrice(product) ? (
-                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                 {formatBDT(getSellingPrice(product)!)}
                               </span>
                             ) : (
@@ -1967,7 +1967,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             )}
                             <span
                               className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                product.inStock ? 'text-[#166534]' : 'text-rose-700'
                               }`}
                             >
                               {product.inStock ? (
@@ -1985,7 +1985,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               openOrderFlow(product);
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
-                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                           >
                             <ShoppingBag className="w-3 h-3 shrink-0" />
                             <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -2000,21 +2000,21 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           </div>
         ) : activeTab === 'banner-collection' ? (
           <div className="space-y-6">
-            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => switchTab('catalog')}
-                  className="min-h-[36px] px-3 rounded-xl bg-[#F3F6F4] hover:bg-[#E7EEEA] text-[#0D3B26] text-xs font-bold inline-flex items-center gap-1 shrink-0 transition"
+                  className="min-h-[36px] px-3 rounded-xl bg-[#F1EFEA] hover:bg-[#F4F1EC] text-[#202020] text-xs font-bold inline-flex items-center gap-1 shrink-0 transition"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>হোমে ফিরুন</span>
                 </button>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] truncate">
+                  <h2 className="text-sm sm:text-base font-bold text-[#202020] truncate">
                     ফিচার্ড কালেকশন
                   </h2>
-                  <p className="text-[11px] text-[#52665C] truncate">
+                  <p className="text-[11px] text-[#68645F] truncate">
                     ব্যানার অনুযায়ী নির্বাচিত পণ্যসমূহ
                   </p>
                 </div>
@@ -2022,14 +2022,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => switchTab('all-products')}
-                className="min-h-[36px] px-3 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
+                className="min-h-[36px] px-3 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
               >
                 সব পণ্য
               </button>
             </div>
 
             {activeBanner?.imageDataUrl && (
-              <div className="w-full overflow-hidden rounded-2xl bg-[#EEF2EF] border border-[#DCE5DF] shadow-xs">
+              <div className="w-full overflow-hidden rounded-2xl bg-[#F1EFEA] border border-[#E5E1DA] shadow-xs">
                 <img
                   src={activeBanner.imageDataUrl}
                   alt="নির্বাচিত ব্যানার"
@@ -2044,14 +2044,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="w-1.5 h-5 rounded-full bg-[#0D3B26]"
+                    className="w-1.5 h-5 rounded-full bg-[#202020]"
                   />
-                  <h3 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                  <h3 className="text-sm sm:text-base font-bold text-[#202020]">
                     নির্বাচিত পণ্যসমূহ
                   </h3>
                 </div>
                 {bannerResolved.featuredProducts.length > 0 && (
-                  <span className="text-[11px] font-semibold text-[#52665C] tabular-nums">
+                  <span className="text-[11px] font-semibold text-[#68645F] tabular-nums">
                     {bannerResolved.featuredProducts.length}টি পণ্য
                   </span>
                 )}
@@ -2062,24 +2062,24 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   {[0, 1, 2, 3].map((slot) => (
                     <div
                       key={slot}
-                      className="bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden animate-pulse"
+                      className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden animate-pulse"
                     >
-                      <div className="aspect-[4/3] bg-[#EEF2EF]" />
+                      <div className="aspect-[4/3] bg-[#F1EFEA]" />
                       <div className="p-3 space-y-2">
-                        <div className="h-3.5 bg-[#EEF2EF] rounded w-3/4" />
-                        <div className="h-3 bg-[#EEF2EF] rounded w-1/2" />
-                        <div className="h-8 bg-[#EEF2EF] rounded-xl w-full mt-2" />
+                        <div className="h-3.5 bg-[#F1EFEA] rounded w-3/4" />
+                        <div className="h-3 bg-[#F1EFEA] rounded w-1/2" />
+                        <div className="h-8 bg-[#F1EFEA] rounded-xl w-full mt-2" />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : bannerResolved.featuredProducts.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-8 text-center space-y-2">
-                  <Package className="w-8 h-8 text-[#0D3B26]/35 mx-auto" />
-                  <p className="text-sm font-bold text-[#0F1F17]">
+                <div className="bg-white rounded-2xl border border-dashed border-[#D8D2C9] p-8 text-center space-y-2">
+                  <Package className="w-8 h-8 text-[#202020]/35 mx-auto" />
+                  <p className="text-sm font-bold text-[#202020]">
                     এই ব্যানারের নির্বাচিত পণ্য বর্তমানে উপলব্ধ নেই
                   </p>
-                  <p className="text-xs text-[#52665C]">
+                  <p className="text-xs text-[#68645F]">
                     নিচে আমাদের অন্যান্য কালেকশন ঘুরে দেখুন।
                   </p>
                 </div>
@@ -2101,9 +2101,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             setSelectedProduct(product);
                           }
                         }}
-                        className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                        className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                       >
-                        <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                        <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                           {hasImage ? (
                             <img
                               src={product.imageDataUrl}
@@ -2115,9 +2115,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                           ) : (
-                            <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                            <Footprints className="w-8 h-8 text-[#89847D]" />
                           )}
-                          <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                          <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#202020]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2A48E]">
                             {catMeta.labelBn}
                           </span>
                           <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
@@ -2131,11 +2131,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
                               className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
                                 isWishlisted
-                                  ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                  : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                                  ? 'bg-[#202020] border-[#C84B31] text-[#F2A48E]'
+                                  : 'bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-white'
                               }`}
                             >
-                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#F2A48E]' : ''}`} />
                             </button>
                             <button
                               type="button"
@@ -2146,7 +2146,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               onKeyDown={(e) => e.stopPropagation()}
                               aria-label="কার্টে যোগ করুন"
                               title="কার্টে যোগ করুন"
-                              className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                              className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                             >
                               <ShoppingCart className="w-4 h-4" />
                             </button>
@@ -2154,14 +2154,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         </div>
 
                         <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                          <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                          <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                             {product.name}
                           </h3>
 
-                          <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                          <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                             <div className="flex items-center justify-between gap-1">
                               {hasFixedPrice(product) ? (
-                                <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                   {formatBDT(getSellingPrice(product)!)}
                                 </span>
                               ) : (
@@ -2171,7 +2171,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               )}
                               <span
                                 className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                  product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                  product.inStock ? 'text-[#166534]' : 'text-rose-700'
                                 }`}
                               >
                                 {product.inStock ? (
@@ -2189,7 +2189,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 openOrderFlow(product);
                               }}
                               onKeyDown={(e) => e.stopPropagation()}
-                              className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                              className="w-full min-h-[34px] px-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                             >
                               <ShoppingBag className="w-3 h-3 shrink-0" />
                               <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -2207,12 +2207,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             {bannerResolved.relatedProducts.length > 0 && (
               <>
                 <div className="flex items-center gap-3 pt-2" role="separator">
-                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#CBD5CE] to-[#CBD5CE]" />
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D8D2C9] to-[#D8D2C9]" />
                   <span
                     aria-hidden="true"
                     className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0"
                   />
-                  <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#CBD5CE] to-[#CBD5CE]" />
+                  <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D8D2C9] to-[#D8D2C9]" />
                 </div>
 
                 <section aria-label={bannerRelatedHeading} className="space-y-3">
@@ -2223,14 +2223,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           অন্যান্য কালেকশন
                         </p>
                       )}
-                      <h3 className="text-base sm:text-lg font-bold text-[#0F1F17]">
+                      <h3 className="text-base sm:text-lg font-bold text-[#202020]">
                         {bannerRelatedHeading}
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => switchTab('all-products')}
-                      className="text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1 hover:underline shrink-0"
+                      className="text-xs font-bold text-[#202020] inline-flex items-center gap-1 hover:underline shrink-0"
                     >
                       <span>সব দেখুন</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -2254,9 +2254,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               setSelectedProduct(product);
                             }
                           }}
-                          className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                          className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                         >
-                          <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                          <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                             {hasImage ? (
                               <img
                                 src={product.imageDataUrl}
@@ -2268,9 +2268,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
-                              <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                              <Footprints className="w-8 h-8 text-[#89847D]" />
                             )}
-                            <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                            <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#202020]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2A48E]">
                               {catMeta.labelBn}
                             </span>
                             <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
@@ -2284,11 +2284,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 aria-label={isWishlisted ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে যোগ করুন'}
                                 className={`w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs ${
                                   isWishlisted
-                                    ? 'bg-[#0D3B26] border-[#42C995] text-[#42C995]'
-                                    : 'bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-white'
+                                    ? 'bg-[#202020] border-[#C84B31] text-[#F2A48E]'
+                                    : 'bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-white'
                                 }`}
                               >
-                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#42C995]' : ''}`} />
+                                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#F2A48E]' : ''}`} />
                               </button>
                               <button
                                 type="button"
@@ -2299,7 +2299,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 onKeyDown={(e) => e.stopPropagation()}
                                 aria-label="কার্টে যোগ করুন"
                                 title="কার্টে যোগ করুন"
-                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                                className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                               >
                                 <ShoppingCart className="w-4 h-4" />
                               </button>
@@ -2307,14 +2307,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           </div>
 
                           <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                               {product.name}
                             </h3>
 
-                            <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                            <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                     {formatBDT(getSellingPrice(product)!)}
                                   </span>
                                 ) : (
@@ -2324,7 +2324,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                 )}
                                 <span
                                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                    product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                    product.inStock ? 'text-[#166534]' : 'text-rose-700'
                                   }`}
                                 >
                                   {product.inStock ? (
@@ -2342,7 +2342,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                                   openOrderFlow(product);
                                 }}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                className="w-full min-h-[34px] px-2 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                               >
                                 <ShoppingBag className="w-3 h-3 shrink-0" />
                                 <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -2359,38 +2359,38 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           </div>
         ) : activeTab === 'wishlist' ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#DCE5DF] p-4">
+            <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-[#E5E1DA] p-4">
               <div className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-[#0D3B26] fill-[#42C995]" />
+                <Heart className="w-5 h-5 text-[#202020] fill-[#C84B31]" />
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                  <h2 className="text-sm sm:text-base font-bold text-[#202020]">
                     আমার উইশলিস্ট ({wishlistedProducts.length})
                   </h2>
-                  <p className="text-[11px] text-[#52665C]">আপনার পছন্দ করে রাখা পণ্যসমূহ</p>
+                  <p className="text-[11px] text-[#68645F]">আপনার পছন্দ করে রাখা পণ্যসমূহ</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => switchTab('all-products')}
-                className="min-h-[36px] px-3 rounded-xl bg-[#0D3B26] text-white text-xs font-bold whitespace-nowrap"
+                className="min-h-[36px] px-3 rounded-xl bg-[#202020] text-white text-xs font-bold whitespace-nowrap"
               >
                 সব পণ্য
               </button>
             </div>
 
             {wishlistedProducts.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-10 text-center space-y-3">
-                <Heart className="w-9 h-9 text-[#0D3B26]/30 mx-auto" />
-                <p className="text-sm font-bold text-[#0F1F17]">আপনার উইশলিস্ট খালি রয়েছে</p>
-                <p className="text-xs text-[#52665C]">
+              <div className="bg-white rounded-2xl border border-dashed border-[#D8D2C9] p-10 text-center space-y-3">
+                <Heart className="w-9 h-9 text-[#202020]/30 mx-auto" />
+                <p className="text-sm font-bold text-[#202020]">আপনার উইশলিস্ট খালি রয়েছে</p>
+                <p className="text-xs text-[#68645F]">
                   যেকোনো পণ্যের ওপর Heart আইকনে চাপ দিয়ে এখানে সেভ করে রাখুন।
                 </p>
                 <button
                   type="button"
                   onClick={() => switchTab('all-products')}
-                  className="min-h-[42px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[42px] px-5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5"
                 >
-                  <LayoutGrid className="w-4 h-4 text-[#42C995]" />
+                  <LayoutGrid className="w-4 h-4 text-[#C84B31]" />
                   <span>সব প্রোডাক্ট দেখুন</span>
                 </button>
               </div>
@@ -2411,9 +2411,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           setSelectedProduct(product);
                         }
                       }}
-                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0D3B26]"
+                      className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/50 hover:shadow-sm transition duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#202020]"
                     >
-                      <div className="relative aspect-[4/3] w-full bg-[#F3F5F4] border-b border-[#EEF2EF] overflow-hidden flex items-center justify-center">
+                      <div className="relative aspect-[4/3] w-full bg-[#F1EFEA] border-b border-[#F1EFEA] overflow-hidden flex items-center justify-center">
                         {hasImage ? (
                           <img
                             src={product.imageDataUrl}
@@ -2425,9 +2425,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
-                          <Footprints className="w-8 h-8 text-[#94A3B8]" />
+                          <Footprints className="w-8 h-8 text-[#89847D]" />
                         )}
-                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#082819]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2D779]">
+                        <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[#202020]/85 backdrop-blur-xs text-[10px] font-bold text-[#F2A48E]">
                           {catMeta.labelBn}
                         </span>
                         <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
@@ -2439,9 +2439,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
                             aria-label="উইশলিস্ট থেকে সরান"
-                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-[#0D3B26] border-[#42C995] text-[#42C995]"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-[#202020] border-[#C84B31] text-[#C84B31]"
                           >
-                            <Heart className="w-4 h-4 fill-[#42C995]" />
+                            <Heart className="w-4 h-4 fill-[#C84B31]" />
                           </button>
                           <button
                             type="button"
@@ -2452,7 +2452,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             onKeyDown={(e) => e.stopPropagation()}
                             aria-label="কার্টে যোগ করুন"
                             title="কার্টে যোগ করুন"
-                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#DCE5DF] text-[#0D3B26] hover:bg-[#0D3B26] hover:text-white hover:border-[#0D3B26]"
+                            className="w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-xs transition shadow-xs bg-white/90 border-[#E5E1DA] text-[#202020] hover:bg-[#A93B26] hover:text-white hover:border-[#C84B31]"
                           >
                             <ShoppingCart className="w-4 h-4" />
                           </button>
@@ -2460,14 +2460,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       </div>
 
                       <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-[#0F1F17] leading-snug line-clamp-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#202020] leading-snug line-clamp-2">
                           {product.name}
                         </h3>
 
-                        <div className="pt-1.5 border-t border-[#F1F5F3] space-y-2">
+                        <div className="pt-1.5 border-t border-[#F1EFEA] space-y-2">
                           <div className="flex items-center justify-between gap-1">
                             {hasFixedPrice(product) ? (
-                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#0D3B26] tabular-nums">
+                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[#202020] tabular-nums">
                                 {formatBDT(getSellingPrice(product)!)}
                               </span>
                             ) : (
@@ -2477,7 +2477,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             )}
                             <span
                               className={`inline-flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                                product.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                                product.inStock ? 'text-[#166534]' : 'text-rose-700'
                               }`}
                             >
                               {product.inStock ? (
@@ -2495,7 +2495,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               openOrderFlow(product);
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
-                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                            className="w-full min-h-[34px] px-2 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                           >
                             <ShoppingBag className="w-3 h-3 shrink-0" />
                             <span>{hasFixedPrice(product) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট'}</span>
@@ -2557,16 +2557,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         ) : activeTab === 'vouchers' ? (
           <div className="max-w-4xl mx-auto">
             {customerSession.isGuest || !customerSession.phone ? (
-              <div className="bg-white rounded-3xl border border-[#DCE5DF] p-8 text-center space-y-3">
-                <Ticket className="w-10 h-10 text-[#0D3B26]/40 mx-auto" />
-                <h3 className="text-lg font-bold text-[#0F1F17]">আপনার ভাউচার দেখতে মোবাইল নম্বর দিয়ে লগইন করুন</h3>
-                <p className="text-xs text-[#52665C]">
+              <div className="bg-white rounded-3xl border border-[#E5E1DA] p-8 text-center space-y-3">
+                <Ticket className="w-10 h-10 text-[#202020]/40 mx-auto" />
+                <h3 className="text-lg font-bold text-[#202020]">আপনার ভাউচার দেখতে মোবাইল নম্বর দিয়ে লগইন করুন</h3>
+                <p className="text-xs text-[#68645F]">
                   অর্ডার করে পাওয়া রিওয়ার্ড ভাউচার, গিফট ভাউচার ও সংগ্রহযোগ্য অফার আপনার মোবাইল নম্বরে সংরক্ষিত থাকে।
                 </p>
                 <button
                   type="button"
                   onClick={() => setProfileModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#0D3B26] text-white text-sm font-bold"
+                  className="px-5 py-2.5 rounded-xl bg-[#202020] text-white text-sm font-bold"
                 >
                   প্রোফাইল / লগইন
                 </button>
@@ -2602,22 +2602,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             />
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E1DA]">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => switchTab('catalog')}
-                    className="min-h-[38px] px-3 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] hover:border-[#0D3B26] inline-flex items-center gap-1.5 transition"
+                    className="min-h-[38px] px-3 rounded-xl bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] hover:border-[#C84B31] inline-flex items-center gap-1.5 transition"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>হোমে ফিরুন</span>
                   </button>
                   <div>
-                    <h1 className="text-base sm:text-lg font-bold text-[#0F1F17] flex items-center gap-2">
-                      <Gift className="w-4.5 h-4.5 text-[#0D3B26]" />
+                    <h1 className="text-base sm:text-lg font-bold text-[#202020] flex items-center gap-2">
+                      <Gift className="w-4.5 h-4.5 text-[#202020]" />
                       <span>কাস্টমাইজেবল কম্বো অফার</span>
                     </h1>
-                    <p className="text-[11px] text-[#52665C]">
+                    <p className="text-[11px] text-[#68645F]">
                       যেকোনো কম্বো সিলেক্ট করে নিজের পছন্দমতো পণ্য, সাইজ ও রঙ বাছাই করুন
                     </p>
                   </div>
@@ -2625,18 +2625,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
 
               {liveComboOffers.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-dashed border-[#CBD5E1] p-10 text-center space-y-2.5">
-                  <Gift className="w-10 h-10 text-[#0D3B26]/35 mx-auto" />
-                  <h2 className="text-sm sm:text-base font-bold text-[#0F1F17]">
+                <div className="bg-white rounded-3xl border border-dashed border-[#D8D2C9] p-10 text-center space-y-2.5">
+                  <Gift className="w-10 h-10 text-[#202020]/35 mx-auto" />
+                  <h2 className="text-sm sm:text-base font-bold text-[#202020]">
                     বর্তমানে কোনো সক্রিয় কম্বো অফার নেই
                   </h2>
-                  <p className="text-xs text-[#52665C]">
+                  <p className="text-xs text-[#68645F]">
                     নতুন কম্বো অফার চালু হলে এখানে দেখা যাবে।
                   </p>
                   <button
                     type="button"
                     onClick={() => switchTab('catalog')}
-                    className="mt-2 min-h-[40px] px-5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold hover:bg-[#145335] transition"
+                    className="mt-2 min-h-[40px] px-5 rounded-xl bg-[#202020] text-white text-xs font-bold hover:bg-[#34312F] transition"
                   >
                     সব পণ্য দেখুন
                   </button>
@@ -2655,9 +2655,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           setSelectedComboId(combo.id);
                         }
                       }}
-                      className="group bg-white rounded-2xl border border-[#DCE5DF] overflow-hidden flex flex-col hover:border-[#0D3B26]/60 hover:shadow-md transition cursor-pointer"
+                      className="group bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden flex flex-col hover:border-[#C84B31]/60 hover:shadow-md transition cursor-pointer"
                     >
-                      <div className="relative aspect-[16/9] w-full bg-[#0D3B26] overflow-hidden flex items-center justify-center">
+                      <div className="relative aspect-[16/9] w-full bg-[#202020] overflow-hidden flex items-center justify-center">
                         {combo.coverImageDataUrl ? (
                           <img
                             src={combo.coverImageDataUrl}
@@ -2666,22 +2666,22 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
                           />
                         ) : (
-                          <Gift className="w-10 h-10 text-[#F2D779]/80" />
+                          <Gift className="w-10 h-10 text-[#F2A48E]/80" />
                         )}
-                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C9A227] text-[#082819] text-[10.5px] font-bold">
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#C84B31] text-white text-[10.5px] font-bold">
                           কম্বো অফার
                         </span>
-                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#082819]/90 text-[#F2D779] text-xs font-extrabold font-mono-num border border-[#C9A227]/40">
+                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#202020]/90 text-[#F2A48E] text-xs font-extrabold font-mono-num border border-[#C84B31]/40">
                           {formatBDT(combo.fixedPrice)}
                         </span>
                       </div>
                       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
-                          <h2 className="text-sm sm:text-base font-bold text-[#0F1F17] group-hover:text-[#0D3B26]">
+                          <h2 className="text-sm sm:text-base font-bold text-[#202020] group-hover:text-[#202020]">
                             {combo.name}
                           </h2>
                           {combo.description && (
-                            <p className="text-xs text-[#52665C] line-clamp-2">
+                            <p className="text-xs text-[#68645F] line-clamp-2">
                               {combo.description}
                             </p>
                           )}
@@ -2689,23 +2689,23 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             {combo.categories.slice(0, 5).map((cat) => (
                               <span
                                 key={cat.id}
-                                className="px-2 py-0.5 rounded-md bg-[#F1F5F3] border border-[#DCE5DF] text-[10.5px] font-semibold text-[#0D3B26]"
+                                className="px-2 py-0.5 rounded-md bg-[#F1EFEA] border border-[#E5E1DA] text-[10.5px] font-semibold text-[#202020]"
                               >
                                 {cat.name}: {cat.selectCount}
                               </span>
                             ))}
                             {combo.categories.length > 5 && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#F1F5F3] text-[10.5px] font-semibold text-[#52665C]">
+                              <span className="px-2 py-0.5 rounded-md bg-[#F1EFEA] text-[10.5px] font-semibold text-[#68645F]">
                                 +{combo.categories.length - 5}
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#64748B] pt-0.5">
+                          <div className="text-[11px] text-[#68645F] pt-0.5">
                             মেয়াদ: {formatComboValidityBn(combo)}
                           </div>
                         </div>
-                        <span className="w-full min-h-[42px] rounded-xl bg-[#0D3B26] group-hover:bg-[#145335] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition">
-                          <Gift className="w-4 h-4 text-[#F2D779]" />
+                        <span className="w-full min-h-[42px] rounded-xl bg-[#202020] group-hover:bg-[#34312F] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition">
+                          <Gift className="w-4 h-4 text-[#F2A48E]" />
                           <span>কম্বো সাজান ও অর্ডার করুন</span>
                         </span>
                       </div>
@@ -2717,26 +2717,26 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           )
         ) : activeTab === 'footer-page' && liveFooterPage ? (
           <div className="max-w-3xl mx-auto space-y-5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E1DA]">
               <button
                 type="button"
                 onClick={() => switchTab('catalog')}
-                className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] hover:border-[#0D3B26] inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] px-3.5 rounded-xl bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] hover:border-[#C84B31] inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>হোমে ফিরুন</span>
               </button>
-              <span className="text-xs font-semibold text-[#52665C]">
+              <span className="text-xs font-semibold text-[#68645F]">
                 {liveFooterPage.kind === 'policy' ? 'নীতিমালা' : 'তথ্য পেজ'}
               </span>
             </div>
 
-            <article className="bg-white rounded-2xl border border-[#DCE5DF] p-6 sm:p-8 space-y-5">
-              <header className="pb-4 border-b border-[#EEF2EF] space-y-1">
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0D3B26]">
+            <article className="bg-white rounded-2xl border border-[#E5E1DA] p-6 sm:p-8 space-y-5">
+              <header className="pb-4 border-b border-[#F1EFEA] space-y-1">
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-[#202020]">
                   {liveFooterPage.title}
                 </h1>
-                <p className="text-xs text-[#52665C]">
+                <p className="text-xs text-[#68645F]">
                   {resolvedFooterSettings.shopInfo.businessName || settings.shopName}
                 </p>
               </header>
@@ -2747,9 +2747,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         ) : (
           /* Tab 4: About Our Shop */
           <div className="space-y-6 max-w-4xl mx-auto">
-            <section className="bg-white rounded-2xl border border-[#E2E8E4] p-6 sm:p-8 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#EEF2EF]">
-                <div className="w-20 h-20 rounded-2xl bg-[#FAFBFB] border border-[#E2E8E4] p-2 flex items-center justify-center shrink-0">
+            <section className="bg-white rounded-2xl border border-[#E5E1DA] p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#F1EFEA]">
+                <div className="w-20 h-20 rounded-2xl bg-[#F8F7F4] border border-[#E5E1DA] p-2 flex items-center justify-center shrink-0">
                   <img
                     src={brandLogoSrc}
                     alt={settings.shopName}
@@ -2758,26 +2758,26 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[#9A7815]">আমাদের শপ পরিচিতি</div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0D3B26]">
+                  <div className="text-xs font-semibold text-[#A93B26]">আমাদের শপ পরিচিতি</div>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#202020]">
                     {settings.shopName}
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#52665C]">{settings.shopSubtitle}</p>
+                  <p className="text-xs sm:text-sm text-[#68645F]">{settings.shopSubtitle}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#52665C]">
-                    <User className="w-4 h-4 text-[#0D3B26]" />
+                <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#68645F]">
+                    <User className="w-4 h-4 text-[#202020]" />
                     <span>স্বত্বাধিকারী</span>
                   </div>
-                  <div className="text-sm font-bold text-[#0F1F17]">{settings.ownerName}</div>
+                  <div className="text-sm font-bold text-[#202020]">{settings.ownerName}</div>
                 </div>
 
-                <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#52665C]">
-                    <Phone className="w-4 h-4 text-[#0D3B26]" />
+                <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#68645F]">
+                    <Phone className="w-4 h-4 text-[#202020]" />
                     <span>যোগাযোগ নম্বর</span>
                   </div>
                   {shopTelHref ? (
@@ -2785,28 +2785,28 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       href={shopTelHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-bold font-mono-num text-[#0D3B26] hover:underline block"
+                      className="text-sm font-bold font-mono-num text-[#202020] hover:underline block"
                     >
                       {shopPhone}
                     </a>
                   ) : (
-                    <div className="text-xs text-[#64748B]">দোকানে সরাসরি যোগাযোগ করুন</div>
+                    <div className="text-xs text-[#68645F]">দোকানে সরাসরি যোগাযোগ করুন</div>
                   )}
                 </div>
 
-                <div className="rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#52665C]">
-                    <MapPin className="w-4 h-4 text-[#0D3B26]" />
+                <div className="rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#68645F]">
+                    <MapPin className="w-4 h-4 text-[#202020]" />
                     <span>দোকানের ঠিকানা</span>
                   </div>
-                  <div className="text-sm font-semibold text-[#0F1F17] leading-snug">
+                  <div className="text-sm font-semibold text-[#202020] leading-snug">
                     {settings.address || 'আমাদের শোরুমে সরাসরি আসুন ও পছন্দমতো পণ্য বেছে নিন।'}
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3 text-sm text-[#374151] leading-relaxed">
-                <h2 className="text-base font-bold text-[#0F1F17]">
+              <div className="space-y-3 text-sm text-[#292929] leading-relaxed">
+                <h2 className="text-base font-bold text-[#202020]">
                   {settings.shopName} সম্পর্কে জানুন
                 </h2>
                 <p>
@@ -2818,32 +2818,32 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               </div>
 
               {settings.invoiceFooter && (
-                <div className="pt-4 border-t border-[#EEF2EF] text-xs font-semibold text-[#0D3B26]">
+                <div className="pt-4 border-t border-[#F1EFEA] text-xs font-semibold text-[#202020]">
                   “{settings.invoiceFooter}”
                 </div>
               )}
             </section>
 
             <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-2">
-                <h3 className="text-sm font-bold text-[#0F1F17]">পণ্য বাছাই ও অর্ডার পরামর্শ</h3>
-                <p className="text-xs text-[#52665C] leading-relaxed">
+              <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-2">
+                <h3 className="text-sm font-bold text-[#202020]">পণ্য বাছাই ও অর্ডার পরামর্শ</h3>
+                <p className="text-xs text-[#68645F] leading-relaxed">
                   পণ্য তালিকা থেকে পছন্দের পণ্যের কোড নম্বর সংরক্ষণ করে দোকানে বা ফোনে বললে সহজেই খুঁজে পাওয়া যাবে।
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('catalog')}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[#145335] transition"
+                  className="min-h-[40px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-2 hover:bg-[#34312F] transition"
                 >
                   <Package className="w-4 h-4" />
                   <span>পণ্য তালিকা দেখুন</span>
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#E2E8E4] p-5 space-y-2 flex flex-col justify-between">
+              <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-2 flex flex-col justify-between">
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-[#0F1F17]">মোবাইলে অ্যাপ হিসেবে রাখুন</h3>
-                  <p className="text-xs text-[#52665C] leading-relaxed">
+                  <h3 className="text-sm font-bold text-[#202020]">মোবাইলে অ্যাপ হিসেবে রাখুন</h3>
+                  <p className="text-xs text-[#68645F] leading-relaxed">
                     হোম স্ক্রিনে যুক্ত করলে যেকোনো সময় দ্রুত নতুন জুতা, পাঞ্জাবি ও থ্রি পিসের সংগ্রহ দেখতে পারবেন।
                   </p>
                 </div>
@@ -2856,12 +2856,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setNotificationsOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-xl bg-white border border-[#DCE5DF] text-[#0F1F17] text-xs font-bold inline-flex items-center justify-center gap-2"
+                className="min-h-[44px] px-3.5 rounded-xl bg-white border border-[#E5E1DA] text-[#202020] text-xs font-bold inline-flex items-center justify-center gap-2"
               >
-                <Bell className="w-4 h-4 text-[#0D3B26]" />
+                <Bell className="w-4 h-4 text-[#202020]" />
                 <span>নোটিফিকেশন</span>
                 {unreadNotificationCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num leading-none">
                     {unreadNotificationCount}
                   </span>
                 )}
@@ -2886,25 +2886,25 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden"
+            className="w-full max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-[#E2E8E4] flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-[#E5E1DA] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-xs text-[#52665C]">
+                <div className="text-xs text-[#68645F]">
                   {activeSelectedProduct.category} ·{' '}
-                  <span className="font-mono-num font-semibold text-[#0D3B26]">
+                  <span className="font-mono-num font-semibold text-[#202020]">
                     {activeSelectedProduct.code}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-[#0F1F17] truncate">
+                <h3 className="text-base font-bold text-[#202020] truncate">
                   {activeSelectedProduct.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#52665C] hover:bg-[#F7F9F8] shrink-0"
+                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#68645F] hover:bg-[#F8F7F4] shrink-0"
                 aria-label="বন্ধ করুন"
               >
                 <X className="w-5 h-5" />
@@ -2918,24 +2918,24 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               />
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
-                  <div className="text-[#52665C]">সাইজ</div>
-                  <div className="font-bold text-[#0F1F17] mt-0.5">
+                <div className="p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                  <div className="text-[#68645F]">সাইজ</div>
+                  <div className="font-bold text-[#202020] mt-0.5">
                     {formatProductSizesPreview(activeSelectedProduct) || 'দোকানে জিজ্ঞাসা করুন'}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
-                  <div className="text-[#52665C]">রঙ (Color)</div>
-                  <div className="font-bold text-[#0F1F17] mt-0.5">
+                <div className="p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                  <div className="text-[#68645F]">রঙ (Color)</div>
+                  <div className="font-bold text-[#202020] mt-0.5">
                     {formatProductColorsPreview(activeSelectedProduct) || 'বিভিন্ন রঙ'}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs">
-                <span className="font-semibold text-[#52665C]">বিক্রয় মূল্য</span>
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] text-xs">
+                <span className="font-semibold text-[#68645F]">বিক্রয় মূল্য</span>
                 {hasFixedPrice(activeSelectedProduct) ? (
-                  <span className="font-mono-num text-base font-bold text-[#0D3B26] tabular-nums">
+                  <span className="font-mono-num text-base font-bold text-[#202020] tabular-nums">
                     {formatBDT(getSellingPrice(activeSelectedProduct)!)}
                   </span>
                 ) : (
@@ -2943,11 +2943,11 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4] text-xs">
-                <span className="font-semibold text-[#52665C]">স্টকের অবস্থা</span>
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA] text-xs">
+                <span className="font-semibold text-[#68645F]">স্টকের অবস্থা</span>
                 <span
                   className={`inline-flex items-center gap-1.5 font-bold ${
-                    activeSelectedProduct.inStock ? 'text-[#15803D]' : 'text-rose-700'
+                    activeSelectedProduct.inStock ? 'text-[#166534]' : 'text-rose-700'
                   }`}
                 >
                   {activeSelectedProduct.inStock ? (
@@ -2961,8 +2961,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
               {activeSelectedProduct.description && (
                 <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[#52665C]">বিবরণ</div>
-                  <p className="text-sm text-[#0F1F17] leading-relaxed">
+                  <div className="text-xs font-semibold text-[#68645F]">বিবরণ</div>
+                  <p className="text-sm text-[#202020] leading-relaxed">
                     {activeSelectedProduct.description}
                   </p>
                 </div>
@@ -2975,13 +2975,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   setSelectedProduct(null);
                   openOrderFlow(target);
                 }}
-                className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+                className="w-full min-h-[46px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
                 <span>{hasFixedPrice(activeSelectedProduct) ? 'অর্ডার করুন (Cash on Delivery)' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
               </button>
 
-              <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#166534] space-y-2.5">
                 <p className="leading-relaxed">
                   {hasFixedPrice(activeSelectedProduct)
                     ? <>এই পণ্য সম্পর্কে জানতে কোড <strong>{activeSelectedProduct.code}</strong> উল্লেখ করে সরাসরি কল বা WhatsApp-এ যোগাযোগ করুন।</>
@@ -3001,7 +3001,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             channel: 'call',
                           });
                         }}
-                        className="min-h-[42px] px-3 w-full rounded-xl bg-[#0D3B26] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#145335] transition whitespace-nowrap"
+                        className="min-h-[42px] px-3 w-full rounded-xl bg-[#202020] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#34312F] transition whitespace-nowrap"
                       >
                         <Phone className="w-4 h-4 shrink-0" />
                         <span>কল: {shopPhone}</span>
@@ -3021,7 +3021,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               channel: 'whatsapp',
                             });
                           }}
-                          className="min-h-[42px] px-3 w-full rounded-xl bg-[#16A34A] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#15803D] transition whitespace-nowrap"
+                          className="min-h-[42px] px-3 w-full rounded-xl bg-[#16A34A] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#166534] transition whitespace-nowrap"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0" />
                           <span>WhatsApp-এ যোগাযোগ</span>
@@ -3049,12 +3049,12 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           onClick={() => setContactProduct(null)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] overflow-hidden"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#0D3B26] text-white flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-[#202020] text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-[#F2D779]">
+                <div className="text-[11px] font-semibold text-[#F2A48E]">
                   সরাসরি যোগাযোগ · কল ও WhatsApp
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-white truncate">
@@ -3073,8 +3073,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
             <div className="p-5 space-y-4">
               {/* Compact Product Context */}
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FAFBFB] border border-[#E2E8E4]">
-                <div className="w-14 h-14 rounded-lg bg-[#F0F4F1] border border-[#DCE5DF] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                <div className="w-14 h-14 rounded-lg bg-[#F1EFEA] border border-[#E5E1DA] overflow-hidden flex items-center justify-center shrink-0">
                   {activeContactProduct.imageDataUrl && !failedImages[activeContactProduct.id] ? (
                     <img
                       src={activeContactProduct.imageDataUrl}
@@ -3083,17 +3083,17 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Footprints className="w-6 h-6 text-[#94A3B8]" />
+                    <Footprints className="w-6 h-6 text-[#89847D]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-[11px] text-[#52665C] truncate">
+                  <div className="text-[11px] text-[#68645F] truncate">
                     {activeContactProduct.category} ·{' '}
-                    <span className="font-mono-num font-bold text-[#0D3B26]">
+                    <span className="font-mono-num font-bold text-[#202020]">
                       {activeContactProduct.code}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-[#0F1F17] line-clamp-2 leading-snug">
+                  <div className="text-sm font-bold text-[#202020] line-clamp-2 leading-snug">
                     {activeContactProduct.name}
                   </div>
                 </div>
@@ -3102,24 +3102,24 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               {shopPhone ? (
                 <>
                   {/* Explicit Shop Phone Number Display */}
-                  <div className="p-3.5 rounded-xl bg-[#F4F8F5] border border-[#CBE0D3] flex items-center justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-[#F1EFEA] border border-[#D8D2C9] flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-[#52665C]">
+                      <div className="text-[11px] font-semibold text-[#68645F]">
                         দোকানের ফোন / WhatsApp নম্বর
                       </div>
-                      <div className="font-mono-num text-lg sm:text-xl font-bold text-[#0D3B26] tracking-wide tabular-nums">
+                      <div className="font-mono-num text-lg sm:text-xl font-bold text-[#202020] tracking-wide tabular-nums">
                         {shopPhone}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={handleCopyPhone}
-                      className="min-h-[38px] px-3 rounded-xl bg-white border border-[#CBE0D3] hover:border-[#0D3B26] text-xs font-bold text-[#0D3B26] inline-flex items-center gap-1.5 shrink-0 transition"
+                      className="min-h-[38px] px-3 rounded-xl bg-white border border-[#D8D2C9] hover:border-[#C84B31] text-xs font-bold text-[#202020] inline-flex items-center gap-1.5 shrink-0 transition"
                     >
                       {copiedPhone ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#15803D]" />
-                          <span className="text-[#15803D]">কপি হয়েছে</span>
+                          <Check className="w-3.5 h-3.5 text-[#166534]" />
+                          <span className="text-[#166534]">কপি হয়েছে</span>
                         </>
                       ) : (
                         <>
@@ -3139,7 +3139,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         setContactProduct(null);
                         openOrderFlow(target);
                       }}
-                      className="min-h-[46px] w-full px-4 rounded-xl bg-[#C9A227] hover:bg-[#d8b23b] text-[#082819] text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+                      className="min-h-[46px] w-full px-4 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
                     >
                       <ShoppingBag className="w-4 h-4 shrink-0" />
                       <span>{hasFixedPrice(activeContactProduct) ? 'অর্ডার করুন' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
@@ -3157,7 +3157,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             channel: 'call',
                           });
                         }}
-                        className="min-h-[46px] w-full px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+                        className="min-h-[46px] w-full px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
                       >
                         <Phone className="w-4 h-4 shrink-0" />
                         <span>সরাসরি কল করুন</span>
@@ -3178,7 +3178,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                               channel: 'whatsapp',
                             });
                           }}
-                          className="min-h-[46px] w-full px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+                          className="min-h-[46px] w-full px-4 rounded-xl bg-[#16A34A] hover:bg-[#166534] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0" />
                           <span>WhatsApp-এ যোগাযোগ করুন</span>
@@ -3187,7 +3187,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     })()}
                   </div>
 
-                  <p className="text-[11px] text-center text-[#52665C] leading-relaxed">
+                  <p className="text-[11px] text-center text-[#68645F] leading-relaxed">
                     WhatsApp বাটনে ক্লিক করলে এই পণ্যের নাম ও কোড (<strong>{activeContactProduct.code}</strong>) সহ মেসেজ স্বয়ংক্রিয়ভাবে প্রস্তুত হয়ে যাবে।
                   </p>
                 </>
@@ -3310,13 +3310,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md rounded-2xl bg-[#082819] text-white border border-[#42C995]/60 shadow-2xl px-4 py-3 flex items-center justify-between gap-3"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md rounded-2xl bg-[#202020] text-white border border-[#C84B31]/60 shadow-2xl px-4 py-3 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 className="w-5 h-5 text-[#42C995] shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-[#C84B31] shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-[#42C995]">{cartToast.message}</p>
-              <p className="text-[11px] text-[#DCE5DF] truncate">{cartToast.productName}</p>
+              <p className="text-xs font-extrabold text-[#C84B31]">{cartToast.message}</p>
+              <p className="text-[11px] text-[#E5E1DA] truncate">{cartToast.productName}</p>
             </div>
           </div>
           <button
@@ -3325,7 +3325,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
               setCartToast(null);
               switchTab('cart');
             }}
-            className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#C9A227] hover:bg-[#d6b036] text-[#082819] text-xs font-extrabold transition"
+            className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#C84B31] hover:bg-[#A93B26] text-white text-xs font-extrabold transition"
           >
             কার্ট দেখুন
           </button>
@@ -3381,7 +3381,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: হোম | সব পণ্য | অর্ডার | অফার | আমাদের সম্পর্কে) */}
       <nav
         aria-label="মোবাইল ন্যাভিগেশন"
-        className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DCE5DF] shadow-[0_-4px_20px_rgba(7,26,18,0.06)] pb-safe md:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E1DA] shadow-[0_-4px_20px_rgba(32,32,32,0.06)] pb-safe md:hidden"
       >
         <div className="grid grid-cols-5 h-16 items-stretch">
           {(
@@ -3411,31 +3411,35 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                 }}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition ${
-                  isActive ? 'text-[#0D3B26]' : 'text-[#5C7066] hover:text-[#0D3B26]'
+                  isActive ? 'text-[#C84B31]' : 'text-[#68645F] hover:text-[#202020]'
                 }`}
               >
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#16A34A]"
+                    className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-[#C84B31]"
                   />
                 )}
-                <Icon className={`w-[19px] h-[19px] shrink-0 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.9]'}`} />
+                <Icon
+                  className={`w-[19px] h-[19px] shrink-0 ${
+                    isActive ? 'text-[#C84B31] stroke-[2.5]' : 'text-[#89847D] stroke-[1.9]'
+                  }`}
+                />
                 {item.id === 'orders' && (awaitingConfirmationCount > 0 || activeTrackingCount > 0) && (
-                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#16A34A] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#C84B31] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
                     {awaitingConfirmationCount > 0
                       ? awaitingConfirmationCount > 9 ? '9+' : awaitingConfirmationCount
                       : activeTrackingCount > 9 ? '9+' : activeTrackingCount}
                   </span>
                 )}
                 {item.id === 'vouchers' && activeVoucherCount > 0 && (
-                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#16A34A] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                  <span className="absolute top-1.5 right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-[#C84B31] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
                     {activeVoucherCount > 9 ? '9+' : activeVoucherCount}
                   </span>
                 )}
                 <span
                   className={`text-[9.5px] leading-tight text-center truncate max-w-full ${
-                    isActive ? 'font-bold text-[#0D3B26]' : 'font-medium'
+                    isActive ? 'font-bold text-[#C84B31]' : 'font-medium text-[#68645F]'
                   }`}
                 >
                   {item.label}

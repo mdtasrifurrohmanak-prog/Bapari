@@ -116,24 +116,24 @@ const COLOR_PRESETS: Array<{
 }> = [
   {
     name: 'Classic Dark Green',
-    bgColor: '#071A12',
+    bgColor: '#171717',
     textColor: '#FFFFFF',
-    mutedTextColor: '#B8CEC3',
-    accentColor: '#42C995',
+    mutedTextColor: '#C5C0B9',
+    accentColor: '#C84B31',
   },
   {
     name: 'Deep Forest',
-    bgColor: '#0D3B26',
+    bgColor: '#202020',
     textColor: '#FFFFFF',
-    mutedTextColor: '#D1E4DA',
-    accentColor: '#F2D779',
+    mutedTextColor: '#D8D2C9',
+    accentColor: '#C84B31',
   },
   {
     name: 'Midnight Black',
-    bgColor: '#0E1311',
+    bgColor: '#171717',
     textColor: '#FFFFFF',
-    mutedTextColor: '#BCC7C2',
-    accentColor: '#42C995',
+    mutedTextColor: '#C5C0B9',
+    accentColor: '#C84B31',
   },
 ];
 
@@ -175,15 +175,15 @@ const SimplePolicyEditor: React.FC<SimplePolicyEditorProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-[#CBD5E1] overflow-hidden bg-white">
-      <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-[#F7F9F8] border-b border-[#DCE5DF] flex-wrap">
+    <div className="rounded-xl border border-[#D8D2C9] overflow-hidden bg-white">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-[#F8F7F4] border-b border-[#E5E1DA] flex-wrap">
         <div className="flex items-center gap-1 flex-wrap">
           <button
             type="button"
             onClick={() => applyFormat('h2')}
             disabled={previewMode}
             title="Heading"
-            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#0F1F17] hover:bg-white border border-transparent hover:border-[#DCE5DF] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#202020] hover:bg-white border border-transparent hover:border-[#E5E1DA] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <Heading2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Heading</span>
@@ -193,7 +193,7 @@ const SimplePolicyEditor: React.FC<SimplePolicyEditorProps> = ({
             onClick={() => applyFormat('h3')}
             disabled={previewMode}
             title="Sub-heading"
-            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#0F1F17] hover:bg-white border border-transparent hover:border-[#DCE5DF] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#202020] hover:bg-white border border-transparent hover:border-[#E5E1DA] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <Heading3 className="w-3.5 h-3.5" />
           </button>
@@ -202,7 +202,7 @@ const SimplePolicyEditor: React.FC<SimplePolicyEditorProps> = ({
             onClick={() => applyFormat('bold')}
             disabled={previewMode}
             title="Bold"
-            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#0F1F17] hover:bg-white border border-transparent hover:border-[#DCE5DF] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#202020] hover:bg-white border border-transparent hover:border-[#E5E1DA] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <Bold className="w-3.5 h-3.5" />
           </button>
@@ -211,7 +211,7 @@ const SimplePolicyEditor: React.FC<SimplePolicyEditorProps> = ({
             onClick={() => applyFormat('list')}
             disabled={previewMode}
             title="Bullet List"
-            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#0F1F17] hover:bg-white border border-transparent hover:border-[#DCE5DF] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-[#202020] hover:bg-white border border-transparent hover:border-[#E5E1DA] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <List className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">List</span>
@@ -223,8 +223,8 @@ const SimplePolicyEditor: React.FC<SimplePolicyEditorProps> = ({
           onClick={() => setPreviewMode((p) => !p)}
           className={`min-h-[30px] px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
             previewMode
-              ? 'bg-[#0D3B26] text-white'
-              : 'bg-white border border-[#DCE5DF] text-[#0D3B26] hover:bg-[#EEF4F0]'
+              ? 'bg-[#202020] text-white'
+              : 'bg-white border border-[#E5E1DA] text-[#202020] hover:bg-[#F1EFEA]'
           }`}
         >
           {previewMode ? 'Edit' : 'Preview'}
@@ -447,8 +447,8 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
   return (
     <div className="space-y-5">
       {/* Top Action Strip: Preview + Save Changes */}
-      <div className="bg-white rounded-2xl border border-[#DCE5DF] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="text-xs text-[#52665C] font-medium">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="text-xs text-[#68645F] font-medium">
           {dirty ? (
             <span className="font-bold text-amber-800">অসংরক্ষিত পরিবর্তন রয়েছে — Save করুন</span>
           ) : (
@@ -461,8 +461,8 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
             onClick={() => setShowPreview((p) => !p)}
             className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer whitespace-nowrap ${
               showPreview
-                ? 'bg-[#0F1F17] text-white border-[#0F1F17]'
-                : 'bg-white text-[#0F1F17] border-[#DCE5DF] hover:border-[#0D3B26]'
+                ? 'bg-[#202020] text-white border-[#202020]'
+                : 'bg-white text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]'
             }`}
           >
             {showPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -473,7 +473,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               type="button"
               onClick={handleReset}
               disabled={saving}
-              className="min-h-[38px] px-3 rounded-xl border border-[#DCE5DF] bg-white text-xs font-bold text-[#52665C] hover:text-[#0F1F17] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3 rounded-xl border border-[#E5E1DA] bg-white text-xs font-bold text-[#68645F] hover:text-[#202020] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>রিসেট</span>
@@ -483,7 +483,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-[38px] px-4 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
+            className="min-h-[38px] px-4 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'সেভ হচ্ছে...' : 'Save Changes'}</span>
@@ -498,7 +498,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
       )}
 
       {message && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#166534] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{message}</span>
         </div>
@@ -507,7 +507,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
       {/* Live Preview Drawer */}
       {showPreview && (
         <div className="space-y-2 animate-settings-in">
-          <div className="text-xs font-bold text-[#52665C]">
+          <div className="text-xs font-bold text-[#68645F]">
             লাইভ Footer প্রিভিউ (সেভ করার আগেও পরিবর্তন এখানে দেখাবে)
           </div>
           <WebsiteFooter
@@ -529,16 +529,16 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                 key={card.id}
                 type="button"
                 onClick={() => setActiveSection(card.id)}
-                className="group h-full w-full text-left bg-white rounded-2xl border border-[#DCE5DF] p-4 flex flex-col justify-between gap-3.5 hover:border-[#0D3B26] hover:shadow-sm transition duration-200 cursor-pointer"
+                className="group h-full w-full text-left bg-white rounded-2xl border border-[#E5E1DA] p-4 flex flex-col justify-between gap-3.5 hover:border-[#C84B31] hover:shadow-sm transition duration-200 cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#EEF4F0] text-[#0D3B26] flex items-center justify-center transition-colors group-hover:bg-[#0D3B26] group-hover:text-white">
+                <div className="w-10 h-10 rounded-xl bg-[#F1EFEA] text-[#202020] flex items-center justify-center transition-colors group-hover:bg-[#A93B26] group-hover:text-white">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-[13px] sm:text-sm font-bold text-[#0F1F17] leading-snug">
+                  <h3 className="text-[13px] sm:text-sm font-bold text-[#202020] leading-snug">
                     {card.title}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-[#52665C] leading-snug">
+                  <p className="text-[11px] sm:text-xs text-[#68645F] leading-snug">
                     {card.description}
                   </p>
                 </div>
@@ -548,30 +548,30 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
         </div>
       ) : (
         <div key={activeSection} className="space-y-4 animate-settings-in">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE5DF]">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E1DA]">
             <button
               type="button"
               onClick={() => {
                 setActiveSection(null);
                 setConfirmDeleteKey(null);
               }}
-              className="min-h-[38px] px-3 rounded-xl bg-white border border-[#DCE5DF] text-xs font-bold text-[#0F1F17] hover:border-[#0D3B26] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3 rounded-xl bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] hover:border-[#C84B31] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Footer Menu-তে ফিরুন</span>
             </button>
-            <div className="text-sm font-bold text-[#0F1F17] truncate">
+            <div className="text-sm font-bold text-[#202020] truncate">
               {activeCardMeta?.title}
             </div>
           </div>
 
           {/* 1. Shop Information */}
           {activeSection === 'shop' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-5">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F1F17]">Shop Information সেকশন</h3>
-                  <p className="text-xs text-[#52665C]">Footer-এর শুরুতে লোগো, নাম ও বিবরণ</p>
+                  <h3 className="text-sm font-bold text-[#202020]">Shop Information সেকশন</h3>
+                  <p className="text-xs text-[#68645F]">Footer-এর শুরুতে লোগো, নাম ও বিবরণ</p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer whitespace-nowrap">
                   <input
@@ -583,14 +583,14 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         shopInfo: { ...prev.shopInfo, visible: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.shopInfo.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7F9F8] flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="w-16 h-16 rounded-xl bg-white border border-[#DCE5DF] p-1.5 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="p-4 rounded-xl bg-[#F8F7F4] flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="w-16 h-16 rounded-xl bg-white border border-[#E5E1DA] p-1.5 flex items-center justify-center overflow-hidden shrink-0">
                   <img
                     src={draft.shopInfo.logoDataUrl || fallbackLogo}
                     alt="Footer logo preview"
@@ -598,9 +598,9 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                   />
                 </div>
                 <div className="space-y-2">
-                  <div className="text-xs font-bold text-[#0F1F17]">Footer লোগো</div>
+                  <div className="text-xs font-bold text-[#202020]">Footer লোগো</div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <label className="min-h-[38px] px-3.5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#145335] whitespace-nowrap">
+                    <label className="min-h-[38px] px-3.5 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#34312F] whitespace-nowrap">
                       <Upload className="w-3.5 h-3.5" />
                       <span>নতুন লোগো</span>
                       <input
@@ -619,7 +619,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             shopInfo: { ...prev.shopInfo, logoDataUrl: '' },
                           }))
                         }
-                        className="min-h-[38px] px-3 rounded-xl border border-[#DCE5DF] bg-white text-xs font-bold text-[#52665C] hover:text-rose-700 cursor-pointer whitespace-nowrap"
+                        className="min-h-[38px] px-3 rounded-xl border border-[#E5E1DA] bg-white text-xs font-bold text-[#68645F] hover:text-rose-700 cursor-pointer whitespace-nowrap"
                       >
                         দোকানের লোগো ব্যবহার করুন
                       </button>
@@ -639,7 +639,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         shopInfo: { ...prev.shopInfo, showLogo: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>Logo দেখান</span>
                 </label>
@@ -653,7 +653,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         shopInfo: { ...prev.shopInfo, showName: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>Business Name দেখান</span>
                 </label>
@@ -667,14 +667,14 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         shopInfo: { ...prev.shopInfo, showTagline: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>Tagline দেখান</span>
                 </label>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                <label className="block text-xs font-semibold text-[#68645F] mb-1">
                   Business Name
                 </label>
                 <input
@@ -687,12 +687,12 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       shopInfo: { ...prev.shopInfo, businessName: e.target.value },
                     }))
                   }
-                  className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm font-bold"
+                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3.5 text-sm font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                <label className="block text-xs font-semibold text-[#68645F] mb-1">
                   Description / Tagline (বাংলা বা ইংরেজি)
                 </label>
                 <textarea
@@ -705,7 +705,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       shopInfo: { ...prev.shopInfo, tagline: e.target.value },
                     }))
                   }
-                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-sm"
+                  className="w-full rounded-xl border border-[#D8D2C9] p-3 text-sm"
                 />
               </div>
             </div>
@@ -713,10 +713,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 2. Contact Information */}
           {activeSection === 'contacts' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                  <label className="block text-xs font-semibold text-[#68645F] mb-1">
                     সেকশন শিরোনাম
                   </label>
                   <input
@@ -729,7 +729,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         contactSection: { ...prev.contactSection, heading: e.target.value },
                       }))
                     }
-                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold"
+                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-bold"
                   />
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-5 whitespace-nowrap">
@@ -742,7 +742,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         contactSection: { ...prev.contactSection, visible: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.contactSection.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
@@ -755,7 +755,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       key={type}
                       type="button"
                       onClick={() => addContactItem(type)}
-                      className="min-h-[36px] px-3 rounded-xl bg-[#EEF4F0] hover:bg-[#0D3B26] text-[#0D3B26] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#F1EFEA] hover:bg-[#A93B26] text-[#202020] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{CONTACT_TYPE_LABELS[type]}</span>
@@ -765,7 +765,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               </div>
 
               {draft.contactSection.items.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#CBD5E1] p-6 text-center text-xs text-[#52665C]">
+                <div className="rounded-xl border border-dashed border-[#D8D2C9] p-6 text-center text-xs text-[#68645F]">
                   কোনো যোগাযোগ তথ্য যোগ করা হয়নি। উপরের বাটনে ক্লিক করে যোগ করুন।
                 </div>
               ) : (
@@ -788,11 +788,11 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             }))
                         )
                       }
-                      className="rounded-xl bg-[#F7F9F8] p-3.5 space-y-3"
+                      className="rounded-xl bg-[#F8F7F4] p-3.5 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5">
-                          <GripVertical className="w-4 h-4 text-[#8CA096] cursor-grab shrink-0" />
+                          <GripVertical className="w-4 h-4 text-[#89847D] cursor-grab shrink-0" />
                           <select
                             value={item.type}
                             onChange={(e) => {
@@ -807,7 +807,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                 },
                               }));
                             }}
-                            className="min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs font-bold"
+                            className="min-h-[34px] rounded-lg border border-[#D8D2C9] bg-white px-2 text-xs font-bold"
                           >
                             {(Object.keys(CONTACT_TYPE_LABELS) as FooterContactType[]).map((t) => (
                               <option key={t} value={t}>
@@ -831,7 +831,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                               }))
                             }
                             aria-label="উপরে নিন"
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronUp className="w-4 h-4" />
                           </button>
@@ -848,7 +848,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                               }))
                             }
                             aria-label="নিচে নিন"
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronDown className="w-4 h-4" />
                           </button>
@@ -868,7 +868,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             aria-label={item.visible ? 'লুকান' : 'দেখান'}
                             className={`w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
                               item.visible
-                                ? 'bg-white border-[#DCE5DF] text-[#0D3B26]'
+                                ? 'bg-white border-[#E5E1DA] text-[#202020]'
                                 : 'bg-amber-50 border-amber-200 text-amber-800'
                             }`}
                           >
@@ -923,7 +923,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                               },
                             }))
                           }
-                          className="min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold"
+                          className="min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs font-semibold"
                         />
                         <input
                           type="text"
@@ -947,7 +947,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                               },
                             }))
                           }
-                          className="min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs"
+                          className="min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs"
                         />
                       </div>
 
@@ -972,7 +972,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                               },
                             }))
                           }
-                          className="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs"
+                          className="w-full min-h-[38px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs"
                         />
                       )}
                     </div>
@@ -984,10 +984,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 3. Quick Links */}
           {activeSection === 'links' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                  <label className="block text-xs font-semibold text-[#68645F] mb-1">
                     সেকশন শিরোনাম
                   </label>
                   <input
@@ -1000,7 +1000,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         quickLinksSection: { ...prev.quickLinksSection, heading: e.target.value },
                       }))
                     }
-                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold"
+                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-bold"
                   />
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-5 whitespace-nowrap">
@@ -1016,7 +1016,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.quickLinksSection.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
@@ -1025,7 +1025,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               <button
                 type="button"
                 onClick={addQuickLink}
-                className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#34312F] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>নতুন Quick Link যোগ করুন</span>
@@ -1052,15 +1052,15 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             }))
                         )
                       }
-                      className="rounded-xl bg-[#F7F9F8] p-3.5 space-y-3"
+                      className="rounded-xl bg-[#F8F7F4] p-3.5 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <GripVertical className="w-4 h-4 text-[#8CA096] cursor-grab shrink-0" />
-                          <span className="text-sm font-bold text-[#0F1F17] truncate">
+                          <GripVertical className="w-4 h-4 text-[#89847D] cursor-grab shrink-0" />
+                          <span className="text-sm font-bold text-[#202020] truncate">
                             {link.title || 'Untitled Link'}
                           </span>
-                          <span className="text-[11px] text-[#52665C] shrink-0">
+                          <span className="text-[11px] text-[#68645F] shrink-0">
                             · {link.linkType === 'page' ? 'Page' : link.linkType === 'tab' ? 'App Tab' : 'URL'}
                           </span>
                         </div>
@@ -1081,7 +1081,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronUp className="w-4 h-4" />
                           </button>
@@ -1101,14 +1101,14 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronDown className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingLinkId(isEditing ? null : link.id)}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] cursor-pointer"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] cursor-pointer"
                           >
                             {isEditing ? 'বন্ধ' : 'Edit'}
                           </button>
@@ -1127,7 +1127,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             }
                             className={`w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
                               link.active
-                                ? 'bg-white border-[#DCE5DF] text-[#0D3B26]'
+                                ? 'bg-white border-[#E5E1DA] text-[#202020]'
                                 : 'bg-amber-50 border-amber-200 text-amber-800'
                             }`}
                           >
@@ -1165,10 +1165,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       </div>
 
                       {isEditing && (
-                        <div className="space-y-3 pt-2 border-t border-[#DCE5DF]">
+                        <div className="space-y-3 pt-2 border-t border-[#E5E1DA]">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                              <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                              <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
                                 Link Title
                               </label>
                               <input
@@ -1186,11 +1186,11 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                     },
                                   }))
                                 }
-                                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-bold"
+                                className="w-full min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs font-bold"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                              <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
                                 Link Type
                               </label>
                               <select
@@ -1214,7 +1214,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                     },
                                   }));
                                 }}
-                                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-bold"
+                                className="w-full min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs font-bold"
                               >
                                 <option value="page">নিজস্ব Page Content</option>
                                 <option value="url">External / Custom URL</option>
@@ -1237,7 +1237,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                   },
                                 }))
                               }
-                              className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold"
+                              className="w-full min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs font-semibold"
                             >
                               {APP_TAB_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1264,7 +1264,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                   },
                                 }))
                               }
-                              className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs"
+                              className="w-full min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs"
                             />
                           )}
 
@@ -1295,10 +1295,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 4. Policy Management */}
           {activeSection === 'policies' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                  <label className="block text-xs font-semibold text-[#68645F] mb-1">
                     সেকশন শিরোনাম
                   </label>
                   <input
@@ -1311,7 +1311,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         policySection: { ...prev.policySection, heading: e.target.value },
                       }))
                     }
-                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold"
+                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-bold"
                   />
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-5 whitespace-nowrap">
@@ -1324,7 +1324,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         policySection: { ...prev.policySection, visible: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.policySection.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
@@ -1333,7 +1333,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               <button
                 type="button"
                 onClick={addPolicy}
-                className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#145335] cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#34312F] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>নতুন Policy পেজ যোগ করুন</span>
@@ -1360,12 +1360,12 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             }))
                         )
                       }
-                      className="rounded-xl bg-[#F7F9F8] p-3.5 space-y-3"
+                      className="rounded-xl bg-[#F8F7F4] p-3.5 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <GripVertical className="w-4 h-4 text-[#8CA096] cursor-grab shrink-0" />
-                          <span className="text-sm font-bold text-[#0F1F17] truncate">
+                          <GripVertical className="w-4 h-4 text-[#89847D] cursor-grab shrink-0" />
+                          <span className="text-sm font-bold text-[#202020] truncate">
                             {policy.title || 'Untitled Policy'}
                           </span>
                         </div>
@@ -1382,7 +1382,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronUp className="w-4 h-4" />
                           </button>
@@ -1398,14 +1398,14 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                           >
                             <ChevronDown className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingPolicyId(isEditing ? null : policy.id)}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-white border border-[#DCE5DF] text-xs font-bold text-[#0D3B26] cursor-pointer"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-white border border-[#E5E1DA] text-xs font-bold text-[#202020] cursor-pointer"
                           >
                             {isEditing ? 'বন্ধ' : 'Edit'}
                           </button>
@@ -1424,7 +1424,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             }
                             className={`w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
                               policy.active
-                                ? 'bg-white border-[#DCE5DF] text-[#0D3B26]'
+                                ? 'bg-white border-[#E5E1DA] text-[#202020]'
                                 : 'bg-amber-50 border-amber-200 text-amber-800'
                             }`}
                           >
@@ -1466,9 +1466,9 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       </div>
 
                       {isEditing && (
-                        <div className="space-y-3 pt-2 border-t border-[#DCE5DF]">
+                        <div className="space-y-3 pt-2 border-t border-[#E5E1DA]">
                           <div>
-                            <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                            <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
                               Policy Title
                             </label>
                             <input
@@ -1489,11 +1489,11 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                                   },
                                 }));
                               }}
-                              className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-bold"
+                              className="w-full min-h-[40px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs font-bold"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-[#52665C] mb-1">
+                            <label className="block text-[11px] font-semibold text-[#68645F] mb-1">
                               Policy Content (বাংলা ও ইংরেজি — Heading, Bold, List সহ)
                             </label>
                             <SimplePolicyEditor
@@ -1522,10 +1522,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 5. Social Media Links */}
           {activeSection === 'social' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                  <label className="block text-xs font-semibold text-[#68645F] mb-1">
                     সেকশন শিরোনাম
                   </label>
                   <input
@@ -1538,7 +1538,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         socialSection: { ...prev.socialSection, heading: e.target.value },
                       }))
                     }
-                    className="w-full min-h-[40px] rounded-xl border border-[#CBD5E1] px-3 text-sm font-bold"
+                    className="w-full min-h-[40px] rounded-xl border border-[#D8D2C9] px-3 text-sm font-bold"
                   />
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-5 whitespace-nowrap">
@@ -1551,13 +1551,13 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         socialSection: { ...prev.socialSection, visible: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.socialSection.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
               </div>
 
-              <p className="text-xs text-[#52665C]">
+              <p className="text-xs text-[#68645F]">
                 যে Social Media-র লিংক খালি থাকবে বা Hide করা থাকবে, সেটি Footer-এ দেখাবে না।
               </p>
 
@@ -1580,10 +1580,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                           }))
                       )
                     }
-                    className="rounded-xl bg-[#F7F9F8] p-3 flex flex-col sm:flex-row sm:items-center gap-2.5"
+                    className="rounded-xl bg-[#F8F7F4] p-3 flex flex-col sm:flex-row sm:items-center gap-2.5"
                   >
                     <div className="flex items-center gap-2 shrink-0">
-                      <GripVertical className="w-4 h-4 text-[#8CA096] cursor-grab" />
+                      <GripVertical className="w-4 h-4 text-[#89847D] cursor-grab" />
                       <select
                         value={social.platform}
                         onChange={(e) => {
@@ -1600,7 +1600,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             },
                           }));
                         }}
-                        className="min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs font-bold"
+                        className="min-h-[38px] rounded-lg border border-[#D8D2C9] bg-white px-2 text-xs font-bold"
                       >
                         {(Object.keys(SOCIAL_PLATFORM_LABELS) as FooterSocialPlatform[]).map(
                           (pl) => (
@@ -1632,7 +1632,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                           },
                         }))
                       }
-                      className="flex-1 min-w-0 min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs"
+                      className="flex-1 min-w-0 min-h-[38px] rounded-lg border border-[#D8D2C9] bg-white px-3 text-xs"
                     />
 
                     <div className="flex items-center gap-1 shrink-0">
@@ -1648,7 +1648,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             },
                           }))
                         }
-                        className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                       >
                         <ChevronUp className="w-4 h-4" />
                       </button>
@@ -1664,7 +1664,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                             },
                           }))
                         }
-                        className="w-8 h-8 rounded-lg bg-white border border-[#DCE5DF] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-[#E5E1DA] flex items-center justify-center disabled:opacity-35 cursor-pointer"
                       >
                         <ChevronDown className="w-4 h-4" />
                       </button>
@@ -1683,7 +1683,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         }
                         className={`w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
                           social.visible
-                            ? 'bg-white border-[#DCE5DF] text-[#0D3B26]'
+                            ? 'bg-white border-[#E5E1DA] text-[#202020]'
                             : 'bg-amber-50 border-amber-200 text-amber-800'
                         }`}
                       >
@@ -1714,7 +1714,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               <button
                 type="button"
                 onClick={() => addSocialItem('custom')}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#EEF4F0] hover:bg-[#0D3B26] text-[#0D3B26] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#F1EFEA] hover:bg-[#A93B26] text-[#202020] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>আরও Social Link যোগ করুন</span>
@@ -1724,11 +1724,11 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 6. Copyright Settings */}
           {activeSection === 'copyright' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F1F17]">Copyright Section</h3>
-                  <p className="text-xs text-[#52665C]">
+                  <h3 className="text-sm font-bold text-[#202020]">Copyright Section</h3>
+                  <p className="text-xs text-[#68645F]">
                     Footer-এর একদম নিচের কপিরাইট বার্তা ও সাল
                   </p>
                 </div>
@@ -1742,14 +1742,14 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         copyright: { ...prev.copyright, visible: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>{draft.copyright.visible ? 'দৃশ্যমান' : 'লুকানো'}</span>
                 </label>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#52665C] mb-1">
+                <label className="block text-xs font-semibold text-[#68645F] mb-1">
                   Copyright Text ({'{year}'} লিখলে সাল অটো বসবে)
                 </label>
                 <input
@@ -1763,7 +1763,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                     }))
                   }
                   placeholder="© {year} BAPARI SHOP. All Rights Reserved."
-                  className="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm"
+                  className="w-full min-h-[44px] rounded-xl border border-[#D8D2C9] px-3.5 text-sm"
                 />
               </div>
 
@@ -1778,7 +1778,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         copyright: { ...prev.copyright, autoYear: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-[#0D3B26]"
+                    className="h-4 w-4 accent-[#202020]"
                   />
                   <span>Copyright Year অটোমেটিক আপডেট করুন</span>
                 </label>
@@ -1795,7 +1795,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       }))
                     }
                     placeholder="2026"
-                    className="w-28 min-h-[38px] rounded-xl border border-[#CBD5E1] px-3 text-xs font-mono-num"
+                    className="w-28 min-h-[38px] rounded-xl border border-[#D8D2C9] px-3 text-xs font-mono-num"
                   />
                 )}
               </div>
@@ -1804,9 +1804,9 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
 
           {/* 7. Footer Design Settings */}
           {activeSection === 'design' && (
-            <div className="bg-white rounded-2xl border border-[#DCE5DF] p-5 space-y-5">
+            <div className="bg-white rounded-2xl border border-[#E5E1DA] p-5 space-y-5">
               <div className="space-y-2">
-                <div className="text-xs font-bold text-[#0F1F17]">থিম প্রিসেট</div>
+                <div className="text-xs font-bold text-[#202020]">থিম প্রিসেট</div>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_PRESETS.map((preset) => (
                     <button
@@ -1824,7 +1824,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                           },
                         }))
                       }
-                      className="min-h-[38px] px-3 rounded-xl border border-[#DCE5DF] bg-white hover:border-[#0D3B26] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                      className="min-h-[38px] px-3 rounded-xl border border-[#E5E1DA] bg-white hover:border-[#C84B31] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
                     >
                       <span
                         className="w-4 h-4 rounded-full border border-black/15"
@@ -1846,10 +1846,10 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                   ] as const
                 ).map((field) => (
                   <div key={field.key} className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-[#52665C]">
+                    <label className="block text-[11px] font-semibold text-[#68645F]">
                       {field.label}
                     </label>
-                    <div className="flex items-center gap-2 p-1.5 rounded-xl border border-[#CBD5E1] bg-white">
+                    <div className="flex items-center gap-2 p-1.5 rounded-xl border border-[#D8D2C9] bg-white">
                       <input
                         type="color"
                         value={draft.design[field.key]}
@@ -1861,7 +1861,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                         }
                         className="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent"
                       />
-                      <span className="text-xs font-mono-num text-[#0F1F17]">
+                      <span className="text-xs font-mono-num text-[#202020]">
                         {draft.design[field.key]}
                       </span>
                     </div>
@@ -1870,7 +1870,7 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-bold text-[#0F1F17]">Layout Spacing</div>
+                <div className="text-xs font-bold text-[#202020]">Layout Spacing</div>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
@@ -1890,8 +1890,8 @@ export const AdminFooterSettingsManager: React.FC<AdminFooterSettingsManagerProp
                       }
                       className={`min-h-[38px] px-4 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         draft.design.layoutDensity === opt.value
-                          ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                          : 'bg-white text-[#0F1F17] border-[#DCE5DF] hover:border-[#0D3B26]'
+                          ? 'bg-[#202020] text-white border-[#C84B31]'
+                          : 'bg-white text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]'
                       }`}
                     >
                       {opt.label}

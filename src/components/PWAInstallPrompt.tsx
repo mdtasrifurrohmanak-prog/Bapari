@@ -15,8 +15,8 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
         onClick={install}
         className={
           variant === 'card'
-            ? 'w-full flex items-center justify-center gap-2.5 rounded-xl bg-[#0D3B26] px-4 py-3 text-sm font-semibold text-white hover:bg-[#145335] active:scale-[0.99] transition whitespace-nowrap'
-            : 'flex items-center gap-1.5 rounded-lg bg-[#C9A227] px-3 py-1.5 text-xs font-semibold text-[#082819] hover:bg-[#d8b23b] transition whitespace-nowrap shrink-0 min-h-[36px]'
+            ? 'w-full flex items-center justify-center gap-2.5 rounded-xl bg-[#202020] px-4 py-3 text-sm font-semibold text-white hover:bg-[#34312F] active:scale-[0.99] transition whitespace-nowrap'
+            : 'flex items-center gap-1.5 rounded-lg bg-[#C84B31] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A93B26] transition whitespace-nowrap shrink-0 min-h-[36px]'
         }
       >
         <Download className="w-4 h-4 shrink-0" />
@@ -39,8 +39,8 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
           onClick={() => setShowGuide(true)}
           className={
             variant === 'card'
-              ? 'w-full flex items-center justify-center gap-2 rounded-xl border border-[#0D3B26]/25 bg-[#0D3B26]/5 px-4 py-3 text-sm font-semibold text-[#0D3B26] hover:bg-[#0D3B26]/10 transition whitespace-nowrap'
-              : 'flex items-center gap-1.5 rounded-lg border border-[#C9A227]/60 bg-[#082819]/60 px-2.5 py-1.5 text-xs font-medium text-[#F5E199] hover:bg-[#082819] transition whitespace-nowrap shrink-0 min-h-[36px]'
+              ? 'w-full flex items-center justify-center gap-2 rounded-xl border border-[#C84B31]/25 bg-[#202020]/5 px-4 py-3 text-sm font-semibold text-[#202020] hover:bg-[#A93B26]/10 transition whitespace-nowrap'
+              : 'flex items-center gap-1.5 rounded-lg border border-[#C84B31]/60 bg-[#202020]/60 px-2.5 py-1.5 text-xs font-medium text-[#F2A48E] hover:bg-[#171717] transition whitespace-nowrap shrink-0 min-h-[36px]'
           }
         >
           <Smartphone className="w-3.5 h-3.5 shrink-0" />
@@ -49,24 +49,24 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
 
         {showGuide && (
           <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-[#E2E8E4]">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-[#E5E1DA]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-bold text-[#0F1F17]">
+                  <h3 className="text-lg font-bold text-[#202020]">
                     {isIOS
                       ? 'iPhone / iPad হোম স্ক্রিনে ইনস্টল করুন'
                       : isDesktopSafari
                       ? 'Mac Safari Dock-এ যুক্ত করুন'
                       : 'ডিভাইসে অ্যাপ হিসেবে ইনস্টল করুন'}
                   </h3>
-                  <p className="text-xs text-[#52665C] mt-0.5">
+                  <p className="text-xs text-[#68645F] mt-0.5">
                     স্বতন্ত্র অ্যাপের মতো ফুল-স্ক্রিন ও অফলাইন সাপোর্ট সহ ব্যবহার করুন
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowGuide(false)}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#52665C] hover:bg-[#F7F9F8]"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#68645F] hover:bg-[#F8F7F4]"
                   aria-label="বন্ধ করুন"
                 >
                   <X className="w-5 h-5" />
@@ -74,29 +74,29 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
               </div>
 
               {isIOS ? (
-                <ol className="mt-4 space-y-3 text-sm text-[#0F1F17]">
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <ol className="mt-4 space-y-3 text-sm text-[#202020]">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ১
                     </span>
                     <span>
                       <strong>Safari</strong> ব্রাউজারে নিচে (iPhone) বা উপরে ডানদিকে (iPad) থাকা{' '}
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#0D3B26]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#202020]">
                         <Share className="w-3.5 h-3.5" /> Share
                       </span>{' '}
                       আইকনে ট্যাপ করুন।
                     </span>
                   </li>
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ২
                     </span>
                     <span>
                       মেনু থেকে নিচে স্ক্রল করে <strong>“Add to Home Screen”</strong>-এ ট্যাপ করুন।
                     </span>
                   </li>
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ৩
                     </span>
                     <span>
@@ -105,9 +105,9 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
                   </li>
                 </ol>
               ) : isDesktopSafari ? (
-                <ol className="mt-4 space-y-3 text-sm text-[#0F1F17]">
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <ol className="mt-4 space-y-3 text-sm text-[#202020]">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ১
                     </span>
                     <span>
@@ -115,8 +115,8 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
                       <strong>Share</strong> বোতামে ক্লিক করুন।
                     </span>
                   </li>
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ২
                     </span>
                     <span>
@@ -125,17 +125,17 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
                   </li>
                 </ol>
               ) : (
-                <ol className="mt-4 space-y-3 text-sm text-[#0F1F17]">
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <ol className="mt-4 space-y-3 text-sm text-[#202020]">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ১
                     </span>
                     <span>
                       Android বা Desktop-এ <strong>Chrome / Microsoft Edge</strong> ব্রাউজার দিয়ে সাইটটি খুলুন।
                     </span>
                   </li>
-                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F7F9F8] border border-[#E2E8E4]">
-                    <span className="w-6 h-6 rounded-full bg-[#0D3B26] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <li className="flex items-start gap-3 p-3 rounded-xl bg-[#F8F7F4] border border-[#E5E1DA]">
+                    <span className="w-6 h-6 rounded-full bg-[#202020] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       ২
                     </span>
                     <span>
@@ -149,7 +149,7 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'card' }> = ({ v
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-xl bg-[#0D3B26] text-white text-sm font-semibold hover:bg-[#145335] transition"
+                className="mt-5 w-full min-h-[44px] rounded-xl bg-[#202020] text-white text-sm font-semibold hover:bg-[#34312F] transition"
               >
                 বুঝেছি
               </button>

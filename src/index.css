@@ -5,6 +5,54 @@
     --font-sans: "Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", "Kohinoor Bangla", "Bangla Sangam MN", system-ui, sans-serif;
     --font-display: "Abril Fatface", "Hind Siliguri", "Noto Sans Bengali", "Kohinoor Bangla", "Bangla Sangam MN", serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Primary Brand Colors — Porcelain, Black & Burnt Red */
+    --color-porcelain: #F8F7F4;
+    --color-black: #202020;
+    --color-deep-black: #171717;
+    --color-burnt-red: #C84B31;
+    --color-burnt-red-dark: #A93B26;
+    --color-burnt-red-soft: #F9EAE5;
+    --color-burnt-red-on-dark: #F2A48E;
+
+    /* Backgrounds & Surfaces */
+    --color-bg-main: #F8F7F4;
+    --color-bg-surface: #FFFFFF;
+    --color-bg-soft: #F1EFEA;
+    --color-bg-hover: #F4F1EC;
+    --color-bg-disabled: #EAE7E1;
+    --color-bg-dark: #202020;
+    --color-bg-dark-hover: #34312F;
+
+    /* Borders */
+    --color-border-primary: #E5E1DA;
+    --color-border-secondary: #D8D2C9;
+    --color-border-dark: #3B3937;
+    --color-border-accent: #C84B31;
+
+    /* Typography */
+    --color-text-heading: #202020;
+    --color-text-body: #292929;
+    --color-text-secondary: #68645F;
+    --color-text-muted: #89847D;
+    --color-text-placeholder: #99938B;
+    --color-text-on-dark: #FFFFFF;
+    --color-text-on-dark-soft: #D8D2C9;
+    --color-text-on-dark-muted: #C5C0B9;
+
+    /* Semantic Status Colors */
+    --color-success-text: #166534;
+    --color-success-bg: #ECFDF5;
+    --color-success-border: #A7F3D0;
+    --color-warning-text: #92400E;
+    --color-warning-bg: #FFFBEB;
+    --color-warning-border: #FDE68A;
+    --color-danger-text: #B42318;
+    --color-danger-bg: #FEF2F2;
+    --color-danger-border: #FECACA;
+    --color-info-text: #1D4ED8;
+    --color-info-bg: #EFF6FF;
+    --color-info-border: #BFDBFE;
   }
 
   html {
@@ -18,8 +66,8 @@
 
   body {
     overscroll-behavior-y: contain;
-    background-color: #F7F9F8;
-    color: #0F1F17;
+    background-color: var(--color-bg-main);
+    color: var(--color-text-body);
     overflow-x: clip;
     min-height: 100dvh;
   }

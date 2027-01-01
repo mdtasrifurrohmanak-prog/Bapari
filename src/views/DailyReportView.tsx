@@ -75,17 +75,17 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
   return (
     <div className="space-y-5">
       {/* Date Selector Bar */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F1F17]">দৈনিক বিক্রয় ও আদায় রিপোর্ট</h2>
-          <p className="text-xs text-[#52665C] mt-0.5">{formatBanglaDate(selectedDate)}</p>
+          <h2 className="text-lg font-bold text-[#202020]">দৈনিক বিক্রয় ও আদায় রিপোর্ট</h2>
+          <p className="text-xs text-[#68645F] mt-0.5">{formatBanglaDate(selectedDate)}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setSelectedDate((d) => addDaysToDateString(d, -1))}
-            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-[#CBD5E1] hover:bg-[#F7F9F8]"
+            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-[#D8D2C9] hover:bg-[#F8F7F4]"
             aria-label="আগের দিন"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -95,13 +95,13 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
             type="date"
             value={selectedDate}
             onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-            className="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#FAFBFB] px-3 text-sm font-semibold text-[#0F1F17]"
+            className="min-h-[42px] rounded-xl border border-[#D8D2C9] bg-[#F8F7F4] px-3 text-sm font-semibold text-[#202020]"
           />
 
           <button
             type="button"
             onClick={() => setSelectedDate((d) => addDaysToDateString(d, 1))}
-            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-[#CBD5E1] hover:bg-[#F7F9F8]"
+            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-[#D8D2C9] hover:bg-[#F8F7F4]"
             aria-label="পরের দিন"
           >
             <ChevronRight className="w-4 h-4" />
@@ -111,7 +111,7 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
             <button
               type="button"
               onClick={() => setSelectedDate(todayDhaka)}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#0D3B26] text-white text-xs font-bold"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#202020] text-white text-xs font-bold"
             >
               আজ
             </button>
@@ -121,51 +121,51 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">মোট ইনভয়েস বিক্রয়</div>
-          <div className="text-xl font-bold text-[#0D3B26] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">মোট ইনভয়েস বিক্রয়</div>
+          <div className="text-xl font-bold text-[#202020] mt-1 tabular-nums">
             {formatBDT(report.totalInvoicedSales)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">সক্রিয় চালান: {report.activeCount}টি</div>
+          <div className="text-[11px] text-[#68645F] mt-1">সক্রিয় চালান: {report.activeCount}টি</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">ঐ তারিখে মোট আদায়</div>
-          <div className="text-xl font-bold text-[#15803D] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">ঐ তারিখে মোট আদায়</div>
+          <div className="text-xl font-bold text-[#166534] mt-1 tabular-nums">
             {formatBDT(report.totalPaymentsReceived)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">পুরনো বকেয়া আদায়সহ</div>
+          <div className="text-[11px] text-[#68645F] mt-1">পুরনো বকেয়া আদায়সহ</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">ঐ তারিখের বিল থেকে বকেয়া</div>
-          <div className="text-xl font-bold text-[#B91C1C] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">ঐ তারিখের বিল থেকে বকেয়া</div>
+          <div className="text-xl font-bold text-[#B42318] mt-1 tabular-nums">
             {formatBDT(report.totalOutstandingFromDay)}
           </div>
-          <div className="text-[11px] text-[#52665C] mt-1">অপরিশোধিত অংশ</div>
+          <div className="text-[11px] text-[#68645F] mt-1">অপরিশোধিত অংশ</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">মোট ছাড় (ডিসকাউন্ট)</div>
-          <div className="text-lg font-bold text-[#B45309] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">মোট ছাড় (ডিসকাউন্ট)</div>
+          <div className="text-lg font-bold text-[#92400E] mt-1 tabular-nums">
             {formatBDT(report.totalDiscounts)}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4">
-          <div className="text-xs text-[#52665C]">বাতিলকৃত চালান (VOID)</div>
-          <div className="text-lg font-bold text-[#475569] mt-1 tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4">
+          <div className="text-xs text-[#68645F]">বাতিলকৃত চালান (VOID)</div>
+          <div className="text-lg font-bold text-[#68645F] mt-1 tabular-nums">
             {report.cancelledCount}টি
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8E4] p-4 col-span-2 lg:col-span-1">
-          <div className="text-xs font-semibold text-[#52665C] mb-1.5">মাধ্যম অনুযায়ী আদায়</div>
+        <div className="bg-white rounded-2xl border border-[#E5E1DA] p-4 col-span-2 lg:col-span-1">
+          <div className="text-xs font-semibold text-[#68645F] mb-1.5">মাধ্যম অনুযায়ী আদায়</div>
           <div className="space-y-1 text-xs">
             {PAYMENT_METHODS_LIST.map((m) => (
               <div key={m} className="flex justify-between">
-                <span className="text-[#52665C]">{PAYMENT_METHOD_META[m].shortLabel}</span>
-                <strong className="tabular-nums text-[#0F1F17]">{formatBDT(report.methodTotals[m])}</strong>
+                <span className="text-[#68645F]">{PAYMENT_METHOD_META[m].shortLabel}</span>
+                <strong className="tabular-nums text-[#202020]">{formatBDT(report.methodTotals[m])}</strong>
               </div>
             ))}
           </div>
@@ -173,13 +173,13 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
       </div>
 
       {/* Tabs: Invoices created on date vs Payments received on date */}
-      <div className="bg-white rounded-2xl border border-[#E2E8E4] overflow-hidden">
-        <div className="p-2 border-b border-[#E2E8E4] flex gap-1.5 bg-[#FAFBFB]">
+      <div className="bg-white rounded-2xl border border-[#E5E1DA] overflow-hidden">
+        <div className="p-2 border-b border-[#E5E1DA] flex gap-1.5 bg-[#F8F7F4]">
           <button
             type="button"
             onClick={() => setActiveTab('invoices')}
             className={`flex-1 min-h-[40px] rounded-xl text-xs font-bold transition ${
-              activeTab === 'invoices' ? 'bg-[#0D3B26] text-white' : 'text-[#52665C]'
+              activeTab === 'invoices' ? 'bg-[#202020] text-white' : 'text-[#68645F]'
             }`}
           >
             ঐ তারিখের ইনভয়েস ({report.dayAllInvoices.length})
@@ -188,7 +188,7 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
             type="button"
             onClick={() => setActiveTab('collections')}
             className={`flex-1 min-h-[40px] rounded-xl text-xs font-bold transition ${
-              activeTab === 'collections' ? 'bg-[#0D3B26] text-white' : 'text-[#52665C]'
+              activeTab === 'collections' ? 'bg-[#202020] text-white' : 'text-[#68645F]'
             }`}
           >
             ঐ তারিখের পেমেন্ট আদায় ({report.collectionsOnDate.length})
@@ -197,22 +197,22 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
 
         {activeTab === 'invoices' ? (
           report.dayAllInvoices.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#52665C]">
+            <div className="p-8 text-center text-sm text-[#68645F]">
               এই তারিখে কোনো ইনভয়েস তৈরি হয়নি।
             </div>
           ) : (
-            <div className="divide-y divide-[#F1F5F3]">
+            <div className="divide-y divide-[#F1EFEA]">
               {report.dayAllInvoices.map((inv) => (
                 <button
                   key={inv.id}
                   type="button"
                   onClick={() => onSelectInvoice(inv)}
-                  className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[#F7F9F8] flex items-center justify-between gap-3"
+                  className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[#F8F7F4] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#0F1F17] truncate">{inv.customerName}</div>
-                    <div className="text-xs text-[#52665C] mt-0.5">
-                      <span className="font-mono-num font-semibold text-[#0D3B26]">{inv.invoiceNumber}</span>
+                    <div className="text-sm font-bold text-[#202020] truncate">{inv.customerName}</div>
+                    <div className="text-xs text-[#68645F] mt-0.5">
+                      <span className="font-mono-num font-semibold text-[#202020]">{inv.invoiceNumber}</span>
                       {' · '}
                       <span>
                         {inv.status === 'paid'
@@ -237,7 +237,7 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
                       <div className="text-[11px] font-semibold text-slate-500">বাতিল (VOID)</div>
                     ) : (
                       inv.dueAmount > 0 && (
-                        <div className="text-[11px] font-semibold text-[#B91C1C] tabular-nums">
+                        <div className="text-[11px] font-semibold text-[#B42318] tabular-nums">
                           বাকি {formatBDT(inv.dueAmount)}
                         </div>
                       )
@@ -248,28 +248,28 @@ export const DailyReportView: React.FC<DailyReportViewProps> = ({ invoices, onSe
             </div>
           )
         ) : report.collectionsOnDate.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#52665C]">
+          <div className="p-8 text-center text-sm text-[#68645F]">
             এই তারিখে কোনো পেমেন্ট জমা হয়নি।
           </div>
         ) : (
-          <div className="divide-y divide-[#F1F5F3]">
+          <div className="divide-y divide-[#F1EFEA]">
             {report.collectionsOnDate.map((c) => (
               <button
                 key={c.paymentId}
                 type="button"
                 onClick={() => onSelectInvoice(c.invoice)}
-                className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[#F7F9F8] flex items-center justify-between gap-3"
+                className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[#F8F7F4] flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#0F1F17] truncate">{c.invoice.customerName}</div>
-                  <div className="text-xs text-[#52665C] mt-0.5">
-                    <span className="font-mono-num font-semibold text-[#0D3B26]">{c.invoice.invoiceNumber}</span>
+                  <div className="text-sm font-bold text-[#202020] truncate">{c.invoice.customerName}</div>
+                  <div className="text-xs text-[#68645F] mt-0.5">
+                    <span className="font-mono-num font-semibold text-[#202020]">{c.invoice.invoiceNumber}</span>
                     {' · '}
                     <span>{PAYMENT_METHOD_META[c.method].labelBn}</span>
                     {c.reference && ` · ${c.reference}`}
                   </div>
                 </div>
-                <div className="text-sm font-bold text-[#15803D] tabular-nums shrink-0">
+                <div className="text-sm font-bold text-[#166534] tabular-nums shrink-0">
                   +{formatBDT(c.amount)}
                 </div>
               </button>

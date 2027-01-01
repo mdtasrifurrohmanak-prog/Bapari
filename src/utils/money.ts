@@ -9,7 +9,7 @@ export const PAYMENT_METHOD_META: Record<
     labelBn: 'ক্যাশ (Delivery Man / নগদ)',
     shortLabel: 'ক্যাশ',
     badgeBg: '#ECFDF5',
-    badgeText: '#065F46',
+    badgeText: '#166534',
   },
   bkash: {
     id: 'bkash',
@@ -43,8 +43,8 @@ export const PAYMENT_METHOD_META: Record<
     id: 'other',
     labelBn: 'অন্যান্য (Other)',
     shortLabel: 'অন্যান্য',
-    badgeBg: '#F1F5F9',
-    badgeText: '#334155',
+    badgeBg: '#F1EFEA',
+    badgeText: '#292929',
   },
 };
 

@@ -95,7 +95,7 @@ export const WelcomePopupModal: React.FC<WelcomePopupModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="পপআপ বন্ধ করুন"
-          className="absolute -top-3 -right-3 sm:-top-3.5 sm:-right-3.5 z-20 w-10 h-10 rounded-full bg-white text-[#0F1F17] border border-[#DCE5DF] shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:bg-[#0D3B26] hover:text-white active:scale-95 transition flex items-center justify-center cursor-pointer"
+          className="absolute -top-3 -right-3 sm:-top-3.5 sm:-right-3.5 z-20 w-10 h-10 rounded-full bg-white text-[#202020] border border-[#E5E1DA] shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:bg-[#A93B26] hover:text-white active:scale-95 transition flex items-center justify-center cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -109,7 +109,7 @@ export const WelcomePopupModal: React.FC<WelcomePopupModalProps> = ({
               rel="noopener noreferrer"
               onClick={() => onClose()}
               aria-label={altLabel}
-              className="block cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C9A227]"
+              className="block cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C84B31]"
             >
               {imageElement}
             </a>
@@ -121,7 +121,7 @@ export const WelcomePopupModal: React.FC<WelcomePopupModalProps> = ({
                 onNavigateInternal(action);
               }}
               aria-label={altLabel}
-              className={`block p-0 border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-[#C9A227] ${
+              className={`block p-0 border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-[#C84B31] ${
                 previewMode ? 'cursor-default' : 'cursor-pointer'
               }`}
             >

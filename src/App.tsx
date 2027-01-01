@@ -1470,8 +1470,8 @@ function AppShell() {
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-[#0D3B26] text-white flex flex-col items-center justify-center p-6">
-        <div className="w-20 h-20 rounded-2xl bg-white p-2 border-2 border-[#C9A227] shadow-md flex items-center justify-center">
+      <div className="min-h-dvh bg-[#202020] text-white flex flex-col items-center justify-center p-6">
+        <div className="w-20 h-20 rounded-2xl bg-white p-2 border-2 border-[#C84B31] shadow-md flex items-center justify-center">
           <img
             src="/assets/aistudio/AK.BD_b07fe4ff.png"
             alt={settings.shopName}
@@ -1479,7 +1479,7 @@ function AppShell() {
           />
         </div>
         <h1 className="font-display text-lg font-bold tracking-wider mt-4">{settings.shopName}</h1>
-        <p className="text-xs text-[#B8D4C5] mt-1">সিস্টেম লোড হচ্ছে...</p>
+        <p className="text-xs text-[#C5C0B9] mt-1">সিস্টেম লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -1557,9 +1557,9 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F7F9F8] text-[#0F1F17] flex flex-col lg:flex-row">
+    <div className="min-h-dvh bg-[#F8F7F4] text-[#202020] flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar */}
-      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#082819] text-white border-r border-[#145335]">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#202020] text-white border-r border-[#3B3937]">
         <div className="px-5 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
             {settings.logoDataUrl ? (
@@ -1572,14 +1572,14 @@ function AppShell() {
               <img
                 src="/assets/aistudio/AK.BD_b07fe4ff.png"
                 alt={settings.shopName}
-                className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[#C9A227]/60 shrink-0"
+                className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[#C84B31]/60 shrink-0"
               />
             )}
             <div className="min-w-0">
               <div className="font-display text-sm font-bold tracking-wide truncate text-white">
                 {settings.shopName}
               </div>
-              <div className="text-[10px] tracking-wider text-[#E5C158] truncate">
+              <div className="text-[10px] tracking-wider text-[#F2A48E] truncate">
                 {settings.shopSubtitle}
               </div>
             </div>
@@ -1597,16 +1597,20 @@ function AppShell() {
                 onClick={() => navigateTo(item.id)}
                 className={`w-full min-h-[42px] px-3.5 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
                   active
-                    ? 'bg-[#0D3B26] text-[#F2D779] border border-[#C9A227]/35'
-                    : 'text-[#C8DDD2] hover:bg-white/5 hover:text-white'
+                    ? 'bg-[#C84B31] text-white shadow-xs'
+                    : 'text-[#D8D2C9] hover:bg-[#34312F] hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#C5C0B9]'}`} />
                   <span className="whitespace-nowrap">{item.label}</span>
                 </span>
                 {item.id === 'orders' && (pendingOrderRequestCount > 0 || stockShortageOrderCount > 0) && (
-                  <span className="text-[11px] font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-[#C9A227] text-[#082819] leading-none">
+                  <span
+                    className={`text-[11px] font-mono-num font-bold px-1.5 py-0.5 rounded-md leading-none ${
+                      active ? 'bg-white text-[#C84B31]' : 'bg-[#C84B31] text-white'
+                    }`}
+                  >
                     {pendingOrderRequestCount + stockShortageOrderCount}
                   </span>
                 )}
@@ -1621,18 +1625,18 @@ function AppShell() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10 space-y-2.5">
+        <div className="p-4 border-t border-[#3B3937] space-y-2.5">
           <button
             type="button"
             onClick={() => setAdminNotificationsOpen(true)}
             className="w-full min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center justify-between gap-2 transition"
           >
             <span className="flex items-center gap-2">
-              <Bell className="w-3.5 h-3.5 text-[#F2D779]" />
+              <Bell className="w-3.5 h-3.5 text-[#F2A48E]" />
               <span>নোটিফিকেশন</span>
             </span>
             {unreadAdminNotificationCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num leading-none">
+              <span className="px-1.5 py-0.5 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num leading-none">
                 {unreadAdminNotificationCount > 99 ? '99+' : unreadAdminNotificationCount}
               </span>
             )}
@@ -1648,10 +1652,10 @@ function AppShell() {
               <span>অ্যাপ লক করুন</span>
             </button>
           )}
-          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#C8DDD2]">
+          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#D8D2C9]">
             <div className="min-w-0">
               <div className="font-bold truncate text-white">{actor.displayName}</div>
-              <div className="text-[10px] text-[#E5C158] font-bold">
+              <div className="text-[10px] text-[#F2A48E] font-bold">
                 {actor.role === 'owner' ? 'OWNER / ADMIN' : 'STAFF POS'}
               </div>
             </div>
@@ -1672,33 +1676,33 @@ function AppShell() {
       <div className="flex-1 lg:pl-64 flex flex-col min-h-dvh min-w-0 overflow-x-clip">
         <OfflineIndicator />
 
-        {/* Sticky Compact Mobile/Tablet Header */}
-        <header className="no-print sticky top-0 z-30 bg-[#0D3B26] text-white pt-safe border-b border-[#145335] lg:hidden">
+        {/* Sticky Compact Mobile/Tablet Admin Header (Crisp White Surface) */}
+        <header className="no-print sticky top-0 z-30 bg-white text-[#202020] pt-safe border-b border-[#E5E1DA] lg:hidden">
           <div className="h-14 px-4 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
               className="min-w-0 text-left"
             >
-              <div className="font-display text-sm font-bold tracking-wide text-white truncate">
+              <div className="font-display text-sm font-bold tracking-wide text-[#202020] truncate">
                 {settings.shopName}
               </div>
-              <div className="text-[10px] text-[#E5C158] truncate">
+              <div className="text-[10px] text-[#68645F] truncate">
                 {actor.displayName} ({actor.role === 'owner' ? 'মালিক' : 'স্টাফ'})
               </div>
             </button>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <AdminLanguageSelector variant="compact" />
+              <AdminLanguageSelector variant="light" />
               <button
                 type="button"
                 onClick={() => setAdminNotificationsOpen(true)}
                 aria-label="নোটিফিকেশন"
-                className="relative min-h-[38px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+                className="relative min-h-[36px] min-w-[36px] rounded-lg bg-[#F8F7F4] border border-[#E5E1DA] hover:bg-[#F4F1EC] flex items-center justify-center text-[#202020]"
               >
                 <Bell className="w-4 h-4" />
                 {unreadAdminNotificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-[#0D3B26]">
+                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C84B31] text-white text-[10px] font-bold font-mono-num flex items-center justify-center leading-none border border-white">
                     {unreadAdminNotificationCount > 99 ? '99+' : unreadAdminNotificationCount}
                   </span>
                 )}
@@ -1708,7 +1712,7 @@ function AppShell() {
                 <button
                   type="button"
                   onClick={() => setIsLocked(true)}
-                  className="min-h-[38px] min-w-[38px] rounded-lg bg-white/10 flex items-center justify-center text-white"
+                  className="min-h-[36px] min-w-[36px] rounded-lg bg-[#F8F7F4] border border-[#E5E1DA] hover:bg-[#F4F1EC] flex items-center justify-center text-[#202020]"
                   aria-label="লক করুন"
                 >
                   <Lock className="w-4 h-4" />
@@ -1735,7 +1739,7 @@ function AppShell() {
                 type="button"
                 onClick={handleRunLocalMigration}
                 disabled={migrating}
-                className="min-h-[40px] px-4 rounded-xl bg-[#0D3B26] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#145335] whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 rounded-xl bg-[#202020] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#34312F] whitespace-nowrap shrink-0"
               >
                 <CloudUpload className="w-4 h-4" />
                 <span>{migrating ? 'আপলোড হচ্ছে...' : 'ক্লাউডে সিঙ্ক করুন'}</span>
@@ -1744,7 +1748,7 @@ function AppShell() {
           )}
 
           {migrationNotice && (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#065F46] flex items-center gap-2">
+            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{migrationNotice}</span>
             </div>
@@ -2006,7 +2010,7 @@ function AppShell() {
         </main>
 
         {/* Mobile Fixed Bottom Navigation (5 Thumb-Friendly Tabs) */}
-        <nav className="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8E4] pb-safe lg:hidden">
+        <nav className="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E1DA] pb-safe lg:hidden">
           <div className="grid grid-cols-5 h-16 items-center">
             {[
               { id: 'dashboard' as AppSection, label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
@@ -2022,12 +2026,12 @@ function AppShell() {
                   type="button"
                   onClick={() => navigateTo(tab.id)}
                   className={`relative h-full flex flex-col items-center justify-center gap-0.5 transition ${
-                    active ? 'text-[#0D3B26]' : 'text-[#52665C]'
+                    active ? 'text-[#202020]' : 'text-[#68645F]'
                   }`}
                 >
                   <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : ''}`} />
                   {tab.id === 'orders' && pendingOrderRequestCount > 0 && (
-                    <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C9A227] text-[#082819] text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
+                    <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C84B31] text-white text-[9px] font-bold font-mono-num flex items-center justify-center leading-none">
                       {pendingOrderRequestCount > 9 ? '9+' : pendingOrderRequestCount}
                     </span>
                   )}
@@ -2044,8 +2048,8 @@ function AppShell() {
               className={`h-full flex flex-col items-center justify-center gap-0.5 transition ${
                 mobileMenuOpen ||
                 ['invoices', 'due-collection', 'profit-ledger', 'daily-report', 'monthly-report', 'customers', 'staff-management', 'settings', 'backup', 'purchases'].includes(activeSection)
-                  ? 'text-[#0D3B26]'
-                  : 'text-[#52665C]'
+                  ? 'text-[#202020]'
+                  : 'text-[#68645F]'
               }`}
             >
               <Menu className="w-5 h-5" />
@@ -2058,19 +2062,19 @@ function AppShell() {
       {/* Mobile More Menu Bottom Sheet */}
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-40 flex items-end bg-black/50 backdrop-blur-xs lg:hidden">
-          <div className="w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl border-t border-[#E2E8E4] max-h-[85dvh] overflow-y-auto pb-safe space-y-4">
-            <div className="w-10 h-1.5 bg-[#CBD5E1] rounded-full mx-auto" />
+          <div className="w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl border-t border-[#E5E1DA] max-h-[85dvh] overflow-y-auto pb-safe space-y-4">
+            <div className="w-10 h-1.5 bg-[#D8D2C9] rounded-full mx-auto" />
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0F1F17]">{settings.shopName}</h3>
-                <p className="text-xs text-[#52665C]">
+                <h3 className="text-base font-bold text-[#202020]">{settings.shopName}</h3>
+                <p className="text-xs text-[#68645F]">
                   {actor.displayName} · {actor.role === 'owner' ? 'মালিক (Owner)' : 'স্টাফ POS'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#52665C] hover:bg-[#F7F9F8]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#68645F] hover:bg-[#F8F7F4]"
                 aria-label="মেনু বন্ধ করুন"
               >
                 <X className="w-5 h-5" />
@@ -2088,11 +2092,11 @@ function AppShell() {
                     onClick={() => navigateTo(item.id)}
                     className={`min-h-[54px] p-3 rounded-2xl border text-left flex items-center gap-2.5 transition ${
                       active
-                        ? 'bg-[#0D3B26] text-white border-[#0D3B26]'
-                        : 'bg-[#F7F9F8] text-[#0F1F17] border-[#E2E8E4] hover:border-[#0D3B26]/40'
+                        ? 'bg-[#202020] text-white border-[#C84B31]'
+                        : 'bg-[#F8F7F4] text-[#202020] border-[#E5E1DA] hover:border-[#C84B31]/40'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#E5C158]' : 'text-[#0D3B26]'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#F2A48E]' : 'text-[#202020]'}`} />
                     <span className="text-xs font-bold leading-tight">{item.label}</span>
                   </button>
                 );

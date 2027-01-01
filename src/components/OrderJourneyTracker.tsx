@@ -132,49 +132,49 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
   return (
     <section
       aria-label={`Order Journey — ${orderId}`}
-      className="relative overflow-hidden rounded-2xl bg-[#071A12] border border-[#1B4232] p-4 sm:p-5 text-white shadow-[0_10px_28px_rgba(7,26,18,0.22)]"
+      className="relative overflow-hidden rounded-2xl bg-[#171717] border border-[#3B3937] p-4 sm:p-5 text-white shadow-[0_10px_28px_rgba(32,32,32,0.22)]"
     >
       {/* Subtle ambient top-right emerald light (non-intrusive depth) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#42C995]/10 blur-3xl"
+        className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#C84B31]/10 blur-3xl"
       />
 
       {/* Header */}
-      <div className="relative flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-[#183528]">
+      <div className="relative flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-[#3B3937]">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h4 className="font-sans text-sm sm:text-base font-bold tracking-[0.01em] text-white">
               Order Journey
             </h4>
-            <span aria-hidden="true" className="text-[#42C995]/60 font-semibold">
+            <span aria-hidden="true" className="text-[#C84B31]/60 font-semibold">
               —
             </span>
-            <span className="font-mono-num text-xs sm:text-sm font-semibold text-[#A8E6CB]">
+            <span className="font-mono-num text-xs sm:text-sm font-semibold text-[#F9EAE5]">
               {orderId}
             </span>
           </div>
           {updatedAtLabel && (
-            <p className="text-[11px] text-[#84BDA3] tabular-nums">
+            <p className="text-[11px] text-[#D8D2C9] tabular-nums">
               Updated {updatedAtLabel}
             </p>
           )}
           {isInteractive && (
-            <p className="text-[11px] text-[#7EDCB4] pt-0.5">
+            <p className="text-[11px] text-[#F2A48E] pt-0.5">
               অর্ডার স্ট্যাটাস পরিবর্তন করতে যেকোনো ধাপে ক্লিক করুন
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C8F0DF] whitespace-nowrap shrink-0 pt-0.5">
-          <span className="text-[#84BDA3] font-normal">Status:</span>
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D8D2C9] whitespace-nowrap shrink-0 pt-0.5">
+          <span className="text-[#D8D2C9] font-normal">Status:</span>
           <span className="text-white tracking-[0.01em]">{statusLabel}</span>
           {activeIndex >= 0 && (
             <>
-              <span aria-hidden="true" className="text-[#42C995]/50">
+              <span aria-hidden="true" className="text-[#C84B31]/50">
                 ·
               </span>
-              <span className="font-mono-num text-[#7EDCB4]">
+              <span className="font-mono-num text-[#F2A48E]">
                 {activeIndex + 1}/{JOURNEY_STAGES.length}
               </span>
             </>
@@ -188,11 +188,11 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
           {/* Connector track spanning center of node 1 to center of node 5 */}
           <div
             aria-hidden="true"
-            className="absolute top-[22px] left-[10%] right-[10%] h-[3px] rounded-full bg-[#183528]"
+            className="absolute top-[22px] left-[10%] right-[10%] h-[3px] rounded-full bg-[#34312F]"
           />
           <div
             aria-hidden="true"
-            className="absolute top-[22px] left-[10%] right-[10%] h-[3px] rounded-full origin-left bg-gradient-to-r from-[#176B50] via-[#42C995] to-[#42C995] transition-transform duration-700 ease-out motion-reduce:transition-none"
+            className="absolute top-[22px] left-[10%] right-[10%] h-[3px] rounded-full origin-left bg-gradient-to-r from-[#C84B31] via-[#C84B31] to-[#C84B31] transition-transform duration-700 ease-out motion-reduce:transition-none"
             style={{ transform: `scaleX(${progressRatio})` }}
           />
 
@@ -210,11 +210,11 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     <div
                       className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-all duration-500 ease-out motion-reduce:transition-none ${
                         isActive
-                          ? 'bg-[#176B50] border-[#42C995] text-white shadow-[0_0_22px_rgba(66,201,149,0.38)] ring-2 ring-[#42C995]/20 scale-105'
+                          ? 'bg-[#C84B31] border-[#C84B31] text-white shadow-[0_0_22px_rgba(200,75,49,0.38)] ring-2 ring-[#C84B31]/20 scale-105'
                           : isCompleted
-                            ? 'bg-[#183528] border-[#42C995]/65 text-[#42C995]'
-                            : 'bg-[#0E241A] border-[#1D3C2E] text-[#5B8170]'
-                      } ${canClick ? 'group-hover:border-[#42C995] group-hover:text-white group-hover:bg-[#176B50]/70 group-hover:scale-105' : ''}`}
+                            ? 'bg-[#34312F] border-[#C84B31]/65 text-[#C84B31]'
+                            : 'bg-[#202020] border-[#3B3937] text-[#68645F]'
+                      } ${canClick ? 'group-hover:border-[#C84B31] group-hover:text-white group-hover:bg-[#A93B26]/70 group-hover:scale-105' : ''}`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
@@ -222,7 +222,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     {isCompleted && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#42C995] text-[#071A12] flex items-center justify-center shadow-xs"
+                        className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#C84B31] text-[#FFFFFF] flex items-center justify-center shadow-xs"
                       >
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                       </span>
@@ -234,8 +234,8 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                       isActive
                         ? 'text-white font-bold'
                         : isCompleted
-                          ? 'text-[#C2ECD9] font-semibold'
-                          : 'text-[#6A917F] font-medium'
+                          ? 'text-[#F9EAE5] font-semibold'
+                          : 'text-[#89847D] font-medium'
                     } ${canClick ? 'group-hover:text-white' : ''}`}
                   >
                     {stage.title}
@@ -255,7 +255,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                       disabled={disabled || isActive}
                       onClick={() => onSelectStage(stage.status)}
                       aria-label={`Set order status to ${stage.title}`}
-                      className={`group flex flex-col items-center text-center min-w-0 rounded-xl p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#42C995] ${
+                      className={`group flex flex-col items-center text-center min-w-0 rounded-xl p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C84B31] ${
                         canClick ? 'cursor-pointer' : isActive ? 'cursor-default' : 'cursor-not-allowed opacity-70'
                       }`}
                     >
@@ -274,15 +274,15 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
         <div
           className={`mt-4 flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-all duration-500 motion-reduce:transition-none ${
             activeStage
-              ? 'bg-[#176B50]/28 border-[#42C995]/55 shadow-[0_0_18px_rgba(66,201,149,0.14)]'
-              : 'bg-[#0D241A] border-[#1D3C2E]'
+              ? 'bg-[#C84B31]/28 border-[#C84B31]/55 shadow-[0_0_18px_rgba(200,75,49,0.14)]'
+              : 'bg-[#202020] border-[#3B3937]'
           }`}
         >
           <div
             className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
               activeStage
-                ? 'bg-[#176B50] border-[#42C995] text-white'
-                : 'bg-[#183528] border-[#254B3A] text-[#A8E6CB]'
+                ? 'bg-[#C84B31] border-[#C84B31] text-white'
+                : 'bg-[#34312F] border-[#3B3937] text-[#F9EAE5]'
             }`}
           >
             <ActiveStageIcon className="w-4 h-4" />
@@ -291,7 +291,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
             <div className="text-xs font-bold text-white tracking-[0.01em]">
               {statusLabel}
             </div>
-            <p className="text-xs text-[#C6EFE0] leading-snug mt-0.5">
+            <p className="text-xs text-[#F9EAE5] leading-snug mt-0.5">
               {description}
             </p>
           </div>
@@ -304,11 +304,11 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
           {/* Vertical connector track */}
           <div
             aria-hidden="true"
-            className="absolute top-[20px] bottom-[20px] left-[19px] w-[2px] rounded-full bg-[#183528]"
+            className="absolute top-[20px] bottom-[20px] left-[19px] w-[2px] rounded-full bg-[#34312F]"
           />
           <div
             aria-hidden="true"
-            className="absolute top-[20px] bottom-[20px] left-[19px] w-[2px] rounded-full origin-top bg-gradient-to-b from-[#176B50] via-[#42C995] to-[#42C995] transition-transform duration-700 ease-out motion-reduce:transition-none"
+            className="absolute top-[20px] bottom-[20px] left-[19px] w-[2px] rounded-full origin-top bg-gradient-to-b from-[#C84B31] via-[#C84B31] to-[#C84B31] transition-transform duration-700 ease-out motion-reduce:transition-none"
             style={{ transform: `scaleY(${progressRatio})` }}
           />
 
@@ -326,10 +326,10 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500 motion-reduce:transition-none ${
                         isActive
-                          ? 'bg-[#176B50] border-[#42C995] text-white shadow-[0_0_16px_rgba(66,201,149,0.34)]'
+                          ? 'bg-[#C84B31] border-[#C84B31] text-white shadow-[0_0_16px_rgba(200,75,49,0.34)]'
                           : isCompleted
-                            ? 'bg-[#183528] border-[#42C995]/65 text-[#42C995]'
-                            : 'bg-[#0E241A] border-[#1D3C2E] text-[#5B8170]'
+                            ? 'bg-[#34312F] border-[#C84B31]/65 text-[#C84B31]'
+                            : 'bg-[#202020] border-[#3B3937] text-[#68645F]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -338,7 +338,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     {isCompleted && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#42C995] text-[#071A12] flex items-center justify-center"
+                        className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#C84B31] text-[#FFFFFF] flex items-center justify-center"
                       >
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                       </span>
@@ -352,25 +352,25 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                           isActive
                             ? 'text-white font-bold'
                             : isCompleted
-                              ? 'text-[#C2ECD9] font-semibold'
-                              : 'text-[#6A917F] font-medium'
+                              ? 'text-[#F9EAE5] font-semibold'
+                              : 'text-[#89847D] font-medium'
                         }`}
                       >
                         {stage.title}
                       </span>
                       {isCompleted ? (
-                        <span className="text-[10.5px] font-medium text-[#7EDCB4]">
+                        <span className="text-[10.5px] font-medium text-[#F2A48E]">
                           Done
                         </span>
                       ) : canClick ? (
-                        <span className="text-[10px] font-semibold text-[#7EDCB4]/90">
+                        <span className="text-[10px] font-semibold text-[#F2A48E]/90">
                           Set
                         </span>
                       ) : null}
                     </div>
 
                     {isActive && (
-                      <p className="mt-1 text-[11.5px] text-[#C6EFE0] leading-snug">
+                      <p className="mt-1 text-[11.5px] text-[#F9EAE5] leading-snug">
                         {stage.description}
                       </p>
                     )}
@@ -389,11 +389,11 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                       disabled={disabled || isActive}
                       onClick={() => onSelectStage(stage.status)}
                       aria-label={`Set order status to ${stage.title}`}
-                      className={`w-full relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#42C995] ${
+                      className={`w-full relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C84B31] ${
                         isActive
-                          ? 'bg-[#176B50]/30 border-[#42C995]/65 shadow-[0_0_18px_rgba(66,201,149,0.2)] cursor-default'
+                          ? 'bg-[#C84B31]/30 border-[#C84B31]/65 shadow-[0_0_18px_rgba(200,75,49,0.2)] cursor-default'
                           : canClick
-                            ? 'border-transparent hover:bg-[#176B50]/20 hover:border-[#42C995]/40 cursor-pointer'
+                            ? 'border-transparent hover:bg-[#A93B26]/20 hover:border-[#C84B31]/40 cursor-pointer'
                             : 'border-transparent opacity-70 cursor-not-allowed'
                       }`}
                     >
@@ -403,7 +403,7 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
                     <div
                       className={`relative flex items-start gap-3 rounded-xl px-2 py-2 -mx-2 border transition-all duration-500 ease-out motion-reduce:transition-none ${
                         isActive
-                          ? 'bg-[#176B50]/30 border-[#42C995]/65 shadow-[0_0_18px_rgba(66,201,149,0.2)]'
+                          ? 'bg-[#C84B31]/30 border-[#C84B31]/65 shadow-[0_0_18px_rgba(200,75,49,0.2)]'
                           : 'border-transparent'
                       }`}
                     >
@@ -418,9 +418,9 @@ export const OrderJourneyTracker: React.FC<OrderJourneyTrackerProps> = ({
 
         {/* Pre-confirmation message on mobile */}
         {!activeStage && (
-          <div className="mt-3 rounded-xl bg-[#0D241A] border border-[#1D3C2E] px-3 py-2.5">
+          <div className="mt-3 rounded-xl bg-[#202020] border border-[#3B3937] px-3 py-2.5">
             <div className="text-xs font-semibold text-white">{statusLabel}</div>
-            <p className="text-[11.5px] text-[#A8E6CB] leading-snug mt-0.5">
+            <p className="text-[11.5px] text-[#F9EAE5] leading-snug mt-0.5">
               {description}
             </p>
           </div>

@@ -241,7 +241,7 @@ export async function renderBarcodeLabelDataUrl(
     const shopLabel = (settings.shopName || 'BAPARI SHOP').trim();
     const fontSize = Math.max(12, Math.min(headerH * 0.68, Math.round(W * 0.068)));
     ctx.font = `400 ${fontSize}px ${FONT_FAMILY_DISPLAY}`;
-    ctx.fillStyle = '#071A12';
+    ctx.fillStyle = '#171717';
     ctx.textBaseline = 'middle';
 
     let logoImg: HTMLImageElement | null = null;
@@ -278,7 +278,7 @@ export async function renderBarcodeLabelDataUrl(
     const nameH = Math.round(H * 0.14);
     const fontSize = Math.max(10, Math.min(nameH * 0.72, Math.round(W * 0.052)));
     ctx.font = `600 ${fontSize}px ${FONT_FAMILY_SANS}`;
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#202020';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(truncateText(ctx, product.name, innerW), Math.round(W / 2), y + Math.round(nameH / 2));
@@ -336,7 +336,7 @@ export async function renderBarcodeLabelDataUrl(
   if (showPriceLine) {
     const priceFontSize = Math.max(11, Math.min(priceH * 0.78, Math.round(W * 0.06)));
     ctx.font = `700 ${priceFontSize}px ${FONT_FAMILY_SANS}`;
-    ctx.fillStyle = '#071A12';
+    ctx.fillStyle = '#171717';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`MRP: ${formatBDT(sellingPriceVal!)}`, Math.round(W / 2), y + Math.round(priceH / 2));

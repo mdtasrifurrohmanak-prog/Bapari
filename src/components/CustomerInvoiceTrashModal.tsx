@@ -112,16 +112,16 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
       onClick={() => !busyId && onClose()}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E2E8E4] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#E5E1DA] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#071A12] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[#171717] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-[#42C995] shrink-0" />
+              <Trash2 className="w-4 h-4 text-[#C84B31] shrink-0" />
               <span>মুছে ফেলা ইনভয়েস (Recycle Bin)</span>
             </h3>
-            <p className="text-[11px] text-[#B8D4C5]">
+            <p className="text-[11px] text-[#C5C0B9]">
               কনফার্মড ইনভয়েস ৭ দিন পর্যন্ত পুনরুদ্ধার করা যাবে
             </p>
           </div>
@@ -141,7 +141,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
             <div
               className={`rounded-xl border px-3.5 py-2.5 font-semibold ${
                 feedback.type === 'ok'
-                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#166534]'
                   : 'bg-rose-50 border-rose-200 text-rose-800'
               }`}
             >
@@ -152,16 +152,16 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
           {/* Recoverable 7-Day Confirmed Invoices */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-bold text-[#0F1F17]">
+              <h4 className="font-bold text-[#202020]">
                 পুনরুদ্ধারযোগ্য ইনভয়েস ({recoverableEntries.length})
               </h4>
-              <span className="text-[10.5px] font-semibold text-[#0D3B26]">
+              <span className="text-[10.5px] font-semibold text-[#202020]">
                 ৭ দিনের সময়সীমা
               </span>
             </div>
 
             {recoverableEntries.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8E4] bg-[#FAFBFB] p-4 text-center text-[#52665C]">
+              <div className="rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] p-4 text-center text-[#68645F]">
                 রিসাইকেল বিনে কোনো কনফার্মড ইনভয়েস নেই।
               </div>
             ) : (
@@ -173,18 +173,18 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                   return (
                     <div
                       key={entry.id}
-                      className="rounded-xl border border-[#DCE5DF] bg-[#FAFBFB] p-3.5 space-y-2.5"
+                      className="rounded-xl border border-[#E5E1DA] bg-[#F8F7F4] p-3.5 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
-                          <div className="font-mono-num font-bold text-[#0D3B26] text-xs">
+                          <div className="font-mono-num font-bold text-[#202020] text-xs">
                             {entry.invoiceNumber}
                           </div>
-                          <div className="font-bold text-[#0F1F17] truncate">
+                          <div className="font-bold text-[#202020] truncate">
                             {entry.productName}
                           </div>
                           {entry.totalAmount > 0 && (
-                            <div className="text-[11px] font-mono-num text-[#52665C]">
+                            <div className="text-[11px] font-mono-num text-[#68645F]">
                               মূল্য: {formatBDT(entry.totalAmount)}
                             </div>
                           )}
@@ -195,7 +195,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px] text-[#52665C]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px] text-[#68645F]">
                         <div>মুছে ফেলার তারিখ: {formatBanglaTimestamp(entry.deletedAt)}</div>
                         {deadlineMs !== null && (
                           <div>
@@ -209,7 +209,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                           type="button"
                           disabled={Boolean(busyId)}
                           onClick={() => handleRecoverClick(entry)}
-                          className="min-h-[38px] px-3 rounded-xl bg-[#0D3B26] hover:bg-[#145335] text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="min-h-[38px] px-3 rounded-xl bg-[#202020] hover:bg-[#34312F] text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>{isBusy ? 'হচ্ছে...' : 'Recover করুন'}</span>
@@ -233,27 +233,27 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
 
           {/* Minimal Permanently Deleted History */}
           {deletedHistoryEntries.length > 0 && (
-            <section className="pt-3 border-t border-[#E2E8E4] space-y-2">
-              <h4 className="font-bold text-[#52665C]">
+            <section className="pt-3 border-t border-[#E5E1DA] space-y-2">
+              <h4 className="font-bold text-[#68645F]">
                 স্থায়ীভাবে মুছে ফেলা ইতিহাস ({deletedHistoryEntries.length})
               </h4>
-              <p className="text-[10.5px] text-[#64748B]">
+              <p className="text-[10.5px] text-[#68645F]">
                 নিরাপত্তার স্বার্থে ৭ দিন পর বা স্থায়ীভাবে মুছে ফেলার পর শুধু ন্যূনতম তথ্য (ইনভয়েস নম্বর, পণ্যের নাম ও তারিখ) রাখা হয়।
               </p>
-              <div className="divide-y divide-[#EEF2EF] rounded-xl border border-[#E2E8E4] overflow-hidden">
+              <div className="divide-y divide-[#F1EFEA] rounded-xl border border-[#E5E1DA] overflow-hidden">
                 {deletedHistoryEntries.map((entry) => (
                   <div
                     key={entry.id}
                     className="px-3.5 py-2.5 bg-white flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="font-mono-num font-bold text-[#374151] text-[11px]">
+                      <div className="font-mono-num font-bold text-[#292929] text-[11px]">
                         {entry.invoiceNumber}
                       </div>
-                      <div className="text-[11px] text-[#0F1F17] truncate">
+                      <div className="text-[11px] text-[#202020] truncate">
                         {entry.productName}
                       </div>
-                      <div className="text-[10px] text-[#64748B]">
+                      <div className="text-[10px] text-[#68645F]">
                         মুছে ফেলা: {formatBanglaTimestamp(entry.deletedAt)}
                       </div>
                     </div>
@@ -281,7 +281,7 @@ export const CustomerInvoiceTrashModal: React.FC<CustomerInvoiceTrashModalProps>
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={() => setConfirmPermanent(null)}
-                className="min-h-[38px] rounded-xl bg-white border border-[#CBD5E1] text-[#0F1F17] font-bold text-xs"
+                className="min-h-[38px] rounded-xl bg-white border border-[#D8D2C9] text-[#202020] font-bold text-xs"
               >
                 বাতিল
               </button>
