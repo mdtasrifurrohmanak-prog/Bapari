@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  ChevronDown,
   ChevronRight,
   Globe,
   Mail,
@@ -96,6 +97,20 @@ export const WebsiteFooter: React.FC<WebsiteFooterProps> = ({
   onOpenPolicyPage,
   isPreview = false,
 }) => {
+  const [openSections, setOpenSections] = useState<{
+    contact: boolean;
+    links: boolean;
+    policies: boolean;
+  }>({
+    contact: false,
+    links: false,
+    policies: false,
+  });
+
+  const toggleSection = (key: 'contact' | 'links' | 'policies') => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const {
     shopInfo,
     contactSection,
@@ -280,158 +295,246 @@ export const WebsiteFooter: React.FC<WebsiteFooterProps> = ({
               </div>
             )}
 
-            {/* Column 2: Contact Information */}
+            {/* Column 2: Contact Information (Collapsible, collapsed by default) */}
             {visibleContacts.length > 0 && (
-              <div className="space-y-3">
-                <h3
-                  style={{ color: design.textColor }}
-                  className="text-sm font-bold tracking-wide"
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('contact')}
+                  aria-expanded={openSections.contact}
+                  aria-controls="footer-section-contact"
+                  style={{
+                    color: design.textColor,
+                    borderColor: 'rgba(255,255,255,0.12)',
+                  }}
+                  className="w-full min-h-[42px] pb-2.5 border-b flex items-center justify-between gap-3 text-left transition-opacity hover:opacity-85 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 rounded-sm"
                 >
-                  {contactSection.heading || 'যোগাযোগ'}
-                </h3>
-                <ul className="space-y-2.5">
-                  {visibleContacts.map((item) => {
-                    const href = getContactHref(item);
-                    const isExternal = href.startsWith('http');
-                    const content = (
-                      <>
-                        <ContactIcon type={item.type} color={design.accentColor} />
-                        <span className="min-w-0 flex-1 space-y-0.5">
-                          {item.label && (
-                            <span
-                              style={{ color: design.mutedTextColor }}
-                              className="block text-[11px] leading-tight"
-                            >
-                              {item.label}
+                  <span className="text-sm font-bold tracking-wide">
+                    {contactSection.heading || 'যোগাযোগ'}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    style={{ color: design.accentColor }}
+                    className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-out ${
+                      openSections.contact ? 'rotate-180' : 'rotate-0'
+                    }`}
+                  />
+                </button>
+                <div
+                  id="footer-section-contact"
+                  aria-hidden={!openSections.contact}
+                  className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+                    openSections.contact
+                      ? 'grid-rows-[1fr] opacity-100 mt-3'
+                      : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <ul className="space-y-2.5 pb-1">
+                      {visibleContacts.map((item) => {
+                        const href = getContactHref(item);
+                        const isExternal = href.startsWith('http');
+                        const content = (
+                          <>
+                            <ContactIcon type={item.type} color={design.accentColor} />
+                            <span className="min-w-0 flex-1 space-y-0.5">
+                              {item.label && (
+                                <span
+                                  style={{ color: design.mutedTextColor }}
+                                  className="block text-[11px] leading-tight"
+                                >
+                                  {item.label}
+                                </span>
+                              )}
+                              <span
+                                className={`block text-xs sm:text-[13px] font-medium leading-snug break-words ${
+                                  item.type === 'phone' || item.type === 'whatsapp'
+                                    ? 'font-mono-num tabular-nums'
+                                    : ''
+                                }`}
+                              >
+                                {item.value}
+                              </span>
                             </span>
-                          )}
-                          <span
-                            className={`block text-xs sm:text-[13px] font-medium leading-snug break-words ${
-                              item.type === 'phone' || item.type === 'whatsapp'
-                                ? 'font-mono-num tabular-nums'
-                                : ''
-                            }`}
-                          >
-                            {item.value}
-                          </span>
-                        </span>
-                      </>
-                    );
+                          </>
+                        );
 
-                    return (
-                      <li key={item.id}>
-                        {href ? (
-                          <a
-                            href={isPreview ? undefined : href}
-                            target={!isPreview && isExternal ? '_blank' : undefined}
-                            rel={!isPreview && isExternal ? 'noopener noreferrer' : undefined}
-                            onClick={isPreview ? (e) => e.preventDefault() : undefined}
-                            className="flex items-start gap-2.5 hover:opacity-85 transition"
-                          >
-                            {content}
-                          </a>
-                        ) : (
-                          <div className="flex items-start gap-2.5">{content}</div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                        return (
+                          <li key={item.id}>
+                            {href ? (
+                              <a
+                                href={isPreview ? undefined : href}
+                                target={!isPreview && isExternal ? '_blank' : undefined}
+                                rel={!isPreview && isExternal ? 'noopener noreferrer' : undefined}
+                                onClick={isPreview ? (e) => e.preventDefault() : undefined}
+                                tabIndex={openSections.contact ? undefined : -1}
+                                className="flex items-start gap-2.5 hover:opacity-85 transition"
+                              >
+                                {content}
+                              </a>
+                            ) : (
+                              <div className="flex items-start gap-2.5">{content}</div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* Column 3: Quick Links */}
+            {/* Column 3: Useful Links (Collapsible, collapsed by default) */}
             {activeQuickLinks.length > 0 && (
-              <div className="space-y-3">
-                <h3
-                  style={{ color: design.textColor }}
-                  className="text-sm font-bold tracking-wide"
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('links')}
+                  aria-expanded={openSections.links}
+                  aria-controls="footer-section-links"
+                  style={{
+                    color: design.textColor,
+                    borderColor: 'rgba(255,255,255,0.12)',
+                  }}
+                  className="w-full min-h-[42px] pb-2.5 border-b flex items-center justify-between gap-3 text-left transition-opacity hover:opacity-85 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 rounded-sm"
                 >
-                  {quickLinksSection.heading || 'প্রয়োজনীয় লিংক'}
-                </h3>
-                <ul className="space-y-2">
-                  {activeQuickLinks.map((item) => {
-                    const safeUrl =
-                      item.linkType === 'url' ? sanitizeSafeHttpUrl(item.url) : '';
-                    const isExternal = safeUrl.startsWith('http');
+                  <span className="text-sm font-bold tracking-wide">
+                    {quickLinksSection.heading || 'প্রয়োজনীয় লিংক'}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    style={{ color: design.accentColor }}
+                    className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-out ${
+                      openSections.links ? 'rotate-180' : 'rotate-0'
+                    }`}
+                  />
+                </button>
+                <div
+                  id="footer-section-links"
+                  aria-hidden={!openSections.links}
+                  className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+                    openSections.links
+                      ? 'grid-rows-[1fr] opacity-100 mt-3'
+                      : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <ul className="space-y-2 pb-1">
+                      {activeQuickLinks.map((item) => {
+                        const safeUrl =
+                          item.linkType === 'url' ? sanitizeSafeHttpUrl(item.url) : '';
+                        const isExternal = safeUrl.startsWith('http');
 
-                    if (item.linkType === 'url' && safeUrl) {
-                      return (
-                        <li key={item.id}>
-                          <a
-                            href={isPreview ? undefined : safeUrl}
-                            target={!isPreview && isExternal ? '_blank' : undefined}
-                            rel={!isPreview && isExternal ? 'noopener noreferrer' : undefined}
-                            onClick={isPreview ? (e) => e.preventDefault() : undefined}
+                        if (item.linkType === 'url' && safeUrl) {
+                          return (
+                            <li key={item.id}>
+                              <a
+                                href={isPreview ? undefined : safeUrl}
+                                target={!isPreview && isExternal ? '_blank' : undefined}
+                                rel={!isPreview && isExternal ? 'noopener noreferrer' : undefined}
+                                onClick={isPreview ? (e) => e.preventDefault() : undefined}
+                                tabIndex={openSections.links ? undefined : -1}
+                                style={{ color: design.mutedTextColor }}
+                                className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition"
+                              >
+                                <ChevronRight
+                                  className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                                  style={{ color: design.accentColor }}
+                                />
+                                <span>{item.title}</span>
+                              </a>
+                            </li>
+                          );
+                        }
+
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickLinkClick(item)}
+                              tabIndex={openSections.links ? undefined : -1}
+                              style={{ color: design.mutedTextColor }}
+                              className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition text-left cursor-pointer"
+                            >
+                              <ChevronRight
+                                className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                                style={{ color: design.accentColor }}
+                              />
+                              <span>{item.title}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Column 4: Policies (Collapsible, collapsed by default) */}
+            {activePolicies.length > 0 && (
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('policies')}
+                  aria-expanded={openSections.policies}
+                  aria-controls="footer-section-policies"
+                  style={{
+                    color: design.textColor,
+                    borderColor: 'rgba(255,255,255,0.12)',
+                  }}
+                  className="w-full min-h-[42px] pb-2.5 border-b flex items-center justify-between gap-3 text-left transition-opacity hover:opacity-85 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 rounded-sm"
+                >
+                  <span className="text-sm font-bold tracking-wide">
+                    {policySection.heading || 'নীতিমালা'}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    style={{ color: design.accentColor }}
+                    className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-out ${
+                      openSections.policies ? 'rotate-180' : 'rotate-0'
+                    }`}
+                  />
+                </button>
+                <div
+                  id="footer-section-policies"
+                  aria-hidden={!openSections.policies}
+                  className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+                    openSections.policies
+                      ? 'grid-rows-[1fr] opacity-100 mt-3'
+                      : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <ul className="space-y-2 pb-1">
+                      {activePolicies.map((policy) => (
+                        <li key={policy.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isPreview) return;
+                              onOpenPolicyPage?.({
+                                kind: 'policy',
+                                id: policy.id,
+                                title: policy.title,
+                                content: policy.content,
+                              });
+                            }}
+                            tabIndex={openSections.policies ? undefined : -1}
                             style={{ color: design.mutedTextColor }}
-                            className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition"
+                            className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition text-left cursor-pointer"
                           >
                             <ChevronRight
                               className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
                               style={{ color: design.accentColor }}
                             />
-                            <span>{item.title}</span>
-                          </a>
+                            <span>{policy.title}</span>
+                          </button>
                         </li>
-                      );
-                    }
-
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickLinkClick(item)}
-                          style={{ color: design.mutedTextColor }}
-                          className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition text-left cursor-pointer"
-                        >
-                          <ChevronRight
-                            className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
-                            style={{ color: design.accentColor }}
-                          />
-                          <span>{item.title}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            {/* Column 4: Policy Pages */}
-            {activePolicies.length > 0 && (
-              <div className="space-y-3">
-                <h3
-                  style={{ color: design.textColor }}
-                  className="text-sm font-bold tracking-wide"
-                >
-                  {policySection.heading || 'নীতিমালা'}
-                </h3>
-                <ul className="space-y-2">
-                  {activePolicies.map((policy) => (
-                    <li key={policy.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isPreview) return;
-                          onOpenPolicyPage?.({
-                            kind: 'policy',
-                            id: policy.id,
-                            title: policy.title,
-                            content: policy.content,
-                          });
-                        }}
-                        style={{ color: design.mutedTextColor }}
-                        className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] hover:text-white transition text-left cursor-pointer"
-                      >
-                        <ChevronRight
-                          className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
-                          style={{ color: design.accentColor }}
-                        />
-                        <span>{policy.title}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
             )}
           </div>
