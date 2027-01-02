@@ -362,6 +362,14 @@
           "type": "string",
           "maxLength": 500
         },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "longDescription": {
+          "type": "string",
+          "maxLength": 5000
+        },
         "imageDataUrl": {
           "type": "string",
           "maxLength": 450000

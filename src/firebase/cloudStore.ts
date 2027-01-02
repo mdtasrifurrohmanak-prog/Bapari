@@ -415,6 +415,14 @@ export function subscribeCustomerProducts(
             stockQuantity: Number(raw.stockQuantity ?? 0),
           }),
           description: raw.description,
+          shortDescription:
+            typeof raw.shortDescription === 'string' && raw.shortDescription.trim()
+              ? raw.shortDescription.trim()
+              : undefined,
+          longDescription:
+            typeof raw.longDescription === 'string' && raw.longDescription.trim()
+              ? raw.longDescription.trim()
+              : undefined,
           imageDataUrl: raw.imageDataUrl,
           additionalImageCount:
             typeof raw.additionalImageCount === 'number' && raw.additionalImageCount > 0
@@ -627,6 +635,8 @@ export interface SaveProductInput {
   lowStockThreshold: number;
   supplierName: string;
   description: string;
+  shortDescription?: string;
+  longDescription?: string;
   imageDataUrl: string;
   additionalImageCount?: number;
   barcodeValue?: string;
@@ -722,7 +732,15 @@ export async function saveCloudProduct(
     stockQuantity: resolvedStock,
     lowStockThreshold: Math.max(0, Math.floor(input.lowStockThreshold || 3)),
     supplierName: input.supplierName.trim().slice(0, 120),
-    description: input.description.trim().slice(0, 500),
+    description: (input.shortDescription ?? input.description).trim().slice(0, 500),
+    shortDescription:
+      input.shortDescription !== undefined
+        ? input.shortDescription.trim().slice(0, 500) || undefined
+        : existingProduct?.shortDescription,
+    longDescription:
+      input.longDescription !== undefined
+        ? input.longDescription.trim().slice(0, 5000) || undefined
+        : existingProduct?.longDescription,
     imageDataUrl: input.imageDataUrl.slice(0, 450000),
     additionalImageCount:
       typeof input.additionalImageCount === 'number'

@@ -138,7 +138,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formStock, setFormStock] = useState('0');
   const [formLowThreshold, setFormLowThreshold] = useState('3');
   const [formSupplier, setFormSupplier] = useState('');
-  const [formDesc, setFormDesc] = useState('');
+  const [formShortDesc, setFormShortDesc] = useState('');
+  const [formLongDesc, setFormLongDesc] = useState('');
   const [formImage, setFormImage] = useState('');
   const [formStockNote, setFormStockNote] = useState('');
   const [rawUploadedImage, setRawUploadedImage] = useState('');
@@ -262,7 +263,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         p.size.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         (p.supplierName || '').toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q)
+        (p.description || '').toLowerCase().includes(q) ||
+        (p.shortDescription || '').toLowerCase().includes(q) ||
+        (p.longDescription || '').toLowerCase().includes(q)
       );
     });
   }, [scopedProducts, search, categoryFilter, lowStockOnly, featuredOnly]);
@@ -369,7 +372,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormStock('0');
     setFormLowThreshold('3');
     setFormSupplier('');
-    setFormDesc('');
+    setFormShortDesc('');
+    setFormLongDesc('');
     setFormImage('');
     setRawUploadedImage('');
     setFormStockNote('');
@@ -405,7 +409,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     );
     setFormLowThreshold(String(p.lowStockThreshold));
     setFormSupplier(p.supplierName);
-    setFormDesc(p.description);
+    setFormShortDesc(p.shortDescription ?? p.description ?? '');
+    setFormLongDesc(p.longDescription ?? '');
     setFormImage(p.imageDataUrl);
     setRawUploadedImage(p.imageDataUrl);
     setFormStockNote('');
@@ -479,8 +484,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       if (result.size && (!formSize.trim() || formSize === prevAi.size)) {
         setFormSize(result.size);
       }
-      if (result.description && (!formDesc.trim() || formDesc === prevAi.desc)) {
-        setFormDesc(result.description);
+      if (result.description && (!formShortDesc.trim() || formShortDesc === prevAi.desc)) {
+        setFormShortDesc(result.description);
       }
 
       lastAiFillRef.current = {
@@ -585,7 +590,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           stockQuantity: computedStock,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
-          description: formDesc,
+          description: formShortDesc,
+          shortDescription: formShortDesc,
+          longDescription: formLongDesc,
           imageDataUrl: formImage,
           additionalImageCount: galleryDirty
             ? galleryItems.length
@@ -1645,14 +1652,44 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[var(--theme-text-secondary)] mb-1">বিবরণ (ঐচ্ছিক)</label>
-                <textarea
-                  rows={2}
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm"
-                />
+              <div className="space-y-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--theme-text-secondary)]">
+                      সংক্ষিপ্ত বিবরণ (Short Description)
+                    </label>
+                    <span className="text-[10px] font-mono-num text-[var(--theme-text-muted)]">
+                      {formShortDesc.length}/500
+                    </span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    placeholder="প্রোডাক্টের নামের ঠিক নিচে দেখাবে (সংক্ষিপ্ত ও আকর্ষণীয় বিবরণ)..."
+                    value={formShortDesc}
+                    onChange={(e) => setFormShortDesc(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--theme-text-secondary)]">
+                      বিস্তারিত বিবরণ (Long Description)
+                    </label>
+                    <span className="text-[10px] font-mono-num text-[var(--theme-text-muted)]">
+                      {formLongDesc.length}/5000
+                    </span>
+                  </div>
+                  <textarea
+                    rows={5}
+                    maxLength={5000}
+                    placeholder="কাপড়/উপাদান, ডিজাইন, কেয়ার গাইড, সাইজ ফিট এবং বিস্তারিত তথ্য লিখুন..."
+                    value={formLongDesc}
+                    onChange={(e) => setFormLongDesc(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm leading-relaxed"
+                  />
+                </div>
               </div>
 
               {editingProduct && (

@@ -174,6 +174,8 @@ service cloud.firestore {
         && data.lowStockThreshold is number && data.lowStockThreshold >= 0
         && data.supplierName is string && data.supplierName.size() <= 120
         && data.description is string && data.description.size() <= 500
+        && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 500))
+        && (!('longDescription' in data) || (data.longDescription is string && data.longDescription.size() <= 5000))
         && data.imageDataUrl is string && data.imageDataUrl.size() <= 450000
         && (!('additionalImageCount' in data) || (data.additionalImageCount is number && data.additionalImageCount >= 0 && data.additionalImageCount <= 6))
         && (!('barcodeValue' in data) || (data.barcodeValue is string && data.barcodeValue.size() >= 1 && data.barcodeValue.size() <= 64))
@@ -199,13 +201,13 @@ service cloud.firestore {
 
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
         && isValidProductFields(data, productId);
     }

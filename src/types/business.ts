@@ -215,6 +215,8 @@ export interface Product {
   lowStockThreshold: number;
   supplierName: string;
   description: string;
+  shortDescription?: string;
+  longDescription?: string;
   imageDataUrl: string;
   additionalImageCount?: number;
   barcodeValue?: string;
@@ -466,6 +468,8 @@ export interface CustomerProduct {
   sellingPrice?: number;
   inStock: boolean;
   description: string;
+  shortDescription?: string;
+  longDescription?: string;
   imageDataUrl: string;
   additionalImageCount?: number;
   barcodeValue?: string;

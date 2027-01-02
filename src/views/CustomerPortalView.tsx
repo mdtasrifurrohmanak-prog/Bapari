@@ -421,6 +421,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
       | 'about'
   ) => {
     setActiveTab(tab);
+    setSelectedProduct(null);
     if (tab !== 'combos') {
       setSelectedComboId(null);
     }
@@ -513,6 +514,16 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const activeContactProduct = findLiveProduct(contactProduct);
   const activeOrderModalProduct = findLiveProduct(orderModalProduct);
   const activeDirectOrderProduct = findLiveProduct(directOrderProduct);
+
+  // Scroll cleanly to top beneath sticky header whenever opening or switching PDP product
+  useEffect(() => {
+    if (!activeSelectedProduct?.id) return;
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  }, [activeSelectedProduct?.id]);
 
   const openOrderFlow = (p: CustomerProduct, preset?: ProductOrderSelection) => {
     const live = findLiveProduct(p) ?? p;
@@ -1105,7 +1116,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   onChange={(e) => {
                     const value = e.target.value;
                     setSearch(value);
-                    if (value.trim() && activeTab !== 'all-products') {
+                    if (value.trim() && (activeTab !== 'all-products' || activeSelectedProduct)) {
+                      setSelectedProduct(null);
                       setMainCategory('all');
                       setCategoryFilter('all');
                       setActiveTab('all-products');
@@ -1147,6 +1159,42 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
 
       {/* Main Customer Showcase Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 pb-8 sm:py-7 space-y-5 sm:space-y-6">
+        {activeSelectedProduct ? (
+          <ProductDetailsPage
+            product={activeSelectedProduct}
+            allProducts={products}
+            orders={orders}
+            customerPhone={customerSession.phone}
+            isGuestCustomer={Boolean(customerSession.isGuest)}
+            wishlistIds={wishlistIds}
+            failedImages={failedImages}
+            onImageError={(pid) => setFailedImages((prev) => ({ ...prev, [pid]: true }))}
+            mainImageFailed={Boolean(failedImages[activeSelectedProduct.id])}
+            shopPhone={shopPhone}
+            shopTelHref={shopTelHref}
+            whatsAppUrl={
+              shopPhone
+                ? buildWhatsAppUrl(shopPhone, settings.shopName, activeSelectedProduct)
+                : null
+            }
+            onClose={() => setSelectedProduct(null)}
+            onSelectProduct={(next) => setSelectedProduct(next)}
+            onToggleWishlist={handleToggleWishlist}
+            onAddToCart={executeAddToCart}
+            onOrder={(target, selection) => {
+              setSelectedProduct(null);
+              openOrderFlow(target, selection);
+            }}
+            onTrackInquiry={(channel) => {
+              void recordCustomerInquiryNotification({
+                product: activeSelectedProduct,
+                customerPhone: customerSession.phone,
+                channel,
+              });
+            }}
+          />
+        ) : (
+        <>
 
         {/* Non-blocking alert banner if an order awaits customer confirmation */}
         {activeTab === 'catalog' && awaitingConfirmationCount > 0 && (
@@ -2818,32 +2866,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             </section>
           </div>
         )}
+        </>
+        )}
       </main>
-
-      {/* Full-Screen Product Details Page */}
-      {activeSelectedProduct && (
-        <ProductDetailsPage
-          product={activeSelectedProduct}
-          mainImageFailed={Boolean(failedImages[activeSelectedProduct.id])}
-          shopPhone={shopPhone}
-          shopTelHref={shopTelHref}
-          whatsAppUrl={
-            shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, activeSelectedProduct) : null
-          }
-          onClose={() => setSelectedProduct(null)}
-          onOrder={(target, selection) => {
-            setSelectedProduct(null);
-            openOrderFlow(target, selection);
-          }}
-          onTrackInquiry={(channel) => {
-            void recordCustomerInquiryNotification({
-              product: activeSelectedProduct,
-              customerPhone: customerSession.phone,
-              channel,
-            });
-          }}
-        />
-      )}
 
       {/* Per-Product Contact Sheet Modal (Call & WhatsApp — Strictly NO PRICE) */}
       {activeContactProduct && (
@@ -3160,28 +3185,33 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         onSelectNotification={(ntf) => {
           setNotificationsOpen(false);
           if (ntf.requestDocId || ntf.orderId) {
+            setSelectedProduct(null);
             setActiveTab('orders');
           }
         }}
       />
 
-      {/* Fully Customizable Website Footer */}
-      <WebsiteFooter
-        footerSettings={resolvedFooterSettings}
-        fallbackLogoSrc={brandLogoSrc}
-        fallbackShopName={settings.shopName}
-        onNavigateTab={(tab) => switchTab(tab)}
-        onOpenPolicyPage={(target) => {
-          setActiveFooterPageTarget(target);
-          switchTab('footer-page');
-        }}
-      />
+      {/* Fully Customizable Website Footer (hidden on PDP so fixed bottom WhatsApp/Call bar stays clean) */}
+      {!activeSelectedProduct && (
+        <WebsiteFooter
+          footerSettings={resolvedFooterSettings}
+          fallbackLogoSrc={brandLogoSrc}
+          fallbackShopName={settings.shopName}
+          onNavigateTab={(tab) => switchTab(tab)}
+          onOpenPolicyPage={(target) => {
+            setActiveFooterPageTarget(target);
+            switchTab('footer-page');
+          }}
+        />
+      )}
 
-      {/* Draggable Floating Customer Support Button (visible on every customer page) */}
-      <FloatingSupportWidget
-        supportSettings={resolvedSupportSettings}
-        footerSettings={resolvedFooterSettings}
-      />
+      {/* Draggable Floating Customer Support Button (hidden on PDP to avoid colliding with fixed bottom bar) */}
+      {!activeSelectedProduct && (
+        <FloatingSupportWidget
+          supportSettings={resolvedSupportSettings}
+          footerSettings={resolvedFooterSettings}
+        />
+      )}
 
       {/* Welcome Popup Banner Modal (managed in Admin Settings → Welcome Popup) */}
       {welcomePopupSettings && (
@@ -3195,7 +3225,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         />
       )}
 
-      {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: হোম | সব পণ্য | অর্ডার | অফার | আমাদের সম্পর্কে) */}
+      {/* Fixed Mobile Bottom Navigation (Strictly 5 Items: hidden while viewing PDP) */}
+      {!activeSelectedProduct && (
       <nav
         aria-label="মোবাইল ন্যাভিগেশন"
         className="fixed bottom-0 inset-x-0 z-30 bg-[var(--theme-nav-bg)]/95 backdrop-blur-md border-t border-[var(--theme-nav-border)] shadow-[0_-4px_20px_rgba(32,37,34,0.06)] pb-safe md:hidden"
@@ -3266,6 +3297,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           })}
         </div>
       </nav>
+      )}
     </div>
   );
 };

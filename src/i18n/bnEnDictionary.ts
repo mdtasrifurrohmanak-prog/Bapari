@@ -748,6 +748,22 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'অনুগ্রহ করে একটি ডেলিভারি অপশন নির্বাচন করুন।': 'Please select a delivery option.',
   'বর্তমানে কোনো ডেলিভারি অপশন চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।': 'No delivery options are currently enabled. Please contact the shop.',
   'পেমেন্ট ও সামারি': 'Payment & Summary',
+  'সংক্ষিপ্ত বিবরণ (Short Description)': 'Short Description',
+  'বিস্তারিত বিবরণ (Long Description)': 'Long Description',
+  'পণ্যের বিস্তারিত বিবরণ': 'Product Details',
+  'আরও পণ্য দেখুন': 'More Products',
+  'কাস্টমার রিভিউ': 'Customer Reviews',
+  'পণ্য গ্রহণ নিশ্চিত করা প্রকৃত কাস্টমারদের মতামত': 'Verified feedback from confirmed deliveries',
+  'আপনার রিভিউ লিখুন': 'Write a Review',
+  'রিভিউ জমা দিন': 'Submit Review',
+  'এখনো রিভিউ নেই': 'No reviews yet',
+  'আপনার মূল্যবান রিভিউয়ের জন্য ধন্যবাদ!': 'Thank you for your valuable review!',
+  'এই পণ্যের জন্য আপনার রিভিউ ইতিমধ্যে জমা রয়েছে। ধন্যবাদ!': 'You have already reviewed this product. Thank you!',
+  'পণ্যের মান, ফিনিশিং ও আপনার অভিজ্ঞতা সম্পর্কে লিখুন...': 'Share your thoughts on quality, finish, and experience...',
+  'কাস্টমার রিভিউ দেখুন': 'View customer reviews',
+  'যোগ হচ্ছে...': 'Adding...',
+  'জমা হচ্ছে...': 'Submitting...',
+  'কোড:': 'Code:',
 };
 
 /**
