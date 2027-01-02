@@ -72,6 +72,9 @@ interface DirectCheckoutModalProps {
   deliveryDestinations?: DeliveryDestination[];
   vouchers?: VoucherDefinition[];
   customerVouchers?: CustomerVoucher[];
+  initialSize?: string;
+  initialColor?: string;
+  initialQuantity?: number;
   onClose: () => void;
   onSubmitted: (order: CustomerOrder) => void;
 }
@@ -87,6 +90,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   deliveryDestinations = [],
   vouchers = [],
   customerVouchers = [],
+  initialSize,
+  initialColor,
+  initialQuantity,
   onClose,
   onSubmitted,
 }) => {
@@ -111,9 +117,15 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
   const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
   const structuredVariants = hasStructuredVariants(product);
-  const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
-  const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
-  const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(
+    initialSize !== undefined ? initialSize : structuredVariants ? '' : product.size || ''
+  );
+  const [selectedColor, setSelectedColor] = useState(
+    initialColor !== undefined ? initialColor : structuredVariants ? '' : product.color || ''
+  );
+  const [quantity, setQuantity] = useState(
+    initialQuantity && initialQuantity >= 1 ? Math.min(100, Math.floor(initialQuantity)) : 1
+  );
   const [selectedDestinationId, setSelectedDestinationId] = useState<string>('');
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
   const [mfsPlan, setMfsPlan] = useState<'full_advance' | 'delivery_advance'>('full_advance');

@@ -8,6 +8,71 @@ export type VariantAwareProduct = Pick<
   inStock?: boolean;
 };
 
+const VARIANT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+const COMMON_COLOR_HEX_MAP: Array<[string[], string]> = [
+  [['black', 'কালো', 'জেট ব্ল্যাক', 'jet black', 'charcoal'], '#1A1D1B'],
+  [['white', 'সাদা', 'pure white', 'milk white'], '#FFFFFF'],
+  [['off white', 'off-white', 'cream', 'ivory', 'অফ হোয়াইট', 'অফ-হোয়াইট', 'ক্রিম', 'আইভরি'], '#F4EFE4'],
+  [['red', 'লাল', 'crimson', 'scarlet'], '#C8282B'],
+  [['maroon', 'মেরুন', 'burgundy', 'wine', 'বার্গান্ডি'], '#6F1D2B'],
+  [['navy', 'navy blue', 'নেভি', 'নেভি ব্লু', 'midnight'], '#1B2D4F'],
+  [['royal blue', 'blue', 'নীল', 'রয়েল ব্লু', 'ডেনিম'], '#2356B0'],
+  [['sky', 'sky blue', 'আকাশি', 'aqua', 'cyan'], '#4AA8D8'],
+  [['forest', 'dark green', 'bottle green', 'ডিপ গ্রিন', 'ফরেস্ট গ্রিন'], '#15332F'],
+  [['olive', 'অলিভ', 'moss', 'sage'], '#556B2F'],
+  [['green', 'সবুজ', 'emerald', 'mint', 'পেস্তা'], '#1E7E4E'],
+  [['teal', 'টিল', 'sea green'], '#116B6B'],
+  [['yellow', 'হলুদ', 'mustard', 'মাস্টার্ড', 'সরিষা'], '#D9A426'],
+  [['gold', 'golden', 'সোনালি', 'গোল্ড', 'champagne'], '#C69C4D'],
+  [['orange', 'কমলা', 'burnt orange', 'terracotta', 'rust'], '#D95D28'],
+  [['pink', 'গোলাপি', 'rose', 'blush', 'রানি'], '#DB5B85'],
+  [['peach', 'পিচ', 'coral', 'কোরাল'], '#E98D72'],
+  [['purple', 'violet', 'বেগুনি', 'lavender', 'plum'], '#6D3FA0'],
+  [['brown', 'chocolate', 'coffee', 'বাদামি', 'কফি', 'চকোলেট', 'tan'], '#6E4731'],
+  [['beige', 'khaki', 'sand', 'camel', 'বেইজ', 'খাকি', 'বিস্কুট'], '#CDB798'],
+  [['ash', 'gray', 'grey', 'slate', 'ধূসর', 'ছাই', 'অ্যাশ'], '#7B8285'],
+  [['silver', 'সিলভার', 'platinum'], '#C7CDD1'],
+];
+
+/** Returns normalized uppercase #RRGGBB if valid, else empty string. */
+export function normalizeColorHex(value: string | undefined | null): string {
+  if (!value) return '';
+  const clean = value.trim();
+  if (VARIANT_HEX_RE.test(clean)) return clean.toUpperCase();
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toUpperCase()}`;
+  return '';
+}
+
+/** Resolves a displayable swatch hex from an explicit saved HEX or common BN/EN color name. */
+export function resolveColorSwatchHex(
+  colorName: string | undefined | null,
+  explicitHex?: string | null
+): string {
+  const valid = normalizeColorHex(explicitHex);
+  if (valid) return valid;
+  const norm = normalizeVariantLabel(colorName);
+  if (!norm) return '#9CA3AF';
+  if (VARIANT_HEX_RE.test(norm)) return norm.toUpperCase();
+  for (const [keywords, hex] of COMMON_COLOR_HEX_MAP) {
+    if (keywords.some((kw) => norm === kw || norm.includes(kw))) {
+      return hex;
+    }
+  }
+  return '#8C9490';
+}
+
+/** True when a swatch color is very light and needs a visible hairline ring on light backgrounds. */
+export function isLightSwatchHex(hex: string): boolean {
+  const clean = normalizeColorHex(hex);
+  if (!clean) return false;
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.84;
+}
+
 /** Normalize a size/color label for case-insensitive trimmed comparisons. */
 export function normalizeVariantLabel(value: string | undefined | null): string {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -66,20 +131,32 @@ export function computeTotalVariantStock(variants: ProductVariant[] | undefined 
 
 /**
  * Rebuild the Size × Color variant matrix when the owner adds/removes/reorders
- * sizes or colors, preserving existing stock numbers for matching pairs.
+ * sizes or colors, preserving existing stock numbers and colorHex values.
  */
 export function syncVariantsWithSizesAndColors(
   rawSizes: string[],
   rawColors: string[],
-  existingVariants: ProductVariant[]
+  existingVariants: ProductVariant[],
+  colorHexMap?: Record<string, string>
 ): ProductVariant[] {
   const sizes = dedupeOrderedStrings(rawSizes);
   const colors = dedupeOrderedStrings(rawColors);
 
   const stockLookup = new Map<string, number>();
+  const hexLookup = new Map<string, string>();
   for (const v of existingVariants) {
-    const key = `${normalizeVariantLabel(v.size)}::${normalizeVariantLabel(v.color)}`;
+    const cNorm = normalizeVariantLabel(v.color);
+    const key = `${normalizeVariantLabel(v.size)}::${cNorm}`;
     stockLookup.set(key, Math.max(0, Math.floor(Number(v.stock) || 0)));
+    const validHex = normalizeColorHex(v.colorHex);
+    if (validHex && cNorm) hexLookup.set(cNorm, validHex);
+  }
+  if (colorHexMap) {
+    for (const [rawName, rawHex] of Object.entries(colorHexMap)) {
+      const cNorm = normalizeVariantLabel(rawName);
+      const validHex = normalizeColorHex(rawHex);
+      if (cNorm && validHex) hexLookup.set(cNorm, validHex);
+    }
   }
 
   if (sizes.length === 0 && colors.length === 0) {
@@ -92,10 +169,13 @@ export function syncVariantsWithSizesAndColors(
   const next: ProductVariant[] = [];
   for (const size of sizeList) {
     for (const color of colorList) {
-      const key = `${normalizeVariantLabel(size)}::${normalizeVariantLabel(color)}`;
+      const cNorm = normalizeVariantLabel(color);
+      const key = `${normalizeVariantLabel(size)}::${cNorm}`;
+      const savedHex = cNorm ? hexLookup.get(cNorm) : '';
       next.push({
         size,
         color,
+        ...(savedHex ? { colorHex: savedHex } : {}),
         stock: stockLookup.get(key) ?? 0,
       });
     }
@@ -117,9 +197,11 @@ export function sanitizeProductVariants(
     const key = `${size.toLowerCase()}::${color.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const validHex = normalizeColorHex(v.colorHex);
     cleaned.push({
       size,
       color,
+      ...(validHex ? { colorHex: validHex } : {}),
       stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
     });
     if (cleaned.length >= 200) break;
@@ -166,12 +248,12 @@ export function getTotalStockForSize(product: VariantAwareProduct, size: string)
 
 /**
  * For a selected size, return ONLY the colors belonging to that size, preserving
- * the owner's insertion order, with their live stock count.
+ * the owner's insertion order, with their live stock count and resolved swatch hex.
  */
 export function getColorsForSize(
   product: VariantAwareProduct,
   selectedSize: string
-): Array<{ color: string; stock: number }> {
+): Array<{ color: string; colorHex: string; stock: number }> {
   if (!hasStructuredVariants(product)) return [];
   const normSize = normalizeVariantLabel(selectedSize);
   const matching = product.variants!.filter((v) => {
@@ -179,18 +261,31 @@ export function getColorsForSize(
     return v.size.trim() === '';
   });
 
+  // Also build a fallback hex lookup from ANY variant matching the same color name
+  const anyHexByNorm = new Map<string, string>();
+  for (const v of product.variants!) {
+    const norm = normalizeVariantLabel(v.color);
+    const valid = normalizeColorHex(v.colorHex);
+    if (norm && valid && !anyHexByNorm.has(norm)) {
+      anyHexByNorm.set(norm, valid);
+    }
+  }
+
   const colorOrder = getOrderedColors(product);
-  const byNorm = new Map<string, { color: string; stock: number }>();
+  const byNorm = new Map<string, { color: string; colorHex: string; stock: number }>();
   for (const v of matching) {
     const cleanColor = v.color.trim();
     if (!cleanColor) continue;
-    byNorm.set(normalizeVariantLabel(cleanColor), {
+    const norm = normalizeVariantLabel(cleanColor);
+    const explicitHex = normalizeColorHex(v.colorHex) || anyHexByNorm.get(norm) || '';
+    byNorm.set(norm, {
       color: cleanColor,
+      colorHex: resolveColorSwatchHex(cleanColor, explicitHex),
       stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
     });
   }
 
-  const ordered: Array<{ color: string; stock: number }> = [];
+  const ordered: Array<{ color: string; colorHex: string; stock: number }> = [];
   const added = new Set<string>();
   for (const c of colorOrder) {
     const norm = normalizeVariantLabel(c);
@@ -318,11 +413,15 @@ export function deductProductStock(
     };
   }
 
-  const variants = product.variants!.map((v) => ({
-    size: v.size,
-    color: v.color,
-    stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
-  }));
+  const variants = product.variants!.map((v) => {
+    const validHex = normalizeColorHex(v.colorHex);
+    return {
+      size: v.size,
+      color: v.color,
+      ...(validHex ? { colorHex: validHex } : {}),
+      stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
+    };
+  });
   const previousStock = computeTotalVariantStock(variants);
   const normSize = normalizeVariantLabel(selectedSize);
   const normColor = normalizeVariantLabel(selectedColor);
@@ -385,11 +484,15 @@ export function restoreProductStock(
     };
   }
 
-  const variants = product.variants!.map((v) => ({
-    size: v.size,
-    color: v.color,
-    stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
-  }));
+  const variants = product.variants!.map((v) => {
+    const validHex = normalizeColorHex(v.colorHex);
+    return {
+      size: v.size,
+      color: v.color,
+      ...(validHex ? { colorHex: validHex } : {}),
+      stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
+    };
+  });
   const previousStock = computeTotalVariantStock(variants);
   const normSize = normalizeVariantLabel(selectedSize);
   const normColor = normalizeVariantLabel(selectedColor);

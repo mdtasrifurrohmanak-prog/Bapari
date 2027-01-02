@@ -195,6 +195,7 @@ export interface UserRoleProfile {
 export interface ProductVariant {
   size: string;
   color: string;
+  colorHex?: string;
   stock: number;
 }
 

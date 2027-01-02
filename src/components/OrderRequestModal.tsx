@@ -28,6 +28,9 @@ interface OrderRequestModalProps {
   sessionPhone: string;
   customerProfile?: CustomerProfile | null;
   whatsAppUrl: string | null;
+  initialSize?: string;
+  initialColor?: string;
+  initialQuantity?: number;
   onClose: () => void;
   onSubmitted: (request: OrderRequest) => void;
 }
@@ -37,6 +40,9 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   sessionPhone,
   customerProfile,
   whatsAppUrl,
+  initialSize,
+  initialColor,
+  initialQuantity,
   onClose,
   onSubmitted,
 }) => {
@@ -49,9 +55,15 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
   const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
   const structuredVariants = hasStructuredVariants(product);
-  const [selectedSize, setSelectedSize] = useState(structuredVariants ? '' : product.size || '');
-  const [selectedColor, setSelectedColor] = useState(structuredVariants ? '' : product.color || '');
-  const [quantity, setQuantity] = useState('1');
+  const [selectedSize, setSelectedSize] = useState(
+    initialSize !== undefined ? initialSize : structuredVariants ? '' : product.size || ''
+  );
+  const [selectedColor, setSelectedColor] = useState(
+    initialColor !== undefined ? initialColor : structuredVariants ? '' : product.color || ''
+  );
+  const [quantity, setQuantity] = useState(
+    initialQuantity && initialQuantity >= 1 ? String(Math.min(100, Math.floor(initialQuantity))) : '1'
+  );
   const [customerNote, setCustomerNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

@@ -702,6 +702,22 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'বিন': 'Trash',
   'প্রয়োজন': 'Required',
   'ঐচ্ছিক': 'Optional',
+
+  // Full-Screen Product Details Page
+  'এই পণ্য সম্পর্কে বিস্তারিত জানতে': 'For more details about this product',
+  'এই পণ্যের জন্য এখনো কোনো কাস্টমার রিভিউ দেওয়া হয়নি।': 'No customer reviews have been posted for this product yet.',
+  'রিভিউ লোড হচ্ছে...': 'Loading reviews...',
+  'রিভিউ লোড করা যায়নি।': 'Could not load reviews.',
+  'অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।': 'Please select a size.',
+  'নির্বাচিত সাইজের জন্য একটি উপলব্ধ রঙ নির্বাচন করুন।': 'Please select an available color for the chosen size.',
+  'নির্বাচিত ভ্যারিয়েন্টটি বর্তমানে স্টক শেষ।': 'The selected variant is currently out of stock.',
+  'এই পণ্যের বিস্তারিত বিবরণ জানতে নিচের যোগাযোগ বাটনে ক্লিক করুন।': 'Tap the contact buttons below for full product details.',
+  'আলোচনা সাপেক্ষে': 'Negotiable',
+  'বড় করে দেখুন': 'View fullscreen',
+  'জুম করুন': 'Zoom in',
+  'জুম কমান': 'Zoom out',
+  'আগের ছবি': 'Previous image',
+  'পরের ছবি': 'Next image',
 };
 
 /**

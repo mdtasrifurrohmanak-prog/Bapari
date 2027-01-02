@@ -31,7 +31,6 @@ import { CartPage } from '../components/CartPage';
 import { CategoryStrip } from '../components/CategoryStrip';
 import { ComboCustomizationPage } from '../components/ComboCustomizationPage';
 import { useLanguage } from '../i18n/languageContext';
-import { CustomerProductGallery } from '../components/CustomerProductGallery';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { CustomerVoucherCenter } from '../components/CustomerVoucherCenter';
 import { DirectCheckoutModal } from '../components/DirectCheckoutModal';
@@ -43,7 +42,10 @@ import {
 } from '../components/OrderConfirmationSuccessPage';
 import { OrderRequestModal } from '../components/OrderRequestModal';
 import { PolicyContentRenderer } from '../components/PolicyContentRenderer';
-import { ProductReviewsModalSection } from '../components/ProductReviewsModalSection';
+import {
+  ProductDetailsPage,
+  type ProductOrderSelection,
+} from '../components/ProductDetailsPage';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
 import { WebsiteFooter } from '../components/WebsiteFooter';
@@ -493,6 +495,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const [contactProduct, setContactProduct] = useState<CustomerProduct | null>(null);
   const [orderModalProduct, setOrderModalProduct] = useState<CustomerProduct | null>(null);
   const [directOrderProduct, setDirectOrderProduct] = useState<CustomerProduct | null>(null);
+  const [orderVariantPreset, setOrderVariantPreset] = useState<ProductOrderSelection | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [orderSubmittedNotice, setOrderSubmittedNotice] = useState<string>('');
   const [confirmedSuccessOrder, setConfirmedSuccessOrder] =
@@ -511,8 +514,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
   const activeOrderModalProduct = findLiveProduct(orderModalProduct);
   const activeDirectOrderProduct = findLiveProduct(directOrderProduct);
 
-  const openOrderFlow = (p: CustomerProduct) => {
+  const openOrderFlow = (p: CustomerProduct, preset?: ProductOrderSelection) => {
     const live = findLiveProduct(p) ?? p;
+    setOrderVariantPreset(preset ?? null);
     if (hasFixedPrice(live)) {
       setDirectOrderProduct(live);
     } else {
@@ -2816,167 +2820,29 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
         )}
       </main>
 
-      {/* Product Quick View Modal (Strictly NO PRICE) */}
+      {/* Full-Screen Product Details Page */}
       {activeSelectedProduct && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4"
-          onClick={() => setSelectedProduct(null)}
-        >
-          <div
-            className="w-full max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-[var(--theme-border)] flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs text-[var(--theme-text-secondary)]">
-                  {activeSelectedProduct.category} ·{' '}
-                  <span className="font-mono-num font-semibold text-[var(--theme-heading)]">
-                    {activeSelectedProduct.code}
-                  </span>
-                </div>
-                <h3 className="text-base font-bold text-[var(--theme-heading)] truncate">
-                  {activeSelectedProduct.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(null)}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg)] shrink-0"
-                aria-label="বন্ধ করুন"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto p-5 space-y-4">
-              <CustomerProductGallery
-                product={activeSelectedProduct}
-                mainImageFailed={Boolean(failedImages[activeSelectedProduct.id])}
-              />
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)]">
-                  <div className="text-[var(--theme-text-secondary)]">সাইজ</div>
-                  <div className="font-bold text-[var(--theme-heading)] mt-0.5">
-                    {formatProductSizesPreview(activeSelectedProduct) || 'দোকানে জিজ্ঞাসা করুন'}
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)]">
-                  <div className="text-[var(--theme-text-secondary)]">রঙ (Color)</div>
-                  <div className="font-bold text-[var(--theme-heading)] mt-0.5">
-                    {formatProductColorsPreview(activeSelectedProduct) || 'বিভিন্ন রঙ'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-xs">
-                <span className="font-semibold text-[var(--theme-text-secondary)]">বিক্রয় মূল্য</span>
-                {hasFixedPrice(activeSelectedProduct) ? (
-                  <span className="font-mono-num text-base font-bold text-[var(--theme-heading)] tabular-nums">
-                    {formatBDT(getSellingPrice(activeSelectedProduct)!)}
-                  </span>
-                ) : (
-                  <span className="font-bold text-amber-800">দাম আলোচনা সাপেক্ষে</span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-xs">
-                <span className="font-semibold text-[var(--theme-text-secondary)]">স্টকের অবস্থা</span>
-                <span
-                  className={`inline-flex items-center gap-1.5 font-bold ${
-                    activeSelectedProduct.inStock ? 'text-[var(--theme-success)]' : 'text-rose-700'
-                  }`}
-                >
-                  {activeSelectedProduct.inStock ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <XCircle className="w-4 h-4" />
-                  )}
-                  <span>{activeSelectedProduct.inStock ? 'স্টকে আছে' : 'বর্তমানে স্টক শেষ'}</span>
-                </span>
-              </div>
-
-              {activeSelectedProduct.description && (
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[var(--theme-text-secondary)]">বিবরণ</div>
-                  <p className="text-sm text-[var(--theme-heading)] leading-relaxed">
-                    {activeSelectedProduct.description}
-                  </p>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  const target = activeSelectedProduct;
-                  setSelectedProduct(null);
-                  openOrderFlow(target);
-                }}
-                className="w-full min-h-[46px] px-4 rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition"
-              >
-                <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>{hasFixedPrice(activeSelectedProduct) ? 'অর্ডার করুন (Cash on Delivery)' : 'অর্ডার রিকোয়েস্ট করুন'}</span>
-              </button>
-
-              <div className="p-3.5 rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-xs text-[var(--theme-success)] space-y-2.5">
-                <p className="leading-relaxed">
-                  {hasFixedPrice(activeSelectedProduct)
-                    ? <>এই পণ্য সম্পর্কে জানতে কোড <strong>{activeSelectedProduct.code}</strong> উল্লেখ করে সরাসরি কল বা WhatsApp-এ যোগাযোগ করুন।</>
-                    : <>এই পণ্যের মূল্য জানতে কোড <strong>{activeSelectedProduct.code}</strong> উল্লেখ করে দোকানে সরাসরি কল করুন অথবা WhatsApp-এ যোগাযোগ করে দাম আলোচনা করুন।</>}
-                </p>
-                {shopPhone ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {shopTelHref && (
-                      <a
-                        href={shopTelHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          void recordCustomerInquiryNotification({
-                            product: activeSelectedProduct,
-                            customerPhone: customerSession.phone,
-                            channel: 'call',
-                          });
-                        }}
-                        className="min-h-[42px] px-3 w-full rounded-xl bg-[var(--theme-btn-primary)] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-btn-primary-hover)] transition whitespace-nowrap"
-                      >
-                        <Phone className="w-4 h-4 shrink-0" />
-                        <span>কল: {shopPhone}</span>
-                      </a>
-                    )}
-                    {(() => {
-                      const waUrl = buildWhatsAppUrl(shopPhone, settings.shopName, activeSelectedProduct);
-                      return waUrl ? (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => {
-                            void recordCustomerInquiryNotification({
-                              product: activeSelectedProduct,
-                              customerPhone: customerSession.phone,
-                              channel: 'whatsapp',
-                            });
-                          }}
-                          className="min-h-[42px] px-3 w-full rounded-xl bg-[#16A34A] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[var(--theme-success)] transition whitespace-nowrap"
-                        >
-                          <MessageCircle className="w-4 h-4 shrink-0" />
-                          <span>WhatsApp-এ যোগাযোগ</span>
-                        </a>
-                      ) : null;
-                    })()}
-                  </div>
-                ) : (
-                  <p className="text-[11px] font-medium text-[#047857]">
-                    দোকানের ফোন নম্বর এখনো যুক্ত করা হয়নি। অনুগ্রহ করে সরাসরি শোরুমে যোগাযোগ করুন।
-                  </p>
-                )}
-              </div>
-
-              <ProductReviewsModalSection productId={activeSelectedProduct.id} />
-            </div>
-          </div>
-        </div>
+        <ProductDetailsPage
+          product={activeSelectedProduct}
+          mainImageFailed={Boolean(failedImages[activeSelectedProduct.id])}
+          shopPhone={shopPhone}
+          shopTelHref={shopTelHref}
+          whatsAppUrl={
+            shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, activeSelectedProduct) : null
+          }
+          onClose={() => setSelectedProduct(null)}
+          onOrder={(target, selection) => {
+            setSelectedProduct(null);
+            openOrderFlow(target, selection);
+          }}
+          onTrackInquiry={(channel) => {
+            void recordCustomerInquiryNotification({
+              product: activeSelectedProduct,
+              customerPhone: customerSession.phone,
+              channel,
+            });
+          }}
+        />
       )}
 
       {/* Per-Product Contact Sheet Modal (Call & WhatsApp — Strictly NO PRICE) */}
@@ -3148,11 +3014,18 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           sessionPhone={customerSession.phone}
           customerProfile={customerProfile}
           whatsAppUrl={shopPhone ? buildWhatsAppUrl(shopPhone, settings.shopName, activeOrderModalProduct) : null}
-          onClose={() => setOrderModalProduct(null)}
+          initialSize={orderVariantPreset?.selectedSize}
+          initialColor={orderVariantPreset?.selectedColor}
+          initialQuantity={orderVariantPreset?.quantity}
+          onClose={() => {
+            setOrderModalProduct(null);
+            setOrderVariantPreset(null);
+          }}
           onSubmitted={(req) => {
             if ((customerSession.isGuest || !customerSession.phone) && req.customerPhone) {
               onAttachCustomerPhone?.(req.customerPhone);
             }
+            setOrderVariantPreset(null);
             setOrderSubmittedNotice(
               `আপনার অর্ডার রিকোয়েস্ট (${req.requestId}) গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানো হবে।`
             );
@@ -3173,13 +3046,20 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
           deliveryDestinations={deliveryDestinations}
           vouchers={vouchers}
           customerVouchers={customerVouchers}
-          onClose={() => setDirectOrderProduct(null)}
+          initialSize={orderVariantPreset?.selectedSize}
+          initialColor={orderVariantPreset?.selectedColor}
+          initialQuantity={orderVariantPreset?.quantity}
+          onClose={() => {
+            setDirectOrderProduct(null);
+            setOrderVariantPreset(null);
+          }}
           onSubmitted={(order) => {
             if ((customerSession.isGuest || !customerSession.phone) && order.customerPhone) {
               onAttachCustomerPhone?.(order.customerPhone);
             }
             const fallbackImg = activeDirectOrderProduct.imageDataUrl || '';
             setDirectOrderProduct(null);
+            setOrderVariantPreset(null);
             setOrderSubmittedNotice('');
             setConfirmedSuccessOrder({
               orderId: order.id,
