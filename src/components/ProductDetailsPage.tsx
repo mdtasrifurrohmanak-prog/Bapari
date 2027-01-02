@@ -931,31 +931,36 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
             </div>
 
             {shopPhone && (whatsAppUrl || shopTelHref) && (
-              <div className="flex items-center gap-3 pt-1">
-                {whatsAppUrl && (
-                  <a
-                    href={whatsAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp"
-                    title="WhatsApp"
-                    onClick={() => onTrackInquiry?.('whatsapp')}
-                    className="w-9 h-9 rounded-full border border-[var(--theme-border)] text-[#16A34A] hover:border-[#16A34A]/50 hover:bg-[#16A34A]/10 inline-flex items-center justify-center transition-all duration-150 active:scale-95"
-                  >
-                    <WhatsAppGlyph className="w-[18px] h-[18px]" />
-                  </a>
-                )}
-                {shopTelHref && (
-                  <a
-                    href={shopTelHref}
-                    aria-label="Call"
-                    title="Call"
-                    onClick={() => onTrackInquiry?.('call')}
-                    className="w-9 h-9 rounded-full border border-[var(--theme-border)] text-[var(--theme-heading)] hover:border-[var(--theme-btn-primary)]/50 hover:bg-[var(--theme-bg-soft)] inline-flex items-center justify-center transition-all duration-150 active:scale-95"
-                  >
-                    <Phone className="w-4 h-4" />
-                  </a>
-                )}
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-xs font-normal text-[var(--theme-text-secondary)]">
+                  এই পণ্য সম্পর্কে বিস্তারিত জানতে
+                </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {whatsAppUrl && (
+                    <a
+                      href={whatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="WhatsApp"
+                      title="WhatsApp"
+                      onClick={() => onTrackInquiry?.('whatsapp')}
+                      className="w-9 h-9 rounded-full border border-[var(--theme-border)] text-[#16A34A] hover:border-[#16A34A]/50 hover:bg-[#16A34A]/10 inline-flex items-center justify-center transition-all duration-150 active:scale-95"
+                    >
+                      <WhatsAppGlyph className="w-[18px] h-[18px]" />
+                    </a>
+                  )}
+                  {shopTelHref && (
+                    <a
+                      href={shopTelHref}
+                      aria-label="Call"
+                      title="Call"
+                      onClick={() => onTrackInquiry?.('call')}
+                      className="w-9 h-9 rounded-full border border-[var(--theme-border)] text-[var(--theme-heading)] hover:border-[var(--theme-btn-primary)]/50 hover:bg-[var(--theme-bg-soft)] inline-flex items-center justify-center transition-all duration-150 active:scale-95"
+                    >
+                      <Phone className="w-4 h-4" />
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
