@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Box,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -30,6 +31,7 @@ import { AdminFooterSettingsManager } from '../components/AdminFooterSettingsMan
 import { AdminPaymentSettingsCard } from '../components/AdminPaymentSettingsCard';
 import { AdminPromoBannerCard } from '../components/AdminPromoBannerCard';
 import { AdminThemeSettingsCard } from '../components/AdminThemeSettingsCard';
+import { AdminTryOn3DManager } from '../components/AdminTryOn3DManager';
 import { AdminLanguageSelector } from '../components/AdminLanguageSelector';
 import { AdminWelcomePopupCard } from '../components/AdminWelcomePopupCard';
 import { DarkModeToggle } from '../components/DarkModeToggle';
@@ -71,6 +73,7 @@ const LIVE_PUBLIC_ORIGIN = 'https://baparishop.vercel.app';
 
 type SettingsTabId =
   | 'theme'
+  | 'tryon-3d'
   | 'payment'
   | 'delivery'
   | 'banner'
@@ -96,6 +99,12 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
     title: 'Theme Customization',
     description: 'Customer ও Admin প্যানেলের সব কালার, প্রিসেট ও লাইভ প্রিভিউ',
     icon: Palette,
+  },
+  {
+    id: 'tryon-3d',
+    title: '3D Asset Management',
+    description: 'Avatar, Panjabi, Pajama, Shoes, Watch ও Glasses 3D মডেল আপলোড ও ফিট অ্যালাইনমেন্ট',
+    icon: Box,
   },
   {
     id: 'payment',
@@ -179,6 +188,7 @@ interface SettingsViewProps {
   footerSettings?: WebsiteFooterSettings;
   supportSettings?: FloatingSupportSettings;
   products?: Product[];
+  actorUid?: string;
   onSaveSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   onSavePaymentSettings?: (
     next: Pick<ManualPaymentSettings, 'codEnabled' | 'methods'>
@@ -248,6 +258,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   footerSettings,
   supportSettings,
   products = [],
+  actorUid,
   onSaveSettings,
   onSavePaymentSettings,
   onSaveDeliverySettings,
@@ -537,7 +548,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div
       key={activeTab}
-      className={`${activeTab === 'theme' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto space-y-5 animate-settings-in`}
+      className={`${activeTab === 'theme' || activeTab === 'tryon-3d' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto space-y-5 animate-settings-in`}
     >
       {/* Sub-page Header with Back Button */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 pb-4 border-b border-[var(--theme-border)]">
@@ -580,6 +591,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             Theme Customization বর্তমানে উপলব্ধ নয়।
           </div>
         ))}
+
+      {/* 0.5. 3D Virtual Try-On Asset Management */}
+      {activeTab === 'tryon-3d' && (
+        <AdminTryOn3DManager products={products} actorUid={actorUid} />
+      )}
 
       {/* 1. Payment Settings */}
       {activeTab === 'payment' &&

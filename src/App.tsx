@@ -1956,6 +1956,7 @@ function AppShell() {
               footerSettings={cloudFooterSettings ?? getDefaultFooterSettings(settings)}
               supportSettings={supportSettings}
               products={products}
+              actorUid={actor.uid}
               onSaveSettings={handleSaveSettings}
               onSavePaymentSettings={async (next) => {
                 await saveManualPaymentSettings(next, actor);

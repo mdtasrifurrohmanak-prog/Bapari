@@ -2649,5 +2649,91 @@ service cloud.firestore {
         allow delete: if isValidSha256Hex(ownerHash) && isValidId(itemId);
       }
     }
+
+    // 24. Interactive 3D Virtual Try-On Assets & Spark-Free Chunks (Public read, Owner-only write)
+    function isValidTryOn3DAsset(d, assetId) {
+      return d.keys().hasAll([
+          'id',
+          'name',
+          'category',
+          'storageMode',
+          'fileName',
+          'fileSizeBytes',
+          'mimeType',
+          'isDefaultAvatar',
+          'transform',
+          'active',
+          'sortOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'name',
+          'category',
+          'storageMode',
+          'externalUrl',
+          'fileName',
+          'fileSizeBytes',
+          'chunkCount',
+          'mimeType',
+          'linkedProductId',
+          'colorTint',
+          'isDefaultAvatar',
+          'transform',
+          'compatibility',
+          'active',
+          'sortOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && d.id is string && d.id == assetId && isValidId(d.id)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && d.category in ['avatar', 'panjabi', 'pajama', 'shoes', 'watch', 'glasses']
+        && d.storageMode in ['indexeddb', 'firestore_chunked', 'url']
+        && (!('externalUrl' in d) || (d.externalUrl is string && d.externalUrl.size() <= 1000))
+        && d.fileName is string && d.fileName.size() <= 160
+        && d.fileSizeBytes is number && d.fileSizeBytes >= 0 && d.fileSizeBytes <= 50000000
+        && (!('chunkCount' in d) || (d.chunkCount is int && d.chunkCount >= 0 && d.chunkCount <= 25))
+        && d.mimeType is string && d.mimeType.size() <= 80
+        && (!('linkedProductId' in d) || (d.linkedProductId is string && d.linkedProductId.size() <= 128))
+        && (!('colorTint' in d) || (d.colorTint is string && d.colorTint.size() <= 32))
+        && d.isDefaultAvatar is bool
+        && d.transform is map
+        && (!('compatibility' in d) || d.compatibility is map)
+        && d.active is bool
+        && d.sortOrder is number && d.sortOrder >= 0 && d.sortOrder <= 10000
+        && d.createdAt is string && d.createdAt.size() <= 64
+        && d.updatedAt is string && d.updatedAt.size() <= 64
+        && d.updatedByUid is string && d.updatedByUid.size() <= 128;
+    }
+
+    function isValidTryOn3DChunk(d) {
+      return d.keys().hasAll(['index', 'data', 'updatedAt'])
+        && d.keys().hasOnly(['index', 'data', 'updatedAt'])
+        && d.index is int && d.index >= 0 && d.index <= 25
+        && d.data is string && d.data.size() <= 450000
+        && d.updatedAt is string && d.updatedAt.size() <= 64;
+    }
+
+    match /tryon3dAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if true;
+      allow create, update: if isValidId(assetId)
+        && isOwner()
+        && isValidTryOn3DAsset(incoming(), assetId);
+      allow delete: if isValidId(assetId) && isOwner();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(assetId);
+        allow list: if isValidId(assetId);
+        allow create, update: if isValidId(assetId)
+          && isOwner()
+          && isValidTryOn3DChunk(incoming());
+        allow delete: if isValidId(assetId) && isOwner();
+      }
+    }
   }
 }

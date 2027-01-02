@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  Box,
   Check,
   CheckCircle2,
   Copy,
@@ -48,6 +49,7 @@ import {
 } from '../components/ProductDetailsPage';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { PWAInstallButton } from '../components/PWAInstallPrompt';
+import { VirtualTryOnComboBuilder } from '../components/VirtualTryOnComboBuilder';
 import { WebsiteFooter } from '../components/WebsiteFooter';
 import { WelcomePopupModal } from '../components/WelcomePopupModal';
 import {
@@ -252,6 +254,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     | 'about'
   >('catalog');
   const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
+  const [combosSubTab, setCombosSubTab] = useState<'tryon-3d' | 'offers'>('tryon-3d');
   const [activeFooterPageTarget, setActiveFooterPageTarget] = useState<FooterPageTarget | null>(
     null
   );
@@ -2613,7 +2616,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
             />
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--theme-border)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--theme-border)]">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
@@ -2625,17 +2628,81 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                   </button>
                   <div>
                     <h1 className="text-base sm:text-lg font-bold text-[var(--theme-heading)] flex items-center gap-2">
-                      <Gift className="w-4.5 h-4.5 text-[var(--theme-heading)]" />
-                      <span>কাস্টমাইজেবল কম্বো অফার</span>
+                      {combosSubTab === 'tryon-3d' ? (
+                        <>
+                          <Box className="w-4.5 h-4.5 text-[var(--theme-heading)]" />
+                          <span>3D Virtual Try-On Combo Builder</span>
+                        </>
+                      ) : (
+                        <>
+                          <Gift className="w-4.5 h-4.5 text-[var(--theme-heading)]" />
+                          <span>কাস্টমাইজেবল কম্বো অফার</span>
+                        </>
+                      )}
                     </h1>
                     <p className="text-[11px] text-[var(--theme-text-secondary)]">
-                      যেকোনো কম্বো সিলেক্ট করে নিজের পছন্দমতো পণ্য, সাইজ ও রঙ বাছাই করুন
+                      {combosSubTab === 'tryon-3d'
+                        ? 'অ্যাভাটারকে ৩৬০° ঘুরিয়ে পাঞ্জাবি, পায়জামা, জুতা, ঘড়ি ও চশমা পরিয়ে নিজের কম্বো তৈরি করুন'
+                        : 'যেকোনো কম্বো সিলেক্ট করে নিজের পছন্দমতো পণ্য, সাইজ ও রঙ বাছাই করুন'}
                     </p>
                   </div>
                 </div>
+
+                {/* Switcher between 3D Try-On Builder and Combo Offers */}
+                <div className="inline-flex items-center rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-1 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCombosSubTab('tryon-3d')}
+                    className={`min-h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      combosSubTab === 'tryon-3d'
+                        ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                        : 'text-[var(--theme-heading)] hover:bg-slate-100'
+                    }`}
+                  >
+                    <Box className="w-3.5 h-3.5" />
+                    <span>3D ট্রাই-অন বিল্ডার</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCombosSubTab('offers')}
+                    className={`min-h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      combosSubTab === 'offers'
+                        ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                        : 'text-[var(--theme-heading)] hover:bg-slate-100'
+                    }`}
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>কম্বো অফার</span>
+                  </button>
+                </div>
               </div>
 
-              {liveComboOffers.length === 0 ? (
+              {combosSubTab === 'tryon-3d' ? (
+                <VirtualTryOnComboBuilder
+                  products={products}
+                  onAddToCart={executeAddToCart}
+                  onOrderNow={async ({ products: chosen }) => {
+                    if (chosen.length === 1) {
+                      const only = chosen[0];
+                      openOrderFlow(only.product, {
+                        selectedSize: only.selectedSize,
+                        selectedColor: only.selectedColor,
+                        quantity: 1,
+                      });
+                      return;
+                    }
+                    for (const entry of chosen) {
+                      await executeAddToCart({
+                        product: entry.product,
+                        selectedSize: entry.selectedSize,
+                        selectedColor: entry.selectedColor,
+                        quantity: 1,
+                      });
+                    }
+                    switchTab('cart');
+                  }}
+                />
+              ) : liveComboOffers.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-dashed border-[var(--theme-border-strong)] p-10 text-center space-y-2.5">
                   <Gift className="w-10 h-10 text-[var(--theme-heading)]/35 mx-auto" />
                   <h2 className="text-sm sm:text-base font-bold text-[var(--theme-heading)]">

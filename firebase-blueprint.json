@@ -1,5 +1,32 @@
 {
   "entities": {
+    "TryOn3DAsset": {
+      "title": "TryOn3DAsset",
+      "description": "Metadata and transform settings for GLB/GLTF 3D avatars and clothing assets in the Combo Builder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["avatar", "panjabi", "pajama", "shoes", "watch", "glasses"] },
+        "storageMode": { "type": "string", "enum": ["indexeddb", "firestore_chunked", "url"] },
+        "externalUrl": { "type": "string", "maxLength": 1000 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "fileSizeBytes": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "linkedProductId": { "type": "string", "maxLength": 128 },
+        "colorTint": { "type": "string", "maxLength": 32 },
+        "isDefaultAvatar": { "type": "boolean" },
+        "transform": { "type": "object" },
+        "compatibility": { "type": "object" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "category", "storageMode", "fileName", "fileSizeBytes", "mimeType", "transform", "active", "sortOrder", "createdAt", "updatedAt", "updatedByUid"]
+    },
     "AuthorizedUserInvite": {
       "title": "AuthorizedUserInvite",
       "description": "Email-keyed authorization record created by the shop owner to grant owner or staff access.",
