@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Footprints,
   MessageCircle,
+  Minus,
+  Plus,
   Send,
-  ShoppingBag,
-  X,
+  XCircle,
 } from 'lucide-react';
 import {
   formatOrderSubmissionError,
@@ -16,12 +19,14 @@ import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import { BD_DISTRICTS } from '../utils/orders';
 import { parseCustomerMobileNumber } from '../utils/security';
 import {
+  getColorsForSize,
   getVariantStock,
   hasStructuredColors,
   hasStructuredSizes,
   hasStructuredVariants,
+  resolveColorSwatchHex,
 } from '../utils/variants';
-import { VariantSelector } from './VariantSelector';
+import { CompactVariantRow } from './CompactVariantRow';
 
 interface OrderRequestModalProps {
   product: CustomerProduct;
@@ -46,11 +51,14 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
   onClose,
   onSubmitted,
 }) => {
-  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, '');
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, 'ঢাকা');
   const [step, setStep] = useState<'form' | 'review' | 'success'>('form');
+  const [imageFailed, setImageFailed] = useState(false);
+
   const [customerName, setCustomerName] = useState(initialDraft.name);
   const [phone, setPhone] = useState(initialDraft.phone);
-  const [district, setDistrict] = useState(initialDraft.district);
+  const [district, setDistrict] = useState(initialDraft.district || 'ঢাকা');
   const [upazila, setUpazila] = useState(initialDraft.upazila);
   const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
   const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
@@ -62,22 +70,80 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
     initialColor !== undefined ? initialColor : structuredVariants ? '' : product.color || ''
   );
   const [quantity, setQuantity] = useState(
-    initialQuantity && initialQuantity >= 1 ? String(Math.min(100, Math.floor(initialQuantity))) : '1'
+    initialQuantity && initialQuantity >= 1 ? Math.min(100, Math.floor(initialQuantity)) : 1
   );
   const [customerNote, setCustomerNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [createdRequest, setCreatedRequest] = useState<OrderRequest | null>(null);
 
-  const builtAddress = fullAddress.trim() || [villageArea.trim(), upazila.trim(), district.trim()].filter(Boolean).join(', ');
-  const parsedQty = Math.max(1, Math.min(100, Math.floor(Number(quantity) || 1)));
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        if (step === 'review') {
+          setStep('form');
+          setError('');
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose, step, submitting]);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [step]);
+
+  const builtAddress =
+    fullAddress.trim() ||
+    [villageArea.trim(), upazila.trim(), district.trim()].filter(Boolean).join(', ');
+
+  const selectedVariantStock = structuredVariants
+    ? getVariantStock(product, selectedSize, selectedColor)
+    : null;
+  const isStockAvailable =
+    product.inStock && (!structuredVariants || selectedVariantStock === null || selectedVariantStock > 0);
+  const maxQty =
+    structuredVariants && selectedVariantStock !== null
+      ? Math.max(0, Math.min(100, selectedVariantStock))
+      : 100;
+
+  const selectedColorHex = useMemo(() => {
+    if (!selectedColor) return '';
+    if (structuredVariants) {
+      const match = getColorsForSize(product, selectedSize).find((c) => c.color === selectedColor);
+      return resolveColorSwatchHex(selectedColor, match?.colorHex);
+    }
+    return resolveColorSwatchHex(selectedColor);
+  }, [product, selectedColor, selectedSize, structuredVariants]);
 
   const handleContinueReview = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!customerName.trim()) {
-      setError('আপনার পূর্ণ নাম লিখুন।');
-      return;
+    if (structuredVariants) {
+      if (hasStructuredSizes(product) && !selectedSize) {
+        setError('অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।');
+        return;
+      }
+      if (hasStructuredColors(product) && !selectedColor) {
+        setError('অনুগ্রহ করে একটি রঙ নির্বাচন করুন।');
+        return;
+      }
+      if (selectedVariantStock !== null && selectedVariantStock <= 0) {
+        setError('দুঃখিত, নির্বাচিত সাইজ ও রঙটি বর্তমানে স্টক শেষ।');
+        return;
+      }
+      if (selectedVariantStock !== null && quantity > selectedVariantStock) {
+        setError(`দুঃখিত, এই ভ্যারিয়েন্টে মাত্র ${selectedVariantStock}টি স্টকে রয়েছে।`);
+        return;
+      }
     }
     if (!phone.trim()) {
       setError('মোবাইল নম্বর লিখুন।');
@@ -86,6 +152,10 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
     const parsedPhone = parseCustomerMobileNumber(phone);
     if (!parsedPhone.valid) {
       setError(parsedPhone.error || 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
+      return;
+    }
+    if (!customerName.trim()) {
+      setError('আপনার পূর্ণ নাম লিখুন।');
       return;
     }
     if (!district.trim()) {
@@ -100,28 +170,9 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
       setError('গ্রাম / এলাকা লিখুন।');
       return;
     }
-    if (Number(quantity) < 1 || Number(quantity) > 100) {
+    if (quantity < 1 || quantity > 100) {
       setError('পরিমাণ ১ থেকে ১০০ এর মধ্যে হতে হবে।');
       return;
-    }
-    if (structuredVariants) {
-      if (hasStructuredSizes(product) && !selectedSize) {
-        setError('অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।');
-        return;
-      }
-      if (hasStructuredColors(product) && !selectedColor) {
-        setError('অনুগ্রহ করে একটি রঙ নির্বাচন করুন।');
-        return;
-      }
-      const stock = getVariantStock(product, selectedSize, selectedColor);
-      if (stock !== null && stock <= 0) {
-        setError('দুঃখিত, নির্বাচিত সাইজ ও রঙটি বর্তমানে স্টক শেষ।');
-        return;
-      }
-      if (stock !== null && parsedQty > stock) {
-        setError(`দুঃখিত, এই ভ্যারিয়েন্টে মাত্র ${stock}টি স্টকে রয়েছে।`);
-        return;
-      }
     }
     setStep('review');
   };
@@ -142,7 +193,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
         fullAddress: builtAddress,
         selectedSize,
         selectedColor,
-        quantity: parsedQty,
+        quantity,
         customerNote,
       });
       setCreatedRequest(req);
@@ -160,305 +211,451 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs sm:p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text-primary)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="অর্ডার রিকোয়েস্ট"
     >
-      <div
-        className="w-full max-w-lg max-h-[94dvh] rounded-t-3xl sm:rounded-2xl bg-[var(--theme-popup-bg)] shadow-2xl border border-[var(--theme-border)] flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-5 py-4 bg-[var(--theme-btn-primary)] text-white flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11px] font-semibold text-[var(--theme-on-dark-accent)] flex items-center gap-1.5">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>অর্ডার রিকোয়েস্ট (চূড়ান্ত দাম দোকান থেকে জানানো হবে)</span>
-            </div>
-            <h3 className="text-sm sm:text-base font-bold truncate">{product.name}</h3>
-          </div>
+      {/* Slim Full-Screen Header */}
+      <header className="sticky top-0 z-20 h-14 shrink-0 bg-[var(--theme-card)] border-b border-[var(--theme-border)]">
+        <div className="h-full max-w-xl mx-auto px-3 sm:px-4 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={onClose}
-            className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-white/80 hover:bg-white/15 shrink-0"
-            aria-label="বন্ধ করুন"
+            disabled={submitting}
+            onClick={() => {
+              if (step === 'review') {
+                setStep('form');
+                setError('');
+              } else {
+                onClose();
+              }
+            }}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--theme-heading)] hover:bg-[var(--theme-bg)] transition cursor-pointer shrink-0 disabled:opacity-50"
+            aria-label="পিছনে যান"
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-        </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {step === 'success' && createdRequest ? (
-            <div className="text-center space-y-4 py-4">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-[var(--theme-success)] flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
+          <div className="min-w-0 text-center flex-1">
+            <h1 className="text-sm font-bold text-[var(--theme-heading)] truncate leading-tight">
+              {step === 'success'
+                ? 'রিকোয়েস্ট সম্পন্ন'
+                : step === 'form'
+                  ? 'অর্ডার তথ্য'
+                  : 'অর্ডার সামারি'}
+            </h1>
+            {step !== 'success' && (
+              <div className="text-[11px] font-medium text-[var(--theme-text-secondary)] truncate leading-tight">
+                চূড়ান্ত দাম দোকান থেকে জানানো হবে
               </div>
-              <div className="space-y-1.5">
-                <div className="text-xs font-mono-num font-bold text-[var(--theme-heading)]">
-                  রিকোয়েস্ট আইডি: {createdRequest.requestId}
-                </div>
-                <h4 className="text-base font-bold text-[var(--theme-heading)]">
-                  আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে।
-                </h4>
-                <p className="text-xs sm:text-sm text-[var(--theme-text-primary)] leading-relaxed">
-                  আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে। দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ নির্ধারণ করে পাঠানো হবে।
-                </p>
+            )}
+          </div>
+
+          {step !== 'success' ? (
+            <span className="font-mono-num text-xs font-bold text-[var(--theme-text-secondary)] tabular-nums shrink-0 w-9 text-right">
+              {step === 'form' ? '1/2' : '2/2'}
+            </span>
+          ) : (
+            <span className="w-9 shrink-0" aria-hidden="true" />
+          )}
+        </div>
+        {step !== 'success' && (
+          <div className="h-[2px] w-full bg-[var(--theme-border)] overflow-hidden">
+            <div
+              className="h-full bg-[var(--theme-btn-primary)] transition-transform duration-300 ease-out origin-left"
+              style={{ transform: `scaleX(${step === 'form' ? 0.5 : 1})` }}
+            />
+          </div>
+        )}
+      </header>
+
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto overscroll-contain">
+        {step === 'success' && createdRequest ? (
+          <div className="max-w-xl mx-auto px-4 py-8 space-y-5 text-center">
+            <div className="w-14 h-14 rounded-full bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-[var(--theme-success)] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <div className="text-xs font-mono-num font-bold text-[var(--theme-heading)]">
+                রিকোয়েস্ট আইডি: {createdRequest.requestId}
               </div>
-              <div className="p-3 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] text-xs text-[var(--theme-text-primary)] space-y-1 text-left">
-                <div><strong>পণ্য:</strong> {createdRequest.productName} ({createdRequest.productCode})</div>
-                {(createdRequest.selectedSize || createdRequest.selectedColor) && (
-                  <div>
-                    <strong>সাইজ / রঙ:</strong>{' '}
-                    {[
-                      createdRequest.selectedSize ? `সাইজ: ${createdRequest.selectedSize}` : '',
-                      createdRequest.selectedColor ? `রঙ: ${createdRequest.selectedColor}` : '',
-                    ]
+              <h2 className="text-lg font-bold text-[var(--theme-heading)]">
+                আপনার অর্ডার রিকোয়েস্ট গ্রহণ করা হয়েছে।
+              </h2>
+              <p className="text-xs text-[var(--theme-text-secondary)] leading-relaxed">
+                দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ নির্ধারণ করে পাঠানো হবে।
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-4 text-xs space-y-1.5 text-left">
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--theme-text-secondary)]">পণ্য</span>
+                <span className="font-semibold text-[var(--theme-heading)] text-right">
+                  {createdRequest.productName} ({createdRequest.productCode})
+                </span>
+              </div>
+              {(createdRequest.selectedSize || createdRequest.selectedColor) && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--theme-text-secondary)]">সাইজ / রঙ</span>
+                  <span className="font-semibold text-[var(--theme-heading)] text-right">
+                    {[createdRequest.selectedSize, createdRequest.selectedColor]
                       .filter(Boolean)
                       .join(' · ')}
-                  </div>
-                )}
-                <div><strong>পরিমাণ:</strong> {createdRequest.quantity}টি</div>
-                <div><strong>ঠিকানা:</strong> {createdRequest.deliveryAddress}</div>
-                <div><strong>স্ট্যাটাস:</strong> অ্যাডমিন যাচাইয়ের অপেক্ষায়</div>
-              </div>
-              <p className="text-[11px] text-[var(--theme-text-secondary)]">
-                এই মুহূর্তে কোনো চূড়ান্ত অর্ডার বা ইনভয়েস তৈরি হয়নি। দোকান থেকে দাম পাঠানোর পর আপনি <strong>“আমার অর্ডার”</strong> পাতায় গিয়ে কনফার্ম বা বাতিল করতে পারবেন।
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full min-h-[44px] rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold transition"
-              >
-                ঠিক আছে
-              </button>
-            </div>
-          ) : step === 'review' ? (
-            <div className="space-y-4">
-              <div className="text-xs font-bold text-[var(--theme-heading)]">
-                রিকোয়েস্ট জমা দেওয়ার আগে তথ্যগুলো মিলিয়ে নিন
-              </div>
-
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)]">
-                <div className="w-14 h-14 rounded-lg bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden flex items-center justify-center shrink-0">
-                  {product.imageDataUrl ? (
-                    <img
-                      src={product.imageDataUrl}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Footprints className="w-6 h-6 text-[var(--theme-text-muted)]" />
-                  )}
-                </div>
-                <div className="min-w-0 text-xs space-y-0.5">
-                  <div className="font-bold text-[var(--theme-heading)]">{product.name}</div>
-                  <div className="text-[var(--theme-text-secondary)]">
-                    কোড: <span className="font-mono-num font-semibold text-[var(--theme-heading)]">{product.code}</span>
-                    {' · '}পরিমাণ: <strong>{parsedQty}টি</strong>
-                  </div>
-                  {(selectedSize || selectedColor) && (
-                    <div className="text-[var(--theme-text-secondary)]">
-                      {selectedSize ? `সাইজ: ${selectedSize}` : ''}
-                      {selectedSize && selectedColor ? ' · ' : ''}
-                      {selectedColor ? `রঙ: ${selectedColor}` : ''}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-xs space-y-1.5 text-[var(--theme-text-primary)]">
-                <div><strong>নাম:</strong> {customerName.trim()}</div>
-                <div><strong>মোবাইল:</strong> <span className="font-mono-num">{phone.trim()}</span></div>
-                <div><strong>জেলা / উপজেলা / এলাকা:</strong> {district.trim()}, {upazila.trim()}, {villageArea.trim()}</div>
-                <div><strong>সম্পূর্ণ ঠিকানা:</strong> {builtAddress}</div>
-                {customerNote.trim() && (
-                  <div><strong>নোট:</strong> {customerNote.trim()}</div>
-                )}
-              </div>
-
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-                <strong>গুরুত্বপূর্ণ:</strong> এটি শুধুমাত্র একটি অর্ডার রিকোয়েস্ট। WhatsApp-এ নির্ধারিত দাম ও ডেলিভারি চার্জ দোকান থেকে পাঠানোর পর আপনার কনফার্মেশন ছাড়া চূড়ান্ত অর্ডার বা ইনভয়েস হবে না।
-              </div>
-
-              {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
-                  {error}
+                  </span>
                 </div>
               )}
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setStep('form')}
-                  disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-[var(--theme-bg-soft)] text-[var(--theme-heading)] text-xs font-bold hover:bg-[var(--theme-border)] transition"
-                >
-                  তথ্য পরিবর্তন
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-60"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{submitting ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট জমা দিন'}</span>
-                </button>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--theme-text-secondary)]">পরিমাণ</span>
+                <span className="font-mono-num font-semibold text-[var(--theme-heading)] tabular-nums">
+                  {createdRequest.quantity}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--theme-text-secondary)]">ঠিকানা</span>
+                <span className="text-[var(--theme-heading)] text-right">
+                  {createdRequest.deliveryAddress}
+                </span>
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleContinueReview} className="space-y-3.5">
-              {/* Auto-fetched Product Preview */}
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)]">
-                <div className="w-14 h-14 rounded-lg bg-white border border-[var(--theme-border)] overflow-hidden flex items-center justify-center shrink-0">
-                  {product.imageDataUrl ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[48px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold transition cursor-pointer"
+            >
+              ঠিক আছে
+            </button>
+          </div>
+        ) : step === 'review' ? (
+          <div className="max-w-xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 space-y-3.5 pb-8 animate-settings-in">
+            {/* Compact Order Summary Card */}
+            <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-start gap-2.5 pb-2.5 border-b border-[var(--theme-border)]">
+                <div className="w-12 h-12 rounded-lg bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden shrink-0 flex items-center justify-center">
+                  {product.imageDataUrl && !imageFailed ? (
                     <img
                       src={product.imageDataUrl}
                       alt={product.name}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Footprints className="w-6 h-6 text-[var(--theme-text-muted)]" />
+                    <Footprints className="w-5 h-5 text-[var(--theme-text-muted)]" />
                   )}
                 </div>
-                <div className="min-w-0 flex-1 space-y-0.5 text-xs">
-                  <div className="font-bold text-[var(--theme-heading)] truncate">{product.name}</div>
-                  <div className="text-[var(--theme-text-secondary)]">
-                    কোড: <span className="font-mono-num font-bold text-[var(--theme-heading)]">{product.code}</span>
-                    {' · '}{product.category}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="font-bold text-[var(--theme-heading)] leading-snug line-clamp-1">
+                    {product.name}
                   </div>
-                  <div className="text-[11px] text-[var(--theme-success)] font-semibold">
-                    {product.inStock ? 'স্টকে আছে' : 'বর্তমানে স্টক শেষ'}
+                  <div className="text-[11px] text-[var(--theme-text-secondary)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-mono-num">Code: {product.code}</span>
+                    {selectedSize && (
+                      <span>
+                        <span aria-hidden="true">· </span>Size: <strong className="text-[var(--theme-heading)]">{selectedSize}</strong>
+                      </span>
+                    )}
+                    {selectedColor && (
+                      <span className="inline-flex items-center gap-1">
+                        <span aria-hidden="true">· </span>
+                        <span
+                          className="inline-block w-3 h-3 rounded-full ring-1 ring-inset ring-black/20 dark:ring-white/25"
+                          style={{ backgroundColor: selectedColorHex }}
+                          title={selectedColor}
+                          aria-hidden="true"
+                        />
+                        <strong className="text-[var(--theme-heading)]">{selectedColor}</strong>
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[var(--theme-text-secondary)] tabular-nums">
+                    Qty: <strong className="font-mono-num text-[var(--theme-heading)]">{quantity}</strong>
                   </div>
                 </div>
               </div>
+
+              <div className="space-y-1.5 text-[var(--theme-text-primary)]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--theme-text-secondary)]">নাম</span>
+                  <span className="font-semibold text-right">{customerName.trim()}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--theme-text-secondary)]">মোবাইল</span>
+                  <span className="font-mono-num font-semibold">{phone.trim()}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--theme-text-secondary)]">ঠিকানা</span>
+                  <span className="text-right">{builtAddress}</span>
+                </div>
+                <div className="flex justify-between gap-2 pt-1.5 border-t border-[var(--theme-border)]">
+                  <span className="text-[var(--theme-text-secondary)]">মূল্য</span>
+                  <span className="font-bold text-[var(--theme-heading)]">আলোচনা সাপেক্ষে</span>
+                </div>
+              </div>
+            </section>
+
+            {/* Optional Note */}
+            <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2">
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-[var(--theme-text-secondary)]">
+                  কাস্টমার নোট (ঐচ্ছিক)
+                </span>
+                <textarea
+                  rows={2}
+                  value={customerNote}
+                  onChange={(e) => setCustomerNote(e.target.value)}
+                  placeholder="ডেলিভারি বা দাম সংক্রান্ত কোনো নির্দেশনা"
+                  className="w-full rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] p-2.5 text-[13px] text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)]"
+                />
+              </label>
 
               {whatsAppUrl && (
                 <a
                   href={whatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-[var(--theme-success)] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#D1FAE5] transition"
+                  className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] text-[var(--theme-success)] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
+                  <MessageCircle className="w-3.5 h-3.5" />
                   <span>আগে WhatsApp-এ দাম আলোচনা করে নিন</span>
                 </a>
               )}
+            </section>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label className="space-y-1">
-                  <span className="font-bold text-[var(--theme-heading)]">আপনার পূর্ণ নাম *</span>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="যেমন: মোঃ রহিম উদ্দিন"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
-                  />
-                </label>
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2.5 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+              দোকান থেকে চূড়ান্ত দাম ও ডেলিভারি চার্জ পাঠানোর পর আপনার কনফার্মেশন ছাড়া চূড়ান্ত অর্ডার বা ইনভয়েস হবে না।
+            </div>
 
-                <label className="space-y-1">
-                  <span className="font-bold text-[var(--theme-heading)]">মোবাইল নম্বর *</span>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="017XXXXXXXX"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm font-mono-num focus:outline-none focus:border-[var(--theme-btn-secondary)]"
-                  />
-                </label>
+            {error && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200">
+                {error}
+              </div>
+            )}
 
-                <label className="space-y-1">
-                  <span className="font-bold text-[var(--theme-heading)]">জেলা *</span>
-                  <input
-                    type="text"
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="w-full min-h-[50px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-55 cursor-pointer"
+            >
+              <Send className="w-4 h-4 shrink-0" />
+              <span>{submitting ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট জমা দিন'}</span>
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleContinueReview}
+            noValidate
+            className="max-w-xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 space-y-3.5 pb-8 animate-settings-in"
+          >
+            {/* Unified Product + Qty + Size/Color Card */}
+            <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="w-[68px] h-[68px] sm:w-[74px] sm:h-[74px] rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] overflow-hidden shrink-0 flex items-center justify-center">
+                  {product.imageDataUrl && !imageFailed ? (
+                    <img
+                      src={product.imageDataUrl}
+                      alt={product.name}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImageFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Footprints className="w-6 h-6 text-[var(--theme-text-muted)]" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-sm sm:text-[15px] font-bold text-[var(--theme-heading)] leading-snug line-clamp-2">
+                      {product.name}
+                    </h2>
+                    {isStockAvailable ? (
+                      <CheckCircle2
+                        className="w-[18px] h-[18px] text-[#16A34A] dark:text-[#4ADE80] shrink-0 mt-0.5"
+                        aria-label="In stock"
+                      />
+                    ) : (
+                      <XCircle
+                        className="w-[18px] h-[18px] text-[#DC2626] dark:text-[#F87171] shrink-0 mt-0.5"
+                        aria-label="Out of stock"
+                      />
+                    )}
+                  </div>
+
+                  <div className="text-[11px] text-[var(--theme-text-secondary)] font-mono-num">
+                    {product.code}
+                  </div>
+
+                  <div className="pt-0.5 flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-[var(--theme-text-secondary)] truncate">
+                      আলোচনা সাপেক্ষে
+                    </div>
+
+                    <div className="inline-flex items-center rounded-full border border-[var(--theme-border-strong)] bg-[var(--theme-bg)] h-8 shrink-0">
+                      <button
+                        type="button"
+                        disabled={quantity <= 1}
+                        onClick={() => {
+                          setQuantity((prev) => Math.max(1, prev - 1));
+                          if (error) setError('');
+                        }}
+                        className="w-8 h-full rounded-l-full flex items-center justify-center text-[var(--theme-heading)] hover:bg-[var(--theme-border)]/50 disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed"
+                        aria-label="কমান"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-7 text-center font-mono-num text-xs font-bold text-[var(--theme-heading)] tabular-nums">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={maxQty > 0 ? quantity >= maxQty : true}
+                        onClick={() => {
+                          setQuantity((prev) => Math.min(Math.max(1, maxQty), prev + 1));
+                          if (error) setError('');
+                        }}
+                        className="w-8 h-full rounded-r-full flex items-center justify-center text-[var(--theme-heading)] hover:bg-[var(--theme-border)]/50 disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed"
+                        aria-label="বাড়ান"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <CompactVariantRow
+                product={product}
+                selectedSize={selectedSize}
+                selectedColor={selectedColor}
+                quantity={quantity}
+                onSelectSize={(size) => {
+                  setSelectedSize(size);
+                  if (error) setError('');
+                }}
+                onSelectColor={(color) => {
+                  setSelectedColor(color);
+                  if (error) setError('');
+                }}
+                onQuantityChange={setQuantity}
+                enforceVariantStock={true}
+              />
+            </section>
+
+            {/* Compact Customer Information */}
+            <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2.5">
+              <h2 className="text-xs font-bold text-[var(--theme-heading)]">
+                কাস্টমার তথ্য
+              </h2>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-[var(--theme-text-secondary)]">
+                  মোবাইল নম্বর *
+                </span>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] font-mono-num text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-[var(--theme-text-secondary)]">
+                  পূর্ণ নাম *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="আপনার পূর্ণ নাম লিখুন"
+                  className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
+                />
+              </label>
+
+              <div className="space-y-2 pt-0.5">
+                <span className="block text-xs font-medium text-[var(--theme-text-secondary)]">
+                  সম্পূর্ণ ডেলিভারি ঠিকানা *
+                </span>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <select
                     required
-                    list="bapari-bd-districts"
                     value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="জেলা নির্বাচন করুন"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
-                  />
-                  <datalist id="bapari-bd-districts">
+                    onChange={(e) => {
+                      setDistrict(e.target.value);
+                      if (error) setError('');
+                    }}
+                    aria-label="জেলা"
+                    className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-2.5 text-[13px] text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
+                  >
                     {BD_DISTRICTS.map((d) => (
-                      <option key={d} value={d} />
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
                     ))}
-                  </datalist>
-                </label>
+                  </select>
 
-                <label className="space-y-1">
-                  <span className="font-bold text-[var(--theme-heading)]">উপজেলা / থানা *</span>
                   <input
                     type="text"
                     required
                     value={upazila}
-                    onChange={(e) => setUpazila(e.target.value)}
-                    placeholder="যেমন: সাভার"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
+                    onChange={(e) => {
+                      setUpazila(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="উপজেলা / থানা *"
+                    aria-label="উপজেলা / থানা"
+                    className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
                   />
-                </label>
-              </div>
+                </div>
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[var(--theme-heading)]">গ্রাম / এলাকা / বাজার *</span>
                 <input
                   type="text"
                   required
                   value={villageArea}
-                  onChange={(e) => setVillageArea(e.target.value)}
-                  placeholder="গ্রাম, মহল্লা বা বাজারের নাম"
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--theme-border-strong)] px-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
+                  onChange={(e) => {
+                    setVillageArea(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="গ্রাম / এলাকা / বাজার *"
+                  aria-label="গ্রাম / এলাকা / বাজার"
+                  className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
                 />
-              </label>
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[var(--theme-heading)]">সম্পূর্ণ ডেলিভারি ঠিকানা *</span>
-                <textarea
-                  rows={2}
+                <input
+                  type="text"
                   value={fullAddress}
                   onChange={(e) => setFullAddress(e.target.value)}
-                  placeholder="বাড়ি নং, রোড নং, ল্যান্ডমার্ক ইত্যাদি (খালি রাখলে উপরের ঠিকানা ব্যবহৃত হবে)"
-                  className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
+                  placeholder="বাসা / হোল্ডিং / রোড নং, ল্যান্ডমার্ক (ঐচ্ছিক)"
+                  aria-label="বাসা / হোল্ডিং / রোড নং"
+                  className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
                 />
-              </label>
+              </div>
+            </section>
 
-              <VariantSelector
-                product={product}
-                selectedSize={selectedSize}
-                selectedColor={selectedColor}
-                quantity={parsedQty}
-                onSelectSize={setSelectedSize}
-                onSelectColor={setSelectedColor}
-                onQuantityChange={(nextQty) => setQuantity(String(nextQty))}
-                enforceVariantStock={true}
-              />
+            {error && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200">
+                {error}
+              </div>
+            )}
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-bold text-[var(--theme-heading)]">কাস্টমার নোট (ঐচ্ছিক)</span>
-                <textarea
-                  rows={2}
-                  value={customerNote}
-                  onChange={(e) => setCustomerNote(e.target.value)}
-                  placeholder="যেমন: WhatsApp-এ আলোচিত দাম বা ডেলিভারি সংক্রান্ত কোনো নির্দেশনা"
-                  className="w-full rounded-xl border border-[var(--theme-border-strong)] p-3 text-sm focus:outline-none focus:border-[var(--theme-btn-secondary)]"
-                />
-              </label>
-
-              {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold transition"
-              >
-                পরবর্তী ধাপ: তথ্য পর্যালোচনা করুন
-              </button>
-            </form>
-          )}
-        </div>
+            <button
+              type="submit"
+              className="w-full min-h-[48px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition active:scale-[0.99] shadow-sm cursor-pointer"
+            >
+              <span>NEXT</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

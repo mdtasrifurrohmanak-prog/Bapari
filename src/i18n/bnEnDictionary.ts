@@ -718,6 +718,30 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'জুম কমান': 'Zoom out',
   'আগের ছবি': 'Previous image',
   'পরের ছবি': 'Next image',
+
+  // Full-Screen 2-Step Order Page
+  'অর্ডার তথ্য': 'Order Details',
+  'কাস্টমার তথ্য': 'Customer Information',
+  'অর্ডার সামারি': 'Order Summary',
+  'অর্ডার সম্পন্ন': 'Order Complete',
+  'রিকোয়েস্ট সম্পন্ন': 'Request Complete',
+  'ডেলিভারি এলাকা নির্বাচন করুন *': 'Select Delivery Area *',
+  'ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)': 'Delivery note (optional)',
+  'ডেলিভারি বা দাম সংক্রান্ত কোনো নির্দেশনা': 'Any delivery or pricing note',
+  'বাসা / হোল্ডিং / রোড নং, ল্যান্ডমার্ক (ঐচ্ছিক)': 'House / holding / road no., landmark (optional)',
+  'আপনার পূর্ণ নাম লিখুন': 'Enter your full name',
+  'ভাউচার / প্রোমো কোড': 'Voucher / Promo Code',
+  'যেকোনো ১টি': 'One applies',
+  'ভাউচার নির্বাচিত': 'Voucher selected',
+  'প্রোমো কোড লিখুন': 'Enter promo code',
+  'অগ্রিম পেমেন্ট ছাড়': 'Advance Payment Discount',
+  'COD চার্জ': 'COD Charge',
+  'হাতে পেয়ে': 'Pay on delivery',
+  'এখন পাঠাবেন': 'Pay now',
+  'মোট পাঠাবেন': 'Total payable',
+  'পণ্য হাতে পেয়ে দিবেন': 'Due on delivery',
+  'কপি': 'Copy',
+  'চূড়ান্ত দাম দোকান থেকে জানানো হবে': 'Final price will be confirmed by shop',
 };
 
 /**
