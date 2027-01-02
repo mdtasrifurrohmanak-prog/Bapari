@@ -17,6 +17,7 @@ import {
 import { deleteAllProductGalleryImages } from './productGalleryStore';
 import { revokeSharedInvoicesForInvoice } from './sharedInvoiceStore';
 import { sanitizeBarcodeInput } from '../utils/barcode';
+import { computeProductPricing } from '../utils/productPricing';
 import {
   getAllCustomers as getLocalCustomers,
   getAllInvoices as getLocalInvoices,
@@ -38,6 +39,7 @@ import type {
   PaymentMethod,
   Product,
   ProductCost,
+  ProductDiscountType,
   ProductVariant,
   SalesProfitLedgerEntry,
   StockMovement,
@@ -394,6 +396,23 @@ export function subscribeCustomerProducts(
           Array.isArray(raw.colors) && raw.colors.length > 0
             ? dedupeOrderedStrings(raw.colors)
             : undefined;
+        const rawRegular = parsePositivePrice(raw.regularPrice);
+        const computedPublicPricing =
+          raw.discountEnabled === true && rawRegular !== undefined
+            ? computeProductPricing({
+                regularPrice: rawRegular,
+                sellingPrice: publicSellingPrice,
+                discountEnabled: true,
+                discountType: raw.discountType,
+                discountAmount: raw.discountAmount,
+              })
+            : undefined;
+        const resolvedPublicSellingPrice =
+          computedPublicPricing?.hasFixedPrice && computedPublicPricing.finalPrice !== undefined
+            ? computedPublicPricing.finalPrice > 0
+              ? computedPublicPricing.finalPrice
+              : undefined
+            : publicSellingPrice;
         return stripUndefined({
           id: raw.id,
           name: raw.name,
@@ -405,7 +424,19 @@ export function subscribeCustomerProducts(
           sizes: safeSizes,
           colors: safeColors,
           variants: safeVariants,
-          sellingPrice: publicSellingPrice,
+          regularPrice: rawRegular,
+          discountEnabled: raw.discountEnabled === true ? true : undefined,
+          discountType:
+            raw.discountType === 'fixed' || raw.discountType === 'percent'
+              ? raw.discountType
+              : undefined,
+          discountAmount:
+            typeof raw.discountAmount === 'number' &&
+            Number.isFinite(raw.discountAmount) &&
+            raw.discountAmount > 0
+              ? roundMoney(raw.discountAmount)
+              : undefined,
+          sellingPrice: resolvedPublicSellingPrice,
           inStock: isProductInStock({
             size: raw.size,
             color: raw.color,
@@ -630,6 +661,10 @@ export interface SaveProductInput {
   colors?: string[];
   variants?: ProductVariant[];
   purchaseCost: number;
+  regularPrice?: number;
+  discountEnabled?: boolean;
+  discountType?: ProductDiscountType;
+  discountAmount?: number;
   sellingPrice?: number;
   stockQuantity: number;
   lowStockThreshold: number;
@@ -688,9 +723,64 @@ export async function saveCloudProduct(
     name,
   });
 
-  const cleanSellingPrice =
-    input.sellingPrice !== undefined && Number.isFinite(input.sellingPrice) && input.sellingPrice > 0
-      ? roundMoney(input.sellingPrice)
+  const rawRegularInput =
+    input.regularPrice !== undefined
+      ? input.regularPrice
+      : input.sellingPrice;
+  if (
+    rawRegularInput !== undefined &&
+    (rawRegularInput < 0 || !Number.isFinite(rawRegularInput))
+  ) {
+    throw new Error('বিক্রয়মূল্য ০ বা তার বেশি হতে হবে।');
+  }
+  const cleanRegularPrice =
+    rawRegularInput !== undefined && Number.isFinite(rawRegularInput) && rawRegularInput > 0
+      ? roundMoney(rawRegularInput)
+      : undefined;
+
+  const cleanDiscountType: ProductDiscountType =
+    input.discountType === 'percent' ? 'percent' : 'fixed';
+  const cleanDiscountEnabled = Boolean(cleanRegularPrice && input.discountEnabled === true);
+  const rawDiscountAmount =
+    typeof input.discountAmount === 'number' && Number.isFinite(input.discountAmount)
+      ? Math.max(0, roundMoney(input.discountAmount))
+      : 0;
+  if (cleanDiscountEnabled && cleanDiscountType === 'percent' && rawDiscountAmount > 100) {
+    throw new Error('শতাংশে ছাড় ০% থেকে ১০০%-এর মধ্যে হতে হবে।');
+  }
+  if (
+    cleanDiscountEnabled &&
+    cleanDiscountType === 'fixed' &&
+    cleanRegularPrice !== undefined &&
+    rawDiscountAmount > cleanRegularPrice
+  ) {
+    throw new Error('ছাড়ের পরিমাণ Regular Price-এর চেয়ে বেশি হতে পারবে না।');
+  }
+
+  const computedPricing = computeProductPricing({
+    regularPrice: cleanRegularPrice,
+    discountEnabled: cleanDiscountEnabled,
+    discountType: cleanDiscountType,
+    discountAmount: rawDiscountAmount,
+  });
+
+  if (cleanDiscountEnabled && computedPricing.hasFixedPrice && (computedPricing.finalPrice ?? 0) <= 0) {
+    throw new Error('Discount Price শূন্য বা তার নিচে হতে পারবে না।');
+  }
+
+  const cleanSellingPrice = computedPricing.hasFixedPrice
+    ? computedPricing.finalPrice !== undefined && computedPricing.finalPrice > 0
+      ? roundMoney(computedPricing.finalPrice)
+      : undefined
+    : undefined;
+  const persistDiscountEnabled = cleanRegularPrice !== undefined ? computedPricing.hasDiscount : undefined;
+  const persistDiscountType =
+    cleanRegularPrice !== undefined && computedPricing.hasDiscount
+      ? computedPricing.discountType
+      : undefined;
+  const persistDiscountAmount =
+    cleanRegularPrice !== undefined && computedPricing.hasDiscount
+      ? computedPricing.discountAmount
       : undefined;
 
   const cleanSizes =
@@ -728,6 +818,10 @@ export async function saveCloudProduct(
     sizes: cleanSizes,
     colors: cleanColors,
     variants: cleanVariants,
+    regularPrice: cleanRegularPrice,
+    discountEnabled: persistDiscountEnabled,
+    discountType: persistDiscountType,
+    discountAmount: persistDiscountAmount,
     sellingPrice: cleanSellingPrice,
     stockQuantity: resolvedStock,
     lowStockThreshold: Math.max(0, Math.floor(input.lowStockThreshold || 3)),

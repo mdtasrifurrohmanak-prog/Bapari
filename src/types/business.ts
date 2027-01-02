@@ -199,6 +199,8 @@ export interface ProductVariant {
   stock: number;
 }
 
+export type ProductDiscountType = 'fixed' | 'percent';
+
 export interface Product {
   id: string;
   name: string;
@@ -210,6 +212,10 @@ export interface Product {
   sizes?: string[];
   colors?: string[];
   variants?: ProductVariant[];
+  regularPrice?: number;
+  discountEnabled?: boolean;
+  discountType?: ProductDiscountType;
+  discountAmount?: number;
   sellingPrice?: number;
   stockQuantity: number;
   lowStockThreshold: number;
@@ -465,6 +471,10 @@ export interface CustomerProduct {
   sizes?: string[];
   colors?: string[];
   variants?: ProductVariant[];
+  regularPrice?: number;
+  discountEnabled?: boolean;
+  discountType?: ProductDiscountType;
+  discountAmount?: number;
   sellingPrice?: number;
   inStock: boolean;
   description: string;

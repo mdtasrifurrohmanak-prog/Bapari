@@ -100,6 +100,7 @@ import {
 } from '../utils/storeCategories';
 import { getDefaultFooterSettings } from '../utils/footerSettings';
 import { formatBDT, parsePositivePrice } from '../utils/money';
+import { resolveDisplayPricing } from '../utils/productPricing';
 import {
   getBannerRelatedHeading,
   parseBannerFeaturedSkus,
@@ -506,6 +507,33 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
     parsePositivePrice(p.sellingPrice);
 
   const hasFixedPrice = (p: CustomerProduct) => getSellingPrice(p) !== undefined;
+
+  const renderDiscountBadge = (p: CustomerProduct) => {
+    const dp = resolveDisplayPricing(p);
+    if (!dp.hasDiscount || !dp.badgeLabel) return null;
+    return (
+      <span className="animate-discount-badge absolute left-2 top-2 z-10 pointer-events-none select-none px-2 py-0.5 rounded-full bg-gradient-to-br from-[#E6531B] via-[#D84315] to-[#A93212] border border-white/25 text-white text-[10px] font-mono-num font-bold shadow-xs">
+        {dp.badgeLabel}
+      </span>
+    );
+  };
+
+  const renderCardPrice = (p: CustomerProduct) => {
+    const dp = resolveDisplayPricing(p);
+    if (!dp.hasFixedPrice || dp.finalPrice === undefined) return null;
+    return (
+      <span className="inline-flex items-baseline gap-1 min-w-0">
+        <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums whitespace-nowrap">
+          {formatBDT(dp.finalPrice)}
+        </span>
+        {dp.hasDiscount && dp.regularPrice !== undefined && (
+          <span className="font-mono-num text-[10px] font-normal text-[var(--theme-text-muted)] line-through tabular-nums whitespace-nowrap">
+            {formatBDT(dp.regularPrice)}
+          </span>
+        )}
+      </span>
+    );
+  };
 
   const findLiveProduct = (p: CustomerProduct | null): CustomerProduct | null =>
     p ? products.find((item) => item.id === p.id) ?? p : null;
@@ -1484,7 +1512,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[var(--theme-btn-primary)]/85 backdrop-blur-xs text-[10px] font-bold text-[var(--theme-on-dark-accent)]">
                               {catMeta.labelBn}
                             </span>
-                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                            {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1525,9 +1554,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                    {formatBDT(getSellingPrice(product)!)}
-                                  </span>
+                                  renderCardPrice(product)
                                 ) : (
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                     দাম আলোচনা সাপেক্ষে
@@ -1687,7 +1714,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             ) : (
                               <Footprints className="w-8 h-8 text-[var(--theme-text-muted)]" />
                             )}
-                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                            {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1728,9 +1756,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                    {formatBDT(getSellingPrice(product)!)}
-                                  </span>
+                                  renderCardPrice(product)
                                 ) : (
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                     দাম আলোচনা সাপেক্ষে
@@ -1905,7 +1931,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[var(--theme-btn-primary)]/85 backdrop-blur-xs text-[10px] font-bold text-[var(--theme-on-dark-accent)]">
                           {catMeta.labelBn}
                         </span>
-                        <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                        {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1946,9 +1973,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                           <div className="flex items-center justify-between gap-1">
                             {hasFixedPrice(product) ? (
-                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                {formatBDT(getSellingPrice(product)!)}
-                              </span>
+                              renderCardPrice(product)
                             ) : (
                               <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                 দাম আলোচনা সাপেক্ষে
@@ -2109,7 +2134,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[var(--theme-btn-primary)]/85 backdrop-blur-xs text-[10px] font-bold text-[var(--theme-on-dark-accent)]">
                             {catMeta.labelBn}
                           </span>
-                          <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                          {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -2150,9 +2176,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                           <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                             <div className="flex items-center justify-between gap-1">
                               {hasFixedPrice(product) ? (
-                                <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                  {formatBDT(getSellingPrice(product)!)}
-                                </span>
+                                renderCardPrice(product)
                               ) : (
                                 <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                   দাম আলোচনা সাপেক্ষে
@@ -2262,7 +2286,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[var(--theme-btn-primary)]/85 backdrop-blur-xs text-[10px] font-bold text-[var(--theme-on-dark-accent)]">
                               {catMeta.labelBn}
                             </span>
-                            <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                            {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -2303,9 +2328,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                             <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                               <div className="flex items-center justify-between gap-1">
                                 {hasFixedPrice(product) ? (
-                                  <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                    {formatBDT(getSellingPrice(product)!)}
-                                  </span>
+                                  renderCardPrice(product)
                                 ) : (
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                     দাম আলোচনা সাপেক্ষে
@@ -2419,7 +2442,8 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <span className="absolute left-2 bottom-2 px-1.5 py-0.5 rounded-md bg-[var(--theme-btn-primary)]/85 backdrop-blur-xs text-[10px] font-bold text-[var(--theme-on-dark-accent)]">
                           {catMeta.labelBn}
                         </span>
-                        <div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
+                        {renderDiscountBadge(product)}
+<div className="absolute right-2 top-2 flex flex-col gap-1.5 z-10">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -2456,9 +2480,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                         <div className="pt-1.5 border-t border-[var(--theme-bg-soft)] space-y-2">
                           <div className="flex items-center justify-between gap-1">
                             {hasFixedPrice(product) ? (
-                              <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                                {formatBDT(getSellingPrice(product)!)}
-                              </span>
+                              renderCardPrice(product)
                             ) : (
                               <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800">
                                 দাম আলোচনা সাপেক্ষে

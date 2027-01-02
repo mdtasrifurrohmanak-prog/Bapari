@@ -21,7 +21,8 @@ import { fetchReviewsByProductId, submitProductReview } from '../firebase/review
 import type { CustomerOrder, CustomerProduct, ProductReview } from '../types/business';
 import { inferMainCategory } from '../utils/categories';
 import { formatBanglaTimestamp } from '../utils/dhakaTime';
-import { formatBDT, parsePositivePrice } from '../utils/money';
+import { formatBDT } from '../utils/money';
+import { resolveDisplayPricing } from '../utils/productPricing';
 import {
   getColorsForSize,
   getOrderedColors,
@@ -363,7 +364,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
     : product.inStock;
 
   const showVariantRow = sizeOptions.length > 0 || colorSwatches.length > 0;
-  const sellingPrice = parsePositivePrice(product.sellingPrice);
+  const pricing = resolveDisplayPricing(product);
   const isWishlisted = wishlistIds.includes(product.id);
 
   // Short & Long Description with seamless fallback for legacy products
@@ -590,6 +591,16 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
                     </div>
                   ))}
                 </div>
+
+                {/* Premium Animated Discount Badge (top-left — hidden when no discount) */}
+                {pricing.hasDiscount && pricing.badgeLabel && (
+                  <div
+                    key={product.id}
+                    className="animate-discount-badge absolute top-3 left-3 z-10 pointer-events-none select-none inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-br from-[#E6531B] via-[#D84315] to-[#A93212] border border-white/25 text-white text-[11px] sm:text-xs font-mono-num font-bold tracking-[0.03em] shadow-[0_8px_20px_-6px_rgba(200,75,49,0.7)]"
+                  >
+                    {pricing.badgeLabel}
+                  </div>
+                )}
 
                 {/* Top-Right Fullscreen Zoom Icon */}
                 <button
@@ -891,9 +902,16 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
           {/* 4. PRICE + COMPACT SIDE-BY-SIDE THEME-MATCHED ADD TO CART & ORDER NOW */}
           <div className="pt-4 border-t border-[var(--theme-border)] space-y-3.5">
             <div className="flex items-baseline justify-between gap-3">
-              {sellingPrice !== undefined ? (
-                <div className="font-mono-num text-[28px] sm:text-3xl font-bold text-[var(--theme-heading)] leading-none tabular-nums">
-                  {formatBDT(sellingPrice)}
+              {pricing.hasFixedPrice && pricing.finalPrice !== undefined ? (
+                <div className="flex items-baseline gap-2 flex-nowrap min-w-0">
+                  <span className="font-mono-num text-[26px] sm:text-3xl font-bold text-[var(--theme-heading)] leading-none tabular-nums whitespace-nowrap">
+                    {formatBDT(pricing.finalPrice)}
+                  </span>
+                  {pricing.hasDiscount && pricing.regularPrice !== undefined && (
+                    <span className="font-mono-num text-xs sm:text-sm font-medium text-[var(--theme-text-muted)] line-through decoration-[1.25px] leading-none tabular-nums whitespace-nowrap">
+                      {formatBDT(pricing.regularPrice)}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="text-base font-bold text-[var(--theme-heading)] leading-tight">
@@ -1159,7 +1177,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
             {moreProducts.map((item) => {
               const itemHasImg = Boolean(item.imageDataUrl) && !failedImages[item.id];
               const itemWishlisted = wishlistIds.includes(item.id);
-              const itemPrice = parsePositivePrice(item.sellingPrice);
+              const itemPricing = resolveDisplayPricing(item);
               return (
                 <article
                   key={item.id}
@@ -1186,6 +1204,12 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
                       />
                     ) : (
                       <Footprints className="w-8 h-8 text-[var(--theme-text-muted)]" />
+                    )}
+
+                    {itemPricing.hasDiscount && itemPricing.badgeLabel && (
+                      <span className="animate-discount-badge absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gradient-to-br from-[#E6531B] to-[#A93212] border border-white/25 text-white text-[10px] font-mono-num font-bold shadow-xs pointer-events-none">
+                        {itemPricing.badgeLabel}
+                      </span>
                     )}
 
                     <button
@@ -1215,10 +1239,17 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({
                     <h3 className="text-xs sm:text-sm font-bold text-[var(--theme-heading)] leading-snug line-clamp-2">
                       {item.name}
                     </h3>
-                    {itemPrice !== undefined ? (
-                      <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums">
-                        {formatBDT(itemPrice)}
-                      </span>
+                    {itemPricing.hasFixedPrice && itemPricing.finalPrice !== undefined ? (
+                      <div className="flex items-baseline gap-1.5 flex-nowrap min-w-0">
+                        <span className="font-mono-num text-xs sm:text-sm font-bold text-[var(--theme-heading)] tabular-nums whitespace-nowrap">
+                          {formatBDT(itemPricing.finalPrice)}
+                        </span>
+                        {itemPricing.hasDiscount && itemPricing.regularPrice !== undefined && (
+                          <span className="font-mono-num text-[10.5px] text-[var(--theme-text-muted)] line-through tabular-nums whitespace-nowrap">
+                            {formatBDT(itemPricing.regularPrice)}
+                          </span>
+                        )}
+                      </div>
                     ) : (
                       <span className="text-[11px] font-semibold text-amber-700">
                         আলোচনা সাপেক্ষে

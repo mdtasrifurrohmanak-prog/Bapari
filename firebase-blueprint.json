@@ -345,6 +345,22 @@
           "type": "string",
           "maxLength": 128
         },
+        "regularPrice": {
+          "type": "number"
+        },
+        "discountEnabled": {
+          "type": "boolean"
+        },
+        "discountType": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "percent"
+          ]
+        },
+        "discountAmount": {
+          "type": "number"
+        },
         "sellingPrice": {
           "type": "number"
         },

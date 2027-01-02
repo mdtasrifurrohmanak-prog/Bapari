@@ -764,6 +764,12 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'যোগ হচ্ছে...': 'Adding...',
   'জমা হচ্ছে...': 'Submitting...',
   'কোড:': 'Code:',
+  'ডিসকাউন্ট ম্যানেজমেন্ট (Discount Price)': 'Discount Management',
+  'চালু করলে Final Selling Price স্বয়ংক্রিয়ভাবে হিসাব হবে': 'Final selling price calculates automatically when enabled',
+  'ডিসকাউন্ট চালু বা বন্ধ করুন': 'Toggle discount on or off',
+  'স্বয়ংক্রিয় হিসাব দেখতে প্রথমে উপরে Regular Selling Price লিখুন।': 'Enter Regular Selling Price above to preview final price.',
+  'ছাড়ের পরিমাণ কমান — Final Selling Price অবশ্যই ০ টাকার বেশি হতে হবে।': 'Reduce discount amount — final price must be above 0.',
+  'প্রোডাক্টের স্বাভাবিক মূল বিক্রয়মূল্য। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।': 'Normal selling price. Leave blank to show Price on Request.',
 };
 
 /**

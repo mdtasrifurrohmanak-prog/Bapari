@@ -169,7 +169,12 @@ service cloud.firestore {
         && (!('colors' in data) || (data.colors is list && data.colors.size() <= 50 && (data.colors.size() == 0 || data.colors[0] is string)))
         && (!('variants' in data) || (data.variants is list && data.variants.size() <= 200 && (data.variants.size() == 0 || data.variants[0] is map)))
         && (!('lastStockOrderId' in data) || (data.lastStockOrderId is string && data.lastStockOrderId.size() <= 128))
+        && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
+        && (!('discountEnabled' in data) || data.discountEnabled is bool)
+        && (!('discountType' in data) || data.discountType in ['fixed', 'percent'])
+        && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0 && (!('discountType' in data) || data.discountType != 'percent' || data.discountAmount <= 100)))
         && (!('sellingPrice' in data) || (data.sellingPrice is number && data.sellingPrice >= 0))
+        && (!('regularPrice' in data) || !('sellingPrice' in data) || data.sellingPrice <= data.regularPrice)
         && data.stockQuantity is number && data.stockQuantity >= 0
         && data.lowStockThreshold is number && data.lowStockThreshold >= 0
         && data.supplierName is string && data.supplierName.size() <= 120
@@ -201,14 +206,13 @@ service cloud.firestore {
 
     function isValidProductCreate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'discountEnabled', 'discountType', 'discountAmount', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
     function isValidProductUpdate(data, productId) {
       return data.keys().hasAll(['id', 'name', 'code', 'category', 'size', 'color', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'imageDataUrl', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
-        && (!('regularPrice' in data) || (data.regularPrice is number && data.regularPrice >= 0))
+        && data.keys().hasOnly(['id', 'name', 'code', 'mainCategory', 'category', 'size', 'color', 'sizes', 'colors', 'variants', 'lastStockOrderId', 'regularPrice', 'discountEnabled', 'discountType', 'discountAmount', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'supplierName', 'description', 'shortDescription', 'longDescription', 'imageDataUrl', 'additionalImageCount', 'barcodeValue', 'isFeatured', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidProductFields(data, productId);
     }
 
@@ -1514,7 +1518,7 @@ service cloud.firestore {
           && incoming().id == existing().id
           && incoming().createdAt == existing().createdAt
           && (
-            (isValidProductUpdate(incoming(), productId) && !('regularPrice' in incoming()))
+            isValidProductUpdate(incoming(), productId)
             || isValidStockOnlyUpdate(incoming(), existing())
           )
         )

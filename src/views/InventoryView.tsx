@@ -36,6 +36,7 @@ import type {
   MainCategory,
   Product,
   ProductCost,
+  ProductDiscountType,
   ProductGalleryImage,
   ProductVariant,
   StockMovement,
@@ -43,6 +44,7 @@ import type {
 } from '../types/business';
 import { AdminProductGalleryManager } from '../components/AdminProductGalleryManager';
 import { BarcodePrintModal } from '../components/BarcodePrintModal';
+import { computeProductPricing, resolveDisplayPricing } from '../utils/productPricing';
 import { VariantInventoryEditor } from '../components/VariantInventoryEditor';
 import {
   computeTotalVariantStock,
@@ -134,7 +136,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formColors, setFormColors] = useState<string[]>([]);
   const [formVariants, setFormVariants] = useState<ProductVariant[]>([]);
   const [formPurchaseCost, setFormPurchaseCost] = useState('');
-  const [formSellingPrice, setFormSellingPrice] = useState('');
+  const [formRegularPrice, setFormRegularPrice] = useState('');
+  const [formDiscountEnabled, setFormDiscountEnabled] = useState(false);
+  const [formDiscountType, setFormDiscountType] = useState<ProductDiscountType>('fixed');
+  const [formDiscountAmount, setFormDiscountAmount] = useState('');
   const [formStock, setFormStock] = useState('0');
   const [formLowThreshold, setFormLowThreshold] = useState('3');
   const [formSupplier, setFormSupplier] = useState('');
@@ -368,7 +373,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormColors([]);
     setFormVariants([]);
     setFormPurchaseCost('');
-    setFormSellingPrice('');
+    setFormRegularPrice('');
+    setFormDiscountEnabled(false);
+    setFormDiscountType('fixed');
+    setFormDiscountAmount('');
     setFormStock('0');
     setFormLowThreshold('3');
     setFormSupplier('');
@@ -402,8 +410,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormColors(existingColors);
     setFormVariants(existingVariants);
     setFormPurchaseCost(String(costsMap.get(p.id) ?? 0));
-    const existingSell = parsePositivePrice(p.sellingPrice);
-    setFormSellingPrice(existingSell !== undefined ? String(existingSell) : '');
+    const existingRegular = parsePositivePrice(p.regularPrice) ?? parsePositivePrice(p.sellingPrice);
+    setFormRegularPrice(existingRegular !== undefined ? String(existingRegular) : '');
+    const existingDiscountType: ProductDiscountType =
+      p.discountType === 'percent' ? 'percent' : 'fixed';
+    const existingDiscountAmount =
+      typeof p.discountAmount === 'number' && Number.isFinite(p.discountAmount) && p.discountAmount > 0
+        ? p.discountAmount
+        : 0;
+    setFormDiscountEnabled(Boolean(p.discountEnabled && existingDiscountAmount > 0 && existingRegular));
+    setFormDiscountType(existingDiscountType);
+    setFormDiscountAmount(existingDiscountAmount > 0 ? String(existingDiscountAmount) : '');
     setFormStock(
       String(existingVariants.length > 0 ? computeTotalVariantStock(existingVariants) : p.stockQuantity)
     );
@@ -566,9 +583,34 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setError('');
     setSaving(true);
     try {
-      const parsedSellingPrice = formSellingPrice.trim()
-        ? parsePositivePrice(formSellingPrice)
+      const parsedRegularPrice = formRegularPrice.trim()
+        ? parsePositivePrice(formRegularPrice)
         : undefined;
+      const rawDiscountNum = formDiscountAmount.trim() ? Number(formDiscountAmount) : 0;
+      if (formDiscountEnabled && parsedRegularPrice !== undefined) {
+        if (!Number.isFinite(rawDiscountNum) || rawDiscountNum < 0) {
+          throw new Error('সঠিক Discount Amount লিখুন।');
+        }
+        if (formDiscountType === 'percent' && rawDiscountNum > 100) {
+          throw new Error('শতাংশে ছাড় ০% থেকে ১০০%-এর মধ্যে হতে হবে।');
+        }
+        if (formDiscountType === 'fixed' && rawDiscountNum > parsedRegularPrice) {
+          throw new Error('ছাড়ের পরিমাণ Regular Price-এর চেয়ে বেশি হতে পারবে না।');
+        }
+      }
+      const computedSavePricing = computeProductPricing({
+        regularPrice: parsedRegularPrice,
+        discountEnabled: formDiscountEnabled,
+        discountType: formDiscountType,
+        discountAmount: rawDiscountNum,
+      });
+      if (
+        formDiscountEnabled &&
+        parsedRegularPrice !== undefined &&
+        (computedSavePricing.finalPrice ?? 0) <= 0
+      ) {
+        throw new Error('Discount Price অবশ্যই ০ টাকার বেশি হতে হবে।');
+      }
       const usesVariants = formVariants.length > 0;
       const computedStock = usesVariants
         ? computeTotalVariantStock(formVariants)
@@ -586,7 +628,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           colors: formColors.length > 0 ? formColors : undefined,
           variants: usesVariants ? formVariants : undefined,
           purchaseCost: parseFloat(formPurchaseCost) || 0,
-          sellingPrice: parsedSellingPrice,
+          regularPrice: parsedRegularPrice,
+          discountEnabled: computedSavePricing.hasDiscount,
+          discountType: computedSavePricing.discountType,
+          discountAmount: computedSavePricing.hasDiscount ? computedSavePricing.discountAmount : 0,
+          sellingPrice: computedSavePricing.finalPrice,
           stockQuantity: computedStock,
           lowStockThreshold: parseInt(formLowThreshold, 10) || 3,
           supplierName: formSupplier,
@@ -1033,20 +1079,36 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         )}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-                        {parsePositivePrice(p.sellingPrice) !== undefined ? (
-                          <>
-                            <span className="font-bold text-[var(--theme-heading)]">
-                              বিক্রয়মূল্য: {formatBDT(parsePositivePrice(p.sellingPrice)!)}
-                            </span>
-                            <span className="text-[10.5px] font-bold text-[var(--theme-success)] bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-1.5 py-0.5 rounded-md">
-                              ডাইরেক্ট অর্ডার চালু
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
-                            আলোচনা সাপেক্ষে (রিকোয়েস্ট)
-                          </span>
-                        )}
+                        {(() => {
+                          const dp = resolveDisplayPricing(p);
+                          if (!dp.hasFixedPrice || dp.finalPrice === undefined) {
+                            return (
+                              <span className="text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
+                                আলোচনা সাপেক্ষে (রিকোয়েস্ট)
+                              </span>
+                            );
+                          }
+                          return (
+                            <>
+                              <span className="font-bold text-[var(--theme-heading)] inline-flex items-baseline gap-1.5">
+                                <span>বিক্রয়মূল্য: {formatBDT(dp.finalPrice)}</span>
+                                {dp.hasDiscount && dp.regularPrice !== undefined && (
+                                  <span className="text-[11px] font-normal line-through text-[var(--theme-text-muted)]">
+                                    {formatBDT(dp.regularPrice)}
+                                  </span>
+                                )}
+                              </span>
+                              {dp.hasDiscount && (
+                                <span className="text-[10px] font-bold text-white bg-[var(--theme-btn-secondary)] px-1.5 py-0.5 rounded-md">
+                                  {dp.badgeLabel}
+                                </span>
+                              )}
+                              <span className="text-[10.5px] font-bold text-[var(--theme-success)] bg-[var(--theme-success-bg)] border border-[var(--theme-success-border)] px-1.5 py-0.5 rounded-md">
+                                ডাইরেক্ট অর্ডার চালু
+                              </span>
+                            </>
+                          );
+                        })()}
                         {canViewPurchasePrice(actor) && cost !== undefined && (
                           <span className="font-semibold text-[var(--theme-accent-soft-text)]">
                             ক্রয়মূল্য: {formatBDT(cost)}
@@ -1576,43 +1638,172 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 }}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                  <label className="block text-xs font-bold text-amber-950 mb-1">
-                    ক্রয়মূল্য / Purchase Price (৳) *
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    required
-                    placeholder="০"
-                    value={formPurchaseCost}
-                    onChange={(e) => setFormPurchaseCost(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-amber-300 bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
-                  />
-                  <span className="text-[11px] text-amber-900 mt-1 block">
-                    গোপন ক্রয়মূল্য — শুধু মালিক ও অনুমোদিত স্টাফ দেখতে পারবেন।
-                  </span>
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                    <label className="block text-xs font-bold text-amber-950 mb-1">
+                      ক্রয়মূল্য / Purchase Price (৳) *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      placeholder="০"
+                      value={formPurchaseCost}
+                      onChange={(e) => setFormPurchaseCost(e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-amber-300 bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
+                    />
+                    <span className="text-[11px] text-amber-900 mt-1 block">
+                      গোপন ক্রয়মূল্য — শুধু মালিক ও অনুমোদিত স্টাফ দেখতে পারবেন।
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                    <label className="block text-xs font-bold text-emerald-950 mb-1">
+                      Regular Selling Price (৳)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder="যেমন: 500 (দরদামযোগ্য হলে ফাঁকা রাখুন)"
+                      value={formRegularPrice}
+                      onChange={(e) => setFormRegularPrice(e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-emerald-300 bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
+                    />
+                    <span className="text-[11px] text-emerald-900 mt-1 block">
+                      প্রোডাক্টের স্বাভাবিক মূল বিক্রয়মূল্য। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।
+                    </span>
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
-                  <label className="block text-xs font-bold text-emerald-950 mb-1">
-                    বিক্রয়মূল্য / Selling Price (৳)
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    placeholder="ঐচ্ছিক (দরদামযোগ্য হলে ফাঁকা রাখুন)"
-                    value={formSellingPrice}
-                    onChange={(e) => setFormSellingPrice(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-emerald-300 bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
-                  />
-                  <span className="text-[11px] text-emerald-900 mt-1 block">
-                    মূল্য দিলে কাস্টমার ওয়েবসাইটে দেখাবে ও "অর্ডার করুন" (COD) চালু হবে। ফাঁকা রাখলে "দাম আলোচনা সাপেক্ষে" দেখাবে।
-                  </span>
-                </div>
+                {/* Discount Management Box (Automatic Final Selling Price Calculation) */}
+                {(() => {
+                  const previewPricing = computeProductPricing({
+                    regularPrice: formRegularPrice.trim() ? parsePositivePrice(formRegularPrice) : undefined,
+                    discountEnabled: formDiscountEnabled,
+                    discountType: formDiscountType,
+                    discountAmount: formDiscountAmount.trim() ? Number(formDiscountAmount) : 0,
+                  });
+                  const hasRegPrice = parsePositivePrice(formRegularPrice) !== undefined;
+                  const invalidZeroFinal =
+                    formDiscountEnabled && hasRegPrice && (previewPricing.finalPrice ?? 0) <= 0;
+
+                  return (
+                    <div className="p-3.5 rounded-xl bg-[var(--theme-bg-soft)] border border-[var(--theme-border)] space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[var(--theme-heading)]">
+                            ডিসকাউন্ট ম্যানেজমেন্ট (Discount Price)
+                          </div>
+                          <div className="text-[11px] text-[var(--theme-text-secondary)]">
+                            চালু করলে Final Selling Price স্বয়ংক্রিয়ভাবে হিসাব হবে
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={formDiscountEnabled}
+                          aria-label="ডিসকাউন্ট চালু বা বন্ধ করুন"
+                          onClick={() => setFormDiscountEnabled((prev) => !prev)}
+                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer ${
+                            formDiscountEnabled ? 'bg-[var(--theme-btn-secondary)]' : 'bg-[var(--theme-border-strong)]'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                              formDiscountEnabled ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {formDiscountEnabled && (
+                        <div className="space-y-3 pt-2 border-t border-[var(--theme-border)]">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-[var(--theme-text-secondary)] mb-1.5">
+                                Discount Type
+                              </label>
+                              <div className="grid grid-cols-2 gap-1.5 bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-xl p-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setFormDiscountType('fixed')}
+                                  className={`min-h-[36px] rounded-lg text-xs font-bold transition cursor-pointer ${
+                                    formDiscountType === 'fixed'
+                                      ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
+                                  }`}
+                                >
+                                  Fixed (৳)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setFormDiscountType('percent')}
+                                  className={`min-h-[36px] rounded-lg text-xs font-bold transition cursor-pointer ${
+                                    formDiscountType === 'percent'
+                                      ? 'bg-[var(--theme-btn-primary)] text-white shadow-xs'
+                                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-heading)]'
+                                  }`}
+                                >
+                                  Percentage (%)
+                                </button>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-[var(--theme-text-secondary)] mb-1.5">
+                                Discount Amount ({formDiscountType === 'percent' ? '%' : '৳'})
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                max={formDiscountType === 'percent' ? 100 : undefined}
+                                placeholder={formDiscountType === 'percent' ? 'যেমন: 10' : 'যেমন: 50'}
+                                value={formDiscountAmount}
+                                onChange={(e) => setFormDiscountAmount(e.target.value)}
+                                className="w-full min-h-[44px] rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-sm font-bold tabular-nums"
+                              />
+                            </div>
+                          </div>
+
+                          {!hasRegPrice ? (
+                            <p className="text-[11px] font-medium text-amber-700">
+                              স্বয়ংক্রিয় হিসাব দেখতে প্রথমে উপরে Regular Selling Price লিখুন।
+                            </p>
+                          ) : invalidZeroFinal ? (
+                            <p className="text-[11px] font-semibold text-rose-600">
+                              ছাড়ের পরিমাণ কমান — Final Selling Price অবশ্যই ০ টাকার বেশি হতে হবে।
+                            </p>
+                          ) : (
+                            <div className="rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-[var(--theme-text-secondary)] font-semibold">
+                                  Final Selling Price:
+                                </span>
+                                {previewPricing.hasDiscount && previewPricing.regularPrice !== undefined && (
+                                  <span className="line-through text-[var(--theme-text-muted)] font-mono-num">
+                                    {formatBDT(previewPricing.regularPrice)}
+                                  </span>
+                                )}
+                                <span className="font-mono-num text-base font-bold text-[var(--theme-heading)] tabular-nums">
+                                  {formatBDT(previewPricing.finalPrice ?? 0)}
+                                </span>
+                              </div>
+                              {previewPricing.hasDiscount && (
+                                <span className="px-2 py-0.5 rounded-md bg-[var(--theme-btn-secondary)] text-white text-[10.5px] font-bold font-mono-num">
+                                  {previewPricing.badgeLabel}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
