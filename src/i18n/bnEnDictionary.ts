@@ -742,6 +742,12 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'পণ্য হাতে পেয়ে দিবেন': 'Due on delivery',
   'কপি': 'Copy',
   'চূড়ান্ত দাম দোকান থেকে জানানো হবে': 'Final price will be confirmed by shop',
+  'জামালপুরের বাইরে': 'Outside Jamalpur',
+  'দোকান থেকে সংগ্রহ': 'Store Pickup',
+  'জেলা নির্বাচন করুন *': 'Select District *',
+  'অনুগ্রহ করে একটি ডেলিভারি অপশন নির্বাচন করুন।': 'Please select a delivery option.',
+  'বর্তমানে কোনো ডেলিভারি অপশন চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।': 'No delivery options are currently enabled. Please contact the shop.',
+  'পেমেন্ট ও সামারি': 'Payment & Summary',
 };
 
 /**

@@ -433,7 +433,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
-              className="w-full min-h-[50px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition disabled:opacity-55 cursor-pointer"
+              className="w-full min-h-[50px] rounded-full bg-gradient-to-r from-[var(--theme-btn-secondary)] to-[var(--theme-btn-secondary-hover)] hover:brightness-105 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-[0_10px_22px_-8px_var(--theme-glow-accent)] disabled:opacity-55 disabled:shadow-none cursor-pointer"
             >
               <Send className="w-4 h-4 shrink-0" />
               <span>{submitting ? 'জমা হচ্ছে...' : 'রিকোয়েস্ট জমা দিন'}</span>
@@ -649,7 +649,7 @@ export const OrderRequestModal: React.FC<OrderRequestModalProps> = ({
 
             <button
               type="submit"
-              className="w-full min-h-[48px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition active:scale-[0.99] shadow-sm cursor-pointer"
+              className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[var(--theme-btn-secondary)] to-[var(--theme-btn-secondary-hover)] hover:brightness-105 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-[0_10px_22px_-8px_var(--theme-glow-accent)] cursor-pointer"
             >
               <span>NEXT</span>
               <ArrowRight className="w-4 h-4 shrink-0" />

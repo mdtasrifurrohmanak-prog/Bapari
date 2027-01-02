@@ -5,11 +5,13 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  MapPin,
   Minus,
   Package,
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Tag,
   Ticket,
   Truck,
@@ -35,6 +37,7 @@ import type {
 } from '../types/business';
 import { buildOrderFormInitialValues } from '../utils/customerProfile';
 import {
+  DEFAULT_OTHERS_NAME,
   buildCustomerDestinationChoices,
   getDefaultDeliveryChargeSettings,
   getFreeDeliveryRemainingAmount,
@@ -117,7 +120,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     : enabledMfsMethods[0]?.id || 'cod';
 
   const unitPrice = roundMoney(parsePositivePrice(product.sellingPrice) ?? 0);
-  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, 'ঢাকা');
+  const initialDraft = buildOrderFormInitialValues(customerProfile, sessionPhone, '');
 
   // --- 2-Step Checkout Navigation ---
   const [step, setStep] = useState<1 | 2>(1);
@@ -126,7 +129,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
   // --- Step 1 State: Variant, Quantity & Customer Information ---
   const [customerName, setCustomerName] = useState(initialDraft.name);
   const [customerPhone, setCustomerPhone] = useState(initialDraft.phone);
-  const [district, setDistrict] = useState(initialDraft.district || 'ঢাকা');
+  const [district, setDistrict] = useState(initialDraft.district || '');
   const [upazila, setUpazila] = useState(initialDraft.upazila);
   const [villageArea, setVillageArea] = useState(initialDraft.villageArea);
   const [fullAddress, setFullAddress] = useState(initialDraft.fullAddress);
@@ -141,8 +144,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     initialQuantity && initialQuantity >= 1 ? Math.min(100, Math.floor(initialQuantity)) : 1
   );
 
-  // --- Step 2 State: Delivery, Payment & Promo/Voucher ---
+  // --- Delivery Selection (Step 1) & Payment/Promo (Step 2) ---
   const [selectedDestinationId, setSelectedDestinationId] = useState<string>('');
+  const userManuallyPickedDeliveryRef = useRef(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>(defaultMethodId);
   const [mfsPlan, setMfsPlan] = useState<'full_advance' | 'delivery_advance'>('full_advance');
   const [trxId, setTrxId] = useState('');
@@ -224,6 +228,11 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
 
   const productTotal = useMemo(() => mulMoney(quantity, unitPrice), [quantity, unitPrice]);
 
+  const isJamalpurName = (name: string) => {
+    const lower = name.trim().toLowerCase();
+    return lower.includes('জামালপুর') || lower.includes('jamalpur');
+  };
+
   const destinationChoices = useMemo(
     () =>
       buildCustomerDestinationChoices({
@@ -233,6 +242,55 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     [deliveryDestinations, resolvedDeliverySettings]
   );
 
+  const customChoices = useMemo(
+    () => destinationChoices.filter((c) => c.kind === 'destination'),
+    [destinationChoices]
+  );
+
+  const jamalpurChoice = useMemo(
+    () => customChoices.find((c) => isJamalpurName(c.name)) ?? customChoices[0] ?? null,
+    [customChoices]
+  );
+
+  const outsideChoice = useMemo(
+    () => destinationChoices.find((c) => c.kind === 'others') ?? null,
+    [destinationChoices]
+  );
+
+  const pickupChoice = useMemo(
+    () => destinationChoices.find((c) => c.kind === 'pickup') ?? null,
+    [destinationChoices]
+  );
+
+  const extraCustomChoices = useMemo(
+    () => customChoices.filter((c) => c.id !== jamalpurChoice?.id),
+    [customChoices, jamalpurChoice]
+  );
+
+  const matchDestinationIdForDistrict = (nextDistrict: string): string => {
+    const trimmed = nextDistrict.trim();
+    if (!trimmed) return '';
+    if (isJamalpurName(trimmed)) {
+      return jamalpurChoice?.id ?? outsideChoice?.id ?? '';
+    }
+    const exactExtra = extraCustomChoices.find(
+      (c) => c.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (exactExtra) return exactExtra.id;
+    return outsideChoice?.id ?? jamalpurChoice?.id ?? '';
+  };
+
+  // Auto-select matching delivery option when customer has a saved district or destinations finish loading
+  useEffect(() => {
+    if (userManuallyPickedDeliveryRef.current) return;
+    if (!district.trim()) return;
+    const autoId = matchDestinationIdForDistrict(district);
+    if (autoId && autoId !== selectedDestinationId) {
+      setSelectedDestinationId(autoId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [district, jamalpurChoice?.id, outsideChoice?.id, extraCustomChoices.length]);
+
   const effectiveDestinationId = useMemo(() => {
     if (
       selectedDestinationId &&
@@ -240,8 +298,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     ) {
       return selectedDestinationId;
     }
-    return destinationChoices[0]?.id ?? '';
+    return '';
   }, [selectedDestinationId, destinationChoices]);
+
+  const outsideDisplayLabel = useMemo(() => {
+    const trimmed = district.trim();
+    if (trimmed && !isJamalpurName(trimmed)) {
+      return trimmed;
+    }
+    const adminOthersName = outsideChoice?.name?.trim() || '';
+    if (adminOthersName && adminOthersName !== DEFAULT_OTHERS_NAME) {
+      return adminOthersName;
+    }
+    return 'জামালপুরের বাইরে';
+  }, [district, outsideChoice]);
 
   const selectedDelivery = useMemo(
     () =>
@@ -255,6 +325,13 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
         : null,
     [effectiveDestinationId, deliveryDestinations, resolvedDeliverySettings, productTotal]
   );
+
+  const selectedDeliveryDisplayName = useMemo(() => {
+    if (!selectedDelivery) return '';
+    if (selectedDelivery.kind === 'others') return outsideDisplayLabel;
+    if (selectedDelivery.kind === 'pickup') return 'দোকান থেকে সংগ্রহ';
+    return selectedDelivery.destinationName;
+  }, [selectedDelivery, outsideDisplayLabel]);
 
   const activeDeliveryCharge = selectedDelivery?.charge ?? 0;
 
@@ -447,6 +524,9 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
     if (!villageArea.trim()) {
       return 'গ্রাম / এলাকা লিখুন।';
     }
+    if (!selectedDelivery) {
+      return 'অনুগ্রহ করে একটি ডেলিভারি অপশন নির্বাচন করুন।';
+    }
     return null;
   };
 
@@ -572,7 +652,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 ? 'অর্ডার সম্পন্ন'
                 : step === 1
                   ? 'অর্ডার তথ্য'
-                  : 'ডেলিভারি ও পেমেন্ট'}
+                  : 'পেমেন্ট ও সামারি'}
             </h1>
             {!confirmedOrder && (
               <div className="text-[11px] font-medium text-[var(--theme-text-secondary)] truncate leading-tight">
@@ -819,14 +899,20 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                     required
                     value={district}
                     onChange={(e) => {
-                      setDistrict(e.target.value);
+                      const nextDist = e.target.value;
+                      userManuallyPickedDeliveryRef.current = false;
+                      setDistrict(nextDist);
+                      setSelectedDestinationId(matchDestinationIdForDistrict(nextDist));
                       if (error) setError('');
                     }}
                     aria-label="জেলা"
-                    className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-2.5 text-[13px] text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
+                    className={`w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-2.5 text-[13px] focus:outline-none focus:border-[var(--theme-btn-primary)] transition ${
+                      district ? 'text-[var(--theme-heading)]' : 'text-[var(--theme-text-muted)]'
+                    }`}
                   >
+                    <option value="">জেলা নির্বাচন করুন *</option>
                     {BD_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>
+                      <option key={d} value={d} className="text-[var(--theme-heading)]">
                         {d}
                       </option>
                     ))}
@@ -870,87 +956,53 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               </div>
             </section>
 
-            {error && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full min-h-[48px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition active:scale-[0.99] shadow-sm cursor-pointer"
-            >
-              <span>NEXT</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </button>
-          </form>
-        ) : (
-          /* ======================= STEP 2: DELIVERY, PAYMENT & ORDER SUMMARY ======================= */
-          <form
-            onSubmit={handleSubmit}
-            className="max-w-xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 space-y-3.5 pb-8 animate-settings-in"
-          >
-            {/* Delivery Destination Section (Unchanged logic & pricing) */}
+            {/* Delivery Options Section (Moved to Step 1, Admin Settings synced) */}
             <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2.5">
               <div className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-[var(--theme-heading)]" />
-                <span>ডেলিভারি এলাকা নির্বাচন করুন *</span>
+                <span>Delivery Options</span>
               </div>
 
               {destinationChoices.length === 0 ? (
                 <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
-                  বর্তমানে কোনো ডেলিভারি এলাকা চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
-                </div>
-              ) : destinationChoices.length > 6 ? (
-                <div className="space-y-2">
-                  <select
-                    value={effectiveDestinationId}
-                    onChange={(e) => setSelectedDestinationId(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-input-bg)] px-3 text-[13px] font-semibold text-[var(--theme-heading)] focus:outline-none focus:border-[var(--theme-btn-primary)]"
-                  >
-                    {destinationChoices.map((choice) => {
-                      const resolved = resolveSelectedDestinationCharge({
-                        destinationId: choice.id,
-                        destinations: deliveryDestinations,
-                        settings: resolvedDeliverySettings,
-                        productSubtotal: productTotal,
-                      });
-                      const ch = resolved?.charge ?? choice.charge;
-                      return (
-                        <option key={choice.id} value={choice.id}>
-                          {choice.name} — {ch === 0 ? 'ফ্রি (৳0)' : formatBDT(ch)}
-                        </option>
-                      );
-                    })}
-                  </select>
-                  {selectedDelivery && (
-                    <div className="rounded-xl bg-[var(--theme-accent-soft)] border border-[var(--theme-border-strong)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="font-bold text-[var(--theme-heading)] truncate">
-                          {selectedDelivery.destinationName}
-                        </div>
-                        {selectedDelivery.description && (
-                          <div className="text-[11px] text-[var(--theme-text-secondary)]">
-                            {selectedDelivery.description}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-right shrink-0">
-                        {selectedDelivery.isFreeDeliveryApplied && selectedDelivery.baseCharge > 0 && (
-                          <div className="text-[10px] font-mono-num text-[var(--theme-text-secondary)] line-through">
-                            {formatBDT(selectedDelivery.baseCharge)}
-                          </div>
-                        )}
-                        <span className="font-bold font-mono-num text-[var(--theme-heading)] tabular-nums">
-                          {selectedDelivery.charge === 0 ? 'ফ্রি' : formatBDT(selectedDelivery.charge)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  বর্তমানে কোনো ডেলিভারি অপশন চালু নেই। অনুগ্রহ করে দোকানের সাথে যোগাযোগ করুন।
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  {destinationChoices.map((choice) => {
+                  {[
+                    ...(jamalpurChoice
+                      ? [
+                          {
+                            choice: jamalpurChoice,
+                            label: jamalpurChoice.name,
+                            icon: 'local' as const,
+                          },
+                        ]
+                      : []),
+                    ...(outsideChoice
+                      ? [
+                          {
+                            choice: outsideChoice,
+                            label: outsideDisplayLabel,
+                            icon: 'outside' as const,
+                          },
+                        ]
+                      : []),
+                    ...extraCustomChoices.map((c) => ({
+                      choice: c,
+                      label: c.name,
+                      icon: 'local' as const,
+                    })),
+                    ...(pickupChoice
+                      ? [
+                          {
+                            choice: pickupChoice,
+                            label: 'দোকান থেকে সংগ্রহ',
+                            icon: 'pickup' as const,
+                          },
+                        ]
+                      : []),
+                  ].map(({ choice, label, icon }) => {
                     const active = choice.id === effectiveDestinationId;
                     const resolved = resolveSelectedDestinationCharge({
                       destinationId: choice.id,
@@ -960,38 +1012,73 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                     });
                     const displayCharge = resolved?.charge ?? choice.charge;
                     const isFreeApplied = Boolean(resolved?.isFreeDeliveryApplied);
+                    const chargeLabel = displayCharge === 0 ? 'ফ্রি' : formatBDT(displayCharge);
+                    const timeDesc =
+                      icon === 'pickup'
+                        ? choice.description || 'কোনো ডেলিভারি চার্জ নেই'
+                        : choice.description || '';
+
                     return (
                       <button
                         key={choice.id}
                         type="button"
-                        onClick={() => setSelectedDestinationId(choice.id)}
-                        className={`w-full px-3 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition cursor-pointer ${
+                        onClick={() => {
+                          userManuallyPickedDeliveryRef.current = true;
+                          setSelectedDestinationId(choice.id);
+                          if (error) setError('');
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl border text-left flex items-center gap-2.5 transition-all duration-150 cursor-pointer ${
                           active
-                            ? 'bg-[var(--theme-accent-soft)] border-[var(--theme-btn-primary)]'
+                            ? 'bg-[var(--theme-success-bg)]/75 border-[#16A34A] dark:border-[#4ADE80] ring-1 ring-[#16A34A]/20'
                             : 'bg-[var(--theme-input-bg)] border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5">
-                            <span className="truncate">{choice.name}</span>
-                            {active && <Check className="w-3.5 h-3.5 text-[var(--theme-btn-primary)] dark:text-[var(--theme-on-dark-accent)] shrink-0" />}
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition ${
+                            active
+                              ? 'bg-[#16A34A]/15 text-[#16A34A] dark:text-[#4ADE80]'
+                              : 'bg-[var(--theme-bg-soft)] text-[var(--theme-text-secondary)]'
+                          }`}
+                        >
+                          {icon === 'pickup' ? (
+                            <Store className="w-3.5 h-3.5" />
+                          ) : icon === 'outside' ? (
+                            <Truck className="w-3.5 h-3.5" />
+                          ) : (
+                            <MapPin className="w-3.5 h-3.5" />
+                          )}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-[var(--theme-heading)] flex items-center gap-1.5 leading-snug">
+                            <span className="truncate">{label}</span>
+                            <span aria-hidden="true" className="text-[var(--theme-text-muted)] font-normal">—</span>
+                            {isFreeApplied && (resolved?.baseCharge ?? 0) > 0 && (
+                              <span className="font-mono-num text-[10.5px] font-normal text-[var(--theme-text-muted)] line-through shrink-0">
+                                {formatBDT(resolved?.baseCharge ?? 0)}
+                              </span>
+                            )}
+                            <span className="font-mono-num tabular-nums shrink-0 text-[var(--theme-heading)]">
+                              {chargeLabel}
+                            </span>
                           </div>
-                          {choice.description && (
-                            <div className="text-[10.5px] text-[var(--theme-text-secondary)] truncate">
-                              {choice.description}
+                          {timeDesc && (
+                            <div className="text-[10.5px] text-[var(--theme-text-secondary)] truncate leading-tight mt-0.5">
+                              {timeDesc}
                             </div>
                           )}
                         </div>
-                        <div className="text-right shrink-0">
-                          {isFreeApplied && (resolved?.baseCharge ?? 0) > 0 && (
-                            <div className="text-[10px] font-mono-num text-[var(--theme-text-secondary)] line-through">
-                              {formatBDT(resolved?.baseCharge ?? 0)}
-                            </div>
-                          )}
-                          <span className="text-xs font-bold font-mono-num text-[var(--theme-heading)] tabular-nums">
-                            {displayCharge === 0 ? 'ফ্রি' : formatBDT(displayCharge)}
-                          </span>
-                        </div>
+
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition ${
+                            active
+                              ? 'bg-[#16A34A] text-white'
+                              : 'border border-[var(--theme-border-strong)] bg-transparent'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {active && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
                       </button>
                     );
                   })}
@@ -1003,16 +1090,28 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   আর {formatBDT(freeDeliveryRemaining)} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!
                 </div>
               )}
-
-              <input
-                type="text"
-                value={customerNote}
-                onChange={(e) => setCustomerNote(e.target.value)}
-                placeholder="ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)"
-                aria-label="ডেলিভারি নির্দেশনা"
-                className="w-full h-9 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-input-bg)] px-3 text-xs text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)]"
-              />
             </section>
+
+            {error && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[var(--theme-btn-secondary)] to-[var(--theme-btn-secondary-hover)] hover:brightness-105 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-[0_10px_22px_-8px_var(--theme-glow-accent)] cursor-pointer"
+            >
+              <span>NEXT</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </form>
+        ) : (
+          /* ======================= STEP 2: PAYMENT METHOD, PROMO & ORDER SUMMARY ======================= */
+          <form
+            onSubmit={handleSubmit}
+            className="max-w-xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 space-y-3.5 pb-8 animate-settings-in"
+          >
 
             {/* Compact Payment Methods Section (All MFS + COD preserved) */}
             <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2.5">
@@ -1365,6 +1464,16 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
               )}
             </section>
 
+            {/* Optional Delivery Note */}
+            <input
+              type="text"
+              value={customerNote}
+              onChange={(e) => setCustomerNote(e.target.value)}
+              placeholder="ডেলিভারি নির্দেশনা / নোট (ঐচ্ছিক)"
+              aria-label="ডেলিভারি নির্দেশনা"
+              className="w-full h-10 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] px-3.5 text-xs text-[var(--theme-heading)] placeholder:text-[var(--theme-text-muted)] focus:outline-none focus:border-[var(--theme-btn-primary)] transition"
+            />
+
             {/* Compact Order Summary Card */}
             <section className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-3.5 space-y-2.5 text-xs">
               <div className="flex items-start gap-2.5 pb-2.5 border-b border-[var(--theme-border)]">
@@ -1419,7 +1528,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 </div>
                 <div className="flex justify-between gap-2 text-[var(--theme-text-secondary)]">
                   <span className="truncate">
-                    Delivery Charge{selectedDelivery ? ` (${selectedDelivery.destinationName})` : ''}
+                    Delivery Charge{selectedDeliveryDisplayName ? ` (${selectedDeliveryDisplayName})` : ''}
                   </span>
                   <span className="font-mono-num font-semibold text-[var(--theme-heading)] tabular-nums shrink-0">
                     {!selectedDelivery
@@ -1494,7 +1603,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                 missingTrxId ||
                 noPaymentMethodsAvailable
               }
-              className="w-full min-h-[50px] rounded-full bg-[var(--theme-btn-primary)] hover:bg-[var(--theme-btn-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed transition active:scale-[0.99] shadow-sm cursor-pointer"
+              className="w-full min-h-[50px] rounded-full bg-gradient-to-r from-[var(--theme-btn-secondary)] to-[var(--theme-btn-secondary-hover)] hover:brightness-105 text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed disabled:shadow-none transition-all duration-200 active:scale-[0.98] shadow-[0_10px_22px_-8px_var(--theme-glow-accent)] cursor-pointer"
             >
               {effectiveMfsMethod ? (
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1506,7 +1615,7 @@ export const DirectCheckoutModal: React.FC<DirectCheckoutModalProps> = ({
                   ? 'অর্ডার জমা হচ্ছে...'
                   : effectiveMfsMethod
                     ? `টাকা পাঠানো হয়েছে · ${formatBDT(payNowAmount)}`
-                    : `Place Order · ${formatBDT(grandTotal)}`}
+                    : `PLACE ORDER · ${formatBDT(grandTotal)}`}
               </span>
             </button>
           </form>
