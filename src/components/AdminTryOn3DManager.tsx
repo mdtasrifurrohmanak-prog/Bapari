@@ -13,15 +13,20 @@ import {
   Star,
   Trash2,
   Upload,
+  UserRound,
   X,
 } from 'lucide-react';
 import type { Product } from '../types/business';
 import {
   DEFAULT_TRYON_3D_TRANSFORM,
   TRYON_3D_CATEGORIES,
+  TRYON_3D_FEMALE_WEARABLE_CATEGORIES,
+  TRYON_3D_MALE_WEARABLE_CATEGORIES,
   type TryOn3DAsset,
+  type TryOn3DAvatarGender,
   type TryOn3DCategory,
   type TryOn3DCompatibilityReport,
+  type TryOn3DGender,
   type TryOn3DTransform,
 } from '../types/tryon3d';
 import {
@@ -35,6 +40,7 @@ import {
   cloneTransform,
   formatFileSize,
   getTryOnCategoryLabelBn,
+  getTryOnGenderLabelBn,
   isValidExternalModelUrl,
   validateModelFile,
 } from '../utils/tryon3dAssets';
@@ -90,13 +96,15 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
 }) => {
   const [assets, setAssets] = useState<TryOn3DAsset[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+  const [genderFilter, setGenderFilter] = useState<'all' | TryOn3DAvatarGender>('male');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<'all' | TryOn3DCategory>('all');
   const [editingAsset, setEditingAsset] = useState<TryOn3DAsset | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   // Form states
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<TryOn3DCategory>('panjabi');
+  const [gender, setGender] = useState<TryOn3DGender>('male');
+  const [category, setCategory] = useState<TryOn3DCategory>('avatar');
   const [sourceMode, setSourceMode] = useState<'file' | 'url'>('file');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileBuffer, setFileBuffer] = useState<ArrayBuffer | null>(null);
@@ -131,36 +139,105 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
     return () => unsub();
   }, []);
 
-  const filteredAssets = useMemo(() => {
-    if (activeCategoryFilter === 'all') return assets;
-    return assets.filter((a) => a.category === activeCategoryFilter);
-  }, [assets, activeCategoryFilter]);
-
-  const avatarCount = useMemo(
-    () => assets.filter((a) => a.category === 'avatar').length,
+  const defaultMaleAvatar = useMemo(
+    () =>
+      assets.find((a) => a.category === 'avatar' && a.gender === 'male' && a.isDefaultAvatar) ??
+      assets.find((a) => a.category === 'avatar' && a.gender === 'male') ??
+      null,
     [assets]
   );
 
-  const resetForm = (defaultCat: TryOn3DCategory = 'panjabi') => {
+  const defaultFemaleAvatar = useMemo(
+    () =>
+      assets.find((a) => a.category === 'avatar' && a.gender === 'female' && a.isDefaultAvatar) ??
+      assets.find((a) => a.category === 'avatar' && a.gender === 'female') ??
+      null,
+    [assets]
+  );
+
+  const previewAvatarGender: TryOn3DAvatarGender =
+    gender === 'female' ? 'female' : 'male';
+
+  const referenceAvatarForForm =
+    previewAvatarGender === 'female' ? defaultFemaleAvatar : defaultMaleAvatar;
+
+  const filteredAssets = useMemo(() => {
+    return assets.filter((a) => {
+      if (genderFilter !== 'all' && a.gender !== genderFilter && a.gender !== 'unisex') {
+        return false;
+      }
+      if (activeCategoryFilter !== 'all' && a.category !== activeCategoryFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [assets, genderFilter, activeCategoryFilter]);
+
+  const categoryOptionsForForm = useMemo(() => {
+    if (gender === 'male') {
+      return [
+        { id: 'avatar' as TryOn3DCategory, labelBn: 'Male Realistic Avatar', labelEn: 'Avatar' },
+        ...TRYON_3D_MALE_WEARABLE_CATEGORIES,
+        { id: 'accessories' as TryOn3DCategory, labelBn: 'অন্যান্য Accessories', labelEn: 'Accessories' },
+      ];
+    }
+    if (gender === 'female') {
+      return [
+        { id: 'avatar' as TryOn3DCategory, labelBn: 'Female Realistic Avatar', labelEn: 'Avatar' },
+        ...TRYON_3D_FEMALE_WEARABLE_CATEGORIES,
+        { id: 'watch' as TryOn3DCategory, labelBn: 'ঘড়ি', labelEn: 'Watch' },
+        { id: 'glasses' as TryOn3DCategory, labelBn: 'চশমা', labelEn: 'Glasses' },
+      ];
+    }
+    return TRYON_3D_CATEGORIES.filter((c) => c.id !== 'avatar');
+  }, [gender]);
+
+  const filterCategories = useMemo(() => {
+    if (genderFilter === 'male') {
+      return [
+        { id: 'avatar' as TryOn3DCategory, labelBn: 'অ্যাভাটার' },
+        ...TRYON_3D_MALE_WEARABLE_CATEGORIES,
+      ];
+    }
+    if (genderFilter === 'female') {
+      return [
+        { id: 'avatar' as TryOn3DCategory, labelBn: 'অ্যাভাটার' },
+        ...TRYON_3D_FEMALE_WEARABLE_CATEGORIES,
+      ];
+    }
+    return TRYON_3D_CATEGORIES;
+  }, [genderFilter]);
+
+  const resetForm = (
+    nextGender: TryOn3DGender = genderFilter === 'female' ? 'female' : 'male',
+    nextCat: TryOn3DCategory = 'avatar'
+  ) => {
+    const existingGenderAvatars = assets.filter(
+      (a) => a.category === 'avatar' && a.gender === nextGender
+    ).length;
     setEditingAsset(null);
     setName('');
-    setCategory(defaultCat);
+    setGender(nextGender);
+    setCategory(nextCat);
     setSourceMode('file');
     setSelectedFile(null);
     setFileBuffer(null);
     setExternalUrl('');
     setLinkedProductId('');
     setColorTint('#1e3a8a');
-    setIsDefaultAvatar(defaultCat === 'avatar' && avatarCount === 0);
+    setIsDefaultAvatar(nextCat === 'avatar' && existingGenderAvatars === 0);
     setActive(true);
     setTransform(cloneTransform(DEFAULT_TRYON_3D_TRANSFORM));
     setCompatReport(null);
     setError('');
   };
 
-  const openAddForm = (cat?: TryOn3DCategory) => {
-    const nextCat = cat ?? (activeCategoryFilter === 'all' ? 'panjabi' : activeCategoryFilter);
-    resetForm(nextCat);
+  const openAddForm = (nextGender?: TryOn3DGender, nextCat?: TryOn3DCategory) => {
+    const g = nextGender ?? (genderFilter === 'female' ? 'female' : 'male');
+    const c =
+      nextCat ??
+      (activeCategoryFilter !== 'all' ? activeCategoryFilter : 'avatar');
+    resetForm(g, c);
     setSuccessMsg('');
     setFormOpen(true);
   };
@@ -168,6 +245,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
   const openEditForm = (asset: TryOn3DAsset) => {
     setEditingAsset(asset);
     setName(asset.name);
+    setGender(asset.gender);
     setCategory(asset.category);
     setSourceMode(asset.storageMode === 'url' ? 'url' : 'file');
     setSelectedFile(null);
@@ -216,10 +294,12 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
       setError('3D মডেলের একটি নাম দিন।');
       return;
     }
+    const effectiveGender: TryOn3DGender =
+      category === 'avatar' && gender === 'unisex' ? 'male' : gender;
 
     if (!editingAsset) {
       if (sourceMode === 'file' && !selectedFile) {
-        setError('একটি .GLB অথবা .GLTF ফাইল আপলোড করুন অথবা External URL নির্বাচন করুন।');
+        setError('একটি .GLB অথবা .GLTF ফাইল আপলোড করুন অথবা External HTTPS URL দিন।');
         return;
       }
       if (sourceMode === 'url' && !isValidExternalModelUrl(externalUrl)) {
@@ -237,6 +317,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
         {
           id: editingAsset?.id,
           name: cleanName,
+          gender: effectiveGender,
           category,
           file: sourceMode === 'file' && selectedFile ? selectedFile : undefined,
           fileBuffer: sourceMode === 'file' && fileBuffer ? fileBuffer : undefined,
@@ -254,7 +335,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
       );
       setSuccessMsg(result.note);
       setFormOpen(false);
-      resetForm(category);
+      resetForm(effectiveGender, category);
     } catch {
       setError('3D অ্যাসেট সংরক্ষণ করা যায়নি। ইন্টারনেট ও Firebase পারমিশন চেক করুন।');
     } finally {
@@ -267,9 +348,9 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
     setError('');
     try {
       await setDefaultTryOnAvatar(assetId, assets, actorUid || 'owner');
-      setSuccessMsg('ডিফল্ট 3D অ্যাভাটার সফলভাবে আপডেট হয়েছে!');
+      setSuccessMsg('Default Realistic Avatar সফলভাবে আপডেট হয়েছে!');
     } catch {
-      setError('ডিফল্ট অ্যাভাটার পরিবর্তন করা যায়নি।');
+      setError('Default Avatar পরিবর্তন করা যায়নি।');
     } finally {
       setBusyId(null);
     }
@@ -307,50 +388,127 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
   const renderStorageBadge = (asset: TryOn3DAsset) => {
     if (asset.storageMode === 'firestore_chunked') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+        <span className="inline-flex items-center gap-1 text-emerald-700 text-[10.5px] font-bold">
           <Cloud className="w-3 h-3" />
-          ক্লাউড সিঙ্ক (Free)
+          ক্লাউড সিঙ্ক
         </span>
       );
     }
     if (asset.storageMode === 'url') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-bold">
+        <span className="inline-flex items-center gap-1 text-sky-700 text-[10.5px] font-bold">
           <ExternalLink className="w-3 h-3" />
           External URL
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+      <span className="inline-flex items-center gap-1 text-amber-700 text-[10.5px] font-bold">
         <HardDrive className="w-3 h-3" />
-        লোকাল ব্রাউজার ({formatFileSize(asset.fileSizeBytes)})
+        লোকাল ({formatFileSize(asset.fileSizeBytes)})
       </span>
     );
   };
 
   return (
     <div className="space-y-5">
-      {/* Intro & Free Plan Note */}
-      <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Box className="w-5 h-5 text-[var(--theme-heading)]" />
-            <h3 className="text-base font-bold text-[var(--theme-heading)]">
-              3D Virtual Try-On Asset Management
-            </h3>
+      {/* Top Overview & Independent Male / Female Realistic Avatar Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-4 flex items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--theme-heading)]">
+              <UserRound className="w-4 h-4 shrink-0" />
+              <span>পুরুষ (Male) Realistic Avatar</span>
+            </div>
+            <p className="text-[11px] text-[var(--theme-text-secondary)] truncate">
+              {defaultMaleAvatar
+                ? `সক্রিয়: ${defaultMaleAvatar.name}`
+                : 'এখনো কোনো Male GLB/GLTF Avatar আপলোড হয়নি'}
+            </p>
           </div>
-          <p className="text-xs text-[var(--theme-text-secondary)] leading-relaxed max-w-2xl">
-            এখান থেকে Avatar, Panjabi, Pajama, Shoes, Watch ও Glasses-এর জন্য <strong>.GLB / .GLTF</strong> 3D মডেল আপলোড, External URL যুক্ত, লাইভ প্রিভিউ এবং Position / Scale / Rotation / Fit অ্যালাইনমেন্ট করতে পারবেন। সব পরিবর্তন সরাসরি কাস্টমারের <strong>Combo → 3D ট্রাই-অন বিল্ডারে</strong> সিঙ্ক হবে (সম্পূর্ণ Firebase Spark Free Plan-এ)।
-          </p>
+          <button
+            type="button"
+            onClick={() =>
+              defaultMaleAvatar
+                ? openEditForm(defaultMaleAvatar)
+                : openAddForm('male', 'avatar')
+            }
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--theme-btn-primary)] text-white text-[11px] font-bold hover:bg-[var(--theme-btn-primary-hover)] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {defaultMaleAvatar ? 'Replace / এডিট' : 'Upload Male'}
+          </button>
         </div>
+
+        <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-4 flex items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--theme-heading)]">
+              <UserRound className="w-4 h-4 shrink-0" />
+              <span>মহিলা (Female) Realistic Avatar</span>
+            </div>
+            <p className="text-[11px] text-[var(--theme-text-secondary)] truncate">
+              {defaultFemaleAvatar
+                ? `সক্রিয়: ${defaultFemaleAvatar.name}`
+                : 'এখনো কোনো Female GLB/GLTF Avatar আপলোড হয়নি'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              defaultFemaleAvatar
+                ? openEditForm(defaultFemaleAvatar)
+                : openAddForm('female', 'avatar')
+            }
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--theme-btn-primary)] text-white text-[11px] font-bold hover:bg-[var(--theme-btn-primary-hover)] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {defaultFemaleAvatar ? 'Replace / এডিট' : 'Upload Female'}
+          </button>
+        </div>
+      </div>
+
+      {/* Action Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="inline-flex items-center rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-1 gap-1">
+          {(
+            [
+              { id: 'male', label: 'পুরুষ (Male)' },
+              { id: 'female', label: 'মহিলা (Female)' },
+              { id: 'all', label: 'সব মডেল' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setGenderFilter(t.id);
+                setActiveCategoryFilter('all');
+              }}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                genderFilter === t.id
+                  ? 'bg-[var(--theme-btn-primary)] text-white'
+                  : 'text-[var(--theme-heading)] hover:bg-slate-100'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
-          onClick={() => openAddForm()}
-          className="self-start sm:self-center min-h-[42px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold hover:bg-[var(--theme-btn-primary-hover)] inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={() =>
+            openAddForm(
+              genderFilter === 'female' ? 'female' : 'male',
+              activeCategoryFilter === 'all'
+                ? genderFilter === 'female'
+                  ? 'three_piece'
+                  : 'panjabi'
+                : activeCategoryFilter
+            )
+          }
+          className="min-h-[40px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold hover:bg-[var(--theme-btn-primary-hover)] inline-flex items-center gap-1.5 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>নতুন 3D মডেল</span>
+          <span>নতুন পোশাক / Avatar যোগ করুন</span>
         </button>
       </div>
 
@@ -379,7 +537,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
         </div>
       )}
 
-      {/* Add / Edit + Live 3D Preview Editor */}
+      {/* Upload / Replace / Live Fit & Alignment Editor */}
       {formOpen && (
         <form
           onSubmit={handleSave}
@@ -388,10 +546,12 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
           <div className="flex items-center justify-between border-b border-[var(--theme-border)] pb-3">
             <div>
               <h4 className="text-sm sm:text-base font-bold text-[var(--theme-heading)]">
-                {editingAsset ? `এডিট করুন: ${editingAsset.name}` : 'নতুন 3D মডেল আপলোড করুন'}
+                {editingAsset
+                  ? `Replace / এডিট: ${editingAsset.name}`
+                  : 'নতুন Realistic 3D Model যুক্ত করুন'}
               </h4>
               <p className="text-[11px] text-[var(--theme-text-secondary)]">
-                বাম পাশে লাইভ 3D প্রিভিউ দেখে নিখুঁতভাবে Fit & Alignment সেট করুন
+                GLB/GLTF আপলোড অথবা External HTTPS URL দিয়ে লাইভ 3D প্রিভিউ ও Fit Alignment সমন্বয় করুন
               </p>
             </div>
             <button
@@ -408,22 +568,25 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* LEFT: Live 3D Preview + Compatibility Alert */}
+            {/* LEFT: Live Interactive 3D Preview Stage */}
             <div className="lg:col-span-5 space-y-3">
               <TryOn3DViewer
-                className="h-[340px] sm:h-[380px]"
+                gender={previewAvatarGender}
+                className="h-[360px] sm:h-[420px]"
                 adminPreview={{
+                  gender: previewAvatarGender,
                   category,
                   asset: editingAsset && !fileBuffer && !externalUrl.trim() ? editingAsset : null,
                   fileBuffer,
                   externalUrl: sourceMode === 'url' ? externalUrl.trim() : undefined,
-                  colorTint,
+                  referenceAvatarAsset: category === 'avatar' ? null : referenceAvatarForForm,
+                  referenceAvatarBones: referenceAvatarForForm?.compatibility?.boneNames,
                   transform,
                   onCompatibilityReport: (report) => setCompatReport(report),
                 }}
               >
-                <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs">
-                  লাইভ প্রিভিউ • ড্র্যাগ করে ৩৬০° ঘোরান
+                <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs">
+                  লাইভ 3D প্রিভিউ • ড্র্যাগ করে ৩৬০° ঘোরান
                 </div>
               </TryOn3DViewer>
 
@@ -444,11 +607,13 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                   )}
                   <div className="space-y-1">
                     <div className="font-bold">
-                      Rigging & Compatibility Check (
+                      Skeleton & Rigging Check —{' '}
                       {compatReport.hasSkeleton
                         ? `${compatReport.boneCount} Bones`
                         : 'Static Mesh'}
-                      , উচ্চতা {compatReport.modelHeight}u)
+                      {compatReport.avatarMatchPercent !== undefined
+                        ? ` · Avatar ম্যাচ ${compatReport.avatarMatchPercent}%`
+                        : ''}
                     </div>
                     <p>{compatReport.message}</p>
                   </div>
@@ -456,23 +621,30 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
               )}
             </div>
 
-            {/* RIGHT: Model Source, Metadata & Transform Sliders */}
+            {/* RIGHT: Metadata, Source & Fit Controls */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-1">
                   <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
-                    মডেলের নাম *
+                    মডেলের ধরন *
                   </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="যেমন: Royal Ivory Panjabi"
-                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900 focus-visible:outline-2 focus-visible:outline-[var(--theme-btn-primary)]"
-                    required
-                  />
+                  <select
+                    value={gender}
+                    onChange={(e) => {
+                      const nextG = e.target.value as TryOn3DGender;
+                      setGender(nextG);
+                      if (nextG === 'unisex' && category === 'avatar') {
+                        setCategory('shoes');
+                      }
+                    }}
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
+                  >
+                    <option value="male">পুরুষ (Male)</option>
+                    <option value="female">মহিলা (Female)</option>
+                    {category !== 'avatar' && <option value="unisex">উভয় (Unisex)</option>}
+                  </select>
                 </div>
-                <div>
+                <div className="sm:col-span-1">
                   <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
                     ক্যাটাগরি *
                   </label>
@@ -481,18 +653,31 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                     onChange={(e) => setCategory(e.target.value as TryOn3DCategory)}
                     className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
                   >
-                    {TRYON_3D_CATEGORIES.map((c) => (
+                    {categoryOptionsForForm.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.labelBn} ({c.labelEn})
                       </option>
                     ))}
                   </select>
                 </div>
+                <div className="sm:col-span-1">
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
+                    মডেলের নাম *
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="যেমন: Realistic Male v1"
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
+                    required
+                  />
+                </div>
               </div>
 
-              {/* File Upload vs External URL */}
+              {/* Source Mode: Upload File vs External HTTPS URL */}
               <div className="space-y-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSourceMode('file')}
@@ -556,19 +741,19 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                         </p>
                         <p className="text-[10.5px] text-[var(--theme-text-secondary)]">
                           {selectedFile.size <= TRYON_MAX_CLOUD_BYTES
-                            ? '✓ ২.৪ MB-এর নিচে — সব ডিভাইসে ফ্রিতে Cloud Sync হবে!'
-                            : '⚠ ২.৪ MB-এর বড় — শুধু এই ব্রাউজারে সেভ হবে। সব ডিভাইসের জন্য Compress বা External URL ব্যবহার করুন।'}
+                            ? '✓ ২.৪ MB-এর নিচে — সব ডিভাইসে ফ্রিতে Firebase Cloud Sync হবে!'
+                            : '⚠ ২.৪ MB-এর বড় — শুধু এই ব্রাউজারে সেভ হবে। সব ডিভাইসের জন্য Compress (Draco) বা External HTTPS URL দিন।'}
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-0.5">
                         <p className="text-xs font-semibold text-[var(--theme-heading)]">
                           {editingAsset
-                            ? 'মডেল পরিবর্তন (Replace) করতে ক্লিক বা ড্র্যাগ করুন'
-                            : '.GLB বা .GLTF ফাইল এখানে ড্র্যাগ করুন বা ক্লিক করুন'}
+                            ? 'নতুন ফাইল দিয়ে Replace করতে ক্লিক বা ড্র্যাগ করুন'
+                            : 'যেকোনো মার্কেটপ্লেসের .GLB বা .GLTF ফাইল এখানে ড্র্যাগ বা সিলেক্ট করুন'}
                         </p>
                         <p className="text-[10.5px] text-[var(--theme-text-secondary)]">
-                          সর্বোচ্চ ২.৪ MB ফাইল সব ডিভাইসে ফ্রিতে Cloud Sync হয় (Spark Free Plan)
+                          সর্বোচ্চ ২.৪ MB ফাইল Firebase Spark Free Plan-এ সব ডিভাইসে সিঙ্ক হয়
                         </p>
                       </div>
                     )}
@@ -579,59 +764,36 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                       type="url"
                       value={externalUrl}
                       onChange={(e) => setExternalUrl(e.target.value)}
-                      placeholder="https://cdn.example.com/models/panjabi.glb"
+                      placeholder="https://cdn.example.com/realistic-avatar.glb"
                       className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
                     />
                     <p className="text-[10.5px] text-[var(--theme-text-secondary)]">
-                      বড় হাই-পলি মডেলের জন্য পাবলিক CORS-সক্ষম HTTPS GLB/GLTF লিংক দিন (সম্পূর্ণ ফ্রি ও সব ডিভাইসে লোড হবে)।
+                      বড় High-Poly Realistic Human GLB মডেলের জন্য যেকোনো CORS-সক্ষম HTTPS লিংক দিন (সম্পূর্ণ ফ্রি)।
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* Linked Store Product + Color Tint */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {category !== 'avatar' && (
-                  <div>
-                    <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
-                      দোকানের পণ্যের সাথে লিংক (ঐচ্ছিক)
-                    </label>
-                    <select
-                      value={linkedProductId}
-                      onChange={(e) => setLinkedProductId(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
-                    >
-                      <option value="">-- কোনো পণ্য লিংক নয় --</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <div className="flex items-end gap-3">
-                  <div className="flex-1">
-                    <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
-                      ডিফল্ট কালার টিন্ট
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={colorTint}
-                        onChange={(e) => setColorTint(e.target.value)}
-                        className="w-10 h-10 rounded-lg border border-[var(--theme-border)] cursor-pointer p-0.5 bg-white"
-                      />
-                      <input
-                        type="text"
-                        value={colorTint}
-                        onChange={(e) => setColorTint(e.target.value)}
-                        className="flex-1 min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs font-mono-num text-slate-900"
-                      />
-                    </div>
-                  </div>
+              {/* Linked Store Product */}
+              {category !== 'avatar' && (
+                <div>
+                  <label className="block text-[11px] font-bold text-[var(--theme-heading)] mb-1">
+                    দোকানের আসল পণ্যের সাথে লিংক করুন (ঐচ্ছিক — দামের হিসাব ও অর্ডারের জন্য)
+                  </label>
+                  <select
+                    value={linkedProductId}
+                    onChange={(e) => setLinkedProductId(e.target.value)}
+                    className="w-full min-h-[40px] rounded-xl border border-[var(--theme-border-strong)] bg-white px-3 text-xs text-slate-900"
+                  >
+                    <option value="">-- কোনো পণ্য লিংক নয় --</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
+              )}
 
               {/* Toggles */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -642,7 +804,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                     onChange={(e) => setActive(e.target.checked)}
                     className="w-4 h-4 accent-[var(--theme-btn-primary)]"
                   />
-                  <span>Combo Builder-এ সক্রিয় রাখুন</span>
+                  <span>Combo Try-On-এ সক্রিয় রাখুন</span>
                 </label>
                 {category === 'avatar' && (
                   <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--theme-heading)] cursor-pointer">
@@ -652,16 +814,18 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                       onChange={(e) => setIsDefaultAvatar(e.target.checked)}
                       className="w-4 h-4 accent-amber-600"
                     />
-                    <span>Default Avatar হিসেবে সেট করুন</span>
+                    <span>
+                      Default {gender === 'female' ? 'Female' : 'Male'} Avatar হিসেবে সেট করুন
+                    </span>
                   </label>
                 )}
               </div>
 
-              {/* Transform / Fit & Alignment Controls */}
+              {/* Position, Scale, Rotation & Clothing Fit Adjustment */}
               <div className="rounded-xl border border-[var(--theme-border)] bg-slate-50/70 p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--theme-heading)]">
-                    Position, Scale, Rotation & Fit Alignment
+                    Position, Scale, Rotation & Clothing Fit Alignment
                   </span>
                   <button
                     type="button"
@@ -672,7 +836,6 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                     রিসেট
                   </button>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5">
                   <RangeRow
                     label="Uniform Scale"
@@ -749,7 +912,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -774,7 +937,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
         </form>
       )}
 
-      {/* Category Filter Bar */}
+      {/* Category Filter Strip */}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -782,52 +945,49 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
             activeCategoryFilter === 'all'
               ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-primary)]'
-              : 'bg-[var(--theme-card)] text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]'
+              : 'bg-[var(--theme-card)] text-[var(--theme-heading)] border-[var(--theme-border)]'
           }`}
         >
-          সবগুলো ({assets.length})
+          সবগুলো
         </button>
-        {TRYON_3D_CATEGORIES.map((c) => {
-          const count = assets.filter((a) => a.category === c.id).length;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setActiveCategoryFilter(c.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
-                activeCategoryFilter === c.id
-                  ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-primary)]'
-                  : 'bg-[var(--theme-card)] text-[var(--theme-heading)] border-[var(--theme-border)] hover:border-[var(--theme-btn-secondary)]'
-              }`}
-            >
-              {c.labelBn} ({count})
-            </button>
-          );
-        })}
+        {filterCategories.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setActiveCategoryFilter(c.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+              activeCategoryFilter === c.id
+                ? 'bg-[var(--theme-btn-primary)] text-white border-[var(--theme-btn-primary)]'
+                : 'bg-[var(--theme-card)] text-[var(--theme-heading)] border-[var(--theme-border)]'
+            }`}
+          >
+            {c.labelBn}
+          </button>
+        ))}
       </div>
 
-      {/* Assets List */}
+      {/* Asset List */}
       {loadingList ? (
         <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-8 text-center text-xs text-[var(--theme-text-secondary)]">
           <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
           3D অ্যাসেট লোড হচ্ছে...
         </div>
       ) : filteredAssets.length === 0 ? (
-        <div className="rounded-2xl bg-[var(--theme-card)] border border-dashed border-[var(--theme-border-strong)] p-8 text-center space-y-2">
+        <div className="rounded-2xl bg-[var(--theme-card)] border border-dashed border-[var(--theme-border-strong)] p-8 text-center space-y-2.5">
           <Box className="w-9 h-9 mx-auto text-[var(--theme-heading)]/35" />
           <p className="text-sm font-bold text-[var(--theme-heading)]">
-            কোনো কাস্টম 3D মডেল এখনো আপলোড করা হয়নি
+            এই ফিল্টারে কোনো 3D মডেল এখনো আপলোড করা হয়নি
           </p>
-          <p className="text-xs text-[var(--theme-text-secondary)] max-w-md mx-auto">
-            চিন্তার কিছু নেই! কাস্টমারের Combo পেজে আমাদের বিল্ট-ইন Stylized Male 3D Avatar ও ৫টি প্রিমিয়াম আইটেম (Panjabi, Pajama, Shoes, Watch, Glasses) এখন থেকেই চালু আছে। চাইলে যেকোনো সময় আপনার নিজস্ব .GLB/.GLTF মডেল যোগ করতে পারেন।
+          <p className="text-xs text-[var(--theme-text-secondary)] max-w-md mx-auto leading-relaxed">
+            আপনার পছন্দের যেকোনো 3D Marketplace থেকে সংগ্রহ করা Realistic Human Male / Female Avatar এবং পোশাকের GLB/GLTF ফাইল আপলোড করুন অথবা External HTTPS URL দিন। কোনো Cartoon বা Placeholder Avatar গ্রাহকদের কাছে দেখানো হবে না।
           </p>
           <button
             type="button"
             onClick={() => openAddForm()}
             className="mt-1 min-h-[38px] px-4 rounded-xl bg-[var(--theme-btn-primary)] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>প্রথম 3D মডেল যুক্ত করুন</span>
+            <Upload className="w-3.5 h-3.5" />
+            <span>3D মডেল আপলোড করুন</span>
           </button>
         </div>
       ) : (
@@ -841,26 +1001,30 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                 key={asset.id}
                 className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-4 flex flex-col justify-between gap-3"
               >
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                          {getTryOnCategoryLabelBn(asset.category)}
-                        </span>
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--theme-text-secondary)]">
+                        <span>{getTryOnGenderLabelBn(asset.gender)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{getTryOnCategoryLabelBn(asset.category)}</span>
                         {asset.isDefaultAvatar && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold">
-                            <Star className="w-3 h-3 fill-amber-600 text-amber-600" />
-                            Default Avatar
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                              <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                              Default
+                            </span>
+                          </>
                         )}
                         {!asset.active && (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold">
-                            লুকানো
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-slate-500">লুকানো</span>
+                          </>
                         )}
                       </div>
-                      <h4 className="text-sm font-bold text-[var(--theme-heading)] mt-1 truncate">
+                      <h4 className="text-sm font-bold text-[var(--theme-heading)] mt-0.5 truncate">
                         {asset.name}
                       </h4>
                     </div>
@@ -890,7 +1054,7 @@ export const AdminTryOn3DManager: React.FC<AdminTryOn3DManagerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--theme-border)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--theme-border)]">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"

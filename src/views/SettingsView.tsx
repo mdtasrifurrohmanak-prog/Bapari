@@ -103,7 +103,7 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
   {
     id: 'tryon-3d',
     title: '3D Asset Management',
-    description: 'Avatar, Panjabi, Pajama, Shoes, Watch ও Glasses 3D মডেল আপলোড ও ফিট অ্যালাইনমেন্ট',
+    description: 'Realistic Male ও Female Avatar এবং সব পোশাকের GLB/GLTF মডেল আপলোড ও Fit অ্যালাইনমেন্ট',
     icon: Box,
   },
   {

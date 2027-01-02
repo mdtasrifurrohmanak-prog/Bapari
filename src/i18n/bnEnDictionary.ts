@@ -797,6 +797,23 @@ export const EXACT_BN_TO_EN: Record<string, string> = {
   'ক্লাউড সিঙ্ক (Free)': 'Cloud Synced (Free)',
   'এডিট / Replace': 'Edit / Replace',
   'Default করুন': 'Set Default',
+  '১. পুরুষ': '1. Men',
+  '২. মহিলা': '2. Women',
+  'পুরুষ স্টুডিও খুলুন': 'Open Men Studio',
+  'মহিলা স্টুডিও খুলুন': 'Open Women Studio',
+  'পুরুষ / মহিলা পরিবর্তন': 'Switch Men / Women',
+  'পুরুষ (Male)': 'Men (Male)',
+  'মহিলা (Female)': 'Women (Female)',
+  'সব মডেল': 'All Models',
+  'সালোয়ার': 'Salwar',
+  'কামিজ': 'Kamiz',
+  'ওড়না': 'Orna',
+  'আপনার জন্য 3D Virtual Try-On শুরু করুন': 'Start Your 3D Virtual Try-On',
+  'পুরুষ অথবা মহিলা নির্বাচন করে ৩৬০° Realistic 3D স্টুডিওতে পছন্দমতো পোশাক ও Accessories মিলিয়ে দেখুন': 'Choose Men or Women to try on outfits and accessories in our 360° Realistic 3D Studio',
+  'মহিলার পোশাক ও Accessories': 'Women Outfits & Accessories',
+  'পুরুষের পোশাক ও Accessories': 'Men Outfits & Accessories',
+  'নতুন পোশাক / Avatar যোগ করুন': 'Add Outfit / Avatar',
+  'Realistic 3D মডেল লোড হচ্ছে...': 'Loading Realistic 3D model...',
 };
 
 /**

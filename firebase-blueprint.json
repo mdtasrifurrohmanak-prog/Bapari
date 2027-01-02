@@ -7,7 +7,8 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 120 },
-        "category": { "type": "string", "enum": ["avatar", "panjabi", "pajama", "shoes", "watch", "glasses"] },
+        "gender": { "type": "string", "enum": ["male", "female", "unisex"] },
+        "category": { "type": "string", "enum": ["avatar", "panjabi", "pajama", "three_piece", "salwar", "kamiz", "orna", "shoes", "watch", "glasses", "accessories"] },
         "storageMode": { "type": "string", "enum": ["indexeddb", "firestore_chunked", "url"] },
         "externalUrl": { "type": "string", "maxLength": 1000 },
         "fileName": { "type": "string", "maxLength": 160 },

@@ -1,5 +1,10 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { TryOn3DAsset, TryOn3DCategory, TryOn3DTransform } from '../types/tryon3d';
+import type {
+  TryOn3DAsset,
+  TryOn3DCategory,
+  TryOn3DGender,
+  TryOn3DTransform,
+} from '../types/tryon3d';
 import { DEFAULT_TRYON_3D_TRANSFORM } from '../types/tryon3d';
 
 interface TryOn3DBinaryDB extends DBSchema {
@@ -169,12 +174,33 @@ export function getTryOnCategoryLabelBn(category: TryOn3DCategory): string {
       return 'পাঞ্জাবি';
     case 'pajama':
       return 'পায়জামা';
+    case 'three_piece':
+      return 'থ্রি-পিস';
+    case 'salwar':
+      return 'সালোয়ার';
+    case 'kamiz':
+      return 'কামিজ';
+    case 'orna':
+      return 'ওড়না';
     case 'shoes':
       return 'জুতা';
     case 'watch':
       return 'ঘড়ি';
     case 'glasses':
       return 'চশমা';
+    case 'accessories':
+      return 'Accessories';
+  }
+}
+
+export function getTryOnGenderLabelBn(gender: TryOn3DGender): string {
+  switch (gender) {
+    case 'male':
+      return 'পুরুষ';
+    case 'female':
+      return 'মহিলা';
+    case 'unisex':
+      return 'উভয় (Unisex)';
   }
 }
 
@@ -189,21 +215,43 @@ export function isValidExternalModelUrl(url: string): boolean {
   }
 }
 
+export function inferGenderFromCategory(category: TryOn3DCategory): TryOn3DGender {
+  if (
+    category === 'three_piece' ||
+    category === 'salwar' ||
+    category === 'kamiz' ||
+    category === 'orna'
+  ) {
+    return 'female';
+  }
+  return 'male';
+}
+
 export function sanitizeTryOn3DAsset(raw: Partial<TryOn3DAsset> & { id: string }): TryOn3DAsset {
   const validCategories: TryOn3DCategory[] = [
     'avatar',
     'panjabi',
     'pajama',
+    'three_piece',
+    'salwar',
+    'kamiz',
+    'orna',
     'shoes',
     'watch',
     'glasses',
+    'accessories',
   ];
   const category = validCategories.includes(raw.category as TryOn3DCategory)
     ? (raw.category as TryOn3DCategory)
     : 'panjabi';
+  const validGenders: TryOn3DGender[] = ['male', 'female', 'unisex'];
+  const gender: TryOn3DGender = validGenders.includes(raw.gender as TryOn3DGender)
+    ? (raw.gender as TryOn3DGender)
+    : inferGenderFromCategory(category);
   return {
     id: raw.id,
     name: String(raw.name || '3D Model').slice(0, 120),
+    gender,
     category,
     storageMode:
       raw.storageMode === 'firestore_chunked' || raw.storageMode === 'url'

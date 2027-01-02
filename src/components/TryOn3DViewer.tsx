@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Box, Loader2 } from 'lucide-react';
 import type {
   TryOn3DAsset,
+  TryOn3DAvatarGender,
   TryOn3DCameraPreset,
   TryOn3DCategory,
   TryOn3DCompatibilityReport,
@@ -17,17 +18,19 @@ import { resolveTryOn3DAssetSource } from '../firebase/tryon3dStore';
 import {
   analyzeGltfCompatibility,
   applyTryOnTransform,
-  buildProceduralMaleAvatar,
-  buildProceduralWearable,
+  bindWearableToAvatarSkeleton,
+  buildAdminAlignmentGuide,
+  createAnchorsForAvatar,
   createSoftContactShadowTexture,
   disposeObject3D,
-  type ProceduralAvatarRig,
 } from '../utils/tryon3dProcedural';
 
 export interface TryOn3DViewerProps {
-  /** Active avatar asset (custom GLB/GLTF); if null/undefined uses built-in stylized male avatar */
+  /** Active gender ('male' | 'female') */
+  gender: TryOn3DAvatarGender;
+  /** Uploaded Realistic Human Avatar GLB/GLTF asset (required for true customer 3D avatar rendering) */
   avatarAsset?: TryOn3DAsset | null;
-  /** All active uploaded 3D wearable assets */
+  /** All active uploaded 3D wearable assets matching current gender */
   wearableAssets?: TryOn3DAsset[];
   /** Customer selected items per wearable category */
   selections?: TryOn3DSelections;
@@ -37,21 +40,36 @@ export interface TryOn3DViewerProps {
   zoomCommand?: { dir: 1 | -1; nonce: number } | null;
   /** Optional height class */
   className?: string;
+  /** Optional studio preview photo shown softly when no realistic GLB avatar is uploaded yet */
+  emptyAvatarReferenceImage?: string;
   /** Admin live preview mode */
   adminPreview?: {
+    gender: TryOn3DAvatarGender;
     category: TryOn3DCategory;
     asset?: TryOn3DAsset | null;
     fileBuffer?: ArrayBuffer | null;
     externalUrl?: string;
-    colorTint?: string;
+    referenceAvatarAsset?: TryOn3DAsset | null;
+    referenceAvatarBones?: string[];
     transform: TryOn3DTransform;
     onCompatibilityReport?: (report: TryOn3DCompatibilityReport) => void;
   };
-  /** Optional overlay children (e.g. camera preset pills with solid backgrounds, no backdrop-blur) */
+  /** Optional overlay children (solid crisp pills/buttons — NO backdrop-blur over WebGL canvas) */
   children?: React.ReactNode;
 }
 
-const WEARABLE_KEYS: TryOn3DWearableCategory[] = ['panjabi', 'pajama', 'shoes', 'watch', 'glasses'];
+const ALL_WEARABLE_KEYS: TryOn3DWearableCategory[] = [
+  'panjabi',
+  'pajama',
+  'three_piece',
+  'salwar',
+  'kamiz',
+  'orna',
+  'shoes',
+  'watch',
+  'glasses',
+  'accessories',
+];
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -77,30 +95,28 @@ function getCameraGoalForPreset(preset: TryOn3DCameraPreset): {
 } {
   switch (preset) {
     case 'back':
-      return { pos: new THREE.Vector3(0, 1.08, -3.15), target: new THREE.Vector3(0, 0.92, 0) };
+      return { pos: new THREE.Vector3(0, 1.05, -3.1), target: new THREE.Vector3(0, 0.9, 0) };
     case 'left':
-      return { pos: new THREE.Vector3(-3.05, 1.08, 0.01), target: new THREE.Vector3(0, 0.92, 0) };
+      return { pos: new THREE.Vector3(-3.0, 1.05, 0.01), target: new THREE.Vector3(0, 0.9, 0) };
     case 'right':
-      return { pos: new THREE.Vector3(3.05, 1.08, 0.01), target: new THREE.Vector3(0, 0.92, 0) };
+      return { pos: new THREE.Vector3(3.0, 1.05, 0.01), target: new THREE.Vector3(0, 0.9, 0) };
     case 'front':
     case 'reset':
     default:
-      return { pos: new THREE.Vector3(0, 1.08, 3.15), target: new THREE.Vector3(0, 0.92, 0) };
+      return { pos: new THREE.Vector3(0, 1.05, 3.1), target: new THREE.Vector3(0, 0.9, 0) };
   }
 }
 
-function normalizeLoadedAvatar(scene: THREE.Object3D): THREE.Group {
+function normalizeLoadedAvatar(scene: THREE.Object3D, targetHeight: number): THREE.Group {
   const wrapper = new THREE.Group();
   const box = new THREE.Box3().setFromObject(scene);
   const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
   box.getSize(size);
-  box.getCenter(center);
 
-  // Auto-scale unusual units (e.g. cm-exported Mixamo models) gently toward ~1.78m height
+  // Normalize extreme exporter units (cm/mm) softly toward real human meters
   let factor = 1;
-  if (size.y > 0.001 && (size.y < 0.8 || size.y > 3.2)) {
-    factor = 1.78 / size.y;
+  if (size.y > 0.001 && (size.y < 0.7 || size.y > 3.4)) {
+    factor = targetHeight / size.y;
   }
   scene.scale.multiplyScalar(factor);
   scene.updateMatrixWorld(true);
@@ -110,12 +126,16 @@ function normalizeLoadedAvatar(scene: THREE.Object3D): THREE.Group {
   normBox.getCenter(normCenter);
   scene.position.x -= normCenter.x;
   scene.position.z -= normCenter.z;
-  scene.position.y -= normBox.min.y; // Stand flush on y = 0
+  scene.position.y -= normBox.min.y; // Stand flush on white studio floor y = 0
 
   scene.traverse((child) => {
     if ((child as THREE.Mesh).isMesh) {
       child.castShadow = true;
       child.receiveShadow = true;
+      const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (mat && mat.map) {
+        mat.map.colorSpace = THREE.SRGBColorSpace;
+      }
     }
   });
 
@@ -123,33 +143,7 @@ function normalizeLoadedAvatar(scene: THREE.Object3D): THREE.Group {
   return wrapper;
 }
 
-function createAnchorsForCustomAvatar(root: THREE.Group): Record<TryOn3DWearableCategory, THREE.Object3D> {
-  const box = new THREE.Box3().setFromObject(root);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  const h = size.y > 0.3 ? size.y : 1.78;
-
-  const make = (name: string, x: number, y: number, z: number) => {
-    const a = new THREE.Object3D();
-    a.name = name;
-    a.position.set(x, y, z);
-    root.add(a);
-    return a;
-  };
-
-  return {
-    panjabi: make('anchor_panjabi', 0, h * 0.56, 0),
-    pajama: make('anchor_pajama', 0, h * 0.25, 0),
-    shoes: make('anchor_shoes', 0, 0, 0),
-    watch: make('anchor_watch', h * 0.165, h * 0.46, h * 0.02),
-    glasses: make('anchor_glasses', 0, h * 0.88, h * 0.055),
-  };
-}
-
-function parseGltfFromBuffer(
-  loader: GLTFLoader,
-  buffer: ArrayBuffer
-): Promise<THREE.Group> {
+function parseGltfFromBuffer(loader: GLTFLoader, buffer: ArrayBuffer): Promise<THREE.Group> {
   return new Promise((resolve, reject) => {
     loader.parse(
       buffer,
@@ -173,28 +167,31 @@ function loadGltfFromUrl(loader: GLTFLoader, url: string): Promise<THREE.Group> 
 
 interface WearableEntry {
   wrapper: THREE.Group;
-  inner: THREE.Group;
   key: string;
   targetScale: number;
   currentScale: number;
+  reboundToSkeleton: boolean;
 }
 
 export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
+  gender,
   avatarAsset,
   wearableAssets = [],
   selections = {},
   cameraPreset,
   zoomCommand,
-  className = 'h-[430px] sm:h-[520px]',
+  className = 'h-[450px] sm:h-[540px]',
+  emptyAvatarReferenceImage,
   adminPreview,
   children,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loadingCount, setLoadingCount] = useState(0);
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [avatarLoaded, setAvatarLoaded] = useState(false);
+  const [reboundNotice, setReboundNotice] = useState<string>('');
 
-  // Refs to share live Three.js handles between mount effect and sync effects
   const sceneCtxRef = useRef<{
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
@@ -203,9 +200,10 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     loader: GLTFLoader;
     isSoftwareGl: boolean;
     avatarRoot: THREE.Group;
-    currentAvatarRig: ProceduralAvatarRig | null;
-    customAvatarWrapper: THREE.Group | null;
-    customAnchors: Record<TryOn3DWearableCategory, THREE.Object3D> | null;
+    loadedAvatarWrapper: THREE.Group | null;
+    loadedAvatarScene: THREE.Object3D | null;
+    avatarAnchors: Record<TryOn3DWearableCategory, THREE.Object3D> | null;
+    adminGuideGroup: THREE.Group | null;
     wearableEntries: Partial<Record<TryOn3DWearableCategory, WearableEntry>>;
     adminPreviewGroup: THREE.Group | null;
     requestRender: () => void;
@@ -216,17 +214,20 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
   const wearableSeqRef = useRef<Record<TryOn3DWearableCategory, number>>({
     panjabi: 0,
     pajama: 0,
+    three_piece: 0,
+    salwar: 0,
+    kamiz: 0,
+    orna: 0,
     shoes: 0,
     watch: 0,
     glasses: 0,
+    accessories: 0,
   });
   const previewSeqRef = useRef(0);
-
-  // Keep latest props available for async checks
   const adminPreviewRef = useRef(adminPreview);
   adminPreviewRef.current = adminPreview;
 
-  // 1. Initialize Three.js Studio Scene ONCE
+  // 1. Initialize pure-white PBR studio once
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -247,13 +248,13 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const rect = container.getBoundingClientRect();
     const width = Math.max(240, rect.width || 400);
-    const height = Math.max(240, rect.height || 460);
+    const height = Math.max(240, rect.height || 480);
     renderer.setSize(width, height);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -262,26 +263,24 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // Pure White Studio Background
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xffffff);
 
-    // IBL Studio Reflections via RoomEnvironment
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
 
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 40);
-    camera.position.set(0, 1.08, 3.15);
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 45);
+    camera.position.set(0, 1.05, 3.1);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.92, 0);
+    controls.target.set(0, 0.9, 0);
     controls.enablePan = false;
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.075;
-    controls.minDistance = 1.15;
-    controls.maxDistance = 5.5;
-    controls.minPolarAngle = 0.25;
+    controls.minDistance = 1.0;
+    controls.maxDistance = 6.0;
+    controls.minPolarAngle = 0.2;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
@@ -289,12 +288,12 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     };
     controls.update();
 
-    // Clean 3-point luxury studio lighting
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 0.9);
+    // Realistic neutral photographic 3-point studio lighting (ideal for real skin textures)
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe5e7eb, 0.95);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.55);
-    keyLight.position.set(2.8, 4.4, 3.6);
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.45);
+    keyLight.position.set(2.5, 4.2, 3.8);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
@@ -304,22 +303,21 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       keyLight.shadow.camera.right = 2;
       keyLight.shadow.camera.top = 2.6;
       keyLight.shadow.camera.bottom = -0.6;
-      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.bias = -0.0004;
     }
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
-    fillLight.position.set(-3.0, 2.2, 2.0);
+    const fillLight = new THREE.DirectionalLight(0xe0ecff, 0.62);
+    fillLight.position.set(-3.0, 2.2, 2.2);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.72);
-    rimLight.position.set(-0.5, 3.0, -3.5);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.68);
+    rimLight.position.set(-0.4, 3.0, -3.5);
     scene.add(rimLight);
 
-    // Subtle radial contact shadow under feet on pure white studio floor
     const shadowTex = createSoftContactShadowTexture();
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.5),
+      new THREE.PlaneGeometry(1.55, 1.55),
       new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
@@ -330,13 +328,12 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     shadowPlane.position.y = 0.002;
     scene.add(shadowPlane);
 
-    // Minimal crisp floor ring for depth perception (ultra-subtle on white)
     const floorRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.46, 0.472, 64),
+      new THREE.RingGeometry(0.47, 0.48, 72),
       new THREE.MeshBasicMaterial({
         color: 0xe2e8f0,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.72,
         depthWrite: false,
       })
     );
@@ -345,13 +342,12 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     scene.add(floorRing);
 
     const avatarRoot = new THREE.Group();
-    avatarRoot.name = 'avatar_root';
+    avatarRoot.name = 'realistic_avatar_root';
     scene.add(avatarRoot);
 
     const loader = new GLTFLoader();
     loader.setCrossOrigin('anonymous');
 
-    // On-demand render loop (obeys strict software WebGL pacing rules)
     let rafId = 0;
     let renderScheduled = false;
     let disposed = false;
@@ -367,7 +363,6 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       let needsMore = false;
       const ctx = sceneCtxRef.current;
 
-      // Smooth camera preset damping
       if (ctx && ctx.cameraGoal) {
         const g = ctx.cameraGoal;
         camera.position.x = THREE.MathUtils.damp(camera.position.x, g.pos.x, 7.5, dt);
@@ -388,11 +383,10 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
         }
       }
 
-      // Smooth wearable pop-in scale animation
       if (ctx) {
-        for (const cat of WEARABLE_KEYS) {
+        for (const cat of ALL_WEARABLE_KEYS) {
           const entry = ctx.wearableEntries[cat];
-          if (!entry) continue;
+          if (!entry || entry.reboundToSkeleton) continue;
           const nextScale = THREE.MathUtils.damp(entry.currentScale, entry.targetScale, 12, dt);
           if (Math.abs(nextScale - entry.targetScale) > 0.005) {
             entry.currentScale = nextScale;
@@ -404,14 +398,10 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
         }
       }
 
-      const moved = controls.update();
-      if (moved) needsMore = true;
-
+      if (controls.update()) needsMore = true;
       renderer.render(scene, camera);
 
-      if (needsMore && !disposed) {
-        requestRender();
-      }
+      if (needsMore && !disposed) requestRender();
     };
 
     const requestRender = () => {
@@ -419,9 +409,7 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       renderScheduled = true;
       if (isSoftwareGl) {
         window.setTimeout(() => {
-          if (!disposed) {
-            rafId = window.requestAnimationFrame(stepFrame);
-          }
+          if (!disposed) rafId = window.requestAnimationFrame(stepFrame);
         }, 16);
       } else {
         rafId = window.requestAnimationFrame(stepFrame);
@@ -429,19 +417,11 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     };
 
     const handleControlStart = () => {
-      if (sceneCtxRef.current) {
-        sceneCtxRef.current.cameraGoal = null;
-      }
+      if (sceneCtxRef.current) sceneCtxRef.current.cameraGoal = null;
     };
-    const handleControlChange = () => {
-      requestRender();
-    };
+    const handleControlChange = () => requestRender();
     controls.addEventListener('start', handleControlStart);
     controls.addEventListener('change', handleControlChange);
-
-    // Mount default built-in stylized male avatar immediately so stage is never blank
-    const defaultRig = buildProceduralMaleAvatar();
-    avatarRoot.add(defaultRig.group);
 
     sceneCtxRef.current = {
       renderer,
@@ -451,9 +431,10 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       loader,
       isSoftwareGl,
       avatarRoot,
-      currentAvatarRig: defaultRig,
-      customAvatarWrapper: null,
-      customAnchors: null,
+      loadedAvatarWrapper: null,
+      loadedAvatarScene: null,
+      avatarAnchors: null,
+      adminGuideGroup: null,
       wearableEntries: {},
       adminPreviewGroup: null,
       requestRender,
@@ -462,7 +443,6 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
 
     requestRender();
 
-    // Responsive ResizeObserver
     const ro = new ResizeObserver(() => {
       if (disposed || !mountRef.current) return;
       const r = mountRef.current.getBoundingClientRect();
@@ -501,7 +481,7 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     };
   }, []);
 
-  // 2. Camera Preset Transitions
+  // 2. Camera Presets
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx || !cameraPreset) return;
@@ -509,7 +489,7 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     ctx.requestRender();
   }, [cameraPreset]);
 
-  // 3. External Zoom Buttons (+ / -)
+  // 3. Zoom Commands
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx || !zoomCommand) return;
@@ -528,34 +508,64 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     ctx.requestRender();
   }, [zoomCommand]);
 
-  // 4. Sync Avatar (Built-in Procedural OR Admin-uploaded Custom GLB/GLTF)
+  // Clear all active wearables helper
+  const clearAllWearables = (ctx: NonNullable<typeof sceneCtxRef.current>) => {
+    for (const cat of ALL_WEARABLE_KEYS) {
+      const entry = ctx.wearableEntries[cat];
+      if (!entry) continue;
+      entry.wrapper.parent?.remove(entry.wrapper);
+      disposeObject3D(entry.wrapper);
+      delete ctx.wearableEntries[cat];
+      wearableSeqRef.current[cat] += 1;
+    }
+  };
+
+  // 4. Load Realistic Uploaded Avatar (NO cartoon/stylized fallback for customers!)
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx) return;
 
-    // If Admin is previewing an Avatar asset, that's handled by effect #6
     if (adminPreview?.category === 'avatar') return;
 
+    const targetAvatar = adminPreview ? adminPreview.referenceAvatarAsset : avatarAsset;
+    const activeGender = adminPreview ? adminPreview.gender : gender;
     const seq = ++activeAvatarSeqRef.current;
-    const swapToProcedural = () => {
-      if (ctx.customAvatarWrapper) {
-        ctx.avatarRoot.remove(ctx.customAvatarWrapper);
-        disposeObject3D(ctx.customAvatarWrapper);
-        ctx.customAvatarWrapper = null;
-        ctx.customAnchors = null;
+
+    const removeAvatar = () => {
+      if (ctx.loadedAvatarWrapper) {
+        ctx.avatarRoot.remove(ctx.loadedAvatarWrapper);
+        disposeObject3D(ctx.loadedAvatarWrapper);
+        ctx.loadedAvatarWrapper = null;
+        ctx.loadedAvatarScene = null;
+        ctx.avatarAnchors = null;
       }
-      if (!ctx.currentAvatarRig) {
-        const rig = buildProceduralMaleAvatar();
-        ctx.avatarRoot.add(rig.group);
-        ctx.currentAvatarRig = rig;
-      }
-      reparentWearables(ctx);
-      ctx.requestRender();
+      setAvatarLoaded(false);
     };
 
-    if (!avatarAsset) {
-      swapToProcedural();
+    if (!targetAvatar) {
+      removeAvatar();
+      clearAllWearables(ctx);
+      if (adminPreview) {
+        if (ctx.adminGuideGroup) {
+          ctx.avatarRoot.remove(ctx.adminGuideGroup);
+          disposeObject3D(ctx.adminGuideGroup);
+        }
+        const guide = buildAdminAlignmentGuide(activeGender);
+        ctx.adminGuideGroup = guide;
+        ctx.avatarRoot.add(guide);
+      } else if (ctx.adminGuideGroup) {
+        ctx.avatarRoot.remove(ctx.adminGuideGroup);
+        disposeObject3D(ctx.adminGuideGroup);
+        ctx.adminGuideGroup = null;
+      }
+      ctx.requestRender();
       return;
+    }
+
+    if (ctx.adminGuideGroup) {
+      ctx.avatarRoot.remove(ctx.adminGuideGroup);
+      disposeObject3D(ctx.adminGuideGroup);
+      ctx.adminGuideGroup = null;
     }
 
     let cancelled = false;
@@ -564,11 +574,11 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
 
     void (async () => {
       try {
-        const src = await resolveTryOn3DAssetSource(avatarAsset);
+        const src = await resolveTryOn3DAssetSource(targetAvatar);
         if (!src || cancelled || seq !== activeAvatarSeqRef.current) {
           if (!src && !cancelled) {
-            setErrorMsg('কাস্টম অ্যাভাটার ফাইলটি পাওয়া যায়নি; ডিফল্ট অ্যাভাটার দেখানো হচ্ছে।');
-            swapToProcedural();
+            removeAvatar();
+            setErrorMsg('নির্বাচিত Realistic Avatar ফাইলটি পাওয়া যায়নি। Admin থেকে পুনরায় আপলোড বা External URL দিন।');
           }
           return;
         }
@@ -581,30 +591,24 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
           return;
         }
 
-        const normalized = normalizeLoadedAvatar(raw);
+        const targetHeight = activeGender === 'female' ? 1.66 : 1.78;
+        const normalized = normalizeLoadedAvatar(raw, targetHeight);
         const wrapper = new THREE.Group();
+        wrapper.name = `realistic_avatar_${activeGender}`;
         wrapper.add(normalized);
-        applyTryOnTransform(wrapper, avatarAsset.transform);
+        applyTryOnTransform(wrapper, targetAvatar.transform);
 
-        if (ctx.currentAvatarRig) {
-          ctx.avatarRoot.remove(ctx.currentAvatarRig.group);
-          ctx.currentAvatarRig.dispose();
-          ctx.currentAvatarRig = null;
-        }
-        if (ctx.customAvatarWrapper) {
-          ctx.avatarRoot.remove(ctx.customAvatarWrapper);
-          disposeObject3D(ctx.customAvatarWrapper);
-        }
-
-        ctx.customAvatarWrapper = wrapper;
-        ctx.customAnchors = createAnchorsForCustomAvatar(wrapper);
+        removeAvatar();
+        ctx.loadedAvatarWrapper = wrapper;
+        ctx.loadedAvatarScene = raw;
+        ctx.avatarAnchors = createAnchorsForAvatar(wrapper);
         ctx.avatarRoot.add(wrapper);
-        reparentWearables(ctx);
+        setAvatarLoaded(true);
         ctx.requestRender();
       } catch {
         if (!cancelled && seq === activeAvatarSeqRef.current) {
-          setErrorMsg('অ্যাভাটার মডেল লোড করতে সমস্যা হয়েছে; ডিফল্ট অ্যাভাটার চালু রয়েছে।');
-          swapToProcedural();
+          removeAvatar();
+          setErrorMsg('Realistic 3D Avatar লোড করা যায়নি। .glb/.gltf ফাইল বা URL-এর CORS পারমিশন যাচাই করুন।');
         }
       } finally {
         if (!cancelled) setLoadingCount((c) => Math.max(0, c - 1));
@@ -615,6 +619,7 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       cancelled = true;
     };
   }, [
+    gender,
     avatarAsset?.id,
     avatarAsset?.updatedAt,
     avatarAsset?.externalUrl,
@@ -631,34 +636,25 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     avatarAsset?.transform.uniformScale,
     avatarAsset?.transform.fitOffset,
     adminPreview?.category,
+    adminPreview?.gender,
+    adminPreview?.referenceAvatarAsset?.id,
+    adminPreview?.referenceAvatarAsset?.updatedAt,
   ]);
 
-  // Helper to ensure worn garments sit on the current avatar's anchors
-  function reparentWearables(ctx: NonNullable<typeof sceneCtxRef.current>) {
-    const anchors = ctx.currentAvatarRig?.anchors ?? ctx.customAnchors;
-    if (!anchors) return;
-    for (const cat of WEARABLE_KEYS) {
-      const entry = ctx.wearableEntries[cat];
-      if (!entry) continue;
-      if (entry.wrapper.parent !== anchors[cat]) {
-        anchors[cat].add(entry.wrapper);
-      }
-    }
-  }
-
-  // 5. Sync Customer Wearables (Panjabi, Pajama, Shoes, Watch, Glasses)
+  // 5. Customer Wearable Loading (REAL GLB/GLTF only — auto Skeleton bind or bone anchor attach)
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx || adminPreview) return;
 
-    const getAnchor = (cat: TryOn3DWearableCategory) =>
-      ctx.currentAvatarRig?.anchors[cat] ?? ctx.customAnchors?.[cat] ?? ctx.avatarRoot;
+    if (!ctx.loadedAvatarWrapper || !ctx.loadedAvatarScene) {
+      clearAllWearables(ctx);
+      return;
+    }
 
-    for (const cat of WEARABLE_KEYS) {
+    for (const cat of ALL_WEARABLE_KEYS) {
       const sel = selections[cat];
       const existing = ctx.wearableEntries[cat];
 
-      // Remove deselected item
       if (!sel) {
         if (existing) {
           existing.wrapper.parent?.remove(existing.wrapper);
@@ -673,90 +669,99 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       const matchedAsset = sel.assetId
         ? wearableAssets.find((a) => a.id === sel.assetId)
         : wearableAssets.find(
-            (a) => a.active && a.category === cat && sel.productId && a.linkedProductId === sel.productId
+            (a) =>
+              a.active &&
+              a.category === cat &&
+              sel.productId &&
+              a.linkedProductId === sel.productId &&
+              (a.gender === gender || a.gender === 'unisex')
           );
 
-      const desiredKey = matchedAsset
-        ? `asset:${matchedAsset.id}:${matchedAsset.updatedAt}:${sel.colorHex}`
-        : `proc:${cat}:${sel.colorHex}`;
-
-      if (existing && existing.key === desiredKey) {
-        // Still make sure parent anchor matches current avatar
-        const anchor = getAnchor(cat);
-        if (existing.wrapper.parent !== anchor) {
-          anchor.add(existing.wrapper);
+      if (!matchedAsset) {
+        if (existing) {
+          existing.wrapper.parent?.remove(existing.wrapper);
+          disposeObject3D(existing.wrapper);
+          delete ctx.wearableEntries[cat];
           ctx.requestRender();
         }
         continue;
       }
 
+      const desiredKey = `asset:${matchedAsset.id}:${matchedAsset.updatedAt}:${avatarAsset?.id || ''}`;
+      if (existing && existing.key === desiredKey) continue;
+
       const seq = ++wearableSeqRef.current[cat];
+      setLoadingCount((c) => c + 1);
+      setReboundNotice('');
 
-      const mountWearable = (inner: THREE.Group) => {
-        const prev = ctx.wearableEntries[cat];
-        if (prev) {
-          prev.wrapper.parent?.remove(prev.wrapper);
-          disposeObject3D(prev.wrapper);
-        }
-        const wrapper = new THREE.Group();
-        wrapper.name = `wearable_wrapper_${cat}`;
-        wrapper.add(inner);
-        wrapper.scale.setScalar(ctx.isSoftwareGl ? 1 : 0.86);
-        getAnchor(cat).add(wrapper);
-        ctx.wearableEntries[cat] = {
-          wrapper,
-          inner,
-          key: desiredKey,
-          targetScale: 1,
-          currentScale: ctx.isSoftwareGl ? 1 : 0.86,
-        };
-        ctx.requestRender();
-      };
-
-      if (!matchedAsset) {
-        const proc = buildProceduralWearable(cat, sel.colorHex, ctx.isSoftwareGl);
-        mountWearable(proc);
-      } else {
-        setLoadingCount((c) => c + 1);
-        void (async () => {
-          try {
-            const src = await resolveTryOn3DAssetSource(matchedAsset);
-            if (!src || seq !== wearableSeqRef.current[cat]) {
-              if (!src && seq === wearableSeqRef.current[cat]) {
-                mountWearable(buildProceduralWearable(cat, sel.colorHex, ctx.isSoftwareGl));
-              }
-              return;
-            }
-            const loaded =
-              src.type === 'buffer'
-                ? await parseGltfFromBuffer(ctx.loader, src.buffer.slice(0))
-                : await loadGltfFromUrl(ctx.loader, src.url);
-            if (seq !== wearableSeqRef.current[cat]) {
-              disposeObject3D(loaded);
-              return;
-            }
-            loaded.traverse((child) => {
-              if ((child as THREE.Mesh).isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-            });
-            applyTryOnTransform(loaded, matchedAsset.transform);
-            mountWearable(loaded);
-          } catch {
-            if (seq === wearableSeqRef.current[cat]) {
-              setErrorMsg(`“${matchedAsset.name}” 3D মডেল লোড করা যায়নি; ডিফল্ট স্টাইল দেখানো হচ্ছে।`);
-              mountWearable(buildProceduralWearable(cat, sel.colorHex, ctx.isSoftwareGl));
-            }
-          } finally {
-            setLoadingCount((c) => Math.max(0, c - 1));
+      void (async () => {
+        try {
+          const src = await resolveTryOn3DAssetSource(matchedAsset);
+          if (!src || seq !== wearableSeqRef.current[cat]) return;
+          const loaded =
+            src.type === 'buffer'
+              ? await parseGltfFromBuffer(ctx.loader, src.buffer.slice(0))
+              : await loadGltfFromUrl(ctx.loader, src.url);
+          if (seq !== wearableSeqRef.current[cat] || !ctx.loadedAvatarWrapper || !ctx.loadedAvatarScene) {
+            disposeObject3D(loaded);
+            return;
           }
-        })();
-      }
-    }
-  }, [selections, wearableAssets, avatarAsset?.id, adminPreview]);
 
-  // 6. Admin Live Preview Loading (new file buffer / external URL / existing asset / procedural)
+          loaded.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+
+          const prev = ctx.wearableEntries[cat];
+          if (prev) {
+            prev.wrapper.parent?.remove(prev.wrapper);
+            disposeObject3D(prev.wrapper);
+          }
+
+          // Try true Skeleton bone rebinding first for rigged marketplace garments
+          const matchedBones = bindWearableToAvatarSkeleton(loaded, ctx.loadedAvatarScene);
+          const wrapper = new THREE.Group();
+          wrapper.name = `wearable_wrapper_${cat}`;
+          applyTryOnTransform(loaded, matchedAsset.transform);
+          wrapper.add(loaded);
+
+          if (matchedBones >= 3) {
+            ctx.loadedAvatarWrapper.add(wrapper);
+            ctx.wearableEntries[cat] = {
+              wrapper,
+              key: desiredKey,
+              targetScale: 1,
+              currentScale: 1,
+              reboundToSkeleton: true,
+            };
+            setReboundNotice(`Rigged বাইন্ডিং সক্রিয় (${matchedBones} bones)`);
+          } else {
+            const anchor = ctx.avatarAnchors?.[cat] ?? ctx.loadedAvatarWrapper;
+            wrapper.scale.setScalar(ctx.isSoftwareGl ? 1 : 0.88);
+            anchor.add(wrapper);
+            ctx.wearableEntries[cat] = {
+              wrapper,
+              key: desiredKey,
+              targetScale: 1,
+              currentScale: ctx.isSoftwareGl ? 1 : 0.88,
+              reboundToSkeleton: false,
+            };
+          }
+          ctx.requestRender();
+        } catch {
+          if (seq === wearableSeqRef.current[cat]) {
+            setErrorMsg(`“${matchedAsset.name}” 3D মডেল লোড করা যায়নি।`);
+          }
+        } finally {
+          setLoadingCount((c) => Math.max(0, c - 1));
+        }
+      })();
+    }
+  }, [selections, wearableAssets, avatarAsset?.id, avatarLoaded, gender, adminPreview]);
+
+  // 6. Admin Live Preview Loading (shows real uploaded GLB/GLTF + live Skeleton Compatibility check)
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx || !adminPreview) return;
@@ -772,64 +777,17 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       }
     };
 
-    // Ensure reference avatar is visible when previewing wearables
-    if (adminPreview.category !== 'avatar') {
-      if (!ctx.currentAvatarRig && !ctx.customAvatarWrapper) {
-        const rig = buildProceduralMaleAvatar();
-        ctx.avatarRoot.add(rig.group);
-        ctx.currentAvatarRig = rig;
-      }
-      if (ctx.currentAvatarRig) ctx.currentAvatarRig.group.visible = true;
-      if (ctx.customAvatarWrapper) ctx.customAvatarWrapper.visible = true;
-    }
-
-    const mountPreviewObj = (obj: THREE.Group, isUploaded: boolean) => {
-      clearPreview();
-      const wrap = new THREE.Group();
-      wrap.name = 'admin_live_preview';
-      wrap.add(obj);
-
-      if (adminPreview.category === 'avatar') {
-        if (ctx.currentAvatarRig) ctx.currentAvatarRig.group.visible = false;
-        if (ctx.customAvatarWrapper) ctx.customAvatarWrapper.visible = false;
-        ctx.avatarRoot.add(wrap);
-      } else {
-        const anchor =
-          ctx.currentAvatarRig?.anchors[adminPreview.category] ??
-          ctx.customAnchors?.[adminPreview.category] ??
-          ctx.avatarRoot;
-        anchor.add(wrap);
-      }
-
-      applyTryOnTransform(wrap, adminPreviewRef.current?.transform ?? adminPreview.transform);
-      ctx.adminPreviewGroup = wrap;
-
-      if (isUploaded) {
-        const report = analyzeGltfCompatibility(obj, adminPreview.category);
-        adminPreviewRef.current?.onCompatibilityReport?.(report);
-      }
-      ctx.requestRender();
-    };
-
     const hasSource = Boolean(
       adminPreview.fileBuffer || adminPreview.externalUrl?.trim() || adminPreview.asset
     );
 
     if (!hasSource) {
+      clearPreview();
       if (adminPreview.category === 'avatar') {
-        clearPreview();
-        if (ctx.currentAvatarRig) ctx.currentAvatarRig.group.visible = true;
-        ctx.requestRender();
-      } else {
-        mountPreviewObj(
-          buildProceduralWearable(
-            adminPreview.category,
-            adminPreview.colorTint || '#1e3a8a',
-            ctx.isSoftwareGl
-          ),
-          false
-        );
+        if (ctx.loadedAvatarWrapper) ctx.loadedAvatarWrapper.visible = false;
+        if (ctx.adminGuideGroup) ctx.adminGuideGroup.visible = true;
       }
+      ctx.requestRender();
       return;
     }
 
@@ -869,13 +827,45 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
           }
         });
 
-        const finalObj =
-          adminPreview.category === 'avatar' ? normalizeLoadedAvatar(loaded) : loaded;
-        mountPreviewObj(finalObj, true);
+        clearPreview();
+        const wrap = new THREE.Group();
+        wrap.name = 'admin_live_preview';
+
+        if (adminPreview.category === 'avatar') {
+          if (ctx.loadedAvatarWrapper) ctx.loadedAvatarWrapper.visible = false;
+          if (ctx.adminGuideGroup) ctx.adminGuideGroup.visible = false;
+          const targetHeight = adminPreview.gender === 'female' ? 1.66 : 1.78;
+          wrap.add(normalizeLoadedAvatar(loaded, targetHeight));
+          ctx.avatarRoot.add(wrap);
+        } else {
+          if (ctx.loadedAvatarWrapper) ctx.loadedAvatarWrapper.visible = true;
+          const parentTarget =
+            ctx.loadedAvatarWrapper && ctx.loadedAvatarScene
+              ? (() => {
+                  const matched = bindWearableToAvatarSkeleton(loaded, ctx.loadedAvatarScene);
+                  return matched >= 3
+                    ? ctx.loadedAvatarWrapper
+                    : (ctx.avatarAnchors?.[adminPreview.category] ?? ctx.loadedAvatarWrapper);
+                })()
+              : ctx.avatarRoot;
+          wrap.add(loaded);
+          parentTarget.add(wrap);
+        }
+
+        applyTryOnTransform(wrap, adminPreviewRef.current?.transform ?? adminPreview.transform);
+        ctx.adminPreviewGroup = wrap;
+
+        const report = analyzeGltfCompatibility(
+          loaded,
+          adminPreview.category,
+          adminPreview.referenceAvatarBones
+        );
+        adminPreviewRef.current?.onCompatibilityReport?.(report);
+        ctx.requestRender();
       } catch {
         if (!cancelled && seq === previewSeqRef.current) {
           setErrorMsg(
-            '3D মডেল প্রিভিউ লোড করা যায়নি। ফাইল ফরম্যাট (.glb/.gltf) অথবা URL-এর CORS পারমিশন চেক করুন।'
+            '3D মডেল প্রিভিউ লোড করা যায়নি। ফাইল ফরম্যাট (.glb/.gltf) অথবা URL-এর CORS পারমিশন যাচাই করুন।'
           );
         }
       } finally {
@@ -887,15 +877,16 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
       cancelled = true;
     };
   }, [
+    adminPreview?.gender,
     adminPreview?.category,
     adminPreview?.asset?.id,
     adminPreview?.asset?.updatedAt,
     adminPreview?.fileBuffer,
     adminPreview?.externalUrl,
-    adminPreview?.colorTint,
+    adminPreview?.referenceAvatarAsset?.id,
   ]);
 
-  // 7. Instant Live Slider Updates for Admin Transform (Zero Reload!)
+  // 7. Instant Live Slider Updates for Admin Transform
   useEffect(() => {
     const ctx = sceneCtxRef.current;
     if (!ctx || !adminPreview || !ctx.adminPreviewGroup) return;
@@ -915,15 +906,23 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
     adminPreview?.transform.fitOffset,
   ]);
 
+  const showCustomerMissingAvatarState = !adminPreview && !avatarAsset && loadingCount === 0;
+  const showAdminEmptyGuideNote =
+    Boolean(adminPreview) &&
+    !adminPreview?.fileBuffer &&
+    !adminPreview?.externalUrl?.trim() &&
+    !adminPreview?.asset &&
+    loadingCount === 0;
+
   return (
     <div
       className={`relative w-full bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.06)] ${className}`}
     >
-      {/* Empty React mount node for Three.js WebGL Canvas */}
+      {/* True Three.js WebGL Canvas Mount Node */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {webglUnavailable && (
-        <div className="absolute inset-0 bg-white flex flex-col items-center justify-center p-6 text-center gap-2">
+        <div className="absolute inset-0 bg-white flex flex-col items-center justify-center p-6 text-center gap-2 z-20">
           <AlertTriangle className="w-9 h-9 text-amber-600" />
           <p className="text-sm font-bold text-slate-900">আপনার ডিভাইসে 3D WebGL চালু নেই</p>
           <p className="text-xs text-slate-500 max-w-xs">
@@ -932,17 +931,55 @@ export const TryOn3DViewer: React.FC<TryOn3DViewerProps> = ({
         </div>
       )}
 
-      {/* Subtle Loading Indicator */}
-      {loadingCount > 0 && !webglUnavailable && (
-        <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-800">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--theme-btn-secondary)]" />
-          <span>3D মডেল লোড হচ্ছে...</span>
+      {/* Honest Empty State — NEVER fakes a cartoon/static image as a final Realistic 3D Avatar */}
+      {showCustomerMissingAvatarState && !webglUnavailable && (
+        <div className="absolute inset-0 bg-white flex flex-col items-center justify-center p-6 text-center gap-3 z-20">
+          {emptyAvatarReferenceImage && (
+            <div className="w-28 sm:w-32 aspect-[3/4] rounded-2xl overflow-hidden border border-slate-200 bg-white opacity-90 shadow-xs">
+              <img
+                src={emptyAvatarReferenceImage}
+                alt={gender === 'female' ? 'Female Realistic Model Reference' : 'Male Realistic Model Reference'}
+                className="w-full h-full object-contain object-bottom"
+              />
+            </div>
+          )}
+          <div className="max-w-sm space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+              <Box className="w-3.5 h-3.5 text-slate-900" />
+              <span>
+                {gender === 'female' ? 'মহিলা' : 'পুরুষ'} Realistic 3D Avatar এখনো আপলোড হয়নি
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              প্রকৃত Interactive 360° 3D Try-On চালু করতে অ্যাডমিন প্যানেলের{' '}
+              <strong className="text-slate-800">Settings → 3D Asset Management</strong> থেকে{' '}
+              {gender === 'female' ? 'Realistic Female' : 'Realistic Male'} Human Avatar (.GLB / .GLTF) আপলোড করুন।
+            </p>
+          </div>
         </div>
       )}
 
-      {/* Subtle Error Toast (Non-blocking) */}
+      {showAdminEmptyGuideNote && !webglUnavailable && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-[10.5px] font-semibold text-slate-600 whitespace-nowrap">
+          অ্যালাইনমেন্ট গাইড ({adminPreview?.gender === 'female' ? 'মহিলা' : 'পুরুষ'}) • ফাইনাল অ্যাভাটার নয়
+        </div>
+      )}
+
+      {loadingCount > 0 && !webglUnavailable && (
+        <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-800">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--theme-btn-secondary)]" />
+          <span>Realistic 3D মডেল লোড হচ্ছে...</span>
+        </div>
+      )}
+
+      {reboundNotice && !adminPreview && avatarLoaded && (
+        <div className="pointer-events-none absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
+          {reboundNotice}
+        </div>
+      )}
+
       {errorMsg && !webglUnavailable && (
-        <div className="absolute bottom-14 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-20 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-medium text-amber-900 shadow-sm flex items-start gap-2">
+        <div className="absolute bottom-14 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-30 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-medium text-amber-900 shadow-sm flex items-start gap-2">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
           <span>{errorMsg}</span>
         </div>

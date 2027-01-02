@@ -10,7 +10,13 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from './config';
-import type { TryOn3DAsset, TryOn3DCategory, TryOn3DCompatibilityReport, TryOn3DTransform } from '../types/tryon3d';
+import type {
+  TryOn3DAsset,
+  TryOn3DCategory,
+  TryOn3DCompatibilityReport,
+  TryOn3DGender,
+  TryOn3DTransform,
+} from '../types/tryon3d';
 import {
   TRYON_MAX_CLOUD_BYTES,
   arrayBufferToBase64,
@@ -62,6 +68,7 @@ export function subscribeTryOn3DAssets(
 export interface SaveTryOn3DAssetInput {
   id?: string;
   name: string;
+  gender: TryOn3DGender;
   category: TryOn3DCategory;
   file?: File;
   fileBuffer?: ArrayBuffer;
@@ -148,6 +155,7 @@ export async function saveTryOn3DAsset(
   const asset: TryOn3DAsset = sanitizeTryOn3DAsset({
     id: assetId,
     name: cleanName,
+    gender: input.gender,
     category: input.category,
     storageMode,
     externalUrl,
@@ -175,10 +183,15 @@ export async function saveTryOn3DAsset(
 
   const batch = writeBatch(db);
 
-  // If marked as Default Avatar, cleanly unset previous default avatars
+  // Scope Default Avatar strictly per gender so Male & Female keep independent defaults
   if (asset.category === 'avatar' && asset.isDefaultAvatar) {
     for (const other of allAssets) {
-      if (other.id !== asset.id && other.category === 'avatar' && other.isDefaultAvatar) {
+      if (
+        other.id !== asset.id &&
+        other.category === 'avatar' &&
+        other.gender === asset.gender &&
+        other.isDefaultAvatar
+      ) {
         batch.update(doc(db, COLLECTION, other.id), {
           isDefaultAvatar: false,
           updatedAt: nowIso,
@@ -199,10 +212,12 @@ export async function setDefaultTryOnAvatar(
   allAssets: TryOn3DAsset[],
   updatedByUid: string
 ): Promise<void> {
+  const target = allAssets.find((a) => a.id === avatarId);
+  if (!target || target.category !== 'avatar') return;
   const nowIso = new Date().toISOString();
   const batch = writeBatch(db);
   for (const asset of allAssets) {
-    if (asset.category !== 'avatar') continue;
+    if (asset.category !== 'avatar' || asset.gender !== target.gender) continue;
     const shouldBeDefault = asset.id === avatarId;
     if (Boolean(asset.isDefaultAvatar) !== shouldBeDefault) {
       batch.update(doc(db, COLLECTION, asset.id), {

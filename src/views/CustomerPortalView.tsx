@@ -2642,7 +2642,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({
                     </h1>
                     <p className="text-[11px] text-[var(--theme-text-secondary)]">
                       {combosSubTab === 'tryon-3d'
-                        ? 'অ্যাভাটারকে ৩৬০° ঘুরিয়ে পাঞ্জাবি, পায়জামা, জুতা, ঘড়ি ও চশমা পরিয়ে নিজের কম্বো তৈরি করুন'
+                        ? 'পুরুষ অথবা মহিলা নির্বাচন করে ৩৬০° Realistic 3D স্টুডিওতে পছন্দমতো পোশাক ও Accessories মিলিয়ে দেখুন'
                         : 'যেকোনো কম্বো সিলেক্ট করে নিজের পছন্দমতো পণ্য, সাইজ ও রঙ বাছাই করুন'}
                     </p>
                   </div>
